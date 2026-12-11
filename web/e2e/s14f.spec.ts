@@ -45,15 +45,18 @@ test.describe("wide screen", () => {
 
     // the end card: only what exists (one exercise here: no « Exercice suivant »)
     await page.locator('[data-action="end-lesson"]').click();
+    await page.locator('[data-action="end-lesson-confirm"]').click(); // A3: « Terminer » asks first
     const card = page.getByTestId("end-card");
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(card.locator('[data-action="end-review"]')).toHaveText("Revoir le tableau");
+    // A3: the big buttons, then the rest of the old card
+    await expect(card.locator('[data-action="end-continue"]')).toHaveText(/On continue/);
+    await expect(card.locator('[data-action="end-replay"]')).toHaveText(/Revoir le tableau/);
+    await expect(card.locator('[data-action="end-share"]')).toHaveCount(0); // no link to share
     await expect(card.locator('[data-action="end-new"]')).toHaveText("Nouvelle leçon");
     await expect(card.locator('[data-action="end-new"]')).toHaveAttribute("href", "/");
     await expect(card.locator('[data-action="end-boards"]')).toHaveAttribute("href", "/tableaux");
     await expect(card.locator('[data-action="next-exercise"]')).toHaveCount(0);
-    await expect(card.getByText(/quiz|fiche/i)).toHaveCount(0);
-    await card.locator('[data-action="end-review"]').click();
+    await card.locator('[data-action="end-close"]').click();
     await expect(card).toHaveCount(0);
     await expect(frame(page)).toBeVisible();
   });
@@ -62,6 +65,7 @@ test.describe("wide screen", () => {
     await open(page);
     const card = page.getByTestId("end-card");
     await page.locator('[data-action="end-lesson"]').click();
+    await page.locator('[data-action="end-lesson-confirm"]').click(); // A3: « Terminer » asks first
     await expect(card).toBeVisible({ timeout: 30_000 });
     const cross = card.getByRole("button", { name: "Fermer" });
     await expect(cross).toHaveText("×");
@@ -76,6 +80,7 @@ test.describe("wide screen", () => {
     // Escape does the same
     await open(page);
     await page.locator('[data-action="end-lesson"]').click();
+    await page.locator('[data-action="end-lesson-confirm"]').click(); // A3: « Terminer » asks first
     await expect(card).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press("Escape");
     await expect(card).toHaveCount(0);

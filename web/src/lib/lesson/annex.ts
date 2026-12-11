@@ -1,17 +1,38 @@
-// S13m: the annex boards. A mini-step of an intervention (« Ta question », « Autrement », an
-// action on a block) is laid out by the API on a page of its own: it opens over the notebook,
-// the tutor explains on it, it closes and the camera is back where it was. The pages already
-// played are kept in « Tes questions » (a small stack in a corner) to be seen again.
+// S13m: the answers on the board. A mini-step of an intervention (« Ta question », « Autrement »,
+// an action on a block) is laid out by the API apart from the notebook. A2 (« tableau sans
+// fin »): in a zone of the lesson's board right of the notebook, level with what it explains;
+// the camera glides there and back, the answers stay where they are written (Mes tableaux too).
 import type { Annex, Box, Cahier } from "@/lib/board/prepared";
 import type { Segment } from "@/lib/board/timing";
 
-/** The short animation of the board when the camera goes on or off an annex page. S13zg:
- * `pending`: the window was already open on its paper (title, thinking dots) while the page was
- * written: the page takes it over ("over": no second opening, the title is not written again). */
-export function annexAnim(was: boolean, now: boolean, pending = false): "none" | "open" | "close" | "over" {
-  if (was === now) return "none";
-  if (!now) return "close";
-  return pending ? "over" : "open";
+/** A2: the check asked at the end of an answer zone (the tutor's own question). */
+export const ZONE_CHECK = "C'est plus clair ?";
+
+/** A2: the answer of the zone `stepId` ends on a question to the student (its last sentence):
+ * the check is already decided, the lesson waits a little for his answer; else it goes on. */
+export function endsOnQuestion(lesson: readonly Pick<Segment, "stepId" | "say">[], stepId: string): boolean {
+  let say = "";
+  for (const s of lesson) if (s.stepId === stepId && s.say?.trim()) say = s.say;
+  return /\?\s*[»"]?\s*$/.test(say.trim());
+}
+
+/** A2: the zoom of the « − » / « + » buttons: one notch (×1.25) between 40 % and 100 %; from a
+ * closer view (a figure looked at), « − » comes back to 100 % first. */
+export const ZOOM_BUTTONS: readonly [number, number] = [0.4, 1];
+export function zoomStepped(z: number, dir: 1 | -1, notch = 1.25): number {
+  const [lo, hi] = ZOOM_BUTTONS;
+  if (dir > 0) return z >= hi ? z : Math.min(hi, z * notch);
+  if (z > hi + 1e-3) return hi;
+  return z <= lo ? z : Math.max(lo, z / notch); // « − » never zooms in
+}
+
+/** A2: « Vue d'ensemble »: the whole board (notebook and answer zones) in a 16:9 box. */
+export function overviewBox(board: Box): Box {
+  const [x, y, w, h] = board;
+  const ratio = 16 / 9;
+  const W = Math.max(w, h * ratio);
+  const H = W / ratio;
+  return [x + w / 2 - W / 2, y + h / 2 - H / 2, W, H];
 }
 
 /** R18: the mini-steps written on the page `a` (a question asked while it was open is

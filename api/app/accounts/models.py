@@ -13,6 +13,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
 )
@@ -89,6 +90,9 @@ class Student(Base):
     inactive_warned_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # B1 (migration 0017): the writing of the board, « manuscrite » or « imprimee » (None: not
+    # chosen on this account; the browser keeps its own)
+    board_writing: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class AuthSession(Base):
@@ -269,3 +273,80 @@ class CourseText(Base):
     exam: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class LessonRating(Base):
+    """A3 (DECISIONS 11/12 03 h 05): « Comment s'est passée cette leçon ? », 1 to 5 stars and an
+    optional comment (a datum, never sent to a model), once per lesson. Erased with the account,
+    in its export; the average of 7 days and the last ones on /admin."""
+
+    __tablename__ = "lesson_ratings"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    stars: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class LessonRecap(Base):
+    """A3: the recap of a lesson (the essential, the quiz, the memory cards), made once by the
+    exchange model and kept with the lesson: shown again without any call. Erased with the
+    account, in its export."""
+
+    __tablename__ = "lesson_recaps"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/recap.Recap)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Replay(Base):
+    """B2: the replay of a board shared by a public link (its token: random, never guessed),
+    played again with its voice from the cache, without any call. A snapshot taken when the
+    student shares: the board's steps (never the first name, never the document), the voice of
+    each beat found in the cache, the student's questions only when asked. « Arrêter le
+    partage » deletes the row: the link is dead at once. Erased with the account."""
+
+    __tablename__ = "replays"
+
+    token: Mapped[str] = mapped_column(String(32), primary_key=True)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    board_id: Mapped[str] = mapped_column(String(40), nullable=False)  # the lesson session
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    questions: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (app/replay.py)
+    preview: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)  # JPEG
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LessonState(Base):
+    """R20 (feedback 91): the useful state of a lesson « au fil » being played (header and plan,
+    steps sent, answers, recent exchanges, referent, zones, mode, tutor, text of the source
+    read: never the document), written in background after each step sent and each decision:
+    a lesson survives a restart of the API. Erased with the account; purged 24 h after its
+    last activity."""
+
+    __tablename__ = "lesson_states"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/durable.py)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

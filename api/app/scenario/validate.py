@@ -31,9 +31,8 @@ from .content import content
 from .follow import Concern, beat_labels
 from .layout import (
     ANCHOR_MAX_W,
-    ANNEX_GAP,
     ANNEX_TITLE_H,
-    ANNEX_Y0,
+    ANNEX_X0,
     ASIDE_TEXT_W,
     BLOCK_GAP,
     BOARD,
@@ -46,13 +45,18 @@ from .layout import (
     FULL_COL,
     LIST_ITEM_GAP,
     MARGE_COL,
+    MARGIN,
     NOTE_COL_W,
     TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
+    VIEW_BOTTOM_ROOM,
+    VIEW_H,
+    ZONE_GAP_Y,
     CahierFlow,
     Rect,
+    annex_anchor,
     annex_root,
     content_size,
     default_zones,
@@ -255,7 +259,8 @@ class _Pass:
         self.shown: dict[str, float] = {}  # figure -> its reduction as placed (S08l, S08n)
         self.section_needs: dict[str, tuple[str, float]] = {}  # S08n, see _section_needs
         self.height = BOARD.h  # notebook height
-        self.extent = BOARD.h  # S13m: the notebook and its annex pages below it
+        self.extent = BOARD.h  # S13m: the notebook and its answer zones
+        self.width = float(CAHIER_W)  # A2: and to the right of it, its answer zones
         self.annexes: list[dict[str, Any]] = []  # S13m: {"step", "y", "h", "steps"} (R18)
         # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
         self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
@@ -402,7 +407,7 @@ class _Pass:
         if fig is not None and fig in self.figures:
             return self.figures[fig], fig
         if self.cahier:
-            return Rect(0, 0, CAHIER_W, self.extent), None
+            return Rect(0, 0, self.width, self.extent), None
         return BOARD, None
 
     # -- felt-pen marks (S08g) --
@@ -520,7 +525,8 @@ class _Pass:
             col = FULL_COL if d.id in self.tl.sections else TEXT_COL
             if getattr(d.el, "aside", False):  # its card in `marge` (S08n)
                 col = MARGE_COL
-            frame = Rect(col[0], 0, col[1], self.extent)
+            left = ANNEX_X0 if is_annex(self.step_id(d.step)) and self.annexes else 0.0
+            frame = Rect(left + col[0], 0, col[1], self.extent)
         else:
             frame, _ = self.frame(d.id)
         return {
@@ -592,7 +598,7 @@ class _Pass:
         ask: tuple[int, Rect, float, Rect | None] | None = None  # step, box, text_y, last_text
         kept: CahierFlow | None = None  # the flow before a hidden solution
         main: CahierFlow | None = None  # S13m: the notebook's flow while an annex page is laid out
-        page_y = ANNEX_Y0  # S13m: top of the next annex page
+        lane = -ZONE_GAP_Y  # A2: bottom of the answer zones laid out so far (right of the notebook)
         page: str | None = None  # R18: the annex page being laid out (its first step)
         page_flows: dict[str, CahierFlow] = {}  # R18: each page's flow, to write on it again
         for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
@@ -617,7 +623,7 @@ class _Pass:
                 last = self.annexes[-1]
                 last["h"] = max(last["h"], flow.bottom - last["y"])
                 page_flows[str(page)] = flow
-                page_y = max(page_y, flow.bottom + ANNEX_GAP)
+                lane = max(lane, flow.bottom)
                 flow, main, page = main, None, None
             if main is not None and root is not None and sid not in self.annexes[-1]["steps"]:
                 self.annexes[-1]["steps"].append(sid)  # R18: the next mini-step of the page
@@ -629,8 +635,9 @@ class _Pass:
                         self.annexes[-1]["steps"].append(sid)
                     page = root
                 else:
-                    main, flow = flow, CahierFlow(top=page_y + ANNEX_TITLE_H)
-                    self.annexes.append({"step": sid, "y": page_y, "h": 0.0, "steps": [sid]})
+                    top = max(self._zone_top(sid, flow), lane + ZONE_GAP_Y)
+                    main, flow = flow, CahierFlow(top=top + ANNEX_TITLE_H, left=ANNEX_X0)
+                    self.annexes.append({"step": sid, "y": top, "h": 0.0, "steps": [sid]})
                     page = sid
             before = [f for f in flow.placed if f in self.figures]
             for d in ds:
@@ -664,6 +671,23 @@ class _Pass:
             flow = main
         self.height = flow.bottom
         self.extent = max([self.height] + [a["y"] + a["h"] for a in self.annexes])
+        self.width = ANNEX_X0 + CAHIER_W if self.annexes else CAHIER_W
+
+    def _zone_top(self, sid: str, flow: CahierFlow) -> float:
+        """A2: the top of the answer zone opened by the mini-step `sid`, right of the notebook:
+        level with the element it explains (its first line level with it, the title above), else
+        level with the view of the step being played (the bottom of what is written so far, as
+        `camera_view` shows it): the camera only glides sideways."""
+        anchor = annex_anchor(sid)
+        box = None
+        if anchor:
+            base = anchor.split(".", 1)[0]
+            box = self.boxes.get(base) or self.figures.get(base) or flow.placed.get(base)
+        if box is not None:
+            return max(0.0, box.y - ANNEX_TITLE_H - MARGIN)
+        if not flow.started:
+            return 0.0
+        return max(0.0, flow.bottom + VIEW_BOTTOM_ROOM - VIEW_H)
 
     def _section_needs(self) -> None:
         """S08n: for each section title, the zone of its first figure, aside or note and how far

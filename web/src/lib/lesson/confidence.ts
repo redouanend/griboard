@@ -19,11 +19,11 @@ export const KEY_STEPS_MAX = 3;
 /** What is sent to the tutor for « Je saurais le refaire » (the existing intervention). */
 export const REDO_TEXT = "Je saurais le refaire.";
 
-/** R6 (test of 10/12, point 51): the scale is asked in the step-by-step mode only (« Pas à
- * pas », each sentence waits for « Suivant »), with a tutor who can answer; never in the other
- * modes (the lesson goes on by itself there). */
+/** R6 (test of 10/12, point 51): the scale is asked in the step-by-step mode (each sentence
+ * waits for « Suivant »), with a tutor who can answer. A1: « Je participe » (`interactif`) took
+ * over the step-by-step mode for questions: asked there too; never in « J'écoute ». */
 export function scaleAsked(o: { stepMode: boolean; canAnswer: boolean; mode?: string }): boolean {
-  return o.stepMode && o.canAnswer && o.mode !== "expose";
+  return o.canAnswer && (o.mode === "interactif" || (o.stepMode && o.mode !== "expose"));
 }
 
 /** R8 (DECISIONS after R7, point 5): the steps after which « Où en es-tu ? » is asked: only

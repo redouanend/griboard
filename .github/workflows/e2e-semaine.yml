@@ -1,0 +1,72 @@
+name: e2e-semaine
+
+# D3: the whole e2e suite (`npm run e2e:tout`) once a week, on the production build, simulated
+# API and providers (never a paid call). Sunday 3 a.m. Paris time: GitHub cron is in UTC, so two
+# entries (02:00 UTC in summer, 03:00 UTC in winter) and a guard that keeps only the one that
+# falls at 3 a.m. in Paris. Also runnable by hand (Actions > e2e-semaine > Run workflow).
+# A failure keeps the traces (artifact) and leaves the run red (GitHub mails the owner).
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-semaine
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  heure:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(TZ=Europe/Paris date +%H)" = "03" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e:
+    needs: heure
+    if: needs.heure.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/4", "2/4", "3/4", "4/4"]
+    env:
+      PW_CHANNEL: chrome
+      PW_PROD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - run: uv sync --frozen
+        working-directory: api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: npm run e2e:tout -- --shard=${{ matrix.shard }}
+        working-directory: web
+      - name: Traces of the failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-semaine-${{ strategy.job-index }}
+          path: web/e2e/.results
+          retention-days: 14

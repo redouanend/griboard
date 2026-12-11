@@ -143,10 +143,9 @@ test("« Explique-moi autrement »: the step is cut after the beat being played,
   expect(voiced.filter((v) => v === "s1")).toHaveLength(1);
   await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
-  // S13m: the annex page closed (back on the notebook), kept in « Tes questions »
+  // A2: back on the notebook; the answer stays where it was written, in its zone of the board
   await expect(frame(page)).toHaveAttribute("data-annex", "0");
-  await page.locator('[data-action="annexes"]').click();
-  await expect(page.locator("[data-annex-open='q1']")).toContainText("Autrement");
+  await expect(frame(page).locator(":scope > svg.board g[data-annex='q1'][data-zone='1'] [data-annex-title='Autrement']")).toHaveCount(1);
   // the plan shows the mini-step and the rest of the step
   const prep = await page.evaluate(() => (window as unknown as { __prep: { header: { plan: { id: string; title: string }[] } }[] }).__prep);
   const plan = prep[prep.length - 1].header.plan;
@@ -154,8 +153,8 @@ test("« Explique-moi autrement »: the step is cut after the beat being played,
   expect(plan.find((p) => p.id === "q1")?.title).toBe("Autrement");
 });
 
-// S13b/S13c: the actions on a block of the notebook (hover → bar → « Exemple »)
-test("hover a block: its bar, « Exemple » gives a mini-step on an annex page", async ({ page }) => {
+// S13b/S13c, A1: the actions on a block of the notebook (click → menu → « Montre un exemple »)
+test("click a block: its menu, « Montre un exemple » gives a mini-step in an answer zone", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, holdAfter: "q1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
@@ -171,7 +170,7 @@ test("hover a block: its bar, « Exemple » gives a mini-step on an annex page",
   await page.mouse.wheel(0, -3000);
   await expect.poll(async () => (await text.boundingBox())!.y).toBeGreaterThan(f.y + 60);
   const b = (await text.boundingBox())!;
-  await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2);
+  await page.mouse.click(b.x + b.width / 3, b.y + b.height / 2); // A1: a click opens the menu
   const bar = page.locator("[data-block-bar='t_enonce']");
   await expect(bar.locator("[data-block-action]")).toHaveCount(3);
   await page.screenshot({ path: "e2e/captures/fil-barre-bloc.png" });
@@ -179,9 +178,9 @@ test("hover a block: its bar, « Exemple » gives a mini-step on an annex page",
   await expect.poll(async () => (await calls(page)).find((c) => c.kind === "bloc")).toMatchObject({ block: "t_enonce", action: "exemple" });
   const after = String((await calls(page)).find((c) => c.kind === "bloc")?.after);
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
-  // S13m: on an annex page of its own (its title written), no more a line to the block
-  await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 30_000 });
-  // S13zc: the notebook frozen behind the window (S13q) draws the page too: the window only
+  // S13m, A2: in an answer zone of its own beside the notebook (its title written). At this
+  // speed the answer may already be over (the camera back on the notebook): the zone stays
+  await expect(frame(page).locator(":scope > svg.board g[data-annex='q1'][data-zone='1']")).toHaveCount(1, { timeout: 30_000 });
   await expect(frame(page).locator(":scope > svg.board [data-annex-title='Montre un exemple']")).toHaveCount(1);
   await page.waitForTimeout(900); // the title written (fade)
   await page.screenshot({ path: "e2e/captures/s13m-annexe.png" });

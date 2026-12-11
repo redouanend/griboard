@@ -21,3 +21,36 @@ export function pressMoved(from: { x: number; y: number }, to: { x: number; y: n
 export function actionReaction(what: BlockActionName | "autrement"): "autrement" | "tableau" {
   return what === "simple" || what === "autrement" ? "autrement" : "tableau";
 }
+
+// --- A1: the element clicked, sent as the target of the intervention (its id and its text) ---
+
+type StepLike = { beats: readonly { do?: readonly unknown[] | null }[] };
+const TEXT_KEYS = ["text", "tex", "latex", "title", "label", "items"] as const;
+
+function textOf(el: Record<string, unknown>): string {
+  const out: string[] = [];
+  for (const k of TEXT_KEYS) {
+    const v = el[k];
+    if (typeof v === "string") out.push(v);
+    else if (Array.isArray(v)) out.push(...v.filter((x): x is string => typeof x === "string"));
+  }
+  return out.join(" ");
+}
+
+/** A1: the text of an element of the board (a figure: the texts drawn in it), on one line,
+ * 400 characters at most; "" when the lesson does not hold it. */
+export function elementText(steps: readonly StepLike[], id: string): string {
+  const own: string[] = [];
+  const inside: string[] = [];
+  for (const step of steps) {
+    for (const beat of step.beats) {
+      for (const act of beat.do ?? []) {
+        const a = act as { do?: unknown; el?: Record<string, unknown> };
+        if (a.do !== "draw" || !a.el) continue;
+        if (a.el.id === id) own.push(textOf(a.el));
+        else if (a.el.in === id) inside.push(textOf(a.el));
+      }
+    }
+  }
+  return [...own, ...inside].join(" ").replace(/\s+/g, " ").trim().slice(0, 400);
+}

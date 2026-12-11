@@ -21,6 +21,9 @@ ENV PATH=/opt/venv/bin:$PATH \
     VIDEO_CACHE_DIR=/data/video-cache \
     ERREURS_FICHIER=/data/journal/erreurs.jsonl \
     IP_DEPUIS_PROXY=true
+# P2: ffmpeg brings every sentence of the voice to the same loudness (app/voice/loudness.py)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 --home-dir /app griboard \
     && mkdir -p /data/voix-cache /data/video-cache /data/journal \
     && chown -R griboard /data

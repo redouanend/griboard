@@ -99,8 +99,9 @@ export function openingScenario(
 ): (Scenario & { fil: { sans_solution: string[] } }) | null {
   if (!texts.hello) return null;
   // R18: the mini-steps written on the page of another one, sent to the layout
-  const pages = filScenario(fil)?.fil.pages;
-  const fil_ = pages ? { sans_solution: fil.hidden, pages } : { sans_solution: fil.hidden };
+  // A2: and each answer zone level with the element it explains
+  const sent = filScenario(fil)?.fil;
+  const fil_ = { sans_solution: fil.hidden, ...(sent?.pages ? { pages: sent.pages } : {}), ...(sent?.ancres ? { ancres: sent.ancres } : {}) };
   if (!fil.header) {
     // the header is not there yet: the greeting alone, under a provisional header
     const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: texts.title?.slice(0, TITLE_MAX).trim() || "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };

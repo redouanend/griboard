@@ -7,21 +7,19 @@
 import { pauseCardShown } from "./pause";
 import { actionRequest, faster, slower } from "./chat";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, type Insets,
+  boardHeight, boardWidth, cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, zoomOf, type Insets,
 } from "@/lib/board/camera";
-import { annexAnim, keptAnnexes, mainViewAt, pageOfSteps } from "@/lib/lesson/annex";
+import { endsOnQuestion, mainViewAt, overviewBox, pageOfSteps, ZONE_CHECK, zoomStepped } from "@/lib/lesson/annex";
 import { annexJump, miniRank, newestMini } from "@/lib/lesson/annex-hold";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
-import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
+import { BOARD_BG, DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS, speedLabel } from "@/lib/board/speeds";
 import { stateAt, type BoardState } from "@/lib/board/state";
-
-const NO_NOTES: ReadonlySet<string> = new Set();
 import { buildLesson, READING_CPS } from "@/lib/board/timing";
 import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
 import type { Scenario } from "@/lib/scenario/types";
@@ -38,18 +36,25 @@ import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
 import { STUDENT_ACTION } from "@/lib/temps/temps";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
+import { FinishConfirm } from "@/components/fin/FinishConfirm";
+import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
-import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
+import { cleanName, DEFAULT_SETTINGS, HAND_FONTS, loadSettings, NAME_MAX, saveSettings, WRITINGS, writingOf, type Settings, type Writing } from "./settings";
+import { useBoardWriting } from "./writing";
+import { BoardDownload } from "@/components/export/BoardDownload";
+import { setBoardSource } from "@/lib/export/source";
 import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { afterHand, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
+import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
-import { stepToggleShown } from "./step-toggle";
-import { ASK_AGAIN_MS, askAgain, atQuestion, type GribouAsked, type GribouTurn } from "./gribou-turn";
-import { inTime, resumeAnswer, RESUME_ASK_S, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
+import { MODE_HINTS, MODE_NAMES } from "./modes";
+import { Notation, plainNotation } from "./notation";
+import { HAND_SENDS, quickButtons } from "./quick";
+import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
+import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralBoard, oralTimes } from "./oral";
 import { revisitNote } from "./revisit";
@@ -68,7 +73,7 @@ import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { MicPrivacy } from "./mic-privacy";
 import { listen, micKind, type Listening } from "./speech";
-import { blockBarOn } from "./blocks";
+import { blockBarOn, elementText } from "./blocks";
 import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
@@ -131,6 +136,9 @@ export interface LiveHooks {
   onRetry?: () => void;
   onFinish?: () => void;
   onEnded?: () => void; // S13k: the lesson was played to its end
+  overview?: number; // A3: the end band's height: the notebook zooms out whole above it (0: no)
+  replay?: number; // A3: « Revoir le tableau »: each new value plays it again from the start
+  confirmEnd?: boolean; // A3: « Terminer » asks first (« Tu auras un récap et un quiz »)
   playable?: number; // steps the player may play (the next ones are being written or prepared)
   mode?: FilMode; // « Je participe » / « J'écoute », changeable in the top bar
   statement?: PinStatement | null; // S14f: the statement pinned in the right margin (photo, PDF)
@@ -177,7 +185,7 @@ export interface LiveHooks {
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
   /** S13b: an action on a block of the notebook (its element id). */
-  onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
+  onBlock?: (block: string, action: BlockAction, beat: number | null, text?: string) => Promise<HandReply>; // A1: `text`: the element's
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
   closeAnnex?: () => void; // S13q: the student closed the annex page: its mini-step is cancelled
@@ -228,6 +236,7 @@ export interface HandReply {
   jump?: { from: string; before: string[] }; // C3: a jump forward (« annule » brings back where we were)
   resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
   unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
+  quick?: string[]; // A1: the decision's short answers to its question (buttons, 2 at most)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -273,6 +282,7 @@ const INSETS: Insets = { top: 64, right: 0, bottom: 124, left: 0 };
 const TOP_GAP = 16; // free paper between the top pills and the first line (mock-up: text at 80 px)
 const SUBTITLE_SHARE = 0.76; // C1: the subtitle of a notebook on a wide screen: ≈ 16 px at 1280 px (mock-up)
 const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 72, left: 0 };
+const NO_NOTES: ReadonlySet<string> = new Set(); // B1: the export draws the board with no note open
 
 /** C1: the portrait of the tutor of this lesson, a small disc in the top-right pill (a click:
  * the settings, where the tutor is chosen). Nothing while the list of tutors is not known. */
@@ -339,6 +349,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return out;
     });
   }, []);
+  const chooseWriting = useBoardWriting(loaded, settings, set); // B1: also on the account
 
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const compact = useMedia("(max-height: 500px)"); // phone in landscape
@@ -415,7 +426,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const voiceClock = useVoiceClock();
   // S11f: the passages through the plan play while the camera follows the lesson
   const [following, setFollowing] = useState(true);
-  // S13u: the end of an annex page waits for « On reprend ? » (see `resumeAsk`)
+  // A2: the check at the end of an answer zone answered: closeHand goes back to the lesson
+  const zoneBack = useRef(false);
+  const zoneResume = useRef<() => void>(() => undefined); // `resumeNow`, for the zone's end
   // R18: a question answered on the page: its mini-step (rank > `pageWait`) is awaited there
   const [pageWait, setPageWait] = useState<number | null>(null);
   // R18: a page holds every mini-step written on it (a question asked while it was open)
@@ -441,7 +454,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
   // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
   // participe »)
-  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only
+  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only; A1: and in « Je participe »
   const scaleOn = scaleAsked({ stepMode: settings.stepMode, canAnswer: !!live?.onOther || !!live?.onHand, mode: live?.mode });
   // R8 (point 5): and only right after a wrong answer to the question of a step
   const [wrongIds, setWrongIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -641,59 +654,33 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const planTuckedCss = planTucked && planCard!.ids.every((id) => /^[\w-]+$/.test(id))
     ? `${planCard!.ids.map((id) => `.lesson-frame svg.board [data-el="${id}"]`).join(", ")} { opacity: 0; }`
     : "";
-  // S13m: an annex page opens over the notebook (short animation), then closes back on it
+  // A2 (« tableau sans fin »): an answer is written in a zone of the board right of the
+  // notebook; the camera glides there and back (no page over the notebook any more). A student
+  // who moved or zoomed the board is never brought back by force: « Revenir à la leçon ».
   const onAnnex = !!cahier && inAnnex([bx, by, bw, bh]);
-  const [annexMove, setAnnexMove] = useState<"none" | "open" | "close" | "over">("none");
-  const [wasOnAnnex, setWasOnAnnex] = useState(onAnnex);
-  // S13m: the page opens at once (its title written) while its content is written; it gives way
-  // to the real page when the camera gets there
+  // S13m: the answer is being written: the lesson waits for it (lib/lesson/annex-hold.ts)
   const wait = live?.annexWait ?? null;
   const [annexUsed, setAnnexUsed] = useState(0);
-  if (wasOnAnnex !== onAnnex) {
-    setWasOnAnnex(onAnnex);
-    // S13zg: the window already open on its paper (the page being written): the real page takes
-    // it over, never a second opening
-    setAnnexMove(annexAnim(wasOnAnnex, onAnnex, !!wait && wait.n !== annexUsed));
-  }
-  // the answer to the student is shown, even if the notebook was moved away (« Suivez-moi »)
-  const backToLive = camera.backToLive;
-  useEffect(() => {
-    if (annexMove === "open" || annexMove === "over") backToLive();
-  }, [annexMove, backToLive]);
-  // S13zc: a step played on an annex page brings the camera back to the live view (the student
-  // had moved the notebook, e.g. to point at a block: the page never opened)
-  const annexStep = !!cahier && annexIds.has(seg?.stepId ?? "") && !closedAnnex.has(seg?.stepId ?? "");
-  useEffect(() => {
-    if (annexStep) backToLive();
-  }, [annexStep, backToLive]);
-  const kept = cahier ? keptAnnexes(cahier.annexes, lesson, pos.seg) : [];
   if (wait && onAnnex && annexUsed !== wait.n) setAnnexUsed(wait.n);
   const annexPending = !!cahier && !!wait && wait.n !== annexUsed && !onAnnex ? wait.title : null;
-  const [keptOpen, setKeptOpen] = useState(false);
-  // S13q: the annex page is a window over the notebook, dimmed behind it (frozen as it was)
-  const backView = mainView ? screenView(mainView, screen, insets) : null;
-  const backKey = backView?.join(",") ?? "";
-  const backCam = useMemo(() => (backKey ? fixedCamera(backKey.split(",").map(Number) as [number, number, number, number]) : null), [backKey]);
-  /** S13q: the cross, Escape or a click outside: the page stops at once (voice and writing),
-   * its mini-step still written is cancelled, the lesson goes on where it was. */
-  const closeRef = useRef<() => void>(() => undefined);
   const backRef = useRef<(stepId: string | undefined) => boolean>(() => false); // S13ze: `backFromAnnex`
-  const closeAnnexPage = () => {
-    if (annexPending) setAnnexUsed(wait?.n ?? 0);
-    if (onAnnex && seg) {
-      const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
-      const mates = pageMates(seg.stepId); // R18: the whole page
-      setClosedAnnex((c) => new Set([...c, ...mates]));
-      closedRef.current = new Set([...closedRef.current, ...mates]);
-      if (!backRef.current(seg.stepId)) p.leave(pages);
-    }
-    live?.closeAnnex?.();
-  };
-  useEffect(() => {
-    closeRef.current = closeAnnexPage;
-  });
   // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
   usePanGestures(frameRef, cahier ? camera : undefined);
+  // A2: « − » / « + » (40 to 100 %, around the middle of the view) and « Vue d'ensemble » (the
+  // whole board): the student's own view, never taken back by force (« Revenir à la leçon »)
+  const zoomStep = (dir: 1 | -1) => {
+    const v = camera.aim(); // quick clicks: from where the last one goes
+    // 100 %: the lesson's own view on this screen (the notebook's width), whatever its size
+    const z = zoomOf(v) * (screenView([0, 0, VIEW_W, VIEW_H], screen, insets)[2] / VIEW_W);
+    const next = zoomStepped(z, dir);
+    if (Math.abs(next - z) < 1e-3) return;
+    camera.zoomAt(next / z, v[0] + v[2] / 2, v[1] + v[3] / 2, true);
+  };
+  const showOverview = () => {
+    const boxes = pages;
+    const whole: [number, number, number, number] = [0, 0, boardWidth(boxes), boardHeight(cahier?.height ?? VIEW_H, boxes)];
+    camera.look(screenView(overviewBox(whole), screen, insets, 1));
+  };
   // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
   // to the player one render later
   // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the camera's state
@@ -722,6 +709,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (pos.seg > 0)
       saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now(), step: lesson[pos.seg]?.stepId });
   }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName, lesson]);
+  useEndOverview(cahier ? camera : undefined, cahier?.height, screen, insets, live?.overview ?? 0); // A3
+  // A3: « Revoir le tableau »: from the start, with what is there (nothing asked again)
+  const replayKey = live?.replay ?? 0;
+  useEffect(() => {
+    if (!replayKey) return;
+    clearResume(window.localStorage, keptName);
+    camera.backToLive();
+    p.restore(0, [], []);
+  }, [replayKey]); // eslint-disable-line react-hooks/exhaustive-deps -- once per « Revoir »
+  const [askEnd, setAskEnd] = useState(false); // A3: « Terminer » asks first
   const liveEnded = live?.onEnded;
   useEffect(() => {
     if (started && p.ended) liveEnded?.(); // S13k: the loader offers the next exercise
@@ -842,9 +839,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return () => ear.current?.stop();
   }, []);
   const boardState = heldBoard(shownState, held);
-  // S13q: the notebook as it was when the annex page opened, dimmed behind the window; a click
-  // on it closes the page
-  const [frozen, setFrozen] = useState<BoardState | null>(null);
   // S13v: what is drawn (sent with an intervention) and the blocks pointed at while answering
   const elsNow = useRef(shownState.els);
   useEffect(() => {
@@ -861,16 +855,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [pointed, setPointed] = useState<string[]>([]);
   const pointRun = useRef(0);
   const pointStop = useRef<() => void>(() => undefined);
-  if (onAnnex && !frozen) setFrozen(shownState); // the annex elements are far below: not in view
-  if (!onAnnex && frozen) setFrozen(null);
-  const backdrop = useMemo(
-    () => (frozen && backCam ? (
-      <div className="annex-backdrop" data-testid="annex-backdrop" aria-hidden="true" onClick={() => closeRef.current()}>
-        <Board prepared={prepared} state={frozen} theme={boardTheme} font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={{}} camera={backCam} />
-      </div>
-    ) : null),
-    [frozen, backCam, prepared, boardTheme, font, settings.rough],
-  );
 
   // Frame size (subtitle lines are cut to its width).
   const [frameW, setFrameW] = useState(1280);
@@ -1081,6 +1065,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return atQuestion(stepId, { ...a, decided: a.decided.has(stepId), answered: a.answered[stepId] !== undefined });
   };
   const askTries = useRef(new Map<string, number>());
+  const writtenAsk = useRef(""); // D3: the step whose question stays written in the bubble
   const [askNext, setAskNext] = useState(0); // a question cut: asked again
   useEffect(() => {
     if (!gribouStep || gribouAsked.current.has(gribouStep)) return;
@@ -1097,7 +1082,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     askTries.current.set(asked, tries);
     const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" };
     void Promise.resolve(hooks.current?.onGribouAsk?.(asked, setGribouLine, turn)).catch(() => undefined).then((how) => {
-      setGribouLine(null);
+      // D3: written (no sound): kept in the bubble until the answer (see `writtenAsk`)
+      if (keepsWritten(how, stillAt(asked), false)) writtenAsk.current = asked;
+      else setGribouLine(null);
       setMood((m) => (m === "ask" ? "" : m));
       const a = askAt.current;
       const pending = !a.decided.has(asked) && a.answered[asked] === undefined && (a.segStep === asked || a.busy);
@@ -1148,6 +1135,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const tries = useRef<Record<string, Tries>>({});
   const attempts = useRef<Record<string, number>>({});
   const [judging, setJudging] = useState(false);
+  // D3: the written question goes once answered (being judged) or once the lesson left it;
+  // checked at every render (where the lesson is: `askAt`), set once
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const w = writtenAsk.current;
+    if (!w || keepsWritten("ecrit", stillAt(w), judging)) return;
+    writtenAsk.current = "";
+    setGribouLine(null);
+  });
   const [verdicts, setVerdicts] = useState<Record<string, VerdictPlan>>({});
   // R12 (point 78): a question typed in the answer box goes the way of any intervention
   const askTyped = useRef<(text: string) => boolean>(() => false);
@@ -1568,6 +1564,33 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     unlockSound();
     setHandUp(seg.stepId);
   };
+  // A1: a click on the raised hand: three sends in one click (« J'ai pas compris », « Va plus
+  // loin », « Un exemple ? »), each an intervention about what was just said (R16), or lower it
+  const [handMenu, setHandMenu] = useState(false);
+  const handWrap = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!handMenu) return;
+    const down = (e: PointerEvent) => {
+      if (!handWrap.current?.contains(e.target as Node)) setHandMenu(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setHandMenu(false);
+      handWrap.current?.querySelector<HTMLElement>('[data-action="hand"]')?.focus();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [handMenu]);
+  const handClick = () => {
+    if (handUp !== null) return setHandMenu((m) => !m);
+    setHandMenu(false); // the menu of a hand raised before
+    raiseHand();
+  };
   const askRaised = () => {
     setHandUp(null);
     p.setPlaying(false);
@@ -1596,6 +1619,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
   }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
   const closeHand = (resume = true, whereCut = false, toBoard = false) => {
+    setQuickHand(null);
     oralTimes.finish(resume); // O1: the lesson resumes now (or waits): the times of the turn
     window.clearTimeout(handTimer.current);
     stopMic();
@@ -1612,6 +1636,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setVoiced("");
     cutFlow.end(); // S13w: the only way back to the lesson
     awaiting.current = false;
+    if (zoneBack.current) {
+      // A2: the check at the end of an answer zone answered: back to the lesson (the sentence
+      // cut said again); an answer on the board is written in the same zone (`pageWait`)
+      zoneBack.current = false;
+      if (resume && !toBoard) zoneResume.current();
+      return;
+    }
     if (!resume || was === "waiting") return; // still playing: the lesson simply goes on
     const start = h?.plan && !h.plan.resumeNext ? control.current?.segments()[h.seg]?.start : undefined;
     // S13r: the tutor's own voice taken for the student: it goes on where it was cut, never
@@ -1636,6 +1667,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   /** R10 (feedback 65): the answer ended on a question: the lesson stays paused, the answer
    * box open (never closed by the idle delay), listening when the microphone is on. */
   const awaiting = useRef(false);
+  // A1: the short answers proposed under the tutor's question (null: no question of the tutor)
+  const [quickHand, setQuickHand] = useState<string[] | null>(null);
   const stopAwaiting = () => {
     awaiting.current = false;
   };
@@ -2012,7 +2045,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           if (ask) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
           setHandReply("");
           handNow.current = "open";
-          if (r.resume === "hold") resumeKept.current = true;
           closeHand(false);
           if (r.resume === "go") resumeRef.current();
           return;
@@ -2060,6 +2092,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         const next = afterHand(questionOpen.current, { hold: r.hold, asks: r.asks, check: !!r.check });
         // S13d: the check: « non » (or another question) → one more short explanation
         if (next === "check" && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
+          setQuickHand(r.quick ?? []); // A1: quick answers under the check
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer) {
@@ -2074,11 +2107,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           handNow.current = "answering";
         }
         pointStop.current(); // S13v: back on the lesson before « je reprends »
-        if (r.hold) {
+        if (holdsAfterCheck(next, r)) {
           // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
           setHandReply("");
           handNow.current = "open";
-          if (next === "await") return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
+          if (next === "await") {
+            setQuickHand(r.quick ?? []); // A1: quick answers under the tutor's question
+            return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
+          }
           return closeHand(false); // R13: « Ta réponse » again when the question of the step is open
         }
         // R10 (feedback 66): « recommence à l'étape 1 »: that step again from its start, the
@@ -2184,7 +2220,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const canOther = !!live?.onOther;
   const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")), "autrement");
   const blockAction = (block: string, action: BlockAction) =>
-    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat) ?? Promise.reject(new Error("off")), action);
+    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat, elementText(scenario.steps, block)) ?? Promise.reject(new Error("off")), action);
   // S13b: no help on an answer awaited (« À toi » open), nor during an intervention
   const blockActions = blockBarOn({ live: !!live?.onBlock, started, waiting: p.waiting, hand, cutting: !!cutNote }) ? blockAction : undefined;
 
@@ -2401,13 +2437,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     watch.current?.pause(listening || judging || (!!pending && !listening));
   });
 
-  // S13u: « On reprend ? » at the end of an annex page: a 5 s countdown; « Attends » (button,
-  // said or typed), or the student speaking or typing, keeps the page open (no countdown); « On
-  // reprend », « oui »… or the end of the countdown close it and the lesson goes on
-  const resumeAsk = p.stepPause && onAnnex && !hand && pageWait === null;
-  const resumeKept = useRef(false); // R18: « non » to « On reprend ? »: the page stays, quiet
-  const [resumeLeft, setResumeLeft] = useState(RESUME_ASK_S);
-  const [resumeHeld, setResumeHeld] = useState(false);
+  // A2 (DECISIONS 11/12 03 h 05): the end of an answer zone (the lesson stopped after its last
+  // mini-step). No more « On reprend ? » nor page to close: the lesson goes on at once, or, when
+  // the answer ended on a question to the student (« C'est plus clair ? », decided by the
+  // tutor), it waits a little for his answer, which goes to the tutor's decision like the
+  // answer to any check (R18's « On reprend ? » by the decision becomes this answer)
+  const zoneEnd = p.stepPause && onAnnex && !hand && pageWait === null;
+  const zoneChecked = useRef<ReadonlySet<string>>(new Set()); // asked once per mini-step
   /** S13ze: the annex page is over (or closed): the sentence cut is said again, to the end of
    * its segment (the player halts there, see the effect below). False: no sentence waits. */
   const backFromAnnex = (stepId: string | undefined): boolean => {
@@ -2440,8 +2476,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     window.setTimeout(() => p.setPlaying(true), 0);
   }, [sentenceBack]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the sentence ends
   const resumeNow = () => {
-    setResumeHeld(false);
-    setResumeLeft(RESUME_ASK_S);
     // S13zc: the page is over: the camera goes back to the notebook even when the lesson waits
     // for what follows, or ends again (a question after the end); never asked twice
     if (seg) {
@@ -2455,32 +2489,28 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const resumeRef = useRef(resumeNow);
   useEffect(() => {
     resumeRef.current = resumeNow;
+    zoneResume.current = resumeNow;
     backRef.current = backFromAnnex;
   });
   useEffect(() => {
-    if (!resumeAsk) {
-      if (resumeKept.current) return; // R18: « non »: still held when the bar closes
-      setResumeHeld(false); // a new question next time
-      setResumeLeft(RESUME_ASK_S);
-      return;
-    }
-    if (resumeKept.current) {
-      resumeKept.current = false;
-      setResumeHeld(true); // R18: the page stays open, no countdown, nothing said again
-      return;
-    }
-    void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
-  }, [resumeAsk]);
-  // S13zc: the student writes (a key in the bar) or speaks: the countdown is cancelled, not
-  // only paused (it started again when the bar was emptied)
-  if (resumeAsk && !resumeHeld && (listening || !!pending)) setResumeHeld(true);
-  const resumeBusy = resumeHeld || listening || !!pending;
-  useEffect(() => {
-    if (!resumeAsk || resumeBusy) return;
-    if (resumeLeft <= 0) return resumeRef.current();
-    const t = window.setTimeout(() => setResumeLeft((n) => n - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [resumeAsk, resumeBusy, resumeLeft]);
+    if (!zoneEnd || !seg) return;
+    const stepId = seg.stepId;
+    if (zoneChecked.current.has(stepId)) return; // « non » to the check: the lesson stays paused
+    zoneChecked.current = new Set(zoneChecked.current).add(stepId);
+    if (!endsOnQuestion(lesson, stepId) || !live?.onHand || !started) return zoneResume.current();
+    void (async () => {
+      const answer = await awaitCheck();
+      if (handNow.current !== "checking") return; // the student did something else meanwhile
+      if (!answer) {
+        closeHand(false);
+        return zoneResume.current(); // nothing said: the lesson goes on
+      }
+      zoneBack.current = true;
+      checkAsked.current = ZONE_CHECK;
+      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+      sendHand(answer, true, answer);
+    })();
+  }, [zoneEnd]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end of each zone
   // SN4: the confidence scale: shown while the lesson waits at the end of a key step
   const [confBusy, setConfBusy] = useState<string | null>(null); // the tutor answers a choice
   const [confLeft, setConfLeft] = useState(CONFIDENCE_WAIT_S);
@@ -2532,36 +2562,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
     // it goes to the model with the scale's question awaited (state presented)
     if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
-    if (resumeAsk && !hand && live?.onHand && started) {
-      // R18: the answer to « On reprend ? » goes to the tutor's decision (the keywords are only
-      // its fallback): « oui » resumes, « non » keeps the page open, a question is answered
-      setDraft("");
-      setVoiced("");
-      stopMic();
-      setResumeHeld(true);
-      checkAsked.current = RESUME_QUESTION;
-      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
-      setHand("open");
-      handNow.current = "open";
-      return sendHand(text);
-    }
-    if (resumeAsk && !hand) {
-      // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
-      const r = resumeAnswer(text);
-      if (r === "go") {
-        setDraft("");
-        setVoiced("");
-        stopMic();
-        return resumeNow();
-      }
-      setResumeHeld(true);
-      if (r === "hold") {
-        setDraft("");
-        setVoiced("");
-        stopMic();
-        return;
-      }
-    }
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
     // S13zd: an answer awaited: the tutor's sentence is long over (« l'hypoténuse » answers a
@@ -2575,6 +2575,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     setDraft("");
     setVoiced("");
+    setQuickHand(null);
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
     // R13 (point 80): the box kept open after an answer that asked something, while the question
@@ -2636,6 +2637,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: `Indice : ${question.hints[k]}` }]);
     live?.onEvent?.({ step: step.id, kind: "indice" });
     if (!quiet) live?.onRelance?.("indice");
+  };
+  const handSend = (text: string) => {
+    setHandMenu(false);
+    setHandUp(null);
+    if (!canHand || !started || handNow.current) return;
+    unlockSound();
+    cutFlow.cut(); // S13w: silence first
+    p.setPlaying(false);
+    handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+    setHand("open");
+    handNow.current = "open";
+    setBarOpen(true);
+    sendHand(text, false, undefined, false, undefined, false, false); // never a direct order
   };
   useEffect(() => {
     sendRef.current = send;
@@ -2850,11 +2864,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && (onAnnex || annexPending)) {
-      e.preventDefault();
-      closeAnnexPage();
-      return;
-    }
     if (e.key === "Escape" && focus) {
       e.preventDefault();
       setFocus(false); // S14f
@@ -3019,6 +3028,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
   const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
 
+  // A1: the quick answers shown: those of the tutor's own question (a check, a question asked
+  // in an answer), else those of the question of the step still open
+  const quickHandOn = !!quickHand && (hand === "checking" || hand === "open");
+  const quickRow = quickHandOn
+    ? quickButtons({ proposed: quickHand })
+    : answerAwaited && answered[step.id] === undefined && !result && question
+      ? quickButtons({ choices: question.choices })
+      : null;
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
       data-bare={live?.bare ? "1" : undefined}
@@ -3074,15 +3091,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   if (live.mode === m) return;
                   live.onMode?.(m);
                   if (started) showNotice(settingNotice("mode", m));
-                }}>{m === "interactif" ? "Je participe" : "J'écoute"}</button>
+                }} title={MODE_HINTS[m]}>{MODE_NAMES[m]}</button>
             ))}
           </div>
         )}
-        {/* R17 (feedback 90): « Pas à pas » beside the mode, the same value as the settings' box */}
-        {stepToggleShown({ cahier: !!cahier, modeBar: !!(live?.onMode && live.mode) }) && (
-          <button className="text-btn step-toggle" data-action="step-mode" aria-pressed={settings.stepMode}
-            title="Pas à pas : chaque phrase attend « Suivant »" onClick={() => setSetting("stepMode", !settings.stepMode)}>Pas à pas</button>
-        )}
+        {/* A1 (DECISIONS 11/12 03 h 05): no « Pas à pas » button any more: « Je participe » stops at
+            each question; « chaque phrase attend Suivant » is in the settings only */}
         {cahier ? (
           <>
             {/* C1: a plain « 1× » (each click: the next speed), no browser list */}
@@ -3096,7 +3110,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 <span aria-hidden="true">⛶</span><span className="focus-label"> Focus</span></button>
             )}
             {started && !p.ended && (
-              <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+              <button className="text-btn finish" data-action="end-lesson" onClick={() => (live?.confirmEnd ? setAskEnd(true) : finishLesson())}>Terminer<span className="label">&nbsp;la leçon</span></button>
             )}
             {/* R6 (test of 10/12, point 53): full screen in the top bar, never hidden in « … » */}
             {fsOk && (
@@ -3115,6 +3129,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   aria-label="Sous-titres" title="Sous-titres (S)">Sous-titres<span className="more-state">{settings.subtitles ? "affichés" : "cachés"}</span></button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
                   aria-expanded={panel === "history"}>Historique</button>
+                {/* B1: the board as an image or a PDF, made in the browser */}
+                <BoardDownload className="more-item" testid="more-download" onOpen={() => setMoreOpen(false)} />
                 <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
                   data-action="more-report" aria-expanded={panel === "report"}>Signaler un problème</button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
@@ -3157,10 +3173,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
           data-plan-tucked={planTucked ? "1" : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
-          data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
+          data-annex={onAnnex ? "1" : "0"}
           style={cahier ? { touchAction: "none" } : undefined}>
           {planTuckedCss && <style>{planTuckedCss}</style>}
-          {backdrop}
           {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
           <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
@@ -3179,53 +3194,24 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 ))}
               </div>
           )}
-          {resumeAsk && (
-              <div className="resume-ask" role="status" data-testid="resume-ask">
-                <span>On reprend ?{resumeBusy ? "" : ` ${resumeLeft} s`}</span>
-                <button type="button" data-action="resume-wait" onClick={() => setResumeHeld(true)}>Attends</button>
-                <button type="button" data-action="resume-go" onClick={resumeNow}>On reprend</button>
-              </div>
-          )}
-          {(onAnnex || annexPending) && (
-            <button type="button" className="annex-close" data-action="close-annex" aria-label="Fermer la page" title="Fermer (Échap)"
-              onClick={closeAnnexPage}>×</button>
-          )}
           {annexPending && (
-            // S13zc: the notebook dimmed at the same time as the page, never a dark screen first
-            <div className="annex-dim" data-testid="annex-dim" aria-hidden="true" onClick={closeAnnexPage} />
-          )}
-          {annexPending && (
+            // A2: the answer is being written; the lesson waits (no page over the board)
             <div className="annex-pending" data-testid="annex-pending" role="status">
               <span className="annex-pending-title" style={{ fontFamily: `"${font.family}"` }}>{annexPending}</span>
-              <span className="annex-thinking" aria-label="Le tuteur prépare la page"><i /><i /><i /></span>
+              <span className="annex-thinking" aria-label="Le tuteur prépare sa réponse au tableau"><i /><i /><i /></span>
             </div>
           )}
-          {kept.length > 0 && (
-            <div className="annex-stack" data-testid="annex-stack" data-open={keptOpen ? "1" : "0"}>
-              <button type="button" className="annex-stack-btn" data-action="annexes" aria-expanded={keptOpen}
-                onClick={() => setKeptOpen((o) => !o)}>
-                Tes questions ({kept.length})
-              </button>
-              {keptOpen && (
-                <ul>
-                  {kept.map((a, i) => (
-                    <li key={a.step}>
-                      <button type="button" data-annex-open={a.step}
-                        onClick={() => {
-                          setKeptOpen(false);
-                          camera.look(screenView([0, a.box[1], VIEW_W, VIEW_H], screen, insets));
-                        }}>
-                        {i + 1}. {a.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          {cahier && (
+            // A2: zoom of the board (40 to 100 %) and the whole board; the student's own view
+            <div className="zoom-ctl" role="group" aria-label="Zoom du tableau" data-no-pan="">
+              <button type="button" data-action="zoom-out" aria-label="Dézoomer" title="Dézoomer" onClick={() => zoomStep(-1)}>−</button>
+              <button type="button" data-action="zoom-in" aria-label="Zoomer" title="Zoomer" onClick={() => zoomStep(1)}>+</button>
+              <button type="button" data-action="overview" onClick={showOverview}>Vue d&apos;ensemble</button>
             </div>
           )}
           {cahier && !camera.follow && (
-            <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir au direct">
-              ⤓ Suivez-moi
+            <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir à la leçon">
+              ⤓ Revenir à la leçon
             </button>
           )}
           {visualizing && (
@@ -3348,6 +3334,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </div>
             </div>
           )}
+          {askEnd && !p.ended && (
+            <FinishConfirm onYes={() => {
+              setAskEnd(false);
+              finishLesson();
+            }} onNo={() => setAskEnd(false)} />
+          )}
           {soundPill && (
             <p className="sound-pill" role="status" data-testid="sound-pill">🔊 Touche l&apos;écran pour le son</p>
           )}
@@ -3380,7 +3372,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               )
             ) : hand === "answering" ? null : (
               <>
-                <input value={listening ? "" : draft} data-heard={voiced ? "1" : "0"} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? send() : resumeAsk && setResumeHeld(true))} autoFocus={!!hand}
+                <input value={listening ? "" : draft} data-heard={voiced ? "1" : "0"} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} autoFocus={!!hand}
                   placeholder={listening ? "Je t'écoute…" : hand ? "Dis ou écris ce que tu veux dire…" : asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
                   aria-label={asking || hand || !question ? "Ta question" : "Ta réponse"} disabled={judging} />
                 {/* S13d: one microphone: the same 🎙️ as the pill (barred when off; a click turns it on) */}
@@ -3394,12 +3386,23 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </>
             )}
             {micError && <span className="ko" role="alert" data-testid="mic-error">{micError}</span>}
+            {/* A1: quick answers: a click is worth a typed answer */}
+            {quickRow && (
+              <div className="quick-answers" role="group" aria-label="Réponses rapides" data-testid="quick-answers">
+                {quickRow.map((b) => (
+                  <button key={`${b.kind}${b.index ?? b.text}`} type="button" data-quick={b.kind} data-quick-choice={b.index}
+                    data-action={b.kind === "ne-sais-pas" && !quickHandOn ? "dont-know" : undefined} disabled={judging}
+                    onClick={() => {
+                      if (b.kind === "choix" && b.index !== undefined) p.onChoice(step.id, b.index);
+                      else if (b.kind === "ne-sais-pas" && !quickHandOn) dontKnow();
+                      else send(b.text);
+                    }}>{b.kind === "choix" ? <Notation text={plainNotation(b.text)} /> : b.text}</button>
+                ))}
+              </div>
+            )}
             {question && (
               <>
                 <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
-                {question.choices && question.choices.length > 0 && (
-                  <button className="text-btn" data-action="dont-know" onClick={dontKnow}>Je ne sais pas</button>
-                )}
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
                 {/* S11e: after an answer the lesson goes on by itself (step-by-step: a click) */}
                 {(settings.stepMode || (!result && answered[step.id] === undefined)) && (
@@ -3519,10 +3522,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}<MicPrivacy /></span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
         {canHand ? (
-          <button className="text-btn" data-action="hand" data-visite="main" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
-            disabled={!started || (!!hand && handUp === null)}
-            aria-label={handUp !== null ? "Baisser la main" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : `${HAND_LABEL} (H)`}>
+          <span className="hand-wrap" ref={handWrap}>
+          <button className="text-btn" data-action="hand" data-visite="main" onClick={handClick} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
+            disabled={!started || (!!hand && handUp === null)} aria-haspopup={handUp !== null ? "menu" : undefined} aria-expanded={handUp !== null ? handMenu : undefined}
+            aria-label={handUp !== null ? "Main levée : que veux-tu ?" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (clic : envoyer tout de suite, H pour la baisser)" : `${HAND_LABEL} (H)`}>
             {cahier ? <HandIcon /> : "✋"}<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
+          {handMenu && handUp !== null && (
+            <span className="hand-menu" role="menu" aria-label="Envoyer tout de suite" data-testid="hand-menu">
+              {HAND_SENDS.map((text, i) => (
+                <button key={text} type="button" role="menuitem" data-hand-send={i} autoFocus={i === 0} onClick={() => handSend(text)}>{text}</button>
+              ))}
+              <button type="button" role="menuitem" data-hand-send="lever" onClick={() => setHandUp(null)}>Baisser la main</button>
+            </span>
+          )}
+          </span>
         ) : (
           <span className="soon" title="Bientôt">
             <button className="text-btn" disabled aria-label={`${HAND_LABEL} (bientôt)`}>{cahier ? <HandIcon /> : "✋"}<span className="label"> J&apos;ai une question</span></button>
@@ -3532,7 +3545,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {!cahier && settingsButton}
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} onWriting={chooseWriting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
@@ -3545,6 +3558,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </aside>
       )}
 
+      <ExportSource title={scenario.header.title} cahier={!!cahier} blocks={cahier?.blocks}
+        render={() => <Board prepared={prepared} state={shownState} theme="light" font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={p.shifts} inks={inks} />} />
       {fullNotebook && cahier && (
         <div className="cahier-full" data-testid="cahier-full">
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
@@ -3574,7 +3589,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true, speed, onSpeed }: {
+function SettingsPanel({ settings, set, onWriting, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true, speed, onSpeed }: {
   gribouDefault?: boolean; // S13u: who asks by level until the student chooses
   speed?: number; // R6 (point 52): the real speed of the lesson (shown), and the student's choice
   onSpeed?: (v: number) => void;
@@ -3582,16 +3597,27 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   onTutorChange?: () => void;
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
   onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
+  onWriting?: (w: Writing) => void; // B1: « Manuscrite » / « Imprimée » (kept on the account too)
 }) {
   const [nameRefused, setNameRefused] = useState(false); // S13i
   return (
     <aside className="panel settings" aria-label="Réglages">
       <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
-      <label>Police du tableau
-        <select value={settings.font} onChange={(e) => set("font", e.target.value)}>
-          {FONTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-        </select>
-      </label>
+      {/* B1: the writing of the board; « Manuscrite » keeps the choice of the handwriting */}
+      <fieldset className="writing-choice" data-setting="writing">
+        <legend>Écriture du tableau</legend>
+        {WRITINGS.map((w) => (
+          <label key={w.key} className="check"><input type="radio" name="board-writing" value={w.key} data-writing={w.key}
+            checked={writingOf(settings) === w.key} onChange={() => (onWriting ? onWriting(w.key) : undefined)} /> {w.label}</label>
+        ))}
+      </fieldset>
+      {writingOf(settings) === "manuscrite" && (
+        <label>Écriture à la main
+          <select value={settings.font} onChange={(e) => { set("font", e.target.value); set("handFont", e.target.value); }}>
+            {HAND_FONTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </label>
+      )}
       <label>Vitesse
         <select value={speed ?? settings.speed} onChange={(e) => { const v = Number(e.target.value); if (onSpeed) onSpeed(v); else { set("speed", v); set("speedChosen", true); } }}>
           {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
@@ -3617,7 +3643,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <TutorCards compact value={settings.tutor} onChange={(id) => { set("tutor", id); onTutorChange?.(); }} onPreview={onPreview} />
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
-      <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
+      <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Chaque phrase attend « Suivant »</label>
       <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (« Je participe »)</label>
       <label>Gribou
         <select data-setting="gribouVue" value={settings.gribouVue} onChange={(e) => set("gribouVue", e.target.value as GribouLevel)}>
@@ -3644,3 +3670,14 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   );
 }
 
+
+/** B1: tells « Télécharger » how to draw the board whole (light paper, no camera). */
+function ExportSource({ title, cahier, blocks, render }: {
+  title: string; cahier: boolean; blocks?: { box: readonly number[] }[]; render: () => ReactElement;
+}) {
+  useEffect(() => {
+    setBoardSource({ title, render, paper: BOARD_BG.light, blocks: cahier ? (blocks ?? []).map((b) => [b.box[1], b.box[1] + b.box[3]]) : [] });
+  });
+  useEffect(() => () => setBoardSource(null), []);
+  return null;
+}

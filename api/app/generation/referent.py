@@ -62,10 +62,17 @@ _FORM_WORDS = {
 }
 
 
+# A1: the three sends of the raised hand (« J'ai pas compris », « Va plus loin », « Un
+# exemple ? »): about what was just said, never with an object of their own
+_QUICK = _rx(r"(?:j\W?ai )?pas compris|va plus loin|un exemple")
+
+
 def objectless(heard: str) -> bool:
     """The request is about the form only (« ouvre au tableau », « écris-le », « fais un
     schéma », « montre », « réexplique », « plus lentement »), without an object of its own."""
     said = flat(heard)
+    if _QUICK.fullmatch(said.strip(" .?!")):
+        return True
     if not _DEMAND.search(said) or _STEP.search(said):
         return False
     return not (keywords(heard) - _FORM_WORDS)

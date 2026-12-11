@@ -30,6 +30,7 @@ from app.accounts import service as accounts
 from app.accounts.models import Device, LessonUsage, Student, now
 from app.config import Settings, get_settings
 from app.db import get_sessionmaker
+from app.legal import TERMS_TO_ACCEPT, terms_accepted
 from app.routes.comptes import DEVICE, DEVICE_DAYS, SESSION, Db, Who, _cookie, check_csrf, need
 
 router = APIRouter(tags=["temps"])
@@ -143,6 +144,8 @@ async def _who_may_start(
             student = await db.get(
                 Student, student.id, with_for_update=True, populate_existing=True
             )
+        if student is not None and not terms_accepted(student.terms_version):
+            raise garde.Refused(409, "cgu", TERMS_TO_ACCEPT)  # D3: before any minute taken
         await garde.may_start(db, student, device or Device(id="", anon_min=0.0), settings)
         if lesson_id is not None:  # B0f: the start's minutes, taken with the check
             await temps.start(db, lesson_id, student, device, settings.temps_depart_min)

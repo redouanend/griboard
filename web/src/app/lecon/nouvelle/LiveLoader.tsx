@@ -33,12 +33,11 @@ import { missingOnBoard, readJump, revisionOf, Turns } from "@/lib/lesson/versio
 import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { AccountDialog } from "@/components/compte/AccountDialog";
-import { ReportPanel } from "@/components/signalement/ReportPanel";
-import type { ReportContext } from "@/lib/signalement/signalement";
+import { EndScreen } from "@/components/fin/EndScreen";
+import { CONTINUE_ASK } from "@/lib/fin/fin";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
@@ -52,7 +51,6 @@ import {
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } from "@/lib/lesson/startWatch";
-import { GribouFigure } from "@/lib/lesson/GribouFigure";
 import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
@@ -61,7 +59,8 @@ import { HAND_FAULT, type BlockAction, type HandReply, type OrderAnswer } from "
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
-import { endChoices } from "@/lib/lesson/pin-list";
+import { filModeOf } from "@/lib/lesson/modes";
+import { quickOf } from "@/lib/lesson/quick";
 import { ACCUEIL, OPENING, PROGRAMME, isQuietProgramme, openingCount, openingScenario, quietProgramme, type OpeningTexts } from "@/lib/lesson/opening";
 import { GribouStart } from "@/lib/lesson/GribouStart";
 import { readProgress, startNotches, startScreen } from "@/lib/lesson/gribou-start";
@@ -80,7 +79,9 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
+import { withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
+import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
@@ -203,7 +204,8 @@ async function accountName(): Promise<string> {
 const devTail = () => (new URLSearchParams(window.location.search).get("dev") === "1" ? "&dev=1" : "");
 
 /** S13m: the title of the annex page of an action on a block (as MINI_TITLES, fil.py). */
-const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Détaille-moi ça", simple: "Plus simplement", exemple: "Montre un exemple" };
+// A1: our wordings (identite-et-limites), the same as the menu and the API's zone titles
+const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Explique-moi ça", simple: "Encore plus simple", exemple: "Montre un exemple" };
 
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
@@ -317,7 +319,9 @@ export function LiveLoader() {
   const startedAt = useRef(0); // C1: when this lesson came on screen (the end card says « N min »)
   const [endMinutes, setEndMinutes] = useState(0);
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
-  const [nextShut, setNextShut] = useState(false); // S14f: « Revoir le tableau » on the end card
+  const [nextShut, setNextShut] = useState(false); // S14f: the end closed (« × », Escape, A3: a big button)
+  const [endBand, setEndBand] = useState(0); // A3: the height of the end band: the board zooms out above it
+  const [replay, setReplay] = useState(0); // A3: « Revoir le tableau » (played again from the start)
   // SG2: at the end of the first board, Gribou offers its guided tour (once per student)
   const [offer, setOffer] = useState("");
   const offerVoice = useRef<Speaker | null>(null);
@@ -401,7 +405,7 @@ export function LiveLoader() {
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
           for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
-          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}) });
+          dispatch({ type: "restore", id: resumed, mode: filModeOf(st.mode), header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}), ...(st.ancres && typeof st.ancres === "object" ? { ancres: st.ancres as Record<string, string> } : {}) });
           if (st.started) return;
           since = Number(st.events) || 0;
         }
@@ -423,11 +427,12 @@ export function LiveLoader() {
         let partialId = ""; // C4: step 1 came by its first beat alone
         const first = () => {
           postedAt.current ??= performance.now();
-          return fetch("/api/generation/fil", {
+          // D3: CGU of this version not accepted (409 `cgu`): « Les CGU ont changé », then again
+          return withTerms(() => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS, ...examBody(req.exam ?? null) }),
-          });
+          }));
         };
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -542,8 +547,10 @@ export function LiveLoader() {
   // SN4: a copy of the lesson written so far (header and steps), read again once the API has
   // forgotten it (lib/lesson/revisit.ts)
   useEffect(() => {
-    if (fil.id && fil.header && fil.steps.length) keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps });
-  }, [fil.id, fil.header, fil.steps]);
+    if (!fil.id || !fil.header || !fil.steps.length) return;
+    const zones = { ...(fil.ancres ? { ancres: fil.ancres } : {}), ...(fil.pages ? { pages: fil.pages } : {}) }; // B2
+    keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps, ...(zones.ancres || zones.pages ? { fil: zones } : {}) });
+  }, [fil.id, fil.header, fil.steps, fil.ancres, fil.pages]);
   useEffect(() => keep(), [fil.hidden, keep]);
   // R2 (test of 10/12, point 35; SEO1): the tab says the title of the board (changed too when
   // another notion is asked in the middle of the lesson)
@@ -1149,6 +1156,7 @@ export function LiveLoader() {
       // R10 (feedback 65): it goes on by itself unless paused, asked to wait, or a question asked
       hold: out.type === "plafond" ? false : fault || !!waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : ""),
       asks: !fault && out.type !== "plafond" && waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : "") === "question",
+      quick: quickOf(out.reponses_rapides), // A1: two short answers under the tutor's question
       ...acts,
     };
   };
@@ -1223,10 +1231,12 @@ export function LiveLoader() {
     await Promise.all([reactedOr("autrement"), miniNow(at)]);
     return { text: "", voiceUrl: null, forme: "autrement" };
   };
-  /** S13b: an action on a block of the notebook (« Expliquer ça », « Plus simple », « Exemple »). */
-  const onBlock = async (block: string, action: BlockAction, beat: number | null): Promise<HandReply> => {
+  /** S13b, A1: an action on an element of the board (« Explique-moi ça », « Encore plus simple », « Montre un exemple »). */
+  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = ""): Promise<HandReply> => {
     const at = playing.current;
-    const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, events: events.current });
+    // A1: the element clicked is the target of the intervention (its id and its text, data)
+    const cible = { id: block, texte: text.slice(0, 400) };
+    const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, cible, events: events.current });
     if (out.type === "plafond") return { text: String(out.message ?? ""), voiceUrl: null };
     if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
     const said = String(out.dit ?? "");
@@ -1294,6 +1304,7 @@ export function LiveLoader() {
     );
   }
   if (reread && resumed) return <Reread id={resumed} lesson={reread} />;
+  const goneId = error === EXPIRED && typeof window !== "undefined" ? fil.id || resumed || "" : null;
   if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
@@ -1301,10 +1312,12 @@ export function LiveLoader() {
         {error === START_FAILED && (
           <> <button type="button" className="text-btn" data-action="retry-start" onClick={() => window.location.reload()}>Réessayer</button></>
         )}
-        {error === EXPIRED && (
-          // a full load: this loader keeps the lesson gone in its state
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          <> <button type="button" className="text-btn" data-action="new-lesson" onClick={() => window.location.assign("/lecon/nouvelle")}>Nouvelle leçon</button></>
+        {error === EXPIRED && goneId !== null && (
+          // a full load: this loader keeps the lesson gone in its state. R20: the board kept in
+          // this browser is replayed without any call (« Reprendre ce tableau »)
+          goneChoices(goneId, !!loadLesson(window.localStorage, goneId), window.location.href).map((c) => (
+            <Fragment key={c.action}> <button type="button" className="text-btn" data-action={c.action} onClick={() => window.location.assign(c.href)}>{c.label}</button></Fragment>
+          ))
         )}
       </p>
     );
@@ -1424,9 +1437,14 @@ export function LiveLoader() {
           void call(playing.current, true);
         },
         onFinish: () => setFinished(true),
+        // A3: the end: the board whole above the band; « Revoir le tableau »; « Terminer » asks first
+        overview: ended && !nextShut ? endBand : 0,
+        replay,
+        confirmEnd: true,
         onEnded: () => {
           setEndMinutes(Math.round((Date.now() - startedAt.current) / 60_000)); // C1: the real time spent
           setEnded(true);
+          setNextShut(false); // A3: ended again (after « On continue » or « Revoir le tableau »): the end comes back
           keepBoardState(fil.id, "terminee"); // S14e
           if (req?.exam) void markNotion(req.exam.id, req.exam.rank, "v", fil.id); // E1: seen
         },
@@ -1497,10 +1515,23 @@ export function LiveLoader() {
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
-      <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
+      <EndScreen lesson={fil.id ?? ""} title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
         exam={req?.exam ? req.exam.id : undefined}
         notions={req?.lecture && !req.exam ? otherNotions(source?.notions ?? [], [req.statement, ...fil.titles, prepared.scenario.header.title]) : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
-        onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
+        onNext={() => req && source?.next && startExercise(req, source.next.index)}
+        onClose={() => setNextShut(true)}
+        // A3: the tutor goes further (a step asked after the last one, played as it comes)
+        onContinue={() => {
+          setNextShut(true);
+          const last = fil.steps.at(-1)?.id;
+          if (last) ask(playing.current || last, CONTINUE_ASK);
+        }}
+        // A3: played again from the start, from what is there (no call)
+        onReplay={() => {
+          setNextShut(true);
+          setReplay((r) => r + 1);
+        }}
+        onHeight={setEndBand}
         report={{ lesson: fil.id ?? "", board: prepared.scenario.header.title, step: fil.steps.at(-1)?.id ?? "" }}
         offer={offer} onOffer={(yes) => {
           offerVoice.current?.stop();
@@ -1613,10 +1644,6 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
   );
 }
 
-/** S14f: the end card. The student picks among what exists: the next exercise of the same
- * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
- * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
- * still be asked. */
 /** E1: back to the page « Mon examen » of this board. V1 (DECISIONS 10/12 17 h 50): the notion
  * is « Vue » only when its board is finished (played to its end), else « En cours ». */
 async function backToExam(lesson: ExamLesson, session: string | undefined, done = false): Promise<void> {
@@ -1631,93 +1658,6 @@ function ExamReturn({ lesson, session, done = false }: { lesson: ExamLesson; ses
     </button>
   );
 }
-
-function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report, notions = [], onNotion, exam }: {
-  exam?: string; // E1: the page « Mon examen » of this board: « Retour à mon examen » first
-  title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void;
-  notions?: string[]; onNotion?: (notion: string) => void; // D1: the other notions of the course
-  offer?: string; onOffer?: (yes: boolean) => void; // SG2: Gribou's offer of a guided tour (first board only)
-  report: ReportContext; // B0e: « Signaler un problème », the lesson, its board and its last step
-}) {
-  const [reporting, setReporting] = useState(false);
-  const choices = endChoices(!!next);
-  // C1: a large card in the middle of the veiled board (mock-up Fin): the handwritten title next
-  // to Gribou, the choices as full-width blocks; the summary gives the minutes only when known
-  const summary = [title, minutes >= 1 ? `${minutes} min` : ""].filter(Boolean).join(" · ");
-  // C2 (09/12, 17 h 04): the card simply closes (« × » or Escape) and leaves the final board,
-  // like « Revoir le tableau »
-  const close = useRef(onReview);
-  useEffect(() => {
-    close.current = onReview;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".end-report")) close.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  return (
-    <>
-      <div className="end-veil" aria-hidden="true" />
-      <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
-        <button type="button" className="end-card-close" data-action="end-close" aria-label="Fermer" onClick={onReview}>×</button>
-        <div className="end-card-head">
-          {/* SG1: Gribou claps (drawn in code; still with reduced motion) */}
-          <span className="end-card-gribou" data-testid="end-gribou" data-pose="clap"><GribouFigure mood="happy" pose="clap" /></span>
-          <div>
-            <h2 id="end-card-title">Bravo, c&apos;est fini !</h2>
-            {summary && <p className="end-card-lesson" data-testid="end-card-summary">{summary}</p>}
-          </div>
-        </div>
-        {offer && (
-          <div className="end-card-visite" data-testid="visite-offer" role="group" aria-label="Visite guidée">
-            <p>{offer}</p>
-            <div>
-              <button type="button" className="end-choice primary" data-action="visite-yes" onClick={() => onOffer?.(true)}>Vas-y</button>
-              <button type="button" className="end-choice" data-action="visite-no" onClick={() => onOffer?.(false)}>Pas la peine, t&apos;inquiète</button>
-            </div>
-          </div>
-        )}
-        <p className="end-card-ask">Et maintenant ?</p>
-        <div className="end-card-actions">
-          {choices.includes("next") && next && (
-            <button type="button" className="end-choice primary" data-action="next-exercise" data-testid="next-exercise" onClick={onNext}>
-              Exercice suivant <span>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</span>
-            </button>
-          )}
-          {exam && (
-            <button type="button" className="end-choice primary" data-action="end-exam" onClick={() => window.location.assign(examHref(exam))}>
-              Retour à mon examen
-            </button>
-          )}
-          <button type="button" className="end-choice" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
-          <Link className="end-choice" data-action="end-new" href="/">Nouvelle leçon</Link>
-        </div>
-        {notions.length > 0 && (
-          <div className="end-card-notions" role="group" aria-label="Une autre notion du cours ?" data-testid="end-notions">
-            <p className="end-card-ask">Une autre notion du cours ?</p>
-            <div className="end-card-actions">
-              {notions.map((n) => (
-                <button key={n} type="button" className="end-choice" data-action="other-notion" onClick={() => onNotion?.(n)}>{n}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="end-card-foot">
-          <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
-          <button type="button" className="end-card-boards end-card-report" data-action="end-report" onClick={() => setReporting(true)}>Signaler un problème</button>
-        </div>
-      </div>
-      {reporting && (
-        <div className="end-report" onClick={(e) => e.target === e.currentTarget && setReporting(false)}>
-          <ReportPanel className="report-card" context={report} onClose={() => setReporting(false)} />
-        </div>
-      )}
-    </>
-  );
-}
-
 
 /** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote.
  * S10: a document without thumbnail (Word, slides, text, web page, video): its name and link. */

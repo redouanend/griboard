@@ -4,17 +4,23 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ShareReplayDialog } from "@/components/replay/ShareReplay";
+import { currentMe, onMe } from "@/lib/compte/account";
 import { MODES, type Mode } from "@/lib/home/mode";
+import { myReplays, replayUrl, stopReplay, type ReplayLink } from "@/lib/replay/replay";
 import { BOARD_GONE, dateLabel, filterBoards } from "@/lib/tableaux/store";
 import { SUBJECTS, subjectLook, type Subject } from "@/lib/tableaux/subject";
 import { useBoards } from "@/lib/tableaux/useBoards";
 
 import { Notebook } from "./Notebook";
 import "./tableaux.css";
+import "../replay/replay.css";
 
 const ALL_MODES = "Tous les modes";
 // E1: the filter of the pages « Mon examen » says « Examens »
 const FILTER_LABELS: Partial<Record<Mode, string>> = { exam: "Examens" };
+
+const without = <T,>(all: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
 
 export function BoardList() {
   const boards = useBoards();
@@ -36,6 +42,37 @@ export function BoardList() {
   }, [modeOpen]);
   // only the subjects the student has, in the fixed order of the palette
   const subjects = useMemo(() => SUBJECTS.filter((s) => boards?.some((b) => b.subject === s.id)), [boards]);
+  // B2: the replays shared (signed in only): « Partager le replay », « Copier le lien »,
+  // « Arrêter le partage » under each notebook
+  const [signed, setSigned] = useState(false);
+  const [replays, setReplays] = useState<Record<string, ReplayLink>>({});
+  const [sharing, setSharing] = useState("");
+  const [copied, setCopied] = useState("");
+  useEffect(() => {
+    let on = true;
+    const read = (connected: boolean) => {
+      setSigned(connected);
+      if (connected) void myReplays().then((r) => on && setReplays(r));
+      else setReplays({});
+    };
+    void currentMe().then((me) => on && read(me.connecte));
+    const off = onMe((me) => read(me.connecte));
+    return () => {
+      on = false;
+      off();
+    };
+  }, []);
+  const copyLink = async (id: string, token: string) => {
+    try {
+      await navigator.clipboard.writeText(replayUrl(window.location.origin, token));
+      setCopied(id);
+    } catch {
+      setSharing(id); // the window shows the link to select
+    }
+  };
+  const stopLink = async (id: string) => {
+    if (await stopReplay(id)) setReplays((all) => without(all, id));
+  };
   const shown = useMemo(() => filterBoards(boards ?? [], { subject, mode, search }), [boards, subject, mode, search]);
   if (!boards) return <p className="boards-note" aria-busy="true" />;
   if (!boards.length) {
@@ -93,7 +130,8 @@ export function BoardList() {
       </p>
       <div className="boards-grid" data-testid="boards-grid">
         {shown.map((b) => (
-          <Notebook key={b.id} board={b} className="boards-card">
+          <div key={b.id} className="boards-item">
+          <Notebook board={b} className="boards-card">
             <span className="boards-cover">{b.title}</span>
             <span className="boards-meta">
               <span>
@@ -104,8 +142,27 @@ export function BoardList() {
             {/* C2: no line « En cours / Terminée » (mock-up); a lesson gone is still said */}
             {b.state === "expiree" && <span className="boards-state" data-state={b.state}>{BOARD_GONE}</span>}
           </Notebook>
+          {signed && b.state !== "expiree" && b.mode !== "exam" && (
+            <div className="boards-share" data-testid="boards-share" data-board-share={b.id}>
+              {replays[b.id] ? (
+                <>
+                  <button type="button" data-action="board-replay-copy" onClick={() => void copyLink(b.id, replays[b.id].token)}>
+                    {copied === b.id ? "Lien copié" : "Copier le lien"}
+                  </button>
+                  <button type="button" data-action="board-replay-stop" onClick={() => void stopLink(b.id)}>Arrêter le partage</button>
+                </>
+              ) : (
+                <button type="button" data-action="board-replay-share" onClick={() => setSharing(b.id)}>Partager le replay</button>
+              )}
+            </div>
+          )}
+          </div>
         ))}
       </div>
+      {sharing && (
+        <ShareReplayDialog boardId={sharing} onClose={() => setSharing("")}
+          onLink={(link) => setReplays((all) => (link ? { ...all, [sharing]: link } : without(all, sharing)))} />
+      )}
     </>
   );
 }

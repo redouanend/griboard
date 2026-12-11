@@ -8,7 +8,9 @@ writes the header and step 1; POST /generation/fil/{id}/suite (JSON) the step af
 (asked when `after` starts playing, asked again once the student answered: the same step, or a
 new one when the answer changed the game); POST /generation/fil/{id}/question a mini-step.
 Sessions live in this process (FIL_SESSIONS_MAX, idle for FIL_TTL_S: dropped; any request
-about a session keeps it alive).
+about a session keeps it alive). R20: their state is also kept in the database
+(`generation/durable.py`): a session unknown in memory (a restart) is reloaded by the next
+request about it (`revive`).
 
 S11g, a pause that holds: the start (header + step 1) is written in background, apart from the
 connection; its events are kept (`_Feed`). POST /generation/fil follows them, GET
@@ -74,8 +76,8 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
+from app.generation import durable, referent, traces
 from app.generation import orders as direct
-from app.generation import referent, traces
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -137,15 +139,20 @@ from app.voice.tutors import (
 from app.warm import starting as warming_paused
 
 
-async def fil_owner(request: Request) -> None:
+async def fil_owner(request: Request):
     """C1 (review M1): a lesson « au fil » is used only by the account that started it (404
-    otherwise, as an unknown lesson)."""
+    otherwise, as an unknown lesson). R20: a lesson unknown in memory is reloaded from the
+    database first (a restart of the API); after a POST, its state is kept again."""
     key = request.path_params.get("session_id")
     if key is None:
+        yield
         return
-    found = _FIL.get(str(key))
+    found = await revive(str(key))
     if found is not None:
         await check_owner(request, found[0].owner, "Leçon inconnue ou expirée.")
+    yield
+    if request.method in ("POST", "DELETE"):
+        persist(str(key))
 
 
 router = APIRouter(prefix="/generation", tags=["generation"], dependencies=[Depends(fil_owner)])
@@ -319,8 +326,28 @@ class _Feed:
                 yield ": ping\n\n" + sse(WAITING)
 
 
+# A1: the two modes keep our names (« Je participe », « J'écoute ») over the same values; a
+# value written with their names (an old link, a test) is read as the same mode
+_MODE_NAMES = {"participe": "interactif", "je_participe": "interactif", "ecoute": "expose"}
+_MODE_NAMES |= {"j_ecoute": "expose", "jecoute": "expose"}
+
+
+def mode_value(value: object) -> object:
+    """A1: « participe » / « ecoute » read as « interactif » / « expose »; others unchanged."""
+    if not isinstance(value, str):
+        return value
+    flat = re.sub(r"\W+", "_", value.strip().casefold().replace("é", "e")).strip("_")
+    return _MODE_NAMES.get(flat, value)
+
+
 class FilBody(LessonBody):
     fil_mode: Literal["interactif", "expose"] = "interactif"
+
+    @field_validator("fil_mode", mode="before")
+    @classmethod
+    def _mode_names(cls, value: object) -> object:
+        return mode_value(value)
+
     # S11c: the voice of the lesson (registry name; None: VOIX_LECON) and the « Voix » setting
     voix: str | None = Field(default=None, max_length=48)
     voix_active: bool = True
@@ -368,6 +395,12 @@ class SuiteBody(BaseModel):
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
     mode: Literal["interactif", "expose"] | None = None
     voix_active: bool | None = None  # S11c: the « Voix » setting changed (next steps)
+
+    @field_validator("mode", mode="before")
+    @classmethod
+    def _mode_names(cls, value: object) -> object:
+        return mode_value(value)
+
     # C3: elements the student erased that the step prepared next relies on (written again)
     absents: list[str] | None = Field(default=None, max_length=60)
 
@@ -468,11 +501,116 @@ class BlockBody(OtherBody):
 
     action: Literal["expliquer", "simple", "exemple"]
     block: str = Field(min_length=1, max_length=40)
+    # A1: the element clicked on the board (its id and its text, data): the target of the
+    # intervention; the answer zone is written level with it
+    cible: BoardItem | None = None
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
 _FEEDS: dict[str, _Feed] = {}
 _VOICE: dict[str, LessonVoice] = {}
+# R20: what reviving a lesson needs beyond its session (student, voice, tutor, account)
+_META: dict[str, dict] = {}
+_REVIVING: dict[str, asyncio.Future] = {}
+
+
+def persist(session_id: str) -> None:
+    """R20: the useful state of the lesson written in the database, in background (after each
+    step sent and each intervention decided). A lesson not started (no step) is not kept."""
+    found = _FIL.get(session_id)
+    if found is None:
+        return
+    session, generator = found
+    if session.header is None or not session.steps or session.refused:
+        return
+    feed = _FEEDS.get(session_id)
+    voice = _VOICE.get(session_id)
+    meta = dict(_META.get(session_id) or {})
+    meta |= {
+        "hello": feed.events[0] if feed and feed.events else {},
+        "tone": generator.tone,
+        "voix": voice.spec.name if voice is not None else meta.get("voix"),
+        "voix_active": voice.enabled if voice is not None else False,
+    }
+    try:
+        data = durable.snapshot(session, meta)
+        durable.save(session.id, session.owner, meta.get("student_id"), data)
+    except Exception:  # noqa: BLE001 - never a stop of the lesson for its copy
+        log.exception("fil %s: state not kept", session_id)
+
+
+async def revive(session_id: str) -> tuple[FilSession, FilGenerator] | None:
+    """R20: the lesson in memory, else reloaded from the database (one load at a time per
+    lesson), else None. Nothing is written again: the steps sent come back as they were."""
+    found = _FIL.get(session_id)
+    if found is not None or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", session_id):
+        return found
+    pending = _REVIVING.get(session_id)
+    if pending is not None:
+        return await asyncio.shield(pending)
+    done: asyncio.Future = asyncio.get_running_loop().create_future()
+    _REVIVING[session_id] = done
+    result = None
+    try:
+        result = await _reload(session_id)
+    except Exception:  # noqa: BLE001 - unreadable or database away: as an unknown lesson
+        log.exception("fil %s: not reloaded", session_id)
+    finally:
+        _REVIVING.pop(session_id, None)
+        done.set_result(result)
+    return result
+
+
+async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
+    kept = await durable.load(session_id)
+    if kept is None:
+        return None
+    found = _FIL.get(session_id)
+    if found is not None:  # started again meanwhile
+        return found
+    _owner, data = kept
+    session = durable.restored(data)
+    meta = dict(data.get("meta") or {})
+    settings = get_settings()
+    generator = fil_generator_for(settings)
+    generator.tone = str(meta.get("tone") or "")
+    try:
+        voice = lesson_voice(
+            settings,
+            meta.get("voix") or None,
+            session.id,
+            str(meta.get("student") or "anonyme"),
+            bool(meta.get("voix_active")),
+        )
+    except HTTPException:  # a voice gone from the registry: the lesson's default one
+        voice = lesson_voice(
+            settings, None, session.id, str(meta.get("student") or "anonyme"), False
+        )
+    hello = dict(meta.pop("hello", None) or {"type": "session", "id": session.id})
+    if meta.get("tutor"):
+        hello["tutor"] = meta["tutor"]
+    feed = _Feed()
+    feed.add(hello)
+    feed.add({"type": "end", "status": "valide", "lesson": session.id, "repris": True})
+    _forget_old()
+    _FIL[session.id] = (session, generator)
+    _VOICE[session.id] = voice
+    _FEEDS[session.id] = feed
+    _META[session.id] = meta
+    temps_routes.serving(session.id)
+    # the steps played and sent: their voices come from the cache (said before the restart)
+    voice.prepare(dump_model(session.steps[-1]))
+    for w in session.written.values():
+        voice.prepare(dump_model(w.task.result()[0]))
+    log.info(
+        "fil %s: reloaded from the database (%d steps, %d sent ahead)",
+        session.id,
+        len(session.steps),
+        len(session.written),
+    )
+    return _FIL[session.id]
+
+
 _CACHES: dict[str, VoiceCache] = {}
 
 
@@ -555,6 +693,7 @@ def _drop(key: str) -> None:
     _FIL.pop(key, None)
     _VOICE.pop(key, None)
     _FEEDS.pop(key, None)
+    _META.pop(key, None)
     for tasks in (_MINIS, _HOOKS, _CHECKS, _LATE_CHECKS):
         task = tasks.pop(key, None)
         if task is not None and not task.done():
@@ -1105,6 +1244,11 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
+    _META[session.id] = {  # R20: to revive it after a restart
+        "student": body.student,
+        "student_id": student_id,
+        "device_id": device_id,
+    }
     generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
@@ -1280,6 +1424,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             feed.add({"type": "end", "status": "echec", "reason": str(err)[:200]})
         finally:
             feed.close()
+            persist(session.id)  # R20: the start written: kept
 
     feed.task = asyncio.create_task(write())
     if start.deferred:
@@ -1289,6 +1434,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             if feed.task is not None and not feed.task.done():
                 feed.task.cancel()
             _drop(session.id)
+            durable.drop(session.id)  # R20: never reloaded after a restart
 
         _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop)
     return _event_stream(feed.follow())
@@ -1375,6 +1521,22 @@ async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
     }
 
 
+@router.post("/essai/redemarrage", status_code=204)
+async def fil_restart_test() -> None:
+    """R20, e2e only (ESSAI_REDEMARRAGE=true, never in production; 404 otherwise): the API
+    « restarts »: the states waiting are written, then no lesson is left in memory (the next
+    request about one reloads it from the database)."""
+    if not get_settings().essai_redemarrage:
+        raise HTTPException(404, "Not Found")
+    from app.db import drain
+
+    await drain()
+    for key in list(_FIL):
+        _drop(key)
+    durable._PENDING.clear()
+    log.info("R20: lessons dropped from memory (restart simulated)")
+
+
 @router.get("/fil/{session_id}/accroche")
 async def fil_hook(session_id: str, attente: float = 1.2) -> dict:
     """S13s: the hook on the subject, once: waited for `attente` s at most (then {"text": ""}:
@@ -1421,6 +1583,7 @@ async def fil_state(session_id: str) -> dict:
         "steps": steps,
         "revision": session.plan_rev,  # C3: the active plan revision
         "pages": dict(session.pages),  # R18: mini-steps written on the page of another one
+        "ancres": dict(session.anchors),  # A2: each answer zone level with this element
         "started": bool(feed and feed.over),
         "events": len(feed.events) if feed else 0,
         "voice": hello.get("voice"),
@@ -1629,6 +1792,7 @@ async def fil_tutor(session_id: str, body: TutorBody) -> dict:
     settings = get_settings()
     tutor = tutor_for(settings, body.tuteur)
     generator.tone = tutor.tone()
+    _META.setdefault(session_id, {})["tutor"] = tutor.public()  # R20: told after a reload
     if session.sensitive:  # S13k: the sobriety instruction stays with the new tutor
         generator.tone = f"{generator.tone}\n\n{safety.SOBER}".strip()
     voice = _VOICE.get(session_id)
@@ -2036,6 +2200,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
         if not body.early:
             session.cancelled_run = 0
         out = await _answered(session_id, session, generator, body, spec, found, said_first)
+        persist(session_id)  # R20: the decision applied: kept
         yield json.dumps(out, ensure_ascii=False) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
@@ -2218,6 +2383,8 @@ async def _answered(
         "montrer": found.montrer,  # S13r: the board elements shown while it is said
         "effacer": found.erase if found.ok else [],  # I3: erased on the board as it is said
         "verifie": found.verifie,
+        # A1: two short answers under the tutor's open question (buttons), checked by the code
+        "reponses_rapides": found.quick if found.ok else [],
         "reprise": reprise,
         "reprise_voice": back,
         "decision": found.public(),  # I2: intents, answer, resume, actions (validated)
@@ -2292,6 +2459,7 @@ def _mini_task(
     block: str = "",
     beat: int | None = None,
     hint: str = "",
+    near: str = "",
 ) -> None:
     """S13b: a mini-step asked by the student (« Autrement », an action on a block): written in
     background, the prepared step kept (the lesson goes on where it was), the step cut at the
@@ -2308,6 +2476,7 @@ def _mini_task(
             purpose=purpose,
             block=block,
             cut=beat,
+            near=near,
         ),
     )
 
@@ -2392,8 +2561,15 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
         return over
     settings = get_settings()
     events = [event_of(e.model_dump()) for e in body.events]
-    label = {"expliquer": "Explique-moi ça.", "simple": "Plus simple.", "exemple": "Un exemple."}
+    # A1: our wordings (the menu of the click), the element named when the browser sent it
+    label = {
+        "expliquer": "Explique-moi ça.",
+        "simple": "Encore plus simple.",
+        "exemple": "Montre un exemple.",
+    }
     text = label[body.action]
+    if body.cible is not None and body.cible.id == body.block and body.cible.texte.strip():
+        text = f"{text[:-1]} : « {' '.join(body.cible.texte.split())[:200]} »"
     forme, said, voice, latency, paid = "tableau", "", None, 0.0, 0.0
     if body.action == "expliquer":
         spec, llm = _exchange_model(settings)
@@ -2413,6 +2589,9 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             mode=session.request.mode,
         )
         await _log_exchange(session, generator, spec, body.after, "bloc", found)
+        # A1: an intervention like any other: one turn, its answer the referent of the next one
+        referent.count(session.referent)
+        referent.record(session.referent, text, found, body.after, _plan_ids(session))
         forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
         if first := opening(found):
             session.openings.append(first)
@@ -2432,6 +2611,7 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             block=content,
             beat=body.beat,
             hint=said,
+            near=body.block,
         )
     session.interventions.append(
         {
@@ -2576,6 +2756,7 @@ async def fil_intervention_step(session_id: str) -> dict:
         raise
     if _MINIS.get(session_id) is task:
         _MINIS.pop(session_id, None)
+    persist(session_id)  # R20: the mini-step sent: kept
     return _say(session_id, found)
 
 

@@ -7,7 +7,7 @@ import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 import { onOpen as onVisiteOpen } from "@/lib/visite/visite-steps";
 
-import { GLIDE_S, inAnnex, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
+import { boardWidth, GLIDE_S, moveOffset, movedBox, onOldPage, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
@@ -30,11 +30,21 @@ export interface ChoiceResult {
 }
 
 export type BlockActionName = "expliquer" | "simple" | "exemple";
+// A1: our wordings (docs/recherche/identite-et-limites.md), never theirs
 export const BLOCK_ACTIONS: readonly { action: BlockActionName; label: string }[] = [
-  { action: "expliquer", label: "Détaille-moi ça" },
-  { action: "simple", label: "Plus simplement" },
+  { action: "expliquer", label: "Explique-moi ça" },
+  { action: "simple", label: "Encore plus simple" },
   { action: "exemple", label: "Montre un exemple" },
 ];
+/** A1: the blocks a click selects (a text, a formula, a section title, a figure or a drawing);
+ * never the « À toi » box (its choices are clicked) nor a sticky note (a click folds it). */
+/** A1: what a screen reader says of an element of the notebook reached with Tab. */
+export function blockLabel(kind: Block["kind"]): string {
+  return kind === "figure" ? "Ce schéma : Entrée pour le menu" : kind === "section" ? "Ce titre : Entrée pour le menu" : "Ce passage : Entrée pour le menu";
+}
+export function selectableBlock(kind: Block["kind"]): boolean {
+  return kind === "text" || kind === "section" || kind === "figure";
+}
 export const LONG_PRESS_MS = 450; // S13b: a long press on a phone shows the bar
 
 export interface BoardProps {
@@ -799,22 +809,23 @@ function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean 
   );
 }
 
-/** Frame around a whole block of the notebook, on hover or touch (S08e); the place of the
- * future action bar (S13) is kept above it. */
+/** Frame around a whole block of the notebook, on hover (S08e). A1: the block clicked (or
+ * chosen with Enter / Space) is circled in dots, its small menu above it. */
 const BAR_W = 520; // C1: room for the three dark pills at 13 px on screen
 const BAR_H = 48;
 
-function BlockFrame({ block, onAction }: { block: Block; onAction?: (block: string, action: BlockActionName) => void }) {
+function BlockFrame({ block, onAction, selected, focusFirst }: { block: Block; onAction?: (block: string, action: BlockActionName) => void; selected?: boolean; focusFirst?: boolean }) {
   const [x, y, w, h] = block.box;
   const pad = 8;
   return (
-    <g data-block-frame={block.id} data-block-kind={block.kind} pointerEvents="none">
+    <g data-block-frame={block.id} data-block-kind={block.kind} data-selected={selected ? "1" : undefined} pointerEvents="none">
       {onAction ? (
-        // S13b: the actions on the block, over its frame
+        // S13b, A1: the menu of the element clicked, over its frame
         <foreignObject data-block-bar={block.id} x={x - pad} y={y - pad - BAR_H - 6} width={BAR_W} height={BAR_H} pointerEvents="auto">
-          <div className="block-bar" role="toolbar" aria-label="Actions sur ce passage">
-            {BLOCK_ACTIONS.map((a) => (
-              <button key={a.action} type="button" data-block-action={a.action} data-visite={a.action === "expliquer" ? "detail" : undefined}
+          <div className="block-bar" role="menu" aria-label="Que veux-tu sur ce passage ?">
+            {BLOCK_ACTIONS.map((a, i) => (
+              <button key={a.action} type="button" role="menuitem" data-block-action={a.action} data-visite={a.action === "expliquer" ? "detail" : undefined}
+                autoFocus={focusFirst && i === 0}
                 onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()}
                 onClick={(ev) => { ev.stopPropagation(); onAction(block.id, a.action); }}>{a.label}</button>
             ))}
@@ -824,7 +835,8 @@ function BlockFrame({ block, onAction }: { block: Block; onAction?: (block: stri
         <rect data-block-bar={block.id} x={x - pad} y={y - pad - 48} width={Math.min(360, w + 2 * pad)} height={40} fill="none" />
       )}
       <rect x={x - pad} y={y - pad} width={w + 2 * pad} height={h + 2 * pad} rx={10} fill="none"
-        stroke={BRAND} strokeWidth={1.5} strokeDasharray="6 6" strokeOpacity={0.8} />
+        stroke={BRAND} strokeWidth={selected ? 2.5 : 1.5} strokeDasharray={selected ? "3 7" : "6 6"} strokeLinecap="round"
+        strokeOpacity={selected ? 1 : 0.55} />
     </g>
   );
 }
@@ -1243,13 +1255,15 @@ export function Board(props: BoardProps) {
     press.current = null;
   };
   const drawnIds = useMemo(() => new Set(state.els.filter((e) => e.draw > 0).map((e) => e.id)), [state.els]);
+  const menuRef = useRef<string | null>(null);
   const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
     const svg = svgRef.current;
     const m = svg?.getScreenCTM();
     if (!svg || !m || !cahier) return null;
     const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
     const pad = 8;
-    const shown = hovered ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+    const open = menuRef.current; // A1: over the menu of the element clicked: that element
+    const shown = open ? cahier.blocks.find((b) => b.id === open) : undefined;
     if (shown && props.onBlockAction) {
       const [bx, by] = shown.kind === "figure" ? shifted(shown.id, shown.box) : shown.box;
       if (pt.x >= bx - pad && pt.x <= bx - pad + BAR_W && pt.y >= by - pad - BAR_H - 6 && pt.y <= by - pad) return shown.id;
@@ -1270,9 +1284,37 @@ export function Board(props: BoardProps) {
     lastBlock.current = lastId;
   }, [lastId]);
   useEffect(() => onVisiteOpen((what, open) => what === "bloc" && setPinned(open ? lastBlock.current : null)), []);
-  const framed = pinned ?? hovered;
-  const found = cahier && framed && drawnIds.has(framed) ? cahier.blocks.find((b) => b.id === framed) : undefined;
-  const hoverBlock = found?.kind === "figure" ? { ...found, box: shifted(found.id, found.box) } : found;
+  // A1: the element clicked (or chosen from the keyboard): circled in dots with its menu, until
+  // an action, Escape, a click elsewhere or the menu not allowed any more (« À toi », an answer)
+  const [selected, setSelected] = useState<{ id: string; keyboard: boolean } | null>(null);
+  const onBlockAction = props.onBlockAction;
+  const picked = onBlockAction && selected && drawnIds.has(selected.id) ? selected.id : null;
+  useEffect(() => {
+    if (!picked) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      e.preventDefault();
+      const back = svgRef.current?.querySelector<SVGElement>(`[data-block-key="${CSS.escape(picked)}"]`);
+      setSelected(null);
+      back?.focus();
+    };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [picked]);
+  const placed = (b: Block): Block => (b.kind === "figure" ? { ...b, box: shifted(b.id, b.box) } : b);
+  const menuId = pinned ?? picked;
+  const menuFound = cahier && menuId && drawnIds.has(menuId) ? cahier.blocks.find((b) => b.id === menuId) : undefined;
+  const menuBlock = menuFound ? placed(menuFound) : undefined;
+  useEffect(() => {
+    menuRef.current = menuBlock && onBlockAction ? menuBlock.id : null;
+  });
+  const found = cahier && hovered && hovered !== menuId && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+  const hoverBlock = found ? placed(found) : undefined;
+  const act = onBlockAction ? (block: string, action: BlockActionName) => {
+    setSelected(null);
+    onBlockAction(block, action);
+  } : undefined;
   const attach = cam?.attach;
   const setSvg = useCallback(
     (svg: SVGSVGElement | null) => {
@@ -1424,7 +1466,9 @@ export function Board(props: BoardProps) {
   const bg = BOARD_BG[theme];
   // S08j: zoomed out or pulled past an edge, the student sees where the notebook ends
   // the whole notebook without a camera (full-height capture); the camera sets its own view
-  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !inAnnex(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !onOldPage(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  // A2: the board goes on to the right of the notebook where answers are written (their zones)
+  const paperW = cahier ? boardWidth((cahier.annexes ?? []).map((a) => a.box)) : 1600;
   const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : pagesView(props.zoom ?? 1, active ? layout.els[active.id] : undefined);
   return (
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
@@ -1436,6 +1480,13 @@ export function Board(props: BoardProps) {
         if (pr && pressMoved(pr, { x: ev.clientX, y: ev.clientY })) cancelPress(); // a pan
       } : undefined}
       onPointerLeave={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(null) : undefined}
+      onClick={cahier && onBlockAction ? (ev) => {
+        // A1: a click (never the end of a drag: see pan.ts) selects the element under it
+        if ((ev.target as globalThis.Element | null)?.closest?.("[data-block-bar], [data-choice], [data-note], [data-note-open]")) return;
+        const id = blockAt(ev);
+        const b = id ? cahier.blocks.find((x) => x.id === id) : undefined;
+        setSelected(b && selectableBlock(b.kind) && b.id !== picked ? { id: b.id, keyboard: false } : null);
+      } : undefined}
       onPointerDown={cahier ? (ev) => {
         if (ev.pointerType === "mouse") return;
         cancelPress();
@@ -1455,7 +1506,7 @@ export function Board(props: BoardProps) {
       } : undefined}>
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
-        <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
+        <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? paperW + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
         {cam && cahier?.annexes?.map((a) => (
           <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE} />
         ))}
@@ -1470,7 +1521,24 @@ export function Board(props: BoardProps) {
         {markNodes(false)}
         {body.filter((b) => b.note).map((b) => b.node)}
         {cahier && props.links && <BlockLinks links={props.links} blocks={cahier.blocks} drawn={drawnIds} at={(b) => (b.kind === "figure" ? shifted(b.id, b.box) : b.box)} />}
-        {hoverBlock && <BlockFrame block={hoverBlock} onAction={props.onBlockAction} />}
+        {hoverBlock && <BlockFrame block={hoverBlock} />}
+        {menuBlock && <BlockFrame block={menuBlock} onAction={act} selected={!!picked} focusFirst={selected?.keyboard} />}
+        {/* A1: each element of the notebook reached with Tab; Enter or Space opens its menu */}
+        {cahier && act && cahier.blocks.filter((b) => selectableBlock(b.kind) && drawnIds.has(b.id)).map((b) => {
+          const [x, y, w, h] = placed(b).box;
+          return (
+            <rect key={b.id} data-block-key={b.id} className="block-key" tabIndex={0} role="button" aria-haspopup="menu"
+              aria-expanded={picked === b.id} aria-label={blockLabel(b.kind)} x={x - 8} y={y - 8} width={w + 16} height={h + 16}
+              rx={10} fill="none" pointerEvents="none"
+              onFocus={() => setHovered(b.id)} onBlur={() => setHovered((h) => (h === b.id ? null : h))}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                e.stopPropagation();
+                setSelected({ id: b.id, keyboard: true });
+              }} />
+          );
+        })}
         {cahier && props.pointed?.map((id) => {
           const b = cahier.blocks.find((x) => x.id === id);
           if (!b) return null;
@@ -1502,7 +1570,21 @@ export function Board(props: BoardProps) {
 /** S13m: an annex page: fresh paper over the notebook's background, its title written with the
  * felt pen at its top (« Ta question », « Autrement »…), underlined. */
 function AnnexPage({ annex, font, theme, side }: { annex: Annex; font: string; theme: Theme; side: number }) {
-  const [, y, , h] = annex.box;
+  const [x, y, w, h] = annex.box;
+  if (!onOldPage(annex.box)) {
+    // A2: an answer zone on the board itself, right of the notebook: a light frame, its title
+    return (
+      <g data-annex={annex.step} data-zone="1" pointerEvents="none">
+        <rect x={x - 8} y={y + 8} width={w} height={h - 16} rx={18} fill="none" stroke={BRAND} strokeOpacity={0.22} strokeWidth={3} strokeDasharray="14 12" />
+        <g className="annex-title">
+          <text x={x + 36} y={y + 72} fontFamily={`"${font}"`} fontSize={52} fill={BRAND} data-annex-title={annex.title}>
+            {annex.title}
+          </text>
+          <path d={`M${x + 34} ${y + 90} q 180 -8 ${Math.max(200, annex.title.length * 26)} -2`} stroke={BRAND} strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.6} />
+        </g>
+      </g>
+    );
+  }
   return (
     <g data-annex={annex.step} pointerEvents="none">
       <rect x={-side} y={y - 900} width={1600 + 2 * side} height={h + 1800} fill={OUTSIDE_BG[theme]} />

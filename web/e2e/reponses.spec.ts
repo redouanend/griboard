@@ -185,7 +185,8 @@ test("S13d, the raised hand: « non » → the model decides a silence, the less
   const hand = page.locator('[data-action="hand"]');
   await hand.click();
   await expect(hand).toHaveAttribute("data-up", "1");
-  await hand.click(); // lowered
+  await hand.click(); // A1: the raised hand's menu
+  await page.getByTestId("hand-menu").getByRole("menuitem", { name: "Baisser la main" }).click(); // lowered
   await expect(hand).toHaveAttribute("data-up", "0");
   await page.keyboard.press("h");
   await expect(page.getByTestId("hand-ask")).toBeVisible({ timeout: 60_000 });
@@ -323,7 +324,10 @@ test("S13i: the microphone hears Gribou's question back: never taken for the stu
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée", { timeout: 10_000 });
-  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0, { timeout: 10_000 }); // said
+  // D3: written (no sound here), the question stays in the bubble until the answer: the time
+  // it is read (≤ 4 s), then the microphone
+  await page.waitForTimeout(4500);
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée");
   await bar(page).locator('[data-action="mic"]').click();
   await page.waitForTimeout(2500);
   expect((await calls(page)).filter((c) => c.kind === "reponse")).toHaveLength(0);

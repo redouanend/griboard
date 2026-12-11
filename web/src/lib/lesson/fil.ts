@@ -50,6 +50,8 @@ export interface FilState {
   // R18: a mini-step written on the answer page still open when it was asked: mini-step -> the
   // first step of that page (the layout writes it there, under what is already written)
   pages?: Record<string, string>;
+  // A2: an answer zone -> the element of the notebook it explains (written level with it)
+  ancres?: Record<string, string>;
 }
 
 export const FIL_START: FilState = {
@@ -72,7 +74,7 @@ export type FilAction =
   | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
   // a mini-step after `after`; S13b: `split`: the step `after` cut after a beat (head, the
   // mini-step, then the rest of the step `tail`)
-  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split; page?: string } & Answer)
+  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split; page?: string; ancre?: string } & Answer)
   | ({ type: "last"; after: string } & Answer) // nothing after `after`
   | ({ type: "failed"; reason: string } & Answer)
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
@@ -86,7 +88,7 @@ export type FilAction =
   // away before they start (the step is asked again, without them)
   | { type: "reject"; step: string }
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
-  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean; revision?: number; pages?: Record<string, string> };
+  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean; revision?: number; pages?: Record<string, string>; ancres?: Record<string, string> };
 
 const withPlan = (header: Header | null, plan?: PlanItem[]): Header | null =>
   header && plan && plan.length ? { ...header, plan: plan as Header["plan"] } : header;
@@ -143,6 +145,10 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return { ...out, holding: state.holding + 1, hold: i >= 0 ? i : state.hold };
     }
     case "mini": {
+      if (ev.ancre && state.ancres?.[ev.step.id] !== ev.ancre) {
+        // A2: the zone of this answer is written level with this element of the notebook
+        return filReducer({ ...state, ancres: { ...state.ancres, [ev.step.id]: ev.ancre } }, ev);
+      }
       if (ev.page) {
         // R18: written on the page still open, right after its last mini-step: what comes after
         // it (the rest of a step cut, the step prepared) stays, played after the page
@@ -207,6 +213,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
         started: ev.started, status: ev.started ? "valide" : state.status, rev: state.rev + 1,
         lessonRev: ev.revision ?? state.lessonRev,
         ...(ev.pages ? { pages: ev.pages } : {}),
+        ...(ev.ancres ? { ancres: ev.ancres } : {}),
         titles: ev.header ? [...new Set([...state.titles, ev.header.title])] : state.titles,
       };
     }
@@ -216,13 +223,18 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
 }
 
 /** The lesson received so far, for /scenario/preparer?partiel=1 (with what was played). */
-export function filScenario(state: FilState): (Scenario & { fil: { sans_solution: string[]; pages?: Record<string, string> } }) | null {
+type FilBody = { sans_solution: string[]; pages?: Record<string, string>; ancres?: Record<string, string> };
+export function filScenario(state: FilState): (Scenario & { fil: FilBody }) | null {
   if (!state.header || !state.steps.length) return null;
   // R18: the mini-steps written on the page of another one (only those still in the lesson)
   const ids = new Set(state.steps.map((s) => s.id));
   const pages = Object.fromEntries(Object.entries(state.pages ?? {}).filter(([k, v]) => ids.has(k) && ids.has(v)));
-  const fil = Object.keys(pages).length ? { sans_solution: state.hidden, pages } : { sans_solution: state.hidden };
-  return { header: state.header, steps: state.steps, fil } as Scenario & { fil: { sans_solution: string[]; pages?: Record<string, string> } };
+  // A2: each answer zone level with the element it explains (zones still in the lesson)
+  const ancres = Object.fromEntries(Object.entries(state.ancres ?? {}).filter(([k]) => ids.has(k)));
+  const fil: FilBody = { sans_solution: state.hidden };
+  if (Object.keys(pages).length) fil.pages = pages;
+  if (Object.keys(ancres).length) fil.ancres = ancres;
+  return { header: state.header, steps: state.steps, fil } as Scenario & { fil: FilBody };
 }
 
 /** How many steps the player may play: those prepared, but not past a step held while a
@@ -258,8 +270,9 @@ export function filAnswer(kind: "suite" | "question", at: string, body: Record<s
     const plan = body.plan as PlanItem[] | undefined;
     const split = body.split as Split | undefined;
     const page = typeof body.page === "string" && body.page ? body.page : undefined; // R18
-    if (kind === "question" && page) return { type: "mini", after: at, step, plan, hold, ...rv, page };
-    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...(split?.head && split.tail ? { split } : {}) };
+    const ancre = typeof body.ancre === "string" && body.ancre ? { ancre: body.ancre.slice(0, 60) } : {}; // A2
+    if (kind === "question" && page) return { type: "mini", after: at, step, plan, hold, ...rv, page, ...ancre };
+    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...ancre, ...(split?.head && split.tail ? { split } : {}) };
     return { type: "next", after: at, step, plan, hold, ...rv };
   }
   return { type: "failed", reason: String(body.reason ?? body.detail ?? "erreur"), hold };

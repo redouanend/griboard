@@ -244,27 +244,36 @@ def figure_zone(w: float, fit: float, large: bool | str) -> tuple[str, float]:
 
 
 # S13m: the annex boards. A mini-step of an intervention (`q1`, not the rest `q1t`) is laid out
-# on a page of its own, far below the notebook (the camera jumps there and comes back), with
-# room at its top for its title (« Ta question », « Autrement »…) written by the player.
+# apart from the notebook, with room at its top for its title (« Ta question », « Autrement »…)
+# written by the player.
+# A2 (DECISIONS 11/12 03 h 05, « tableau sans fin »): no more page far below the notebook. The
+# mini-step is written on the lesson's board, in an answer zone to the right of the notebook
+# (from ANNEX_X0, the notebook's own width), level with the element it explains (`anchor`), else
+# with the step being played, else under the zones already there: nothing of the notebook is
+# ever covered, and the notebook's flow never moves. The camera glides there and back.
 ANNEX_RE = r"q\d+"
-ANNEX_Y0 = 100_000.0  # first annex page, far below any notebook
-ANNEX_TITLE_H = 110.0  # room for the title at the top of a page
-ANNEX_GAP = 2 * 900.0  # between two annex pages
+ANNEX_Y0 = 100_000.0  # S13m: first annex page of an old layout (kept to read old boards)
+ANNEX_X0 = CAHIER_W + 160.0  # A2: left edge of the answer zones (a strip of paper between)
+ANNEX_TITLE_H = 110.0  # room for the title at the top of a zone
+ANNEX_GAP = 2 * 900.0  # S13m: between two annex pages of an old layout
+ZONE_GAP_Y = 96.0  # A2: between two answer zones stacked to the right of the notebook
 
 
 def is_annex(step_id: str) -> bool:
     return re.fullmatch(ANNEX_RE, step_id) is not None
 
 
-# R18 (DECISIONS 10/12 23 h 15): a question asked while an annex page is open is answered on
-# that page, like on a rough sheet: its mini-step (`q2`) goes on the page of `q1`. The lesson
-# « au fil » says which page each such mini-step is written on (mini-step -> first step of the
-# page); without it every mini-step has a page of its own, as before.
+# R18 (DECISIONS 10/12 23 h 15): a question asked while an answer is being written is answered
+# in the same zone, under it: its mini-step (`q2`) goes on the zone of `q1`. The lesson « au fil »
+# says which zone each such mini-step is written on (mini-step -> first step of the zone);
+# without it every mini-step has a zone of its own. A2: `anchors`: the first step of a zone ->
+# the element of the notebook it explains (the zone is written level with it).
 _PAGES: ContextVar[dict[str, str] | None] = ContextVar("annex_pages", default=None)
+_ANCHORS: ContextVar[dict[str, str] | None] = ContextVar("annex_anchors", default=None)
 
 
 def annex_root(step_id: str) -> str:
-    """The first step of the annex page `step_id` is written on (itself when it opens one)."""
+    """The first step of the zone `step_id` is written on (itself when it opens one)."""
     pages = _PAGES.get() or {}
     return pages.get(step_id, step_id)
 
@@ -273,26 +282,46 @@ def annex_pages() -> dict[str, str]:
     return dict(_PAGES.get() or {})
 
 
+def annex_anchor(step_id: str) -> str | None:
+    """A2: the element of the notebook the zone opened by `step_id` explains, if known."""
+    return (_ANCHORS.get() or {}).get(step_id)
+
+
 @contextmanager
-def on_pages(pages: dict[str, str] | None) -> Iterator[None]:
-    """Lay out inside this block with these mini-steps written on the page of another one."""
+def on_pages(pages: dict[str, str] | None, anchors: dict[str, str] | None = None) -> Iterator[None]:
+    """Lay out inside this block with these mini-steps written on the zone of another one, and
+    these zones level with these elements (A2)."""
     clean = {
         str(k)[:40]: str(v)[:40]
         for k, v in (pages or {}).items()
         if is_annex(str(k)) and is_annex(str(v)) and k != v
     }
+    near = {
+        str(k)[:40]: str(v)[:60]
+        for k, v in (anchors or {}).items()
+        if is_annex(str(k)) and isinstance(v, str) and v
+    }
     token = _PAGES.set(clean or None)
+    token2 = _ANCHORS.set(near or None)
     try:
         yield
     finally:
+        _ANCHORS.reset(token2)
         _PAGES.reset(token)
+
+
+# A2: the left edge of the part of the board the camera is on (0: the notebook; ANNEX_X0: the
+# answer zones); the views below are computed there.
+_LEFT: ContextVar[float] = ContextVar("view_left", default=0.0)
+VIEW_LEFT = _LEFT
 
 
 class CahierFlow:
     """Cursors of the three zones (S08n): where the next block of each one goes. S13m: `top`:
     where the page starts (an annex page)."""
 
-    def __init__(self, top: float = 0.0) -> None:
+    def __init__(self, top: float = 0.0, left: float = 0.0) -> None:
+        self.left = left  # A2: x of the notebook's left edge (an answer zone: ANNEX_X0)
         self.text_y = top + MARGIN  # next free y of `calculs`
         self.fig_y = top + MARGIN  # next free y of `figures`
         self.side_y = top + MARGIN  # next free y of `marge`
@@ -316,7 +345,7 @@ class CahierFlow:
         return max(self.text_y, self.fig_y, self.side_y)
 
     def text(self, size: tuple[float, float]) -> Rect:
-        box = Rect(TEXT_COL[0], self.text_y, size[0], size[1])
+        box = Rect(self.left + TEXT_COL[0], self.text_y, size[0], size[1])
         self.text_y = box.bottom + BLOCK_GAP
         self.last_text = box
         self.started = True
@@ -346,7 +375,7 @@ class CahierFlow:
             start = y + gap + size[1] + BLOCK_GAP + need[1]  # the text it goes with
             if max(cursors) > start + 0.5:
                 y = self.lowest
-        box = Rect(FULL_COL[0], y + gap, size[0], size[1])
+        box = Rect(self.left + FULL_COL[0], y + gap, size[0], size[1])
         below = box.bottom + BLOCK_GAP
         self.text_y = below
         self.fig_y = below if on_fig else max(self.fig_y, box.y)
@@ -371,21 +400,21 @@ class CahierFlow:
         w, h = w * shown, h * shown
         top = with_box if with_box is not None else self.last_text
         if zone == "full":
-            box = Rect(FULL_COL[0], self.lowest, w, h)
+            box = Rect(self.left + FULL_COL[0], self.lowest, w, h)
             self.text_y = self.fig_y = self.side_y = box.bottom + BLOCK_GAP
             self.last_text = None
             if fid:
                 self.large.add(fid)
         elif zone == "wide":  # next to `calculs`, top-aligned with the text being written
             y = max(self.fig_y, self.side_y, top.y if top is not None else 0.0)
-            box = Rect(WIDE_COL[0], y, w, h)
+            box = Rect(self.left + WIDE_COL[0], y, w, h)
             self.fig_y = self.side_y = box.bottom + BLOCK_GAP
             if fid:
                 self.wide.add(fid)
         else:
             # under the lowest figure of the zone (one that glided down included)
             y = max(self.fig_y, top.y if top is not None else self.fig_y)
-            box = Rect(FIGURE_COL[0], y, w, h)
+            box = Rect(self.left + FIGURE_COL[0], y, w, h)
             self.fig_y = box.bottom + BLOCK_GAP
         self.started = True
         if fid:
@@ -398,7 +427,7 @@ class CahierFlow:
         """A card or a sticky note in `marge`, top-aligned with the text being written."""
         top = self.last_text
         y = max(self.side_y, top.y if top is not None else self.side_y)
-        box = Rect(MARGE_COL[0], y, w, h)
+        box = Rect(self.left + MARGE_COL[0], y, w, h)
         self.side_y = box.bottom + BLOCK_GAP
         self.started = True
         if fid:
@@ -467,7 +496,7 @@ class CahierFlow:
                     + [o.bottom + BLOCK_GAP for o in others if o.bottom > anchor.y]
                 )
             w, h = self.size.get(i, (b.w, b.h))  # back to its own size in its zone
-            x = b.x if i in self.large else FIGURE_COL[0]
+            x = b.x if i in self.large else self.left + FIGURE_COL[0]
             ny = _free_y(max(b.y, y), h, others, x, w)
             nb = moved[i] = self.placed[i] = Rect(x, ny, w, h)
             self.scale[i] = self.fit.get(i, 1.0)
@@ -513,9 +542,9 @@ class CahierFlow:
         s = min(1.0, (WIDE_COL[1] - gaps) / sum(w for w, _ in sizes), FOLLOW_ROOM / tall)
         if s >= ROW_SCALE_MIN:
             width = sum(w for w, _ in sizes) * s + gaps
-            y = _free_y(anchor.y, tall * s, others, WIDE_COL[0], width)
+            y = _free_y(anchor.y, tall * s, others, self.left + WIDE_COL[0], width)
             if y + tall * s - anchor.y <= FOLLOW_ROOM:
-                x = WIDE_COL[0]
+                x = self.left + WIDE_COL[0]
                 for i, (w, h) in zip(ids, sizes, strict=True):
                     moved[i] = self.placed[i] = Rect(x, y, w * s, h * s)
                     self.scale[i] = s * self.fit.get(i, 1.0)
@@ -534,8 +563,8 @@ class CahierFlow:
 
         def put(y: float) -> float:
             h = max(hh for _, _, hh in line)
-            y = _free_y(y, h * s, others, FULL_COL[0], FULL_COL[1])
-            x = FULL_COL[0]
+            y = _free_y(y, h * s, others, self.left + FULL_COL[0], FULL_COL[1])
+            x = self.left + FULL_COL[0]
             for i, w, hh in line:
                 moved[i] = self.placed[i] = Rect(x, y, w * s, hh * s)
                 self.scale[i] = s * self.fit.get(i, 1.0)
@@ -598,7 +627,7 @@ def camera_view(focus: Rect, prev: Rect | None = None) -> Rect:
     low = focus.bottom + VIEW_BOTTOM_ROOM - VIEW_H  # its last line above the subtitle band
     fits = focus.h + VIEW_TOP_ROOM + VIEW_BOTTOM_ROOM <= VIEW_H  # room above it, if it fits
     y = min(focus.y - (VIEW_TOP_ROOM if fits else MARGIN), low)
-    return Rect(0, max(0.0, y), CAHIER_W, VIEW_H)
+    return Rect(_LEFT.get(), max(0.0, y), CAHIER_W, VIEW_H)
 
 
 def zoom_view(fig: Rect) -> Rect | None:
@@ -614,7 +643,8 @@ def zoom_view(fig: Rect) -> Rect | None:
     if s < VIEW_ZOOM_MIN:
         return None
     w, h = CAHIER_W / s, VIEW_H / s
-    x = min(max(0.0, fig.x + fig.w / 2 - w / 2), CAHIER_W - w)
+    left = _LEFT.get()
+    x = min(max(left, fig.x + fig.w / 2 - w / 2), left + CAHIER_W - w)
     y = max(0.0, fig.y + fig.h / 2 - room_h / s / 2)
     return Rect(x, y, w, h)
 
@@ -640,7 +670,7 @@ def _scaled(s: float, cy: float, keep: Rect | None = None) -> Rect:
     if keep is not None:  # whole, above the band
         top = max(MARGIN / s, min(VIEW_TOP_ROOM, room - keep.h - MARGIN / s))  # if it fits
         y = min(max(y, keep.bottom + MARGIN / s - room), keep.y - top)
-    return Rect(CAHIER_W / 2 - w / 2, y, w, h)
+    return Rect(_LEFT.get() + CAHIER_W / 2 - w / 2, y, w, h)
 
 
 def fit_zoom(focus: Rect) -> float:

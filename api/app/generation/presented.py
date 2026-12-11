@@ -113,8 +113,8 @@ class PresentationState(BaseModel):
 ATTEMPT_WORDS = {
     "lecon": "l'explication de la leçon",
     "orale": "une réponse à l'oral",
-    "tableau": "un calcul ou un schéma sur un tableau annexe",
-    "autrement": "une autre explication sur un tableau annexe",
+    "tableau": "un calcul ou un schéma au tableau, à côté du cahier",
+    "autrement": "une autre explication au tableau, à côté du cahier",
 }
 
 

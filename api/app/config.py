@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     # a said beat (s, at 1x, sent to the player)
     voix_lecon: str = "speechify-romain"
     voix_cache_dir: str = ""
+    # P2 (feedback 92): every sentence cached at this integrated loudness (LUFS, true peak
+    # -1.5 dBTP, ffmpeg loudnorm in two passes); 0: kept as the provider said it
+    voix_sonie_lufs: float = -16.0
     voix_pause_s: float = 0.6  # S11f: pause after a said beat (was 0.3)
     voix_pause_etape_s: float = 1.2  # S11f: longer pause at the end of a step
     # SN1: the pause after a beat follows the meaning: short between two linked ideas, longer
@@ -199,6 +202,8 @@ class Settings(BaseSettings):
     magic_links_per_hour: int = 5  # per e-mail address
     # Tests / e2e on SQLite only: create the tables at startup instead of the migrations
     db_create_all: bool = False
+    # R20, e2e only: POST /generation/essai/redemarrage simulates a restart (never in production)
+    essai_redemarrage: bool = False
 
     # B0b, the minutes of lesson (counted by the server, brought back to the speed 1x)
     # B0e (DECISIONS 09/12 22 h 15): an account from the first click, no lesson without one

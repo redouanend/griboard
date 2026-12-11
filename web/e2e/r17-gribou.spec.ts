@@ -70,11 +70,17 @@ test("Gribou's question is asked in full and the lesson waits for the answer", a
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(page.getByTestId("gribou-subtitle")).toContainText(QUESTION, { timeout: 15_000 });
-  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0, { timeout: 15_000 });
-  // never skipped: the question still waits, a few seconds after Gribou is done
-  await page.waitForTimeout(3000);
+  // never skipped: the question still waits, well after Gribou is done; D3: written (no sound
+  // here), it stays in the bubble until the answer (before, gone after about 4 s)
+  await page.waitForTimeout(6000);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting");
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await expect(page.getByTestId("gribou-subtitle")).toContainText(QUESTION);
   const asked = (await lines(page)).filter((l) => l.text.includes(QUESTION));
   expect(asked.length).toBe(1); // asked once, never cut then asked again here
+  // the answer sent: the question leaves the bubble
+  const bar = page.getByTestId("answer-bar");
+  await bar.locator("input").fill("elle augmente");
+  await bar.locator('[data-action="send"]').click();
+  await expect.poll(async () => (await page.getByTestId("gribou-subtitle").allTextContents()).some((t) => t.includes(QUESTION)), { timeout: 10_000 }).toBe(false);
 });

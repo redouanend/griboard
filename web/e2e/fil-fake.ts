@@ -52,6 +52,8 @@ export interface Fake {
   extra?: Ev; // R10: more fields of the answer (`revenir`, `actions_tableau`, `examen_rang`…)
   extras?: Ev[]; // C2: the fields of each answer in turn (then `extra`)
   pages?: boolean; // R18: an answer on the board while a page is open (`etat.page`) is written on it (q2, q3…)
+  miniCheck?: string; // A2: the last beat of the mini-step q1 asks this (« C'est plus clair ? »)
+  ancre?: string; // A2: the answer zone of q1 is level with this element (the API's `ancre`)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -293,6 +295,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Montre un exemple" } : p));
         const extra = Array.from({ length: Math.max(0, (fake.miniBeats ?? 1) - 1) }, (_, i) => ({ say: `Et encore un point, le numéro ${i + 2}.`, do: [{ do: "draw", el: { type: "text", id: `q1_t${i + 2}`, text: `Point ${i + 2} : la pente compte.` } }] }));
         const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }, ...extra] };
+        // A2: the answer ends on a question (the check decided): the lesson waits for the student
+        if (fake.miniCheck) step.beats.push({ say: fake.miniCheck, do: [{ do: "draw", el: { type: "text", id: "q1_c", text: "Clair ?" } }] });
         // S13b: « Autrement » cuts the step being played after its beat
         const cur = fake.raw.steps.find((st) => st.id === after) as { id: string; kind: string; beats: unknown[] } | undefined;
         const beat = intervened?.body.beat;
@@ -315,9 +319,9 @@ export async function fakeFil(page: Page, fake: Fake) {
           before.q1t = after;
           const at2 = plan.findIndex((p) => p.id === id) + 1;
           plan = [...plan.slice(0, at2), { id: "q1t", title: "Suite", kind: "explain", dur: 10 } as never, ...plan.slice(at2)];
-          return json({ type: "step", step, plan, split: { head: { ...cur, beats: cur.beats.slice(0, beat + 1), overlaps: ovs.filter((o) => !late(o)) }, tail, beat } });
+          return json({ type: "step", step, plan, ...(fake.ancre ? { ancre: fake.ancre } : {}), split: { head: { ...cur, beats: cur.beats.slice(0, beat + 1), overlaps: ovs.filter((o) => !late(o)) }, tail, beat } });
         }
-        return json({ type: "step", step, plan });
+        return json({ type: "step", step, plan, ...(fake.ancre ? { ancre: fake.ancre } : {}) });
       }
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
       if (fake.failAfter === after && failed < (fake.failTimes ?? 2)) {

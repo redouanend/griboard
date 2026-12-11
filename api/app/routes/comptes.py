@@ -29,7 +29,7 @@ from app.accounts.models import AuthSession, Student, aware, now
 from app.accounts.service import AccountError, digest
 from app.config import get_settings
 from app.db import get_sessionmaker
-from app.legal import TERMS_VERSION
+from app.legal import TERMS_TO_ACCEPT, TERMS_VERSION, terms_accepted
 from app.providers.check import simulation_allowed
 from app.providers.email import EmailMessage, LimitedEmail, build_email
 from app.providers.errors import ProviderError
@@ -143,6 +143,24 @@ OWNERS_MAX = 5000
 _OWNERS: dict[str, tuple[str, float]] = {}  # digest of the session cookie -> (student, when)
 
 
+async def terms_required(request: Request) -> None:
+    """D3: the page « Mon examen » (POST /examen…) also needs the CGU of this version accepted
+    (409 `cgu`: the site opens « Les CGU ont changé », then tries again). After
+    `account_required`; without a database, open as the rest of the accounts."""
+    if not get_settings().database_url:
+        return
+    try:
+        async with get_sessionmaker()() as db:
+            who = await service.current(db, request.cookies.get(SESSION))
+            await db.commit()
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Griboard ne répond pas : réessaie dans un instant.") from exc
+    if who is None:
+        raise HTTPException(401, "Connecte-toi d'abord.")
+    if not terms_accepted(who[0].terms_version):
+        raise garde.Refused(409, "cgu", TERMS_TO_ACCEPT)
+
+
 def remember_owner(session_token: str | None, student_id: str) -> None:
     """The account of a session cookie, kept OWNER_TTL_S (the routes of a lesson then never
     read the database to know who asks)."""
@@ -215,6 +233,8 @@ def _student(student: Student) -> dict[str, Any]:
         "prenom_a_demander": student.name_asked_at is None,
         # D2: the CGU changed since this account accepted them: « Les CGU ont changé », once
         "cgu_a_accepter": student.terms_version != TERMS_VERSION,
+        # B1: the writing of the board chosen on this account (None: the browser's own)
+        "ecriture": student.board_writing,
     }
 
 
@@ -555,6 +575,23 @@ async def set_first_name(request: Request, db: Db, who: Who, body: FirstName) ->
         return _refused(exc)
     await db.commit()
     return JSONResponse({"prenom": name})
+
+
+class BoardWriting(BaseModel):
+    ecriture: str = Field(default="", max_length=16)
+
+
+@router.post("/compte/ecriture")
+async def set_board_writing(request: Request, db: Db, who: Who, body: BoardWriting) -> JSONResponse:
+    """B1: « Écriture du tableau » (« Manuscrite » / « Imprimée ») in the settings of the lesson."""
+    check_csrf(request, who)
+    student = need(who)
+    try:
+        writing = await service.set_board_writing(db, student, body.ecriture)
+    except AccountError as exc:
+        return _refused(exc)
+    await db.commit()
+    return JSONResponse({"ecriture": writing})
 
 
 class TermsAccepted(BaseModel):

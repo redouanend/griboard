@@ -33,6 +33,7 @@ from . import expr as ex
 from .follow import beat_labels
 from .layout import (
     ANCHOR_MAX_W,
+    ANNEX_X0,
     ASK_LABEL,
     ASK_PAD,
     BOARD_W,
@@ -52,6 +53,7 @@ from .layout import (
     TITLE_SLANT,
     TITLE_TILT,
     VIEW_H,
+    VIEW_LEFT,
     VIEW_ZOOM_OUT,
     WIDE_COL,
     Rect,
@@ -278,6 +280,8 @@ class _Resolver:
         if self.p.cahier:
             out["cahier"] = {
                 "height": round(self.p.height, 2),
+                # A2: the board's width, its answer zones included (the camera stays inside)
+                "width": round(self.p.width, 2),
                 "columns": {
                     "text": list(TEXT_COL),
                     "figures": list(FIGURE_COL),
@@ -294,7 +298,8 @@ class _Resolver:
                     {
                         "step": a["step"],
                         "title": titles.get(a["step"], "Ta question"),
-                        "box": _rect(Rect(0, a["y"], CAHIER_W, max(a["h"], VIEW_H))),
+                        # A2: an answer zone right of the notebook, level with what it explains
+                        "box": _rect(Rect(ANNEX_X0, a["y"], CAHIER_W, max(a["h"], VIEW_H))),
                         # R18: every mini-step written on this page (the first one included)
                         "steps": list(a.get("steps") or [a["step"]]),
                     }
@@ -384,6 +389,14 @@ class _Resolver:
         return None
 
     def _camera(self) -> list[dict[str, Any]]:
+        """A2: the views of an answer zone are computed in its part of the board."""
+        token = VIEW_LEFT.set(0.0)
+        try:
+            return self._camera_views()
+        finally:
+            VIEW_LEFT.reset(token)
+
+    def _camera_views(self) -> list[dict[str, Any]]:
         """One view per beat (S08e, S08f, S08f2: "like a teacher"). Figures stay in place and the
         camera goes to see them, then comes back to the text:
         - a beat that writes a block: the block, the figure that goes with it and the figures
@@ -422,13 +435,14 @@ class _Resolver:
                 elif page is not None:
                     left[page] = (view, base, section)
                 page, section = root, None
-                view = base = Rect(0, pages[root], CAHIER_W, VIEW_H)
+                view = base = Rect(ANNEX_X0, pages[root], CAHIER_W, VIEW_H)
                 if root in left:  # R18: written on again: where it was left
                     view, base, section = left[root]
             elif root is None and saved is not None:  # back exactly where it was
                 if page is not None:
                     left[page] = (view, base, section)
                 (view, base, section), saved, page = saved, None, None
+            VIEW_LEFT.set(ANNEX_X0 if page is not None else 0.0)  # A2: that part of the board
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order
             written = [] if actions else list(drawn)  # the "À toi" box of a question
@@ -517,7 +531,7 @@ class _Resolver:
                 if add and fit_zoom(cand) >= VIEW_ZOOM_OUT - 1e-6:
                     view = overview_view(cand, focus, view)
                     focus = cand
-            if CAHIER_W / view.w == 1 and view.x == 0:
+            if CAHIER_W / view.w == 1 and view.x == VIEW_LEFT.get():
                 base = view
             for b in [self._block(x, k) for x in written] + list(box_of.values()):
                 if b is not None:

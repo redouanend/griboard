@@ -81,11 +81,14 @@ class SimulatedInProduction(RuntimeError):
 def production_problems(settings: Settings) -> list[str]:
     if not production(settings):
         return []
-    return [
+    problems = [
         f"{var}={getattr(settings, field)!r} is simulated: the public site needs the real one"
         for var, field in REAL_IN_PRODUCTION
         if getattr(settings, field).strip().lower() == "fake"
     ]
+    if settings.essai_redemarrage:  # R20: the e2e door that empties the lessons' memory
+        problems.append("ESSAI_REDEMARRAGE=true is an e2e door: never on the public site")
+    return problems
 
 
 def check_production(settings: Settings) -> None:

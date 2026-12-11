@@ -6,7 +6,8 @@ import { BACKGROUND_COLOR, DISALLOWED, PUBLIC_PAGES, SITE_DESCRIPTION, SITE_NAME
 
 export function robotsOf(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: [...DISALLOWED] },
+    // B2: the preview of a shared replay is read by the social networks (under /api/)
+    rules: { userAgent: "*", allow: ["/", "/api/replay/"], disallow: [...DISALLOWED] },
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   };

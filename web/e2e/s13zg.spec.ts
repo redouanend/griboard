@@ -5,9 +5,8 @@ import { begin, fakeFil, reservoir } from "./fil-fake";
 // S13zg (trial of 08/12, evening), fake fil (no API, nothing paid). While a document is read,
 // the board and « Bonjour » are there at once (D2: without the sign « Je lis ton document… »,
 // the 1st notch of the start bar says it); `?dev=1`
-// is kept after the card of the exercises found and the card of a missing figure; the window
-// of an annex page opens on its paper and the real page takes it over (never a window without
-// paper, never a second opening).
+// is kept after the card of the exercises found and the card of a missing figure; A2: an
+// answer on the board is written in its zone, never in a window over the notebook.
 const frame = (page: Page) => page.locator(".lesson-frame");
 const LOADING = "Le tuteur prépare ta leçon";
 
@@ -52,43 +51,30 @@ test("S13zg: `?dev=1` is kept after the card of the exercises found, then after 
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
 });
 
-/** Watches each image: a window of an annex page (being written, or there) always shows paper:
- * the waiting page with its title, or the board's view inside the paper of an annex page (never
- * the notebook, never outside the paper); the dimming never without a window; the real page
- * never opens a second time over the waiting one. */
+/** A2: watches each image while a question is answered on the board: never a window over the
+ * notebook (no dimming, no frozen board behind, no opening animation), the note « being
+ * written » small and readable, and the answer, once there, in its zone of the board. */
 async function watchWindow(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __bad: string[]; __seen: { pending: number; page: number } };
     w.__bad = [];
     w.__seen = { pending: 0, page: 0 };
-    let wasPending = false;
     const tick = () => {
       const frame = document.querySelector(".lesson-frame");
       const pending = document.querySelector<HTMLElement>('[data-testid="annex-pending"]');
       const open = frame?.getAttribute("data-annex") === "1";
-      const dim = !!document.querySelector('[data-testid="annex-dim"], [data-testid="annex-backdrop"]');
-      if (dim && !pending && !open) w.__bad.push("dimmed without a window");
+      if (document.querySelector('[data-testid="annex-dim"], [data-testid="annex-backdrop"]')) w.__bad.push("a window over the notebook");
+      if (frame?.hasAttribute("data-annex-move")) w.__bad.push("a page opening");
       if (pending) {
         w.__seen.pending++;
-        const bg = getComputedStyle(pending).backgroundColor;
-        if (bg === "transparent" || bg === "rgba(0, 0, 0, 0)" || bg === "rgb(0, 0, 0)") w.__bad.push(`waiting page without paper (${bg})`);
-        if (!pending.textContent?.trim()) w.__bad.push("waiting page without title");
+        if (!pending.textContent?.trim()) w.__bad.push("note without title");
       }
       if (open) {
         w.__seen.page++;
         const svg = frame!.querySelector<SVGSVGElement>(":scope > svg.board");
-        const [, y, , h] = (svg?.getAttribute("viewBox") ?? "").split(" ").map(Number);
-        const mid = y + h / 2;
-        const onPaper = [...(svg?.querySelectorAll("g[data-annex]") ?? [])].some((g) => {
-          const paper = g.querySelectorAll("rect")[2];
-          const top = Number(paper?.getAttribute("y"));
-          return mid >= top && mid <= top + Number(paper?.getAttribute("height"));
-        });
-        if (!onPaper) w.__bad.push(`window without paper (view ${Math.round(y)})`);
-        if (svg && Number(getComputedStyle(svg).opacity) < 0.99) w.__bad.push("window faded");
-        if (wasPending && frame!.getAttribute("data-annex-move") === "open") w.__bad.push("opened a second time over the waiting page");
+        if (!svg?.querySelector('g[data-annex][data-zone="1"]')) w.__bad.push("an answer without its zone");
+        if (svg && Number(getComputedStyle(svg).opacity) < 0.99) w.__bad.push("board faded");
       }
-      if (pending || open) wasPending = !!pending;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -102,7 +88,7 @@ async function ask(page: Page, text: string) {
   await bar.getByRole("button", { name: "Envoyer" }).click();
 }
 
-test("S13zg: a question answered on the board: the window opens on its paper, the real page takes it over, no image without paper", async ({ page }) => {
+test("S13zg, A2: a question answered on the board: written in its zone, never a window over the notebook", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, forme: "tableau", hand: "Parce que la pente change.", voice: 1, miniHold: false });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=1&deroule=expose");
@@ -112,7 +98,6 @@ test("S13zg: a question answered on the board: the window opens on its paper, th
   await watchWindow(page);
   await ask(page, "Explique-moi dans un tableau pourquoi un cône.");
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 60_000 });
-  await expect(frame(page)).not.toHaveAttribute("data-annex-move", "open");
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: "e2e/captures/s13zg-annexe.png" });
   const watched = await page.evaluate(() => {

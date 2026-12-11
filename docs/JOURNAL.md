@@ -1183,3 +1183,71 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : `POST /generation/fil/{id}/ordre` (`OrderBody`, `_main_step`), `FilSession.orders`, `/cout` (mesures R19) ; `config/tuteurs.toml` et `voice/tutors.py` (8 situations de confirmation).
 - Tests : pytest 2422 + 3 sautés (`test_r19_ordres.py`), Vitest 1049 (`r19.test.ts`), e2e `r19-ordres` 1/1 (nouveau), `c2-actions` 2/2 (adapté), `r10-reprise` 11/11, `reponses` 13/13, `lecon-nouvelle` 21/21.
 - Reste : voir « Reste de R19 » dans ETAT.
+## D3 — Décisions du 11/12 02 h 15 (11/12/2026, branche `d3-decisions`)
+- e2e de la semaine : `.github/workflows/e2e-semaine.yml` (`npm run e2e:tout`, dimanche 3 h heure de Paris, 4 morceaux, `workflow_dispatch`, traces gardées en cas d'échec) ; `docs/recette/TESTS.md`, `CLAUDE.md`.
+- e2e rouges : `s13p` (test : la page annexe visible est la copie dans la fenêtre) ; `s13y` (bogue : « C'est plus clair ? » puis 4 s de silence laissait la leçon en pause ; `holdsAfterCheck`, `answer-flow.ts`, `LessonScreen.tsx`).
+- Question de Gribou écrite gardée dans la bulle jusqu'à la réponse (`keepsWritten`, `gribou-turn.ts` ; `writtenAsk`, `LessonScreen.tsx`) ; e2e `r17-gribou`, `reponses`, `s13zd` adaptés.
+- CGU v3 partout : 409 `cgu` au départ d'une leçon (`_who_may_start`, `temps.py`) et pour « Mon examen » (`terms_required`, `comptes.py`, `examen.py`) ; site : `lib/compte/terms.ts` (`withTerms`), `TermsGate` (ouvert sur demande, monté dans `app/lecon/layout.tsx`), `LiveLoader.tsx`, `exam.ts`.
+- Réparation partielle pour toute étape (`fil.py`) ; banc simulé `test_d3_reparation.py` : part des étapes passées à Sonnet 17,2 % → 4,4 % (p = 0,26), 5,6 % → 1,4 % (p = 0,15).
+- Tests : pytest 2343 + 3 sautés, Vitest 972, e2e `s13p`, `s13y`, `d3-cgu` (nouveau), `r17-gribou`, `reponses`, `s13zd`, `sg1-gribou`, `r10-reprise`, `s13w`, `s13u`, `lecon-nouvelle`, `e1-examen`, `e2-examen`, `b0e-legal`, `s14-accueil`, `sn4-eleve` verts.
+- Reste : voir « Reste de D3 » dans ETAT.
+
+## B4 — Étude : bibliothèque de cours et d'annales (11/12/2026, branche `b4-etude-bibliotheque`)
+- Rapport : `docs/recherche/bibliotheque.md` (sources libres et licences, annales et droits, ahaboard, 3 options, recommandation, 9 questions).
+- Aucun code, aucun test touché.
+- Reste : décision de Redouane avant toute session de code.
+
+## I1 (illustrations) — Étude : illustrations au trait pour les accroches (11/12/2026, branche `i1-etude-illustrations`)
+- Rapport : `docs/recherche/illustrations.md` (150 scènes par matière, 4 pistes chiffrées avec licences et style, format SVG avec ancres et mots-clés, génération en direct, tableau coût / qualité / risque, 8 questions).
+- Recherches web : prix Cloudflare Workers AI, Black Forest Labs, fal.ai, Google, OpenAI, Recraft ; délais Artificial Analysis ; licences des banques ; US Copyright Office.
+- Aucun code, aucun test touché, aucune image générée.
+- Reste : décision de Redouane, puis l'essai sur 10 scènes.
+
+## A3 — Fin de leçon : étoiles, gros boutons, récap avec quiz et cartes (11/12/2026, branche `a3-fin-de-lecon`)
+- Reprise d'une session arrêtée par erreur : son travail non commité relu, gardé, et mis à **nos libellés et notre style** (identite-et-limites) : « On continue », « Ton récap », « Revoir le tableau », « Partager », « Quitter » ; « Il t'a plu, ce tableau ? » sur post-it ; papier crème, encre bleu canard, Gribou qui félicite.
+- API : `routes/fin.py` (note, récap, `/admin/notes`), `generation/recap.py` (appel Haiku par l'adaptateur, contenu entre balises), modèles `LessonRating` et `LessonRecap`, migration `0016`, export et effacement du compte ; verrou par leçon libéré aussi en cas d'échec.
+- Site : `components/fin/` (EndScreen, Stars, RecapView, FinishConfirm, fin.css), `lib/fin/` (fin.ts, overview.ts), page `/lecon/[exemple]/recap`, `admin/AdminRatings.tsx` ; `LiveLoader.tsx` (EndCard retirée) ; `LessonScreen.tsx` : 3 champs de `LiveHooks` et ≈ 20 lignes.
+- Tests : pytest 2453 + 3 sautés, Vitest 1069, e2e `a3-fin` (nouveau), `s14f`, `sg2-visite`, `b0h-admin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de A3 » dans ETAT.
+
+## P2 — Leçons plus pédagogiques, voix au même niveau (11/12/2026, branche `p2-pedagogie-voix`)
+- Prompts : `docs/PROMPT_SCENARIO.md` § 3 (situation concrète, prédiction tôt, erreur tentante entourée, « Autrement dit », calcul par l'élève ; Mon exercice : grandes étapes cochées, méthode demandée avant chaque pas, élément entouré, erreur corrigée avec pourquoi puis recalculée, vérification par l'élève ; nos propres exemples, rien d'ahaboard), place reprise ailleurs (11 945 jetons < 11 950) ; `docs/PROMPT_PLAN.md` (`piège:`) ; `api/app/generation/questions.py` (`FIRST_GENRE`, `METHOD_NOTE`, `METHOD_AGAIN`, `first_question_note`, piège dans `FIL_QUESTION_GENRE`), `prompts.py` (envoi avec chaque étape à question).
+- Banc : `api/app/generation/banc_pedagogie.py` (`--fichiers`, simulé, `--reel`, `--budget`, `--enonces`, `--sortie`) ; avant : 0/16 leçons avec les trois essentiels, méthode d'abord 0/10 ; simulé : consignes 16/16.
+- Voix : `api/app/voice/loudness.py` (ffmpeg loudnorm deux passes, −16 LUFS, −1,5 dBTP), `VoiceCache.put` (`lesson.py`), `VOIX_SONIE_LUFS` (`config.py`, `.env.example`), `app.voice.cli normaliser` ; ffmpeg dans `api/Dockerfile`, `Dockerfile.dev`, CI. Tests : `VOIX_SONIE_LUFS=0` par défaut (`tests/conftest.py`), plus rapides et sans test temporel rouge en CI.
+- Tests : pytest 2466 + 3 sautés (après fusion de main), Vitest 1070 (`test_p2_pedagogie_voix.py` 22).
+- Reste : voir « Reste de P2 » dans ETAT.
+
+## B1 — Écriture du tableau au choix, tableau téléchargeable (11/12/2026, branche `b1-ecriture-export`)
+- Écriture : `lib/lesson/settings.ts` (`WRITINGS`, `PRINTED_FONT`, `withWriting`, `handFont`), `lib/lesson/writing.ts` (compte), réglages de `LessonScreen.tsx` ; API : `students.board_writing` (migration `0017`), `POST /compte/ecriture`, `ecriture` dans `/auth/moi` et l'export ; `lib/compte/account.ts` (`saveBoardWriting`).
+- Export : `lib/export/board-export.ts` (nom du fichier, coupes des pages, polices intégrées, PDF écrit à la main, PNG), `lib/export/source.ts`, `components/export/BoardDownload.tsx` et `export.css` ; menu « ⋯ » et fin de leçon (`EndScreen.tsx`, `endButtons`).
+- Tests : pytest 2453 + 3 sautés (`test_b1_ecriture.py`), Vitest 1099 (`lib/export/b1.test.ts`), e2e `b1-export` 2/2 (nouveau), `a3-fin`, `lecon-cahier` (S08n) adaptés, `lecon-nouvelle`, `s14f`, `c3-theme`, `r6`, `b0g-retours` verts.
+- Reste : voir « Reste de B1 » dans ETAT.
+
+## A2 — Tableau sans fin (11/12/2026, branche `a2-tableau-sans-fin`)
+- Reprise d'une session arrêtée par erreur (changements non commités relus, gardés, terminés).
+- Réponses au tableau dans une zone à droite du cahier, à hauteur de ce qu'elles expliquent (`zones.py`, `layout.py`, `validate._zone_top`, `resolve.py`), 2e question dans la même zone ; caméra qui glisse en 0,6 s et revient ; − / + (40 à 100 %), « Vue d'ensemble », « Revenir à la leçon », glisser pour déplacer (style Griboard).
+- Supprimés : fenêtre annexe, croix, « On reprend ? » à compte à rebours, « Tes questions ». Fin de zone : reprise directe ou « C'est plus clair ? » par la décision.
+- Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
+- Reste : voir « Reste de A2 » dans ETAT.
+
+## B2 — Partager le replay avec la voix (11/12/2026, branche `b2-replay`)
+- API : `app/replay.py` (instantané : validation, prénom retiré, voix trouvées dans le cache seulement, groupes SN1, questions si cochées), `app/routes/replay.py`, table `replays` (`accounts/models.py`, migration `0019` après `0018` de R20), effacement et export du compte.
+- Site : `lib/replay/replay.ts`, `components/replay/ShareReplay.tsx` et `replay.css`, page `app/replay/[token]/` (métadonnées Open Graph, carte de départ, « Essayer Griboard », post-it des questions), bouton « Partager » de la fin (A3), boutons de « Mes tableaux », copie de la leçon avec ses zones (`revisit.ts`, `LiveLoader.tsx`), `robots.txt`.
+- Vidéo : étude MediaRecorder (mesures dans ETAT « Reste de B2 »), non livrée.
+- Tests : pytest 2498 + 3 sautés après fusion de R20 (`test_b2_replay.py` ; `test_r6_coupure_depart` et `test_r11_essai_1828` rouges une fois en suite complète, verts seuls : délais connus), Vitest 1115 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
+- Reste : voir « Reste de B2 » dans ETAT.
+## A1 — Deux modes, clic sur le tableau, réponses rapides (11/12/2026, branche `a1-modes-clic`)
+- Modes « Je participe » / « J'écoute » (nos noms) ; « Je participe » reprend le pas à pas des questions (« Où en es-tu ? » après une réponse fausse) ; bouton « Pas à pas » retiré, réglage « Chaque phrase attend « Suivant » » ; anciennes valeurs et nos noms lus partout (`modes.ts`, `mode_value`).
+- Clic sur un élément : pointillés + menu « Explique-moi ça / Encore plus simple / Montre un exemple » (papier crème, Caveat), clavier (Tab, Entrée/Espace, Échap) ; `…/bloc` reçoit `cible` {id, texte} ; l'élément cliqué est l'ancre de la zone de réponse (A2).
+- Réponses rapides : choix + « Je ne sais pas » sous la question d'une étape ; 2 réponses de la décision (`reponses_rapides`, nouveau champ facultatif) + « Je ne sais pas » sous une question du tuteur.
+- Main levée : menu « J'ai pas compris / Va plus loin / Un exemple ? » envoyé tout de suite, sur ce qui vient d'être dit (référent R16).
+- Tests : pytest `test_a1_modes_clic.py` (21), Vitest `a1.test.ts` (13), e2e `a1-clic` (6, nouveau) ; `lecon-nouvelle`, `reponses`, `r10-reprise`, `r17-pas-a-pas` (réécrit) verts.
+- Reste : voir « Reste de A1 » dans ETAT.
+
+## R20 — Une leçon survit à un redémarrage de l'API (11/12/2026, branche `r20-lecon-durable`)
+- Retour 91 : l'état utile d'une leçon au fil est gardé en base (`lesson_states`, migration `0018`, `api/app/generation/durable.py`), écrit en tâche de fond après chaque étape envoyée et chaque intervention décidée ; effacé avec le compte, purgé 24 h après la dernière activité.
+- Une requête sur une leçon inconnue en mémoire la recharge (`revive`, dans la dépendance `fil_owner` et le récap A3), puis continue : étapes envoyées jamais réécrites, étape pas encore envoyée réécrite.
+- Site : « elle a expiré » seulement pour une leçon vraiment introuvable, avec « Reprendre ce tableau » (copie du navigateur, sans appel) à côté de « Nouvelle leçon » (`lib/lesson/gone.ts`).
+- Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
+- Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de R20 » dans ETAT.
