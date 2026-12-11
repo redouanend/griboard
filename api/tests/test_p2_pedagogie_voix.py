@@ -362,6 +362,6 @@ def test_cli_normaliser_renormalizes_the_cache_without_any_provider(tmp_path, ca
 
 def test_cli_normaliser_says_what_is_missing(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(loudness, "available", lambda: False)
-    assert voice_cli.main(["normaliser", "--dossier", str(tmp_path)]) == 2
+    assert voice_cli.main(["normaliser", "--dossier", str(tmp_path), "--sonie", "-16"]) == 2
     assert "ffmpeg introuvable" in capsys.readouterr().out
     assert voice_cli.main(["normaliser", "--dossier", str(tmp_path), "--sonie", "0"]) == 0
