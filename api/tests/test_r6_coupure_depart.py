@@ -204,12 +204,15 @@ def test_the_start_of_a_notion_of_a_long_course_waits_only_for_the_reading(
         assert events[-1]["status"] == "valide", events[-1]
         stages = _stages(caplog)
     # timed from the click (the file received)
+    # D4: 1.5 s of slack (was 0.6 s): on a loaded machine (sessions in parallel, CI) the event
+    # loop lags by a second; a real regression (the reading waited in series) is beyond 10 s
+    slack = 1.5
     assert stages["demande"] < 0.5, stages
-    assert READ_S <= stages["lecture"] < READ_S + 0.6, stages
+    assert READ_S <= stages["lecture"] < READ_S + slack, stages
     # the hello is said while the pages are read, never after
     assert stages["1re voix"] < stages["lecture"], stages
     # after the reading, nothing waits in series: the check runs beside the plan
-    assert stages["1re étape"] - stages["lecture"] < 0.6, stages
+    assert stages["1re étape"] - stages["lecture"] < slack, stages
     assert stages["vérification"] <= stages["1re étape"] + 0.1, stages
 
 

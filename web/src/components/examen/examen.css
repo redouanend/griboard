@@ -88,3 +88,165 @@
   border-style: dashed;
 }
 .exam-main a { color: var(--t, #0e8c96); }
+
+/* B3: a course: the plan in chapters, the progress drawn in teal ink, the next notion on our
+   yellow post-it, the small exercise after a notion seen, the plan changed in place. */
+.space-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.space-edit,
+.space-tools button,
+.space-add button {
+  font: inherit;
+  font-size: 15px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--t, #0e8c96);
+  border-radius: 10px 14px 9px 13px;
+  background: #fffdf6;
+  color: var(--t, #0e8c96);
+  cursor: pointer;
+}
+.space-edit[aria-pressed="true"] {
+  background: var(--t, #0e8c96);
+  color: #fff;
+}
+.space-tools button:disabled,
+.space-add button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.space-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 0;
+}
+.space-bar {
+  flex: 1;
+  height: 10px;
+  border: 1.5px solid var(--t, #0e8c96);
+  border-radius: 8px 4px 7px 5px;
+  overflow: hidden;
+  background: #fffdf6;
+}
+.space-bar span {
+  display: block;
+  height: 100%;
+  background: var(--t, #0e8c96);
+  transition: width 0.4s ease;
+}
+.space-count,
+.space-chapter-count {
+  flex: none;
+  font-size: 14px;
+  color: var(--mut, #55524a);
+}
+.space-next {
+  align-self: flex-start;
+  max-width: 340px;
+  padding: 14px 18px 16px;
+  background: #fef3a7;
+  color: #1f2a2a;
+  box-shadow: 0 6px 14px rgba(60, 50, 10, 0.16);
+  transform: rotate(-1.2deg);
+}
+.space-next-label {
+  margin: 0;
+  font: 700 24px/1.1 "Griboard Caveat", Caveat, cursive;
+}
+.space-next-name {
+  margin: 6px 0 12px;
+  font-size: 18px;
+}
+.space-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.space-chapter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.space-chapter-head h2 {
+  flex: 1;
+  margin: 0;
+  font: 700 26px/1.15 "Griboard Caveat", Caveat, cursive;
+  color: var(--t, #0e8c96);
+}
+.space-tools {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}
+.space-rename {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 17px;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #ddd6c4);
+  border-radius: 8px;
+  background: #fff;
+}
+.space-notion-edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.space-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.space-add input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+  border: 1px dashed var(--t, #0e8c96);
+  border-radius: 8px;
+  background: #fffdf6;
+}
+.space-exercise {
+  padding: 14px 18px;
+  border: 1.5px solid var(--t, #0e8c96);
+  border-radius: 14px 10px 16px 11px;
+  background: #fffdf6;
+}
+.space-exercise-title {
+  margin: 0 0 6px;
+  font: 700 22px/1.1 "Griboard Caveat", Caveat, cursive;
+  color: var(--t, #0e8c96);
+}
+.space-exercise-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.space-exercise-choices button {
+  font: inherit;
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--line, #ddd6c4);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.space-exercise-choices button[data-state="bonne"] {
+  border-color: #2e8b57;
+  background: #eaf6ee;
+}
+.space-exercise-choices button[data-state="fausse"] {
+  border-color: #c0392b;
+  background: #fbecea;
+}
+.space-exercise-said {
+  margin: 0 0 6px;
+}

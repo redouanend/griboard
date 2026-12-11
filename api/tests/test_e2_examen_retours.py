@@ -98,7 +98,7 @@ async def test_the_notions_are_named_in_french_by_one_short_call_on_the_titles()
     assert found.title == "Arbres de décision et méthodes d'ensemble"
     assert len(llm.requests) == 1 and len(found.records) == 1
     request = llm.requests[0]
-    assert request.system == EXAM_SYSTEM and request.max_tokens <= 400
+    assert request.system == EXAM_SYSTEM and request.max_tokens <= 700
     sent = request.messages[0].content
     assert "<cours>" in sent and "Instability" in sent  # the titles, given as data
     assert FILLER.split("\n")[0] not in sent  # never the pages

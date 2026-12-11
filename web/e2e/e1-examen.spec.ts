@@ -23,18 +23,18 @@ test("E1: the page of the notions, a notion opened then back: in progress", asyn
   await expect(notions).toHaveCount(5, { timeout: 30_000 });
   await expect(page.getByTestId("exam-title")).toHaveText("Maths sur les dérivées");
   await expect(notions.first()).toContainText("Nombre dérivé");
-  await expect(notions.first()).toContainText("Pas ouverte");
+  await expect(notions.first()).toContainText("À voir");
   await expect(page.getByTestId("exam-mock")).toContainText("Examen blanc au tableau");
   await expect(page).toHaveURL(/\/examen\?id=x[0-9a-f]+$/);
   expect(made).toHaveLength(1); // one short call, once
   const examUrl = page.url();
   await page.screenshot({ path: "e2e/captures/e1-mon-examen.png" });
 
-  // « Mes tableaux »: the page is a board, under « Examens »
+  // « Mes tableaux »: the page is a board, under « Cours » (B3), shown first
   await page.goto("/tableaux");
   await page.locator('[data-action="mode-filter"]').click();
   await page.locator('[data-mode-filter="exam"]').click();
-  const card = page.locator(".boards-card", { hasText: "Mon examen : Maths sur les dérivées" });
+  const card = page.locator(".boards-card", { hasText: "Mon cours : Maths sur les dérivées" });
   await expect(card).toHaveCount(1);
   await card.click();
   await expect(page).toHaveURL(examUrl);
@@ -56,12 +56,12 @@ test("E1: the page of the notions, a notion opened then back: in progress", asyn
   await expect(second).toContainText("En cours");
   await expect(second.getByTestId("exam-resume")).toHaveText("Reprendre");
   await expect(page.getByTestId("exam-notion").first()).toHaveAttribute("data-state", "-");
-  await expect(page.getByTestId("exam-count")).toContainText("0 sur 6 vus");
+  await expect(page.getByTestId("exam-count")).toContainText("0 sur 5 notions vues");
   expect(made).toHaveLength(1);
   await page.screenshot({ path: "e2e/captures/e1-notion-en-cours.png" });
 });
 
-test("E1: « Un examen » with a course: the page of its notions, nothing read", async ({ page }) => {
+test("E1: « Un cours » (ex « Un examen ») with a course: the page of its notions, nothing read", async ({ page }) => {
   await signIn(page);
   await page.goto("/");
   const course = ["Bagging", "Bootstrap samples, one model per sample.", "", "Random forests", "Trees on random features.", "", "Boosting", "Models fitted one after the other."].join("\n");

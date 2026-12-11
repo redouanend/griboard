@@ -79,16 +79,16 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
-import { withTerms } from "@/lib/compte/terms";
+import { lateTerms, lessonAgainUrl, withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
-import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
+import { boardUrl, examBody, examHref, examLessonOf, notionsOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
-import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
+import { LAST_TRACED, oralTimes, postOralTrace } from "@/lib/lesson/oral";
 import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { Reread } from "./Reread";
 
@@ -485,7 +485,11 @@ export function LiveLoader() {
             // B0e: a slow database at the start: the balance is checked just after it; no
             // minutes left: the lesson stops with the usual card
             if ((ev as { controle?: unknown }).controle === "differe" && id) {
-              void lateCheck(id).then((code) => code && setGuard(code));
+              // D4: stopped for the CGU: their window, then the lesson asked anew
+              void lateCheck(id).then(async (code) => {
+                if (code !== "cgu") return code && setGuard(code);
+                if (!(await lateTerms(() => window.location.assign(lessonAgainUrl(window.location.href))))) setError(START_FAILED);
+              });
             }
           }
           if (type === "temps") partialId = String((ev as { step?: { id?: unknown } }).step?.id ?? "");
@@ -922,8 +926,15 @@ export function LiveLoader() {
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
   // O1: the times of each oral intervention go to the API of this lesson
   useEffect(() => {
+    // Q1: with the trace of the intervention (one request: the API keeps the times too)
     oralTimes.sink = (r) => {
-      if (now.current.id) postOralTimes(now.current.id, r);
+      if (!now.current.id) return;
+      postOralTrace(now.current.id, r, () => oralTimes.board?.());
+      try {
+        localStorage.setItem(LAST_TRACED, now.current.id); // the lesson /dev/traces opens
+      } catch {
+        // storage refused: /dev/traces asks for the id
+      }
     };
     return () => {
       oralTimes.sink = null;
@@ -979,6 +990,7 @@ export function LiveLoader() {
     const at = playing.current;
     if (!now.current.id) return { type: "error" };
     const tour = turns.current.begin(); // C3: an answer of an older turn is ignored after it
+    oralTimes.attach(tour); // Q1: the trace of this order joins it on the API
     const out = await fetch(`/api/generation/fil/${now.current.id}/ordre`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1109,7 +1121,7 @@ export function LiveLoader() {
     const fault = out.type !== "intervention" && out.type !== "plafond";
     // R10 (feedback 68, exception): a board of « Mon examen »: another notion of the page asked:
     // « D'accord, on passe à … », then its own board of the page opens (one board a notion)
-    if (out.type === "intervention" && typeof out.examen_rang === "number" && req?.exam && req.exam.rank !== out.examen_rang) {
+    if (out.type === "intervention" && typeof out.examen_rang === "number" && req?.exam) {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: String(out.dit ?? "") }];
       keep();
       const url = typeof voice?.url === "string" ? voice.url : null;
@@ -1560,12 +1572,15 @@ function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "
 }
 
 /** R10 (feedback 68): the board of another notion of the page « Mon examen » opened (this one
- * stays « En cours » with its lesson). */
-async function openExamNotion(lesson: ExamLesson, rank: number, session: string): Promise<void> {
+ * stays « En cours » with its lesson). B3: `index` is its place among the notions sent with
+ * this lesson: found in the course by its name. */
+async function openExamNotion(lesson: ExamLesson, index: number, session: string): Promise<void> {
   const page = await loadExam(lesson.id).catch(() => null);
-  if (!page || rank < 0 || rank >= page.notions.length) return window.location.assign(examHref(lesson.id));
+  const name = lesson.notions[index];
+  const target = page && name ? notionsOf(page).find((n) => n.title === name) : undefined;
+  if (!page || !target) return window.location.assign(examHref(lesson.id));
   if (session) await markNotion(lesson.id, lesson.rank, "e", session).catch(() => null);
-  window.location.assign(boardUrl(page, rank));
+  window.location.assign(boardUrl(page, target.id));
 }
 
 function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajoutee"): void {
@@ -1646,7 +1661,7 @@ async function backToExam(lesson: ExamLesson, session: string | undefined, done 
 function ExamReturn({ lesson, session, done = false }: { lesson: ExamLesson; session?: string; done?: boolean }) {
   return (
     <button type="button" className="exam-return" data-action="exam-return" onClick={() => void backToExam(lesson, session, done)}>
-      ← Mon examen
+      ← Mon cours
     </button>
   );
 }
@@ -1683,7 +1698,7 @@ function SourceCard({ source }: { source: LessonSource }) {
 const MODES: { value: LiveRequest["mode"]; label: string }[] = [
   { value: "exercise", label: "Mon exercice" },
   { value: "notion", label: "Une notion" },
-  { value: "exam", label: "Mon examen" },
+  { value: "exam", label: "Mon cours" },
 ];
 
 /** S08j: the small form of /lecon/nouvelle without parameters (the real home page comes later). */

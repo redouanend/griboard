@@ -3049,3 +3049,20 @@ button.pin {
 .hand-menu button[data-hand-send="lever"] { font-family: inherit; font-size: 0.85rem; color: #5b6b6e; }
 .lesson[data-theme="dark"] .hand-menu { background: #26343a; }
 .hand-wrap { position: relative; display: inline-flex; }
+
+/* D4: « plein écran » said at the microphone: the button blinks 3 s (a click is needed) */
+.icon-btn[data-blink="1"] {
+  animation: fs-blink 0.5s ease-in-out 6;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes fs-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn[data-blink="1"] {
+    animation: none;
+  }
+}

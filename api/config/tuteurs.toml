@@ -74,6 +74,7 @@ continue = ["Je reprends.", "D'accord, on continue.", "C'est reparti."]
 retour = ["On y retourne.", "D'accord, je reprends cette étape.", "Je reviens en arrière."]
 suivante = ["On passe à la suite.", "D'accord, étape suivante.", "Allons à la suite."]
 fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -118,6 +119,7 @@ continue = ["C'est reparti !", "On repart !", "Allez, je reprends !"]
 retour = ["On y retourne !", "Retour en arrière !", "OK, je reprends cette étape !"]
 suivante = ["Allez, la suite !", "On passe à la suite !", "Étape suivante !"]
 fait = ["C'est fait !", "Et voilà !", "Hop, c'est fait !"]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.ines]
 nom = "Inès"
@@ -162,6 +164,7 @@ continue = ["Je reprends.", "On continue.", "Je continue."]
 retour = ["On y retourne.", "Je reprends cette étape.", "Retour en arrière."]
 suivante = ["On passe à la suite.", "Étape suivante.", "La suite."]
 fait = ["C'est fait.", "Voilà.", "Fait."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -206,6 +209,7 @@ continue = ["Je reprends.", "Reprenons.", "On continue."]
 retour = ["On y retourne.", "Reprenons cette étape.", "Je reviens en arrière."]
 suivante = ["On passe à la suite.", "Passons à l'étape suivante.", "Voyons la suite."]
 fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

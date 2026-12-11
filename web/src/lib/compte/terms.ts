@@ -34,3 +34,20 @@ export async function withTerms(call: () => Promise<Response>, ask: () => Promis
   if (!(await termsRefused(res))) return res;
   return (await ask()) ? call() : res;
 }
+
+/** D4: the address of the same lesson asked anew (its stopped session dropped from the URL). */
+export function lessonAgainUrl(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete("session");
+  return url.toString();
+}
+
+/** D4 (DECISIONS 11/12 03 h 35): a lesson stopped just after its start (B0e, a slow database)
+ * because the CGU of this version were not accepted: « Les CGU ont changé », then, once
+ * « J'accepte », `again` starts the lesson anew (as `withTerms` does at the start). False when
+ * no window could be opened (the lesson stays stopped). */
+export async function lateTerms(again: () => void, ask: () => Promise<boolean> = askTerms): Promise<boolean> {
+  if (!(await ask())) return false;
+  again();
+  return true;
+}

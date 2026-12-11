@@ -1259,3 +1259,27 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Refus par le code : `duplicate` (même contenu dans deux zones d'une étape), `axes` (repère sans graduations ni noms d'axes) ; changement de notion : l'ancien « Au programme » est effacé, le nouveau écrit sous « Au programme ».
 - Tests : pytest `test_t4_zones.py` (9), Vitest `t4.test.ts` (6), e2e `t4-zones` (2, nouveau, captures de chaque zone, plus long écart entre images 50 ms) ; `a2-sans-fin`, `lecon-nouvelle`, `reponses`, `s13zc`, `r10-reprise` verts.
 - Reste : voir « Reste de T4 » dans ETAT.
+
+## Q1 — Savoir où ça rate à l'oral : traces, corpus, critères (11/12/2026, branche `q1-qualite-oral`)
+- Traces : une par intervention orale (`POST …/intervention/trace`, `api/app/generation/traces.py`, `web/src/lib/lesson/oral.ts`) : transcriptions définitive et provisoire, texte nettoyé, écho, ordre, annonce, tableau avant / après, temps ; l'API y joint chemin, décision et contrôles. `/cout` → `interventions[].trace`, `traces` ; journal sans les mots de l'élève (`traces.redacted` sur les causes) ; page `/dev/traces` (404 en production) qui range chaque raté en entendre / comprendre / exécuter / annoncer et compte les signaux de bêta.
+- Corpus : `corpus_oral.json` (180 phrases dont 55 pièges) et `app.generation.corpus_oral [--reel] [--fois 3]` ; simulé dans pytest. Corrections trouvées par lui dans `settle.py` (une question ou une phrase reprise ne déclenche plus retour d'étape ni effacement ; « attends, j'ai pas compris » n'est plus une pause) et `coherence.py` (« j'écris plus gros »).
+- Exécution : cas limites des actions (`test_q1_execution.py`, `q1-execution.test.ts`).
+- Entendre : `e2e/oral-audio.spec.ts` (faux micro de Chrome : sa reconnaissance ne marche pas dans ce mode, `audio-capture` ; enregistrement + Voxtral simulé) sur les 40 enregistrements de Redouane : 12/12 ordres survivent, 0 à tort ; `app.generation.audio_oral` (alignement sans réseau, `--reel` Voxtral) ; `docs/recette/audio/LISEZMOI.md`.
+- Critères : `docs/recette/CRITERES_ORAL.md` (4 critères, grille de bêta).
+- Reprise après interruption : fusion de main (R20, B2, A1 ; conflit d'import dans `routes/generation.py`), `audio_oral.py` réécrit sans `re.compile(` littéral (test des règles permanentes), `q1-traces.spec.ts` réparé (micro autorisé comme `s13u`, traces lues avec leur URL).
+- Tests : pytest 2544 + 3 sautés, Vitest 1133, e2e `q1-traces` 2/2, `oral-audio` 2/2, `r19-ordres`, `reponses`, `lecon-nouvelle`, `s13u`, `s13y` verts ; `micro` 1/2 (rouge connu).
+- Reste : voir « Reste de Q1 » dans ETAT.
+## B3 — « Mon examen » devient un cours (11/12/2026, branche `b3-espace-cours`)
+- Plan en chapitres et notions (`api/app/entree/espace.py`, table `course_spaces`, migration `0020`) : chapitres rendus par l'appel court d'E2, sinon un seul ; modifiable sans modèle (renommer, déplacer, retirer, ajouter une notion par une phrase, nouveau chapitre).
+- Gardé avec le compte autant que le texte du cours (30 jours), les deux prolongés à chaque usage ; export, effacement, purge ; pages d'avant B3 reprises depuis « Mes tableaux ».
+- Progression « À voir / En cours (Reprendre) / Vue », barre du cours et des chapitres, notion suivante sur le post-it, petit exercice = 1re question du quiz du récap d'A3, proposé une fois.
+- Accueil : « Un cours » avec « Reprendre un cours » ; « Mes tableaux » : les cours d'abord, filtre « Cours ».
+- Tests : pytest `test_b3_espace_cours.py` (24), Vitest `exam.test.ts` (13, réécrit), e2e `b3-espace` (2, nouveau), `e1-examen`, `e2-examen` adaptés.
+- Reste : voir « Reste de B3 » dans ETAT.
+## D4 — Petits réglages (11/12/2026, branche `d4-petits-reglages`)
+- « Plein écran » dit au micro : phrase en cache « Clique ici pour le plein écran. » (situation `plein_ecran`) et bouton qui clignote 3 s ; tapé puis Entrée : comme avant.
+- Leçon arrêtée pour les CGU après un départ lent : fenêtre « Les CGU ont changé », puis la leçon est redemandée après « J'accepte ».
+- `ALERTE_ESCALADE_POURCENT=12` (réglage) remplace `ESCALATION_ALERT`.
+- Seuils de temps élargis : `test_r6_coupure_depart`, `test_r4_retours_nuit` (épingle), `test_r11_essai_1828`, `test_r14_depart_robuste` (préchauffage).
+- Tests : pytest 2522 + 3 sautés (`test_d4_reglages.py` 3), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
+- Reste : voir « Reste de D4 » dans ETAT.

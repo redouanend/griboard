@@ -8,7 +8,7 @@ export type Mode = LiveRequest["mode"];
 export const MODES: readonly { value: Mode; label: string }[] = [
   { value: "notion", label: "Une notion" },
   { value: "exercise", label: "Un exercice" },
-  { value: "exam", label: "Un examen" },
+  { value: "exam", label: "Un cours" },
 ];
 
 export const DEFAULT_MODE: Mode = "notion";

@@ -910,6 +910,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
+## Après B3 — « Un cours » : plan en chapitres, progression (aucun coût nouveau sauf le récap d'A3 pour l'exercice)
+- [ ] **Migration `0020`** (table `course_spaces`) : après `0019` de B2 ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Essai** (Chrome, vrai modèle) : accueil → « Un cours » → déposer un vrai cours (PDF de 20 pages et plus) : le plan a-t-il de bons chapitres ? « Modifier le plan » : renommer, monter, retirer, « il manque … » ; finir une notion → retour : « Vue », barre, post-it « À voir ensuite », petit exercice.
+- [ ] **CGU** : reformuler la section 6 (plan gardé, 30 jours qui repartent à chaque usage) : voir ETAT « Reste de B3 ».
+
 ## Après B2 — Replay partagé (aucun coût : la voix vient du cache)
 - [ ] **Migration `0019`** (table `replays`) : après `0018` de R20 ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome, vrai modèle) : finir une leçon où tu as posé une question → « Partager » → cocher « Inclure mes questions » → « Partager le replay » → ouvrir le lien dans une fenêtre privée : la leçon se rejoue avec la voix du tuteur, ta question sur un post-it, sans ton prénom ; « Essayer Griboard » ramène à l'accueil. Puis « Mes tableaux » → « Arrêter le partage » : le lien ne marche plus.
@@ -928,6 +933,12 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Migration `0016`** (tables `lesson_ratings` et `lesson_recaps`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome, vrai modèle) : finir une leçon (ou « Terminer » → « Terminer ») : le tableau se montre en entier, la bande en bas ; noter 4 étoiles avec un commentaire ; « Ton récap » → écran d'attente puis l'essentiel, le quiz (rater une question : reposée à la fin), les cartes ; recharger la page : affichage immédiat, sans nouvel appel ; `/admin` → « Notes des leçons ». « On continue » → le tuteur va plus loin.
 - [ ] **Relire les libellés** (« On continue », « Ton récap », « Revoir le tableau », « Il t'a plu, ce tableau ? », bulle de Gribou).
+
+## Après Q1 — Savoir où ça rate à l'oral (≈ 0,20 $ de modèle + 0,01 $ de transcription)
+- [ ] **Corpus réel** dans PowerShell, depuis `api` : `uv run python -m app.generation.corpus_oral --reel --fois 3` (180 phrases × 3 décisions Haiku ≈ 540 appels ≈ 0,15 à 0,20 $ ; `--fois 1` ≈ 0,06 $ pour un premier essai). Rapport dans `api/var/corpus_oral_reel.md` : coller au chat le haut (bon ordre, bons arguments, actions à tort sur les pièges, p50/p95) et le tableau « Ratés ». Cibles : `docs/recette/CRITERES_ORAL.md`.
+- [ ] **Transcription réelle** de tes 40 enregistrements (`STT_PROVIDER=mistral`, `MISTRAL_API_KEY`) : `uv run python -m app.generation.audio_oral ..\docs\recette\audio\redouane-pc --reel` (≈ 0,01 $). Coller la dernière ligne (TEM moyen, ordres qui survivent, ordres à tort). Ensuite, si tu veux, rejouer dans Chrome avec ces transcriptions : `docs/recette/audio/LISEZMOI.md`.
+- [ ] **Autres séries** (facultatif) : réenregistrer les 40 phrases au casque, au téléphone et avec du bruit (`redouane-casque/`, `redouane-tel/`, `redouane-bruit/`), même commande.
+- [ ] **Essai avec traces** (local, vrai modèle, Chrome) : une leçon, 5 interventions orales (un ordre, une question, un piège « pourquoi tu as effacé ? », un « remets » juste après un ordre), puis ouvrir `http://localhost:3000/dev/traces` : chaque intervention, son chemin, le tableau avant / après, et les ratés rangés par étape.
 
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`

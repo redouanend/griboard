@@ -50,6 +50,7 @@ SITUATIONS = (
     "retour",
     "suivante",
     "fait",
+    "plein_ecran",  # D4: « plein écran » said at the microphone (the browser needs a click)
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

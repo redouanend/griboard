@@ -657,3 +657,13 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 11/12 03 h 45 — Identité et limites (demande de Redouane : « nos différences, notre DA, éviter un procès »)
 - `docs/recherche/identite-et-limites.md` fait foi pour toutes les sessions. On reprend les idées utiles, jamais leurs textes, leurs libellés, leurs personnages, leurs illustrations, ni leur mise en page à l'identique.
 - Les modes gardent **nos noms** : « Je participe » / « J'écoute » (le contenu suit la décision de 03 h 05). À confirmer avec Redouane au réveil.
+
+## 11/12, 11 h 15 — réponses du matin (questionnaire)
+
+- P1 : une ligne `tts_calls` par phrase servie par le cache, au plus une par phrase et par leçon.
+- R19 : les phrases de confirmation des ordres directs sont listées à Redouane pour relecture ; cache lancé ensuite.
+- D3 : `e2e-semaine` lancé une fois à la main le 11/12 pour mesurer sa durée.
+- A1 : pas de réponses toutes faites sous la question ouverte d'une étape pour l'instant (« Je ne sais pas » suffit).
+- B2 : vidéo du replay en attente ; le lien suffit.
+- Illustrations, si on les fait (question « en a-t-on besoin ? » posée par Redouane, en cours) : trait + aplats pâles ; FLUX.2 klein dans le quota gratuit de Cloudflare (compte créé par Redouane) ; 0 € seulement ; Claude trie, Redouane valide les douteuses ; Open Peeps (CC0) oui ; génération en direct plus tard ; animation de quelques scènes clés.
+- 11 h 14 : illustrations reportées (priorité à F1, T4, B3 puis essai côte à côte ; essai sur 10 scènes avec nos symboles seulement si les accroches restent sèches). Phrases de confirmation R19 validées telles quelles ; Redouane lance le cache.

@@ -13,7 +13,7 @@ import { NOINDEX } from "@/lib/seo/site";
 import "@/lib/board/fonts.css";
 import "../home.css";
 
-export const metadata: Metadata = { title: "Mon examen · Griboard", robots: NOINDEX };
+export const metadata: Metadata = { title: "Mon cours · Griboard", robots: NOINDEX };
 
 export default function ExamPageRoute() {
   return (

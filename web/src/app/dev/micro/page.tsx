@@ -49,7 +49,10 @@ export default function Micro() {
               setHeard(m);
               watch.current?.pause(false);
             },
-            transcribe: () => Promise.resolve("(secours Voxtral : pas appelé sur cette page)"),
+            // Q1: the e2e « oral-audio » gives a simulated Voxtral (the recording's own text)
+            transcribe: (audio) =>
+              (window as { __transcribe?: (a: Blob) => Promise<string> }).__transcribe?.(audio) ??
+              Promise.resolve("(secours Voxtral : pas appelé sur cette page)"),
           });
         },
         {

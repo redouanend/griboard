@@ -144,7 +144,7 @@ export function EndScreen({
               )}
               {exam && (
                 <button type="button" className="end-choice" data-action="end-exam" onClick={() => window.location.assign(examHref(exam))}>
-                  Retour à mon examen
+                  Retour à mon cours
                 </button>
               )}
             </div>

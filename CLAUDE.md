@@ -23,10 +23,10 @@ Autres docs, à lire **seulement si le prompt le demande** :
   - accueil `/` : `s14-accueil`, `r11-accueil`, `s14e` (étagère, « Mes tableaux »), `seo1`, `sg2-visite` ;
   - leçon au fil (`LessonScreen`, `LiveLoader`) : `lecon-nouvelle`, `reponses`, puis selon le sujet : départ `g2-depart`, `s13z-lancement`, `depart-seul`, `s13n`, `s13zf`, `s13zg` ; question et page annexe `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `r10-reprise`, `r9` ; micro et écoute `micro`, `s13q-ecoute`, `s13r`, `s13u`, `s13w`, `s13y`, `s13zd` ; actions `c2-actions`, ordres directs `r19-ordres` ; réglages, thème, barre `c3-theme`, `r6`, `b0g-retours`, `s14f`, `sn2-gestes`, `sn3-rythme` ; Gribou `sg1-gribou` ; tuteurs et minutes `s14d`, `r15-voix-choix` ; leçon rouverte `sn4-eleve` ; saut par la barre de progression `d2-saut` ;
   - documents (`entree`) : `entree-photo`, `s13k`, `s13k2`, `s13zg` ;
-  - Mon examen : `e1-examen`, `e2-examen` ;
+  - Mon cours (ex Mon examen) : `e1-examen`, `e2-examen`, `b3-espace` ;
   - compte, temps, paiement, admin, textes légaux : `b0e-legal`, `b0c-stripe`, `b0a-comptes`, `b0b-temps`, `b0h-admin`, `s14d`, `d3-cgu` (CGU à accepter avant une leçon ou « Mon examen ») ;
   - tableau et rendu (lecteur, exemples, figures, polices) : `lecteur`, `lecon-cone`, `lecon-pont`, `lecon-cahier`, `lecon-exemples`, `animation`, `entourage`, `chiffres`, `origine`, `zones`, `moteurs`, `symboles`, `recette` ;
-  - pages de dev : `voix` (`/dev/voix`), `s13t` (`/dev/live`), `micro` (`/dev/micro`).
+  - pages de dev : `voix` (`/dev/voix`), `s13t` (`/dev/live`), `micro` (`/dev/micro`), `q1-traces` (`/dev/traces` et traces des interventions), `oral-audio` (enregistrements réels par le faux micro, Chrome visible, à la main : `docs/recette/audio/LISEZMOI.md`).
   - Plus rapide et plus stable : `npm run build` puis `$env:PW_PROD="1"` (le serveur de production au lieu de `next dev`).
 - Si la session dépasse son périmètre, arrête-toi, note le reste dans `docs/ETAT.md` et dis-le dans le résumé.
 
