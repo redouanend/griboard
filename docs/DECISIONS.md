@@ -681,3 +681,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - CI bloquée (quota d'Actions du dépôt privé épuisé) : le dépôt devient **public**. Avant : retirés de **tout l'historique** les PDF de l'EPF et la note CS229, la photo du contrôle L3, le PDF et l'export ChatGPT, les captures TikTok de `docs/design/references`, et `docs/recette/comparaison/journal.jsonl`. Copies gardées sur le PC de Redouane dans `docs/recette/entrees-locales/` (ignoré par git). Les tests utilisent nos propres documents (R24).
 - Mentions personnelles dans les docs : gardées telles quelles.
 - Seules `main`, `f1-fluidite` et `r23-affichage` sont gardées ; les anciennes branches de session sont supprimées de GitHub. Sur le PC : `git fetch` puis `git reset --hard origin/main` après la réécriture.
+
+## 11/12, 18 h — R23
+
+- Figure pleine largeur sous « Au programme » : réduite pour tenir dans la largeur libre à gauche du post-it (plus de vide).
+- Menu du clic : un déplacement ou un zoom du tableau le ferme ; un nouveau clic le rouvre au bon endroit.
