@@ -68,3 +68,7 @@ docs/recette/entrees/*.jpg
 docs/recette/entrees/examen/
 docs/recherche/interruption-architecture-chatgpt-0912.pdf
 docs/design/references/*.png
+
+# 11/12: kept out of the public repository
+docs/recherche/controle-conversationnel-chatgpt-1012.txt
+docs/recette/comparaison/journal.jsonl
