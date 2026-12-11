@@ -63,6 +63,22 @@ export function rolesOf(follow: Record<string, Follow>): string[] {
   return [...all].sort((a, b) => (week[b]?.cout_usd ?? 0) - (week[a]?.cout_usd ?? 0) || a.localeCompare(b));
 }
 
+export interface CreditOut {
+  fournisseur: string;
+  refus: string; // ISO time of the refusal
+}
+
+/** R22: one line per provider out of credit, « Crédit épuisé chez gemini · refus à 14:32 » (Paris). */
+export function creditLines(alerts: readonly CreditOut[] | undefined): string[] {
+  return (alerts ?? []).map((a) => {
+    const at = new Date(a.refus);
+    const hour = Number.isNaN(at.getTime())
+      ? ""
+      : ` · refus à ${at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`;
+    return `Crédit épuisé chez ${a.fournisseur}${hour}`;
+  });
+}
+
 export interface Board {
   jour: string;
   eleves: StudentRow[];
@@ -84,6 +100,8 @@ export interface Board {
   };
   marge_eur: number;
   suivi?: { jour: Follow; semaine: Follow; seuil_escalade: number };
+  /** R22: the voice providers out of credit while their 10-min pause runs (empty: all is well). */
+  credit_epuise?: CreditOut[];
   reglages: { eur_par_usd: number; cotisations: number; stripe_pourcent: number; stripe_fixe_cents: number };
 }
 

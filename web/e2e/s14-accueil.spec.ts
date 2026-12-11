@@ -62,6 +62,14 @@ test("S14: the mode is guessed while typing or when a file is picked; a click ch
   await page.locator('[data-action="file-pick"]').setInputFiles({ name: "IMG_2041.png", mimeType: "image/png", buffer: Buffer.from("x") });
   await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-action="home-start"]')).toBeEnabled();
+  // R22 (B3): a course of several pages opens « Un cours », a short one stays « Une notion »
+  const pdf = (n: number) => Buffer.from(`%PDF-1.4\n${"<< /Type /Page >>\n".repeat(n)}%%EOF`);
+  await page.locator('[data-action="file-clear"]').click();
+  await page.locator('[data-action="file-pick"]').setInputFiles({ name: "Cours chapitre 2.pdf", mimeType: "application/pdf", buffer: pdf(6) });
+  await expect(bubble(page, "exam")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-action="file-clear"]').click();
+  await page.locator('[data-action="file-pick"]').setInputFiles({ name: "Cours chapitre 3.pdf", mimeType: "application/pdf", buffer: pdf(2) });
+  await expect(bubble(page, "notion")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("S14: « Allons au tableau » starts the lesson straight on the board, with the guessed mode", async ({ page }) => {

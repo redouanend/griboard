@@ -67,6 +67,16 @@ test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   // T2: the e2e base keeps the payments of other runs and files (b0c): a revenue, never 0
   await expect(page.getByTestId("admin-revenue")).toHaveText(/net(?!0,00)\d+,\d\d €/);
   await expect(page.getByTestId("admin-per-minute")).toContainText("Coût par minute décomptée");
+  // R22: nothing while all is well; a provider out of credit (simulated answer): its tile
+  await expect(page.getByTestId("admin-credit")).toHaveCount(0);
+  await page.route("**/admin/tableau", async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    await route.fulfill({ response: answer, json: { ...body, credit_epuise: [{ fournisseur: "gemini", refus: "2026-12-11T13:32:00+00:00" }] } });
+  });
+  await page.reload();
+  await expect(page.getByTestId("admin-credit")).toContainText("Crédit épuisé chez gemini · refus à 14:32");
+  await page.unroute("**/admin/tableau");
   // P1: the costs followed, today and over 7 days (read from the journals)
   const follow = page.getByTestId("admin-follow");
   await expect(follow).toContainText("7 derniers jours");

@@ -58,12 +58,19 @@ const EXAM_FILE = /(^|[^a-z])(examen|exam|partiel|partiels|annale|annales|sujet|
 const COURSE_FILE = /(^|[^a-z])(cours|chapitre|lecon|poly|polycopie|slides|diapo|diapos|diaporama|resume|fiche|cm)([^a-z]|$)/;
 const SLIDES = /\.(pptx?|key|odp)$/;
 
+/** R22 (B3): a PDF of this many pages or more, named as a course, is a course (« Un cours »). */
+export const COURSE_PAGES = 4;
+
 /** The mode guessed from the name of a file dropped or picked: a subject of exam, a course
- * (slides, chapter), otherwise an exercise (the photo of a statement is the usual case). */
-export function guessFileMode(name: string): Mode {
+ * (slides, chapter), otherwise an exercise (the photo of a statement is the usual case).
+ * R22 (B3): a file named as a course **and** of several pages (slides, or a PDF of
+ * `COURSE_PAGES` pages or more: `pages`, counted in the browser) opens « Un cours »; a short
+ * one (or of unknown length) stays « Une notion ». Rules only, no model. */
+export function guessFileMode(name: string, pages?: number | null): Mode {
   const n = plain(name);
   if (EXAM_FILE.test(n)) return "exam";
-  if (COURSE_FILE.test(n) || SLIDES.test(n)) return "notion";
+  if (COURSE_FILE.test(n)) return SLIDES.test(n) || (pages ?? 0) >= COURSE_PAGES ? "exam" : "notion";
+  if (SLIDES.test(n)) return "notion";
   return "exercise";
 }
 
@@ -71,6 +78,7 @@ export function guessFileMode(name: string): Mode {
 export interface Entry {
   text: string;
   fileName?: string; // a file dropped or picked
+  pages?: number | null; // R22: the pages of that file (a PDF), null when unknown
   link?: boolean; // a link given instead of a text
 }
 
@@ -80,7 +88,7 @@ export function modeOf(entry: Entry, chosen: Mode | null): Mode {
   if (chosen) return chosen;
   if (entry.fileName !== undefined) {
     const typed = plain(entry.text) ? guessMode(entry.text) : null;
-    return typed && typed !== DEFAULT_MODE ? typed : guessFileMode(entry.fileName);
+    return typed && typed !== DEFAULT_MODE ? typed : guessFileMode(entry.fileName, entry.pages);
   }
   if (entry.link && !plain(entry.text)) return "notion";
   return guessMode(entry.text);

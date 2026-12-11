@@ -618,6 +618,8 @@ class FilGenerator:
                             report,
                             figures=last,
                             max_elements=None if last else KEEP_AT_ONCE,
+                            # T4: `duplicate`, `axes` asked to the model once, then left out
+                            t4=attempt > 0 or spec is not self.spec,
                         )
                         if kept is not None and kept.gutted is not None:  # D2: drawn again
                             kept = await self._redraw(session, expect, header, kept) or kept
@@ -754,7 +756,7 @@ class FilGenerator:
                 return None
             step = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         log.info("lesson %s step %s: figure(s) %s drawn again", session.id, expect, gutted.figures)
-        return Kept(report, gutted.dropped, gutted.whole, kept.reasons, gutted.said)
+        return Kept(report, gutted.dropped, gutted.whole, kept.reasons, gutted.said, why=kept.why)
 
     # --- start ------------------------------------------------------------------------------
 

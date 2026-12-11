@@ -24,6 +24,9 @@ from .validate import Report, validate_step
 PLACEMENT = frozenset(
     {"overlap", "out_of_figure", "out_of_board", "reserved", "zone_overflow", "column", "mark"}
 )
+# T4 (DECISIONS 11/12, 12 h 45): refused again after the new request to the model, the code
+# leaves out the element at fault (the second occurrence, the bare graph): never asked first
+T4_LAST = frozenset({"duplicate", "axes"})
 TEXT_TYPES = ("text", "math", "list")
 ROUNDS = 6
 ELEMENTS_MAX = 6  # more elements of a figure at fault: the figure goes
@@ -52,11 +55,16 @@ class Kept:
     reasons: list[Problem] = field(default_factory=list)  # the errors that made them go
     said: list[str] = field(default_factory=list)  # V1: sentences cut from what is said
     gutted: Gutted | None = None  # D2: before the damaged figures went whole
+    why: dict[str, str] = field(default_factory=dict)  # T4: id -> `duplicate` or `axes`
 
     def lines(self) -> list[str]:
         """One line per element left out, for the journal."""
         out = [f"figure {f!r} left out" for f in self.figures]
-        out += [f"{i!r} left out" for i in self.dropped if i not in self.figures]
+        out += [
+            f"{i!r} left out" + (f" ({self.why[i]})" if i in self.why else "")
+            for i in self.dropped
+            if i not in self.figures
+        ]
         out += [f"sentence cut: {t!r}" for t in self.said]
         return out
 
@@ -153,13 +161,24 @@ def _schema_target(defs: dict[str, _Def], problem: Problem, step_id: str) -> str
     return None
 
 
-def targets(step: dict, errors: list[Problem]) -> list[str] | None:
+def targets(
+    step: dict, errors: list[Problem], t4: bool = False, why: dict[str, str] | None = None
+) -> list[str] | None:
     """The elements to leave out for `errors`; None when one error is not of that kind (an
-    error of content, or a placement error of a text of the column)."""
+    error of content, or a placement error of a text of the column). `t4`: a `duplicate` or
+    an `axes` refusal names its element (the second occurrence, the bare graph), told in `why`."""
     defs = definitions(step)
     sid = step.get("id") if isinstance(step.get("id"), str) else ""
     out: list[str] = []
     for problem in errors:
+        if problem.type in T4_LAST:
+            el_id = problem.ids[0] if t4 and problem.ids else None
+            if el_id is None or el_id not in defs:
+                return None
+            if why is not None:
+                why.setdefault(el_id, problem.type)
+            out.append(el_id)
+            continue
         if problem.type == "schema":
             got = _schema_target(defs, problem, sid)
             if got is None:
@@ -429,11 +448,13 @@ def keep_without(
     *,
     figures: bool = True,
     max_elements: int | None = None,
+    t4: bool = False,
 ) -> Kept | None:
     """The step of `report` (refused) kept without the elements at fault, validated again;
     None when an error is not a placement error (or a structure error of a figure element),
     or when the step is still refused. `figures`: a whole figure may go when its elements
-    are not enough; `max_elements`: at most so many elements left out (figures excepted)."""
+    are not enough; `max_elements`: at most so many elements left out (figures excepted);
+    `t4`: a `duplicate` or `axes` refusal is a last resort too (after the new request)."""
     if report.ok or not isinstance(raw, dict):
         return None
     # geometry: the step as the code fixed it (the ids of the errors are its ids)
@@ -444,8 +465,9 @@ def keep_without(
     said: list[str] = []
     errors = list(report.errors)
     first = definitions(step)  # R11: the elements as they were, before any removal
+    why: dict[str, str] = {}  # T4: the elements left out for `duplicate` or `axes`
     for _ in range(ROUNDS):
-        aim = targets(step, errors)
+        aim = targets(step, errors, t4, why)
         if not aim:
             return None
         reasons += [e for e in errors if e not in reasons]
@@ -455,7 +477,7 @@ def keep_without(
         gone = leave_out(tried, set(aim), cut)
         again = validate_step(tried, header, previous)
         stuck = not again.ok and (
-            targets(tried, again.errors) is None or len(dropped) + len(gone) > ELEMENTS_MAX
+            targets(tried, again.errors, t4) is None or len(dropped) + len(gone) > ELEMENTS_MAX
         )
         if stuck:  # leaving the elements out is not enough: their whole figures
             figs = {f for i in aim if (f := figure_of(defs, i)) is not None}
@@ -495,8 +517,8 @@ def keep_without(
                 said += cut
                 if max_elements is not None and not figs and len(dropped) > max_elements:
                     return None
-                return Kept(again, dropped, whole, reasons, said, gutted)
-            return Kept(again, dropped, whole, reasons, said)
+                return Kept(again, dropped, whole, reasons, said, gutted, why)
+            return Kept(again, dropped, whole, reasons, said, why=why)
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)
     return None

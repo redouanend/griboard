@@ -22,8 +22,8 @@ describe("D2: « Les CGU ont changé »", () => {
   });
 
   it("sends the version read, and says a refusal", async () => {
-    expect(LEGAL_VERSION).toBe("2026-12-10-v3");
-    expect(LEGAL_NUMBER).toBe(3);
+    expect(LEGAL_VERSION).toBe("2026-12-11-v4");
+    expect(LEGAL_NUMBER).toBe(4);
     const seen: { url: string; body: unknown }[] = [];
     const ok = (async (url: string, init: RequestInit) => {
       seen.push({ url, body: JSON.parse(String(init.body)) });

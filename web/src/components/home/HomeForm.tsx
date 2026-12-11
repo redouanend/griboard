@@ -16,6 +16,7 @@ import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequ
 
 import { examHref } from "@/lib/examen/exam";
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
+import { filePageCount } from "@/lib/home/pages";
 import { markDelay } from "@/lib/lesson/gribou";
 import { CARD_TAIL } from "@/lib/lesson/tutor-choice";
 import { FILE_ACCEPT, linkKind, liveQuery, sendLink, uploadFile, type LiveRequest } from "@/lib/lesson/live";
@@ -44,6 +45,7 @@ export function HomeForm() {
   const [chosen, setChosen] = useState<Mode | null>(null); // a bubble clicked: no more guessing
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState("");
+  const [filePages, setFilePages] = useState<{ file: File; pages: number | null } | null>(null); // R22
   const [askPages, setAskPages] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -55,7 +57,8 @@ export function HomeForm() {
   // a link may also be pasted in the field itself
   const typed = linkKind(text) ? text.trim() : "";
   const url = file ? "" : linkKind(link) ? link.trim() : typed;
-  const mode = modeOf({ text: typed ? "" : text, fileName: file?.name, link: !!url }, chosen);
+  const counted = file && filePages?.file === file ? filePages.pages : null;
+  const mode = modeOf({ text: typed ? "" : text, fileName: file?.name, pages: counted, link: !!url }, chosen);
   const ready = !!file || !!url || !!text.trim();
 
   const takeText = (value: string) => {
@@ -71,6 +74,8 @@ export function HomeForm() {
     if (f) {
       setLink(""); // a file or a link, not both
       setLinkOpen(false);
+      // R22 (B3): a course of several pages opens « Un cours » (pages counted here, no call)
+      void filePageCount(f).then((n) => setFilePages({ file: f, pages: n }));
     } else if (!text.trim()) setChosen(null);
   };
   const takeLink = (value: string) => {
@@ -195,7 +200,9 @@ export function HomeForm() {
       // B0g: a new account says its first name first (FirstNameGate): the lesson greets with it
       if (me.eleve?.prenom_a_demander || me.eleve?.cgu_a_accepter) await whenNamed(); // D2: the new CGU too
       const keptUrl = kf ? "" : linkKind(kept.link) ? kept.link.trim() : linkKind(kept.text) ? kept.text.trim() : "";
-      const keptMode = modeOf({ text: linkKind(kept.text) ? "" : kept.text, fileName: kf?.name, link: !!keptUrl }, kept.mode);
+      const keptPages = kf ? await filePageCount(kf) : null; // R22
+      if (kf) setFilePages({ file: kf, pages: keptPages });
+      const keptMode = modeOf({ text: linkKind(kept.text) ? "" : kept.text, fileName: kf?.name, pages: keptPages, link: !!keptUrl }, kept.mode);
       await go({ text: kept.text, mode: keptMode, file: kf, url: keptUrl, pages: kept.pages });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the return of a sign-in

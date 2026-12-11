@@ -95,6 +95,20 @@ describe("S14: the mode guessed on the home page", () => {
     expect(guessFileMode(name)).toBe(mode);
   });
 
+  it("R22 (B3): a file named as a course and of several pages opens « Un cours »", () => {
+    expect(guessFileMode("Cours chapitre 4.pdf", 12)).toBe("exam");
+    expect(guessFileMode("Cours chapitre 4.pdf", 4)).toBe("exam");
+    expect(guessFileMode("Cours chapitre 4.pdf", 3)).toBe("notion"); // short: a notion
+    expect(guessFileMode("Cours chapitre 4.pdf", null)).toBe("notion"); // unknown: a notion
+    expect(guessFileMode("diapos_thermo.pptx")).toBe("exam"); // slides: several pages
+    expect(guessFileMode("Slides CM2.key")).toBe("exam");
+    expect(guessFileMode("amphi.pptx")).toBe("notion"); // not named as a course
+    expect(guessFileMode("td3.pdf", 20)).toBe("exercise"); // long, not named as a course
+    expect(modeOf({ text: "", fileName: "lecon-suites.pdf", pages: 9 }, null)).toBe("exam");
+    expect(modeOf({ text: "", fileName: "lecon-suites.pdf", pages: 9 }, "notion")).toBe("notion");
+    expect(modeOf({ text: "explique-moi", fileName: "chapitre2.pdf", pages: 9 }, null)).toBe("exam");
+  });
+
   it("the mode shown: by hand first, then the file, then the text", () => {
     expect(modeOf({ text: "partiel demain" }, null)).toBe("exam");
     expect(modeOf({ text: "partiel demain" }, "notion")).toBe("notion");
