@@ -76,7 +76,7 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
-from app.generation import durable, referent, traces
+from app.generation import durable, fluidite, referent, traces
 from app.generation import orders as direct
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
@@ -87,6 +87,7 @@ from app.generation.fil import (
     event_of,
 )
 from app.generation.fil import _dump as dump_model
+from app.generation.flux import Flux
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.judge import (
     Decision,
@@ -466,6 +467,7 @@ class OralTimesBody(BaseModel):
     decision: int | None = Field(default=None, ge=0, le=600_000)
     premiere_phrase: int | None = Field(default=None, ge=0, le=600_000)
     reprise: int | None = Field(default=None, ge=0, le=600_000)
+    accuse: int | None = Field(default=None, ge=0, le=600_000)  # F1: the acknowledgement said
 
 
 class OrderBody(BaseModel):
@@ -595,6 +597,7 @@ async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
+    generator.on_temps = _temps_voice  # F1
     _FEEDS[session.id] = feed
     _META[session.id] = meta
     temps_routes.serving(session.id)
@@ -694,6 +697,7 @@ def _drop(key: str) -> None:
     _VOICE.pop(key, None)
     _FEEDS.pop(key, None)
     _META.pop(key, None)
+    _MINI_FLUXES.pop(key, None)
     for tasks in (_MINIS, _HOOKS, _CHECKS, _LATE_CHECKS):
         task = tasks.pop(key, None)
         if task is not None and not task.done():
@@ -711,11 +715,39 @@ def _forget_old() -> None:
         _drop(min(_FIL, key=lambda k: _FIL[k][0].last_used))
 
 
+def _wake(session_id: str) -> None:
+    """F1: the lesson's voice woken before a decision (no synthesis paid)."""
+    voice = _VOICE.get(session_id)
+    if voice is not None:
+        voice.wake()
+
+
+@router.post("/fil/{session_id}/voix/reveil", status_code=204)
+async def fil_voice_wake(session_id: str) -> None:
+    """F1: the student starts speaking: the voice is woken before his intervention is decided
+    (its connection opened; nothing said nor billed)."""
+    _fil(session_id)
+    _wake(session_id)
+
+
+def _temps_voice(session: FilSession, step: dict) -> None:
+    """F1: a beat of a step validated in the stream: the voice of the step made of the beats so
+    far is asked at once, first in the queue (LIVE), beat by beat (never by groups: the whole
+    step then finds each beat in the cache)."""
+    voice = _VOICE.get(session.id)
+    if voice is not None:
+        voice.prepare(step, _announce(session.id, step), priority=Priority.LIVE, alone=True)
+
+
 def _say(session_id: str, answer: dict) -> dict:
     """S11c: the step of an answer starts being said (when the voice is on)."""
     voice = _VOICE.get(session_id)
     if voice is not None and answer.get("type") == "temps":  # C4: the first beat, said first
-        voice.prepare(answer["step"], priority=Priority.LIVE)
+        step = answer["step"]
+        if answer.get("after"):  # F1: a beat of a later step (its announce with it)
+            voice.prepare(step, _announce(session_id, step), priority=Priority.LIVE, alone=True)
+        else:
+            voice.prepare(step, priority=Priority.LIVE)
     elif voice is not None and answer.get("type") == "step":
         voice.prepare(answer["step"], _announce(session_id, answer["step"]))
         tail = (answer.get("split") or {}).get("tail")
@@ -1250,6 +1282,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         "device_id": device_id,
     }
     generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
+    generator.on_temps = _temps_voice  # F1: the beats of every step said as they come
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
     # S13j: one « Bonjour » per lesson: after the card of the exercises, no second greeting
@@ -1628,6 +1661,13 @@ def _normal_seconds(session: FilSession, step_id: str) -> float:
 
 @router.post("/fil/{session_id}/suite")
 async def fil_next(session_id: str, body: SuiteBody) -> dict:
+    return await _next_answer(session_id, body)
+
+
+async def _next_answer(
+    session_id: str, body: SuiteBody, on_temps: Callable[[dict], None] | None = None
+) -> dict:
+    """The answer of …/suite (F1: `on_temps`, each beat of the step while it is written)."""
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
     voice = _VOICE.get(session_id)
@@ -1638,9 +1678,13 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
     try:
         return _say(
             session_id,
-            await generator.next_step(session, body.after, events, body.mode, body.absents),
+            await generator.next_step(
+                session, body.after, events, body.mode, body.absents, on_temps=on_temps
+            ),
         )
     except FilRequestError as err:
+        if on_temps is not None:  # F1: in a stream, told as a line
+            return {"type": "error", "status": 422, "reason": str(err)}
         raise HTTPException(422, str(err)) from err
     except FilError as err:
         # S13n: the reason a lesson stops, in the API log too (lesson and step)
@@ -1655,6 +1699,34 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
             "fil %s: the step after %s failed (%s)", session_id, body.after, type(err).__name__
         )
         return {"type": "error", "reason": f"{type(err).__name__}: {str(err)[:160]}"}
+
+
+@router.post("/fil/{session_id}/suite/flux")
+async def fil_next_stream(session_id: str, body: SuiteBody) -> StreamingResponse:
+    """F1: the same as POST …/suite, one JSON object per line: {"type": "temps", "step",
+    "after", "revision"} each time a beat of the step is validated while it is written (the
+    step made of the beats so far; its voice is asked), then the answer of …/suite."""
+    _fil(session_id)
+
+    async def lines():
+        queue: asyncio.Queue = asyncio.Queue()
+        task = asyncio.create_task(
+            _next_answer(session_id, body, lambda out: queue.put_nowait(("temps", out)))
+        )
+        task.add_done_callback(lambda _t: queue.put_nowait(("done", None)))
+        try:
+            while True:
+                kind, value = await queue.get()
+                if kind == "temps":
+                    yield json.dumps(_say(session_id, value), ensure_ascii=False) + "\n"
+                    continue
+                yield json.dumps(task.result(), ensure_ascii=False) + "\n"
+                return
+        finally:
+            if not task.done():
+                task.cancel()  # the browser left: the step itself goes on being written
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
 
 
 class IncidentBody(BaseModel):
@@ -1758,6 +1830,22 @@ async def fil_intervention_trace(session_id: str, body: traces.TraceBody) -> Non
     log.info("intervention %s trace: %s", session.id, traces.journal_line(trace, stages))
 
 
+@router.post("/fil/{session_id}/fluidite", status_code=204)
+async def fil_fluidity(session_id: str, body: fluidite.FluidityBody) -> None:
+    """F1: the waits of the player and the freezes of the page, measured by the browser (the
+    last report is kept: it grows with the lesson). `/cout` → `fluidite` (p50, p95, targets)."""
+    session, _ = _fil(session_id)
+    session.fluidity = body.model_dump()
+    found = fluidite.summary(session.fluidity, session.interventions)
+    log.info(
+        "fluidity %s: step p95 %s ms, beat gaps over 1 s %s, freezes %s",
+        session.id,
+        found["etape"]["p95_ms"],
+        found["temps"]["plus_d_1_s"],
+        found["gels"],
+    )
+
+
 @router.get("/fil/{session_id}/traces")
 async def fil_traces(session_id: str) -> dict:
     """Q1 (`/dev/traces`): the traces of a lesson, each with its stages; never in
@@ -1766,7 +1854,12 @@ async def fil_traces(session_id: str) -> dict:
         raise HTTPException(404, "Introuvable.")
     session, _ = _fil(session_id)
     done = traces.classify(session.traces)
-    return {"id": session.id, "traces": done, **traces.summary(session.traces)}
+    return {
+        "id": session.id,
+        "traces": done,
+        **traces.summary(session.traces),
+        "fluidite": fluidite.summary(session.fluidity, session.interventions),  # F1
+    }
 
 
 @router.post("/fil/{session_id}/incident", status_code=204)
@@ -2015,6 +2108,7 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     again. {"type": "intervention", "forme", "dit", "voice", "suite", "exchanges", "max",
     "latency_s"} or {"type": "plafond"}."""
     session, generator = _fil(session_id)
+    _wake(session_id)  # F1
     over = _over(session)
     if over is not None:
         return over
@@ -2121,6 +2215,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
     session, generator = _fil(session_id)
     over = _intervention_gate(session, body.early)
     call = session.intervention_calls  # S13y: names the voices of this call (never reused)
+    _wake(session_id)  # F1: the voice's connection opened while the model decides
     mini_before = _MINIS.get(session_id)
     counted: list[bool] = []  # S13ze: the exchange was counted (taken back if the answer fails)
 
@@ -2347,6 +2442,7 @@ async def _answered(
                         referent.hint(found, last) if found.about == "reponse" else "",
                     ]
                 ).strip(),
+                flux=_mini_flux(session_id),  # F1: written beat by beat
                 cut=None if on_page else body.beat,  # S13j: at once, after the beat played
                 waiting=not on_page and _awaiting(session, body),  # R11: while « À toi » awaits
                 page=root if on_page else None,  # R18: on the page open
@@ -2477,6 +2573,7 @@ def _mini_task(
             block=block,
             cut=beat,
             near=near,
+            flux=_mini_flux(session_id),
         ),
     )
 
@@ -2737,6 +2834,58 @@ async def fil_plan_back(session_id: str, body: PlanBackBody) -> dict:
     return {"type": "plan", **replanned}
 
 
+_MINI_FLUXES: dict[str, Flux] = {}
+
+
+def _mini_flux(session_id: str) -> Flux:
+    """F1: the beats of the mini-step about to be written, sent as they come."""
+    flux = _MINI_FLUXES[session_id] = Flux()
+    return flux
+
+
+@router.get("/fil/{session_id}/intervention/etape/flux")
+async def fil_intervention_step_stream(session_id: str) -> StreamingResponse:
+    """F1: the same as GET …/intervention/etape, one JSON object per line: {"type": "temps",
+    "step", "plan", "split", "ancre", "after", "revision"} each time a beat of the mini-step
+    is validated while it is written, then the answer of …/intervention/etape."""
+    _fil(session_id)
+    task = _MINIS.get(session_id)
+    if task is None:
+        raise HTTPException(404, "Pas de mini-étape en cours.")
+    flux = _MINI_FLUXES.get(session_id)
+
+    async def lines():
+        queue: asyncio.Queue = asyncio.Queue()
+        unlisten = None
+        if flux is not None and not task.done():
+            unlisten = flux.listen(
+                lambda st: queue.put_nowait(
+                    ("temps", {"type": "temps", "step": dump_model(st), **flux.extra})
+                )
+            )
+        answer = asyncio.create_task(fil_intervention_step(session_id))
+        answer.add_done_callback(lambda _t: queue.put_nowait(("done", None)))
+        try:
+            while True:
+                kind, value = await queue.get()
+                if kind == "temps":
+                    yield json.dumps(_say(session_id, value), ensure_ascii=False) + "\n"
+                    continue
+                try:
+                    out = answer.result()
+                except HTTPException as err:
+                    out = {"type": "error", "reason": str(err.detail)}
+                yield json.dumps(out, ensure_ascii=False) + "\n"
+                return
+        finally:
+            if unlisten is not None:
+                unlisten()
+            if not answer.done():
+                answer.cancel()
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
+
+
 @router.get("/fil/{session_id}/intervention/etape")
 async def fil_intervention_step(session_id: str) -> dict:
     """S13: the mini-step of the last intervention « tableau » (validated, repaired, escalated
@@ -2928,6 +3077,7 @@ async def fil_cost(session_id: str) -> dict:
     out |= direct.summary(session.orders, len(session.interventions))
     out["ordres"] = list(session.orders)
     out["traces"] = traces.summary(session.traces)  # Q1: the misses by stage (no words)
+    out["fluidite"] = fluidite.summary(session.fluidity, session.interventions)  # F1
     out["start_times"] = dict(session.start_times)  # R8: first step from click / generation
     out["start_times"]["etapes"] = start_stages(session)  # C4: every stage of the start
     out["stt_seconds"] = round(session.stt_seconds, 1)

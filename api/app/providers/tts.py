@@ -7,7 +7,9 @@ optional dependency `voix-libres`). The voice registry (`config/voix.toml`, `voi
 provider, model, voice and price of each voice; every call goes through `LimitedTTS`.
 """
 
+import asyncio
 import importlib.util
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -97,6 +99,10 @@ class FakeTTS:
         return [VoiceInfo("fake-grave", "Grave", "male", language)]
 
 
+WAKE_EVERY_S = 20.0  # F1: a connection kept alive is reused for about this long
+WAKE_TIMEOUT_S = 3.0
+
+
 class LimitedTTS:
     """Wraps any TTSProvider with the call limits. Every TTS call goes through it."""
 
@@ -104,6 +110,7 @@ class LimitedTTS:
         self.inner = inner
         self.limiter = limiter
         self.name = inner.name
+        self._woken = -WAKE_EVERY_S  # F1: last wake (monotonic s)
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:
         return await self.limiter.call(lambda: self.inner.synthesize(request))
@@ -118,6 +125,23 @@ class LimitedTTS:
         warm = getattr(self.inner, "warm", None)
         if warm is not None:
             await warm()
+
+    async def wake(self) -> bool:
+        """F1: before a decision, the provider's connection opened (TLS, keep-alive) so that the
+        first sentence of the answer does not pay for it: a bare HEAD on its base URL, without
+        any key nor any synthesis (nothing billed). At most once every WAKE_EVERY_S; never
+        raises. True when a request went out."""
+        client = getattr(self.inner, "client", None)
+        base = getattr(self.inner, "base_url", None)
+        now = time.monotonic()
+        if client is None or not isinstance(base, str) or now - self._woken < WAKE_EVERY_S:
+            return False
+        self._woken = now
+        try:
+            await asyncio.wait_for(client.head(base), WAKE_TIMEOUT_S)
+        except Exception:  # noqa: BLE001 - a wake that fails changes nothing
+            return True
+        return True
 
 
 def _gemini(settings: Settings) -> TTSProvider:

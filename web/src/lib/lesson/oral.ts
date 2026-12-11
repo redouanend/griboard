@@ -8,7 +8,7 @@
 
 import { shownIds } from "./actions";
 
-export type OralMark = "texte_final" | "decision" | "premiere_phrase" | "reprise";
+export type OralMark = "texte_final" | "decision" | "premiere_phrase" | "reprise" | "accuse"; // F1: accuse, the acknowledgement said
 export type OralBoard = { ids: string[]; etape: string; temps: number };
 export type OralTrace = {
   debut?: number; // wall clock (ms) of the end of the speech

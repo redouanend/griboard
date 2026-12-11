@@ -50,6 +50,10 @@ SITUATIONS = (
     "retour",
     "suivante",
     "fait",
+    # F1: the immediate acknowledgement of an intervention, by its kind
+    "accuse_question",
+    "accuse_demande",
+    "accuse_incompris",
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

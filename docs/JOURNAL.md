@@ -1268,3 +1268,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Accueil : « Un cours » avec « Reprendre un cours » ; « Mes tableaux » : les cours d'abord, filtre « Cours ».
 - Tests : pytest `test_b3_espace_cours.py` (24), Vitest `exam.test.ts` (13, réécrit), e2e `b3-espace` (2, nouveau), `e1-examen`, `e2-examen` adaptés.
 - Reste : voir « Reste de B3 » dans ETAT.
+## F1 — Fluidité : temps par temps, en flux (11/12/2026, branche `f1-fluidite`)
+- Chaque étape et chaque mini-étape lue en flux : chaque temps validé seul (validateur, préparation), envoyé au site et à la voix (`LIVE`, temps par temps), l'étape entière suit avec les mêmes temps mot pour mot (`api/app/generation/flux.py`, routes `…/suite/flux` et `…/intervention/etape/flux`, `TEMPS_EN_FLUX`).
+- Site : temps joués dès que leur voix est là, jamais l'étape suivante avant l'étape entière (`fil.ts` : `filTemps`, `partial` généralisé ; `LiveLoader`).
+- Voix réveillée avant chaque décision (`LimitedTTS.wake`, un `HEAD` sans clé) ; accusé immédiat en cache après 1,2 s sans réponse, jamais deux fois de suite (`accuse.ts`, 3 phrases par tuteur).
+- Mesures : attentes du lecteur et gels envoyés par le navigateur (`fluidite.ts`, `POST …/fluidite`), `/cout` → `fluidite` (p50, p95, cibles) ; banc simulé `app.generation.banc_fluidite` (1er mot d'une étape attendue p95 13,1 → 5,9 s ; 1re réaction p95 3,9 → 1,25 s ; 1er mot de la réponse inchangé, 3,9 s ; 0 temps mort > 1 s ; gels : 0 à 1 image ≥ 200 ms au chargement).
+- Étude `docs/recherche/stt-flux.md` : Soniox recommandé pour un essai, Voxtral Realtime en second.
+- Tests : pytest 2585 + 3 sautés, Vitest 1147, e2e `f1-fluidite` 3/3 (nouveau) et 10 fichiers de la leçon au fil verts.
+- Reste : voir « Reste de F1 » dans ETAT.

@@ -267,6 +267,9 @@ class VoiceCache:
         return said
 
 
+_WAKES: set[asyncio.Task] = set()  # F1: the wakes under way
+
+
 @dataclass
 class LessonVoice:
     """The voice of one lesson (see the module docstring)."""
@@ -298,6 +301,9 @@ class LessonVoice:
     groups: bool = False
     # P1: the sentences (fingerprints) of this lesson already said or served from the cache
     served: set[str] = field(default_factory=set)
+    # F1: the steps said beat by beat as their beats came (never by groups: each beat said
+    # alone is found in the cache when the whole step comes)
+    alone: set[str] = field(default_factory=set)
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -335,7 +341,11 @@ class LessonVoice:
                 self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
 
     def prepare(
-        self, step: Step | dict, announce: str = "", priority: Priority = Priority.VOICE
+        self,
+        step: Step | dict,
+        announce: str = "",
+        priority: Priority = Priority.VOICE,
+        alone: bool = False,
     ) -> None:
         """Starts the synthesis of the beats of `step` (a step or its JSON); nothing when the
         voice is off. A step written again (same id, other texts) is said again. S11f:
@@ -344,6 +354,8 @@ class LessonVoice:
         if not self.enabled:
             return
         step_id, beats, solution = says_of(step)
+        if alone:  # F1: a step coming beat by beat
+            self.alone.add(step_id)
         signature = (tuple(beats), tuple(solution), announce)
         if self.signatures.get(step_id) == signature:
             return
@@ -364,6 +376,16 @@ class LessonVoice:
         with call_context(priority=priority):
             task = asyncio.create_task(self.say(text, "_etape1"))
         self.tasks[f"_tot{len(self.tasks)}"] = task
+
+    def wake(self) -> None:
+        """F1: before a decision, the voice's provider (and its backup) woken in background:
+        its connection opened, nothing said nor billed (`LimitedTTS.wake`)."""
+        if not self.enabled:
+            return
+        for tts in [self.tts, *([self.backup[1]] if self.backup else [])]:
+            task = asyncio.create_task(tts.wake())
+            _WAKES.add(task)  # kept until done (never collected while it runs)
+            task.add_done_callback(_WAKES.discard)
 
     async def step_voice(self, step_id: str) -> dict | None:
         """{"beats": [...], "solution": [...]} for a prepared step, None if never prepared."""
@@ -386,7 +408,8 @@ class LessonVoice:
     async def _step(self, step_id: str, beats: list[str], solution: list[str]) -> dict:
         announce = self.announces.get(step_id, "")
         texts = beats + solution + ([announce] if announce else [])
-        if self.groups and self.spec.word_timings and step_id not in (START, PLAN):
+        grouped = step_id not in (START, PLAN) and step_id not in self.alone
+        if self.groups and self.spec.word_timings and grouped:
             rest = asyncio.gather(*(self.beat(step_id, s) for s in texts[len(beats) :]))
             said = [*await self._grouped(step_id, beats), *await rest]
         else:

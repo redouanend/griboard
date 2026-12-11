@@ -35,9 +35,9 @@ def written(monkeypatch) -> list[str]:
     calls: list[str] = []
     real = FilGenerator._next_when_read
 
-    async def spy(self, session, after, expect):
+    async def spy(self, session, after, expect, flux=None):  # F1: its beats sent as they come
         calls.append(after)
-        return await real(self, session, after, expect)
+        return await real(self, session, after, expect, flux)
 
     monkeypatch.setattr(FilGenerator, "_next_when_read", spy)
     return calls

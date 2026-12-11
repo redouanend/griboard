@@ -68,13 +68,15 @@ export type FilAction =
   | { type: "wait"; position: number }
   | { type: "header"; header: Header }
   | { type: "step"; step: Step; plan?: PlanItem[] } // the start's step 1
-  | { type: "temps"; step: Step } // C4: step 1 by its first beat alone, the whole step follows
+  // C4: step 1 by its first beat alone, the whole step follows. F1: any step (after `after`) or
+  // mini-step (`mini`: placed as the mini-step will be) by the beats written so far
+  | ({ type: "temps"; step: Step; after?: string; mini?: boolean; plan?: PlanItem[]; split?: Split; page?: string; ancre?: string } & Answer)
   | { type: "end"; status: "valide" | "echec" | "partiel"; reason?: string }
   | { type: "ask"; at: string; hold: boolean } // a call starts (`hold`: the lesson waits at `at`)
   | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
   // a mini-step after `after`; S13b: `split`: the step `after` cut after a beat (head, the
   // mini-step, then the rest of the step `tail`)
-  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split; page?: string; ancre?: string } & Answer)
+  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split; page?: string; ancre?: string; entiere?: Step } & Answer)
   | ({ type: "last"; after: string } & Answer) // nothing after `after`
   | ({ type: "failed"; reason: string } & Answer)
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
@@ -126,9 +128,16 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return { ...state, position: ev.position };
     case "header":
       return { ...state, header: ev.header, first: state.first ?? ev.header.plan, titles: state.titles.length ? state.titles : [ev.header.title], position: null, rev: state.rev + 1 };
-    case "temps":
+    case "temps": {
+      if (ev.after) {
+        // F1: placed as the whole step will be (no call answered yet: `busy` and `holding` stay)
+        if (older(state, ev)) return state;
+        const placed = filReducer({ ...state, busy: state.busy + 1 }, { ...ev, type: ev.mini ? "mini" : "next", after: ev.after, hold: false });
+        return { ...placed, busy: state.busy, holdRev: state.holdRev, partial: ev.step.id };
+      }
       if (state.steps.length) return state;
       return { ...state, steps: [ev.step], partial: ev.step.id, position: null, rev: state.rev + 1 };
+    }
     case "step":
       // C4: the whole step 1 takes the place of its first beat (played, maybe)
       if (state.partial && state.steps.length === 1 && state.steps[0].id === ev.step.id) {
@@ -145,6 +154,17 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return { ...out, holding: state.holding + 1, hold: i >= 0 ? i : state.hold };
     }
     case "mini": {
+      if (state.partial === ev.step.id && ev.type === "mini") {
+        // F1: the whole mini-step takes the place of its beats (played, maybe)
+        let base: FilState = { ...state, partial: null };
+        if (ev.entiere) {
+          // its cut was given up: the step cut is whole again, its rest gone
+          const tail = `${ev.step.id}t`;
+          base = { ...base, steps: base.steps.filter((st) => st.id !== tail).map((st) => (st.id === ev.after ? ev.entiere! : st)) };
+          return filReducer(base, { ...ev, entiere: undefined, split: undefined });
+        }
+        return filReducer(base, ev);
+      }
       if (ev.ancre && state.ancres?.[ev.step.id] !== ev.ancre) {
         // A2: the zone of this answer is written level with this element of the notebook
         return filReducer({ ...state, ancres: { ...state.ancres, [ev.step.id]: ev.ancre } }, ev);
@@ -168,7 +188,8 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     case "next": {
       if (older(state, ev)) return answered(state, ev, state.rev); // C3: an older plan
       const next = { ...answered(state, ev, state.rev + 1), ...stamped(state, ev.step.id, ev.revision) };
-      return { ...next, steps: after(state.steps, ev.after, ev.step), header: withPlan(state.header, ev.plan), last: false };
+      const partial = state.partial === ev.step.id ? null : state.partial; // F1: whole now
+      return { ...next, steps: after(state.steps, ev.after, ev.step), header: withPlan(state.header, ev.plan), last: false, partial };
     }
     case "last": {
       if (older(state, ev)) return answered(state, ev, state.rev); // C3: the end of an older plan
@@ -245,7 +266,11 @@ export function playable(state: FilState, preparedSteps: number, preparedRev: nu
   const old = state.steps.findIndex((st) => (state.revs[st.id] ?? state.lessonRev) < state.lessonRev);
   if (old >= 0) n = Math.min(n, old);
   if (state.hold !== null && (state.holding > 0 || preparedRev < state.holdRev)) n = Math.min(n, state.hold + 1);
-  if (state.partial) n = Math.min(n, 1); // C4: never past step 1 while only its first beat is there
+  if (state.partial) {
+    // C4, F1: never past a step while only its first beats are there
+    const i = state.steps.findIndex((st) => st.id === state.partial);
+    n = Math.min(n, i < 0 ? n : i + 1);
+  }
   return n;
 }
 
@@ -272,10 +297,21 @@ export function filAnswer(kind: "suite" | "question", at: string, body: Record<s
     const page = typeof body.page === "string" && body.page ? body.page : undefined; // R18
     const ancre = typeof body.ancre === "string" && body.ancre ? { ancre: body.ancre.slice(0, 60) } : {}; // A2
     if (kind === "question" && page) return { type: "mini", after: at, step, plan, hold, ...rv, page, ...ancre };
-    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...ancre, ...(split?.head && split.tail ? { split } : {}) };
+    const entiere = body.entiere && typeof body.entiere === "object" ? { entiere: body.entiere as Step } : {}; // F1
+    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...ancre, ...entiere, ...(split?.head && split.tail ? { split } : {}) };
     return { type: "next", after: at, step, plan, hold, ...rv };
   }
   return { type: "failed", reason: String(body.reason ?? body.detail ?? "erreur"), hold };
+}
+
+/** F1: a line {"type": "temps"} of …/suite/flux or …/intervention/etape/flux as an action: the
+ * step made of the beats written so far, placed as the whole step will be; null when unusable. */
+export function filTemps(kind: "suite" | "question", at: string, body: Record<string, unknown>): FilAction | null {
+  const placed = filAnswer(kind, at, { ...body, type: "step" });
+  if (placed.type !== "next" && placed.type !== "mini") return null;
+  const { type, ...rest } = placed;
+  if ("entiere" in rest) delete (rest as { entiere?: Step }).entiere;
+  return { ...rest, type: "temps", mini: type === "mini", hold: false };
 }
 
 /** S13b: the voice of a step cut by a mini-step: its beats up to the cut stay with the head,

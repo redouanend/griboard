@@ -39,6 +39,7 @@ from typing import Any, Literal
 
 from app.config import get_settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
+from app.generation.flux import BeatStream, Flux, with_sent_beats
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import (
     CallRecord,
@@ -158,6 +159,7 @@ class Written:
     signature: tuple
     task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
     rev: int = 0  # R2: the plan revision it was written for (`FilSession.plan_rev`)
+    flux: Flux | None = None  # F1: its beats sent as they are written (None: whole only)
 
 
 @dataclass
@@ -259,6 +261,8 @@ class FilSession:
     # A2: the first step of an answer zone -> the element of the notebook it explains (the
     # zone is written level with it, right of the notebook; `zones.zone_anchor`)
     anchors: dict[str, str] = field(default_factory=dict)
+    # F1: the browser's report of the lesson's fluidity (waits of the player, freezes)
+    fluidity: dict = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -330,6 +334,9 @@ class FilGenerator:
     # D2: the model that draws again a figure too damaged by the last resort (ROLE_FIGURE,
     # Haiku; None: the figure goes whole, « sans dessin », as in R11)
     redraw_spec: ModelSpec | None = None
+    # F1: a beat of any step validated in the stream (the step made of the beats so far, its
+    # JSON): its voice is asked at once (the route sets it)
+    on_temps: Callable[[FilSession, dict], None] | None = None
 
     def _beat(self, raw: Any) -> None:
         if self.on_beat is None:
@@ -518,6 +525,7 @@ class FilGenerator:
         check: Callable[[Step], str] | None = None,
         partial: bool = False,
         first_beat: dict | None = None,
+        flux: Flux | None = None,
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
@@ -555,9 +563,12 @@ class FilGenerator:
                     text = response.text if response else compact({"step": raw})
                 else:
                     try:
-                        response = await llm.complete(
-                            self._request(spec, convo, forced=asked is None, session=session)
-                        )
+                        request = self._request(spec, convo, forced=asked is None, session=session)
+                        if flux is not None and attempt == 0 and self._streams(spec, flux):
+                            # F1: each beat sent as soon as it is valid (the first answer only)
+                            response = await self._streamed(llm, request, session, expect, flux)
+                        else:
+                            response = await llm.complete(request)
                     except ProviderError as err:
                         await self._log(
                             session, spec, name, expect, None, "erreur", reason=str(err)
@@ -585,6 +596,10 @@ class FilGenerator:
                 if first_beat is not None:  # R11: the beat sent is never written again
                     raw, kept_first = with_first_beat(raw, first_beat)
                     for line in kept_first:
+                        log.info("lesson %s step %s: %s", session.id, expect, line)
+                if flux is not None and flux.sent:  # F1: the beats sent, word for word
+                    raw, kept_sent = with_sent_beats(raw, flux.sent)
+                    for line in kept_sent:
                         log.info("lesson %s step %s: %s", session.id, expect, line)
                 # S11c: the start answer may come from the fallback model (logged as such)
                 who = first_spec if reads_first and attempt == 0 and first_spec else spec
@@ -692,11 +707,88 @@ class FilGenerator:
                     message = fil_repair_message(errors, expect)
                 if first_beat is not None:  # R11: what is played is never written again
                     message += "\n\n" + FIL_FIRST_KEPT
+                if flux is not None and flux.sent:  # F1: the beats sent stay as they are
+                    message += "\n\n" + sent_kept(len(flux.sent))
                 convo += [LLMMessage("assistant", text), LLMMessage("user", message)]
         first = str(last_errors[0])[:200] if last_errors else ""  # S13zb: the reason, told
         raise FilError(
             f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {first})"
         )
+
+    # --- F1: every step beat by beat -------------------------------------------------------
+
+    def _streams(self, spec: ModelSpec, flux: Flux) -> bool:
+        """F1: the first answer of this step is read in the stream (TEMPS_EN_FLUX)."""
+        return spec is self.spec and not flux.sent and get_settings().temps_en_flux
+
+    async def _streamed(
+        self, llm: LimitedLLM, request: Any, session: FilSession, expect: str, flux: Flux
+    ) -> LLMResponse:
+        """F1: the answer read in the stream; each beat that closes is validated with those
+        before it as a step of its own and published (the board and the voice start on it).
+        The first beat refused stops the publishing: the whole step follows anyway."""
+        t0 = time.monotonic()
+        splitter = BeatStream()
+        final: LLMResponse | None = None
+        async for item in llm.stream(request):
+            if isinstance(item, LLMResponse):
+                final = item
+                continue
+            for beat in splitter.feed(item):
+                if flux.broken:
+                    continue
+                if beat is not None and self.spec.forced:
+                    beat = _decoded_beat(beat)
+                step = None if beat is None else await self._partial(session, expect, beat, flux)
+                if step is None:
+                    flux.broken = True
+                    continue
+                flux.publish(beat, step, time.monotonic() - t0)
+                if self.on_temps is not None:
+                    try:
+                        self.on_temps(session, _dump(step))
+                    except Exception:  # noqa: BLE001 - the voice never stops the writing
+                        log.exception("lesson %s step %s: voice of a beat", session.id, expect)
+        if final is None:
+            raise ProviderError(f"{self.spec.name}: stream ended without its answer")
+        return final
+
+    async def _partial(
+        self, session: FilSession, expect: str, beat: dict, flux: Flux
+    ) -> Step | None:
+        """F1: the beats sent so far and `beat`, checked as a step of their own like the first
+        beat of C4 (validator, then the preparation); the step published (shaped by the step's
+        own changes: a beat of the code before it, its number), None when refused."""
+        header = session.header
+        if header is None:
+            return None
+        item = next((p for p in header.plan if p.id == expect), None)
+        kind = "explain" if item is None or item.kind == "question" else item.kind
+        raw = {"id": expect, "kind": kind, "beats": [*flux.sent, beat]}
+        try:
+            report = validate_step(raw, header, session.steps)
+        except Exception:  # noqa: BLE001 - never a failed step: it comes whole
+            return None
+        if not report.ok or short_beat(report.step):
+            return None
+        step = flux.shape(report.step) if flux.shape is not None else report.step
+        try:
+            if await asyncio.to_thread(_refused, header, [*session.steps, step]):
+                return None
+        except Exception:  # noqa: BLE001
+            return None
+        return step
+
+    async def _settle(self, session: FilSession, after: str) -> None:
+        """F1: `after` is played while it is still written beat by beat: what asks about it
+        (the step after it, a question) waits for it whole (as C4 for step 1)."""
+        if not session.steps or after in session.ids():
+            return
+        written = session.written.get(session.steps[-1].id)
+        if written is None or written.task.done():
+            return
+        with contextlib.suppress(Exception, asyncio.CancelledError, TimeoutError):
+            await asyncio.wait_for(asyncio.shield(written.task), FIRST_WAIT_S)
 
     async def _redraw(
         self, session: FilSession, expect: str, header: Header, kept: Kept
@@ -1302,8 +1394,19 @@ class FilGenerator:
             return False  # not written yet: the browser cannot be playing it
         return session.steps[-1].id == after
 
-    async def _next(self, session: FilSession, after: str, user: LLMMessage, expect: str):
-        step, header, text = await self._write(session, [*session.turns, user], expect, "suite")
+    async def _next(
+        self,
+        session: FilSession,
+        after: str,
+        user: LLMMessage,
+        expect: str,
+        flux: Flux | None = None,
+    ):
+        if flux is not None:
+            flux.shape = lambda st: self._shaped(session, expect, st)
+        step, header, text = await self._write(
+            session, [*session.turns, user], expect, "suite", flux=flux
+        )
         pending = session.replan
         if pending and pending["before"] == expect:  # S13zb: written by the code, trusted
             beat = type(step.beats[0]).model_validate(pending["beat"])
@@ -1325,7 +1428,20 @@ class FilGenerator:
             ),
         )
 
-    async def _next_when_read(self, session: FilSession, after: str, expect: str):
+    def _shaped(self, session: FilSession, expect: str, step: Step) -> Step:
+        """F1: a step sent beat by beat, as `_next` will give it whole: the beat written by the
+        code before it (S13zb) and its number in a new programme (R4)."""
+        pending = session.replan
+        if pending and pending["before"] == expect:
+            beat = type(step.beats[0]).model_validate(pending["beat"])
+            step = step.model_copy(update={"beats": [beat, *step.beats]})
+        if expect in session.numbering:
+            step = renumbered(step, session.numbering[expect])
+        return step
+
+    async def _next_when_read(
+        self, session: FilSession, after: str, expect: str, flux: Flux | None = None
+    ):
         """C4: the next step, once the rest of the notion's pages is read (waited for at most
         LECTURE_SUITE_ATTENTE_S: without it, the step is written on the first pages and the
         rest goes to the step after it)."""
@@ -1334,7 +1450,7 @@ class FilGenerator:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(ready.wait(), get_settings().lecture_suite_attente_s)
         user = LLMMessage("user", fil_next_message(session, after, expect))
-        return await self._next(session, after, user, expect)
+        return await self._next(session, after, user, expect, flux)
 
     async def next_step(
         self,
@@ -1343,9 +1459,12 @@ class FilGenerator:
         events: list[Event],
         mode: FilMode | None = None,
         absent: list[str] | None = None,
+        on_temps: Callable[[dict], None] | None = None,
     ) -> dict:
         """The step after `after`: the prepared one, or written now (again when the student's
-        events changed the game). `{"type": "end"}` after the last step of the plan."""
+        events changed the game). `{"type": "end"}` after the last step of the plan. F1:
+        `on_temps`, given each step made of the beats written so far (`{"type": "temps"}`)
+        while the step is written, before it comes whole."""
         session.last_used = time.monotonic()
         done = session.first_done
         if not session.steps and done is not None and not done.is_set():
@@ -1354,6 +1473,7 @@ class FilGenerator:
                 await asyncio.wait_for(done.wait(), FIRST_WAIT_S)
         if session.header is None or not session.steps:
             raise FilRequestError("lesson not started")
+        await self._settle(session, after)  # F1: `after` still written beat by beat
         self._commit(session, after)
         asked = after
         after = chained(session, after)  # R11: a question answered meanwhile
@@ -1383,9 +1503,27 @@ class FilGenerator:
             rewritten = True
             old = None
         if old is None:
-            task = asyncio.create_task(self._next_when_read(session, after, nxt.id))
-            session.written[after] = Written(signature, task, session.plan_rev)
+            flux = Flux()
+            task = asyncio.create_task(self._next_when_read(session, after, nxt.id, flux))
+            session.written[after] = Written(signature, task, session.plan_rev, flux)
             old = session.written[after]
+        unlisten = None
+        if on_temps is not None and old.flux is not None and not old.task.done():
+            rev, extra = old.rev, _after(asked, after)
+
+            def told(partial: Step) -> None:
+                shown = _with_result(session, after, partial)
+                on_temps(
+                    {
+                        "type": "temps",
+                        "step": _dump(shown),
+                        "after": after,
+                        "revision": rev,
+                        **extra,
+                    }
+                )
+
+            unlisten = old.flux.listen(told)
         try:
             step, header, _, _ = await asyncio.shield(old.task)
         except asyncio.CancelledError:
@@ -1403,6 +1541,9 @@ class FilGenerator:
             # the next call writes the step again instead of failing on the same task
             session.written.pop(after, None)
             raise
+        finally:
+            if unlisten is not None:
+                unlisten()
         step = _with_result(session, after, step)
         return {
             "type": "step",
@@ -1430,8 +1571,10 @@ class FilGenerator:
         waiting: bool = False,
         page: str | None = None,
         near: str = "",
+        flux: Flux | None = None,
     ) -> dict:
-        """A mini-step answering the student on the board, inserted after `after`. A1: `near`:
+        """A mini-step answering the student on the board, inserted after `after` (F1: `flux`,
+        sent beat by beat while it is written). A1: `near`:
         the element of the board the student clicked: the answer zone is level with it. R18:
         `page`: the annex page open in the browser: the answer is written on it (see
         `_ask_on_page`), never on a second page. S13: `keep`:
@@ -1446,6 +1589,7 @@ class FilGenerator:
         session.last_used = time.monotonic()
         if session.header is None:
             raise FilRequestError("lesson not started")
+        await self._settle(session, after)  # F1: `after` still written beat by beat
         self._commit(session, after)
         asked = after
         root = self.open_page(session, page) if page else None
@@ -1474,6 +1618,7 @@ class FilGenerator:
             session.minis += 1
             mini = f"q{session.minis}"
         current = session.steps[-1]
+        unsplit = False
         item = next(p for p in session.header.plan if p.id == after)
         split = _split(current, mini, cut, waiting)
         plan = list(session.header.plan)
@@ -1517,9 +1662,28 @@ class FilGenerator:
             session.anchors[mini] = anchor
         if split is not None:
             session.steps[-1] = split[0]  # validated against what is on the board at the cut
+        if flux is not None:  # F1: each beat shown as the answer will be
+            flux.shape = _without_praise
+            flux.extra = {
+                "plan": [_dump(p) for p in session.header.plan],
+                "revision": session.plan_rev,
+                "after": after,
+                **_after(asked, after),
+            }
+            if split is not None:
+                flux.extra["split"] = {
+                    "head": _dump(split[0]),
+                    "tail": _dump(split[1]),
+                    "beat": cut,
+                }
+                if len(split[0].beats) + len(split[1].beats) > len(current.beats):
+                    flux.extra["split"]["relance"] = True  # R11, as with the whole mini-step
+                    flux.extra["split"]["beat"] = len(split[0].beats) - 1
+            if mini in session.anchors:
+                flux.extra["ancre"] = session.anchors[mini]
         try:
             step, header, answer = await self._write(
-                session, [*session.turns, user], mini, purpose, check=check
+                session, [*session.turns, user], mini, purpose, check=check, flux=flux
             )
         except (FilError, asyncio.CancelledError) as err:
             # S13q: cancelled too (the student closed the annex page): the plan as before
@@ -1547,6 +1711,8 @@ class FilGenerator:
                     session.written[after] = kept
                 return {"type": "error", "reason": f"step {mini}: does not fit after {after}"}
             split = None
+            if flux is not None and flux.sent:  # F1: its beats were sent with the cut
+                unsplit = True
         session.header = header
         if split is not None:
             session.steps[-1:] = [split[0], step, split[1]]
@@ -1564,6 +1730,8 @@ class FilGenerator:
                 matters(events), _with_minis(kept.task, session), kept.rev
             )
         out = {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+        if unsplit:  # F1: the step cut while its beats came is whole again in the browser
+            out["entiere"] = _dump(current)
         if split is not None:
             out["split"] = {"head": _dump(split[0]), "tail": _dump(split[1]), "beat": cut}
             if len(split[0].beats) + len(split[1].beats) > len(current.beats):
@@ -1974,7 +2142,35 @@ def _call_times(name: str, response: LLMResponse) -> dict:
 # R5: elements of a figure left out at once (before any new call); more, or a whole figure,
 # only at the last try of a model (instead of a repair call that failed again)
 KEEP_AT_ONCE = 3
+
+
 # R11: told with each repair of step 1 once its first beat was sent alone (and played)
+def sent_kept(count: int) -> str:
+    """F1: told with a repair: the beats already sent stay as they are."""
+    which = "Le premier temps" if count == 1 else f"Les {count} premiers temps"
+    return (
+        f"{which} de cette étape (`beats[0]` à `beats[{count - 1}]`) sont déjà au tableau et "
+        "déjà dits : ils restent tels quels. Ne les réécris pas et n'écris plus ce qu'ils "
+        "écrivent ; les temps suivants continuent après eux."
+    )
+
+
+def short_beat(step: Step) -> bool:
+    """F1: a beat with nothing said and nothing drawn is never sent alone."""
+    beat = step.beats[-1] if step.beats else None
+    return beat is None or (not (beat.say or "").strip() and not beat.do)
+
+
+def _decoded_beat(beat: dict) -> dict:
+    """F1: a beat of the forced format with its collapsed fields parsed back."""
+    out = decode({"step": {"beats": [beat]}})
+    try:
+        found = out["step"]["beats"][0]
+    except (KeyError, IndexError, TypeError):
+        return beat
+    return found if isinstance(found, dict) else beat
+
+
 FIL_FIRST_KEPT = (
     "Le premier temps de cette étape (`beats[0]`) est déjà au tableau et déjà dit : il reste "
     "tel quel. Ne le réécris pas et n'écris plus ce qu'il écrit ; les temps suivants "

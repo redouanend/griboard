@@ -43,7 +43,7 @@ import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  FIL_START, filAnswer, filDone, filReducer, playable, readCut, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
+  FIL_START, filAnswer, filDone, filReducer, filTemps, playable, readCut, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, exerciseUrl, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
@@ -90,6 +90,7 @@ import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, st
 
 import { LAST_TRACED, oralTimes, postOralTrace } from "@/lib/lesson/oral";
 import { resumeOfDecision } from "@/lib/lesson/resume-ask";
+import { ACK_SITUATIONS, AckGate, ackDelay, ackKind, ackSituation } from "@/lib/lesson/accuse";
 import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
@@ -159,9 +160,13 @@ async function post(url: string, body: object): Promise<Record<string, unknown>>
 
 /** S13m: a POST answered line by line (one JSON object each): `onLine` for each one, the last
  * one returned (the answer); an error or nothing: {type: "error"}. */
-async function postLines(url: string, body: object, onLine: (line: Record<string, unknown>) => void, signal?: AbortSignal): Promise<Record<string, unknown>> {
+// F1: every step and every mini-step read line by line (its beats played as they come)
+const STREAM_STEPS = true;
+
+async function postLines(url: string, body: object | null, onLine: (line: Record<string, unknown>) => void, signal?: AbortSignal): Promise<Record<string, unknown>> {
   try {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+    // F1: `body` null: a GET read line by line the same way
+    const res = await fetch(url, body === null ? { signal } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     if (!res.ok || !res.body) return { type: "error", reason: `erreur ${res.status}`, status: res.status };
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
@@ -568,9 +573,32 @@ export function LiveLoader() {
       ? { after, text: extra.question, events: events.current }
       : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}), ...(extra.absents ? { absents: extra.absents } : {}) };
     try {
-      const send = () => post(`/api/generation/fil/${id}/${kind}`, body);
+      // F1: the next step read line by line: each beat played as soon as it is written (with
+      // its voice: the board never holds a beat whose voice is not there), the whole step after
+      let beats: Promise<void> = Promise.resolve();
+      let partial = false;
+      const onTemps = (line: Record<string, unknown>) => {
+        if (line.type !== "temps") return;
+        beats = beats.then(async () => {
+          if (latest.current.get(after) !== seq) return; // out of date: a later call gives it
+          const action = filTemps("suite", after, line);
+          if (!action || action.type !== "temps") return;
+          if (voiceRef.current) await wholeVoice(id, action.step);
+          if (latest.current.get(after) !== seq) return;
+          partial = true;
+          dispatch(action);
+        });
+      };
+      const send = () =>
+        kind === "suite" && STREAM_STEPS
+          ? postLines(`/api/generation/fil/${id}/suite/flux`, body, onTemps)
+          : post(`/api/generation/fil/${id}/${kind}`, body);
       // S13z: a passing failure of the next step (500, network) is tried again once, unseen
       const out = kind === "suite" ? await twice(send, { onRetry: (reason) => reportRetry(id, reason, after) }) : await send();
+      await beats;
+      if (partial && out.type === "step" && voiceRef.current && latest.current.get(after) === seq) {
+        await wholeVoice(id, out.step); // F1: the whole step replaces its beats with its voice
+      }
       if (out.status === 404) {
         setError(EXPIRED); // S11g: never started again by itself
         keepBoardState(id, loadLesson(window.localStorage, id) ? "a_relire" : "expiree"); // SN4
@@ -771,6 +799,22 @@ export function LiveLoader() {
     }
   };
   const tutorStarts = () => markDelay("tutorStart", "reactionEnd", "reactionToTutor");
+  // F1: the acknowledgements of this tutor, fetched (and their sound loaded) once it is known:
+  // said within the second, with no call when the moment comes
+  const acks = useRef(new Map<Situation, { text: string; url: string }>());
+  const ackGate = useRef(new AckGate());
+  useEffect(() => {
+    acks.current = new Map();
+    if (!tutor || !voiceOn) return;
+    for (const situation of ACK_SITUATIONS) {
+      if (!tutor.relances[situation]) continue;
+      void fetchPhrase(tutor.id, `${situation}.0`).then((b: { url?: unknown; text?: unknown } | null) => {
+        if (typeof b?.url !== "string" || typeof b.text !== "string") return;
+        acks.current.set(situation, { text: b.text, url: b.url });
+        warm(b.url);
+      });
+    }
+  }, [tutor, voiceOn]);
   /** S13s: the hook on the subject (written at the click by the API), said once if it comes in
    * time; false: the caller says one generic sentence instead. */
   const hook = async (): Promise<boolean> => {
@@ -1039,15 +1083,38 @@ export function LiveLoader() {
     // I2: no cached reaction: the decision first, then its first sentence said as soon as it is
     // written (an informative one); until then the listening sign is not verbal
     let first: Promise<void> = Promise.resolve();
+    // F1: nothing heard of the answer ACK_AFTER_MS after the end of the speech: a short phrase
+    // of its kind, cached (never twice in a row; a direct order never comes here)
+    const kind = ackKind(text);
+    const ack = kind ? acks.current.get(ackSituation(kind)) : undefined;
+    let acked = false;
+    let ackTimer: number | undefined;
+    if (ack && voiceRef.current && ackGate.current.may(kind)) {
+      ackTimer = window.setTimeout(() => {
+        ackTimer = undefined;
+        if (gen !== handGen.current) return;
+        acked = true;
+        first = first.then(async () => {
+          oralTimes.mark("accuse"); // F1: the first reaction heard
+          await sayUrl(ack.url, ack.text);
+        });
+      }, ackDelay(oralTimes.elapsed()));
+    }
+    const stopAck = () => {
+      if (ackTimer !== undefined) window.clearTimeout(ackTimer);
+      ackTimer = undefined;
+    };
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board, undefined, false, shown);
     const onLine = (line: Record<string, unknown>) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
+        stopAck(); // F1: a phrase of its own comes with the page
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
       }
       // S13r: the first sentence of an oral answer, said as soon as it is written; the answer's
       // own voice is then the rest only
       if (line.type === "debut" && typeof line.text === "string") {
+        stopAck(); // F1: the answer itself is there
         const said = line.text;
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
         first = first.then(async () => {
@@ -1058,6 +1125,8 @@ export function LiveLoader() {
       }
     };
     let out = await tape.play(onLine);
+    stopAck(); // F1: the decision is whole: its answer comes now
+    ackGate.current.done(acked);
     oralTimes.mark("decision"); // O1: the decision received whole
     // S13y: too many answers thrown away for this question: asked now, with the final words
     if (out.type === "refus") out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
@@ -1135,7 +1204,8 @@ export function LiveLoader() {
     if (out.type === "intervention" && forme === "tableau" && at) {
       // S13j: answered at once (the step cut after the beat being played), never after the
       // step: before, the lesson went on and the answer came much later
-      const [, shown] = await Promise.all([relance("tableau"), miniNow(at)]);
+      // F1: no second phrase after the acknowledgement
+      const [, shown] = await Promise.all([acked ? Promise.resolve("") : relance("tableau"), miniNow(at)]);
       // S13q: the student closed the page before it came: nothing more is said
       if (annexClosed.current) return { text: "", voiceUrl: null, forme };
       // S13o: no page after all (refused, error): said aloud, never a voice over an empty page
@@ -1178,23 +1248,42 @@ export function LiveLoader() {
   const miniNow = async (at: string): Promise<boolean> => {
     annexClosed.current = false;
     dispatch({ type: "ask", at, hold: true });
-    const body = await fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
-      .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
-      .catch((e: Error) => ({ type: "error", reason: e.message }) as Record<string, unknown>);
-    const split = body.split as Split | undefined;
-    if (body.type === "step" && split?.head && split.tail) {
+    const id = now.current.id;
+    // F1: the mini-step read line by line: each beat played as soon as it is written
+    let beats: Promise<void> = Promise.resolve();
+    let partial = false;
+    let cutDone = false;
+    const cutVoices = (body: Record<string, unknown>) => {
+      // S13b: the voice of the step cut, split once (its beats, then the whole mini-step)
+      const split = body.split as Split | undefined;
+      if (cutDone || !split?.head || !split.tail) return;
+      cutDone = true;
       const sigs = { head: stepSig(split.head), tail: stepSig(split.tail) };
       const parts = splitVoice(voicesNow.current.get(at), split, sigs);
-      if (parts && body.split && (body.split as { relance?: unknown }).relance) {
-        // R11: the rest of a question step begins with « Revenons à la question. »: its own
-        // voice is asked to the API (prepared there), the head keeps the voice already said
+      if (parts && (split as { relance?: unknown }).relance) {
         cutVoice.current.set(at, sigs.head);
         setVoices((m) => new Map(m).set(at, parts.head));
       } else if (parts) {
         cutVoice.current.set(at, sigs.head).set(split.tail.id, sigs.tail);
         setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
-      } // else: no voice yet: both parts are asked with their own text
-    }
+      }
+    };
+    const onTemps = (line: Record<string, unknown>) => {
+      if (line.type !== "temps" || !STREAM_STEPS) return;
+      beats = beats.then(async () => {
+        if (annexClosed.current) return;
+        const action = filTemps("question", at, line);
+        if (!action || action.type !== "temps") return;
+        cutVoices(line);
+        if (voiceRef.current) await wholeVoice(id, action.step);
+        partial = true;
+        dispatch(action);
+      });
+    };
+    const body = await postLines(`/api/generation/fil/${id}/intervention/etape/flux`, null, onTemps);
+    await beats;
+    if (partial && body.type === "step" && voiceRef.current) await wholeVoice(id, body.step);
+    if (body.type === "step" && !partial) cutVoices(body);
     if (body.type !== "step") setAnnexWait(null); // no page after all
     dispatch(filAnswer("question", at, body, true));
     return body.type === "step";

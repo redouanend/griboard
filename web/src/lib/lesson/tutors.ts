@@ -10,6 +10,8 @@ export const SITUATIONS = [
   "entendu", "attends", "repete", "lentement", "merci", "bonne_question",
   // R19: the confirmation of a direct order (carried out by the code, without the model)
   "efface", "remets", "accelere", "pause", "continue", "retour", "suivante", "fait",
+  // F1: the immediate acknowledgement of an intervention, by its kind
+  "accuse_question", "accuse_demande", "accuse_incompris",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

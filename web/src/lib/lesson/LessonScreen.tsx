@@ -83,6 +83,7 @@ import { chosenTutor, situationOf, type Situation } from "./tutors";
 import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
+import { FluidityMeter, postFluidity } from "./fluidite";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
@@ -573,6 +574,36 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [freezeNow]);
   const lessonId = live?.lessonId;
   useEffect(() => (lessonId ? watchFreeze(lessonId, () => freezeInfo.current) : undefined), [lessonId]);
+  // F1: the waits of the player (between two beats, between two steps) and the freezes of the
+  // page, sent to the API at the end of the lesson (and when the page is left)
+  const fluidity = useRef<FluidityMeter | null>(null);
+  useEffect(() => {
+    if (!lessonId) return;
+    const meter = new FluidityMeter(OPENING);
+    fluidity.current = meter;
+    let frames: PerformanceObserver | null = null;
+    try {
+      frames = new PerformanceObserver((list) => {
+        if (!document.hidden) for (const e of list.getEntries()) meter.frame(e.duration);
+      });
+      frames.observe({ type: "long-animation-frame" });
+    } catch {
+      frames = null; // not Chrome: the waits only
+    }
+    const send = () => postFluidity(lessonId, meter.report());
+    window.addEventListener("pagehide", send);
+    return () => {
+      frames?.disconnect();
+      window.removeEventListener("pagehide", send);
+      send();
+      fluidity.current = null;
+    };
+  }, [lessonId]);
+  const fluidStep = scenario.steps[seg.step]?.id ?? "";
+  useEffect(() => {
+    fluidity.current?.tick(status === "loading", fluidStep, performance.now());
+    if (status === "ended" && lessonId && fluidity.current) postFluidity(lessonId, fluidity.current.report());
+  }, [status, fluidStep, lessonId]);
   const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || p.voiceWait || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.

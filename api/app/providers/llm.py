@@ -248,7 +248,8 @@ def _openrouter(settings: Settings) -> LLMProvider:
 def _simulated(settings: Settings) -> LLMProvider:
     from app.providers.simulated import SimulatedLLM
 
-    return SimulatedLLM()
+    # F1: realistic latencies for the e2e and the bench (none by default)
+    return SimulatedLLM(ttft_s=settings.simule_ttft_s, tokens_per_s=settings.simule_tokens_s)
 
 
 _FACTORIES: dict[str, Callable[[Settings], LLMProvider]] = {

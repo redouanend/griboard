@@ -56,7 +56,10 @@ def test_the_registry_has_the_four_tutors() -> None:
             relances,
         )  # S13: + 3 « tableau », S13b: + 3 « autrement », S13d: + 3 « question »
         # S13j: + 4 « ecoute »
-        assert all(len(t.relances[s]) >= 3 for s in tut.SITUATIONS)
+        # F1: the acknowledgements are one fixed phrase each (never said twice in a row)
+        assert all(
+            len(t.relances[s]) >= 3 for s in tut.SITUATIONS if not s.startswith("accuse_")
+        )
         assert t.presentation.startswith(("Salut", "Bonjour")) and t.name in t.presentation
 
 

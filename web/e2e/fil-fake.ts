@@ -54,6 +54,7 @@ export interface Fake {
   pages?: boolean; // R18: an answer on the board while a page is open (`etat.page`) is written on it (q2, q3…)
   miniCheck?: string; // A2: the last beat of the mini-step q1 asks this (« C'est plus clair ? »)
   ancre?: string; // A2: the answer zone of q1 is level with this element (the API's `ancre`)
+  handDelay?: number; // F1: …/intervention/flux answers this many ms after it is asked
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -74,7 +75,8 @@ export async function fakeFil(page: Page, fake: Fake) {
     const orig = window.fetch.bind(window);
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      // F1: the step and the mini-step read line by line answer here as one line (the whole step)
+      const url = (typeof input === "string" ? input : input instanceof URL ? input.href : input.url).replace(/\/(suite|intervention\/etape)\/flux$/, "/$1");
       if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
       // S13h: Gribou's cached phrases (opening, reaction by verdict), without sound
       if (url.endsWith("/api/voix/gribou")) return json({ voice: "x", entree: 2, reactions: { juste: 2, presque: 2, faux: 2, hors_sujet: 2 } });
@@ -167,6 +169,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "ordre", ordre: "autre" });
       }
       if (url.endsWith("/intervention/flux")) {
+        if (fake.handDelay) await new Promise((r) => setTimeout(r, fake.handDelay));
         // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         const forme = fake.formes?.shift() ?? fake.forme ?? "orale";

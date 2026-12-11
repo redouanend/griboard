@@ -136,6 +136,13 @@ class Settings(BaseSettings):
     lecture_texte_brut: bool = True
     lecture_texte_brut_min: int = 300  # characters of text the first pages must hold at least
     premier_temps_seul: bool = True
+    # F1: every step (and every mini-step) read in the stream, each beat sent as soon as it is
+    # valid; the whole step follows with the same beats. False: each step comes whole.
+    temps_en_flux: bool = True
+    # F1 (dev, e2e, bench only; refused in production with the simulated providers anyway):
+    # the simulated model's latencies (time to the first token, tokens per second; 0: none)
+    simule_ttft_s: float = 0.0
+    simule_tokens_s: float = 0.0
     # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
     echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits
