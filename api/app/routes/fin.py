@@ -38,7 +38,7 @@ router = APIRouter(tags=["fin"])
 log = logging.getLogger(__name__)
 
 UNKNOWN = "Leçon inconnue ou expirée."
-GONE = "Cette leçon n'est plus en mémoire : son récap ne peut plus être préparé."
+GONE = "Cette leçon n'est plus disponible : son récap ne peut plus être préparé."
 FAILED = "Le récap n'a pas pu être préparé : réessaie dans un instant."
 RATED = "Tu as déjà noté cette leçon."
 ADMIN_LIST = 50
@@ -58,11 +58,12 @@ def _student_of(owner: str | None) -> str | None:
     return owner[2:] if owner and owner.startswith("s:") else None
 
 
-def _live(lesson: str):
-    """The lesson « au fil » still in memory, or None."""
+async def _live(lesson: str):
+    """The lesson « au fil » in memory (R20: reloaded from the database after a restart of the
+    API), or None."""
     from app.routes import generation  # here: generation imports the routes
 
-    return generation._FIL.get(lesson)
+    return await generation.revive(lesson)
 
 
 async def _rating(lesson: str) -> dict[str, Any] | None:
@@ -87,7 +88,7 @@ async def _recap(lesson: str) -> dict[str, Any] | None:
 
 async def _check(request: Request, lesson: str, kept: dict[str, Any] | None) -> None:
     """The owner of the lesson in memory, else of what was kept; nothing: unknown."""
-    found = _live(lesson)
+    found = await _live(lesson)
     if found is not None:
         await check_owner(request, found[0].owner, UNKNOWN)
     elif kept is not None:
@@ -116,7 +117,7 @@ class RatingIn(BaseModel):
 
 @router.post("/fin/{lesson}/note")
 async def rate(lesson: str, body: RatingIn, request: Request) -> JSONResponse:
-    found = _live(lesson)
+    found = await _live(lesson)
     if found is None:
         raise HTTPException(404, UNKNOWN)
     session = found[0]
@@ -194,7 +195,7 @@ async def _make(lesson: str, lock: asyncio.Lock) -> dict:
         kept = await _recap(lesson)  # made meanwhile by another request: no second call
         if kept is not None:
             return {"titre": kept["titre"], "recap": kept["recap"], "nouveau": False}
-        found = _live(lesson)
+        found = await _live(lesson)
         if found is None:
             raise HTTPException(410, GONE)
         session, generator = found
