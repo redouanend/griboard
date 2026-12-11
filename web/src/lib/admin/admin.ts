@@ -23,6 +23,46 @@ export interface StudentRow {
   marge_eur: number;
 }
 
+/** P1: the costs followed over one window (today, or the last 7 days). */
+export interface Follow {
+  depuis: string;
+  jetons_par_role: Record<string, { entree: number; cache: number; sortie: number; total: number; cout_usd: number }>;
+  etapes: number;
+  etapes_escaladees: number;
+  part_escalade: number | null;
+  alerte_escalade: boolean;
+  phrases_voix: number;
+  phrases_cache: number;
+  part_cache_voix: number | null;
+  lecons: number;
+  minutes_lecon: number;
+  cout_lecons_usd: number;
+  cout_minute_usd: number | null;
+  hors_contrat: number;
+}
+
+export const FOLLOW_WINDOWS = [
+  { key: "jour", label: "Aujourd'hui" },
+  { key: "semaine", label: "7 derniers jours" },
+] as const;
+
+/** A share (0.123) as « 12,3 % »; none: « — ». */
+export const percent = (v: number | null) => (v === null ? "—" : `${(Math.round(v * 1000) / 10).toString().replace(".", ",")} %`);
+
+/** A number of tokens, short: 950, 12,3 k, 4,56 M. */
+export function tokens(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return `${(Math.round(n / 100) / 10).toString().replace(".", ",")} k`;
+  return `${(Math.round(n / 10_000) / 100).toString().replace(".", ",")} M`;
+}
+
+/** The roles of every window, the most expensive of the last 7 days first. */
+export function rolesOf(follow: Record<string, Follow>): string[] {
+  const week = follow.semaine?.jetons_par_role ?? {};
+  const all = new Set(Object.values(follow).flatMap((f) => Object.keys(f?.jetons_par_role ?? {})));
+  return [...all].sort((a, b) => (week[b]?.cout_usd ?? 0) - (week[a]?.cout_usd ?? 0) || a.localeCompare(b));
+}
+
 export interface Board {
   jour: string;
   eleves: StudentRow[];
@@ -43,6 +83,7 @@ export interface Board {
     plafond_jour_usd: number;
   };
   marge_eur: number;
+  suivi?: { jour: Follow; semaine: Follow; seuil_escalade: number };
   reglages: { eur_par_usd: number; cotisations: number; stripe_pourcent: number; stripe_fixe_cents: number };
 }
 

@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { fetchFacts, LEGAL_DATE, LEGAL_NUMBER, LEGAL_TITLES, legalBody, NO_FACTS, type Facts, type LegalDoc } from "@/lib/legal/texts";
+import { fetchFacts, LEGAL_TITLES, legalBody, NO_FACTS, versionLine, type Facts, type LegalDoc } from "@/lib/legal/texts";
 
 import { useGrid } from "@/components/offers/useGrid";
 
@@ -37,7 +37,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       <main className="legal-main">
         {dev && <p className="legal-draft" role="note" data-testid="legal-draft">Brouillon à faire relire (juriste) : texte non définitif.</p>}
         <h1>{LEGAL_TITLES[doc]}</h1>
-        <p className="legal-version" data-testid="legal-version">Version {LEGAL_NUMBER} du {LEGAL_DATE}</p>
+        <p className="legal-version" data-testid="legal-version">{versionLine(doc)}</p>
         {legalBody(doc, facts, grid)}
       </main>
       <LegalFooter />

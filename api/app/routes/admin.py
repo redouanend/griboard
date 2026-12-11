@@ -6,13 +6,17 @@ e-mails of ADMIN_EMAILS only. No data of a student is served anywhere else.
   and margin;
 - the revenue (day, month, total, per offer; the refunds), the active subscribers;
 - the total cost (models and voices, outside lessons included) and the cost per minute counted
-  (the minutes taken from the balances, `lesson_usage.debited`).
+  (the minutes taken from the balances, `lesson_usage.debited`);
+- P1, the costs followed (`suivi`, today and the last 7 days): tokens per model role, share of
+  the steps escalated to the bigger model (warning above 12 %), share of the sentences of voice
+  served by the cache, average cost of a minute of lesson, fields outside the contract; all read
+  from the existing journals (`llm_calls`, `tts_calls`, `lesson_usage`), no table of its own.
 Days and months are those of Europe/Paris. The margin (euros) = revenue net of the refunds −
 Stripe fees − social contributions − cost (ADMIN_* settings, app/config.py).
 """
 
 from collections import defaultdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -113,6 +117,114 @@ async def _last_visits(db: Db) -> dict[str, datetime]:
             if at is not None and (sid not in seen or aware(at) > seen[sid]):
                 seen[sid] = aware(at)
     return seen
+
+
+# P1: the share of the steps escalated above which the admin page warns
+ESCALATION_ALERT = 0.12
+FOLLOW = ("jour", "semaine")  # today (Paris) and the last 7 days, today included
+STEP_ROLES = ("scenario", "escalade")
+
+
+def _share(part: int, whole: int) -> float | None:
+    return round(part / whole, 4) if whole else None
+
+
+async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
+    """P1: the costs followed, per window (see the module docstring)."""
+    from app.generation.journal import NOTE_PREFIX, LlmCall
+    from app.voice.journal import TtsCall
+
+    today = temps.paris_midnight(moment)
+    starts = {"jour": today, "semaine": temps.paris_midnight(today - timedelta(days=6, hours=-12))}
+    first = starts["semaine"]
+    out: dict[str, dict] = {}
+    tokens: dict[str, dict[str, dict[str, float]]] = {w: {} for w in FOLLOW}
+    steps: dict[str, set[tuple[str, str]]] = {w: set() for w in FOLLOW}
+    escalated: dict[str, set[tuple[str, str]]] = {w: set() for w in FOLLOW}
+    notes = dict.fromkeys(FOLLOW, 0)
+    rows = await db.execute(
+        select(
+            LlmCall.role,
+            LlmCall.lesson,
+            LlmCall.step,
+            LlmCall.input_tokens,
+            LlmCall.cache_read_tokens,
+            LlmCall.cache_write_tokens,
+            LlmCall.output_tokens,
+            LlmCall.cost_usd,
+            LlmCall.error_messages,
+            LlmCall.created_at,
+        ).where(LlmCall.created_at >= first)
+    )
+    for role, lesson, step, inp, read, write, outp, usd, messages, at in rows.all():
+        for w in (x for x in FOLLOW if aware(at) >= starts[x]):
+            row = tokens[w].setdefault(
+                role or "?", {"entree": 0, "cache": 0, "sortie": 0, "total": 0, "cout_usd": 0.0}
+            )
+            row["entree"] += inp or 0
+            row["cache"] += (read or 0) + (write or 0)
+            row["sortie"] += outp or 0
+            row["total"] += (inp or 0) + (read or 0) + (write or 0) + (outp or 0)
+            row["cout_usd"] += usd or 0.0
+            if role in STEP_ROLES and step:
+                steps[w].add((lesson, step))
+                if role == "escalade":
+                    escalated[w].add((lesson, step))
+            notes[w] += sum(1 for m in messages or [] if str(m).startswith(NOTE_PREFIX))
+    voice = {w: {"phrases": 0, "cache": 0} for w in FOLLOW}
+    rows = await db.execute(
+        select(TtsCall.outcome, TtsCall.created_at).where(
+            TtsCall.created_at >= first, TtsCall.lesson != ""
+        )
+    )
+    for outcome, at in rows.all():
+        for w in (x for x in FOLLOW if aware(at) >= starts[x]):
+            voice[w]["phrases"] += 1
+            voice[w]["cache"] += outcome == "cache"
+    # the cost of a minute of lesson: the lessons started in the window, all their calls
+    lessons = (
+        await db.execute(
+            select(LessonUsage.id, LessonUsage.minutes, LessonUsage.started_at).where(
+                LessonUsage.started_at >= first
+            )
+        )
+    ).all()
+    cost_of: dict[str, float] = defaultdict(float)
+    ids = [lid for lid, _, _ in lessons]
+    for table in (LlmCall, TtsCall):
+        for i in range(0, len(ids), 500):
+            found = await db.execute(
+                select(table.lesson, func.sum(table.cost_usd))
+                .where(table.lesson.in_(ids[i : i + 500]))
+                .group_by(table.lesson)
+            )
+            for lid, usd in found.all():
+                cost_of[lid] += float(usd or 0)
+    for w in FOLLOW:
+        mine = [(lid, m or 0.0) for lid, m, at in lessons if aware(at) >= starts[w]]
+        minutes = sum(m for _, m in mine)
+        spent = sum(cost_of.get(lid, 0.0) for lid, _ in mine)
+        share = _share(len(escalated[w]), len(steps[w]))
+        out[w] = {
+            "depuis": starts[w].isoformat(),
+            "jetons_par_role": {
+                r: {k: round(v, 6) if k == "cout_usd" else int(v) for k, v in row.items()}
+                for r, row in sorted(tokens[w].items())
+            },
+            "etapes": len(steps[w]),
+            "etapes_escaladees": len(escalated[w]),
+            "part_escalade": share,
+            "alerte_escalade": share is not None and share > ESCALATION_ALERT,
+            "phrases_voix": voice[w]["phrases"],
+            "phrases_cache": voice[w]["cache"],
+            "part_cache_voix": _share(voice[w]["cache"], voice[w]["phrases"]),
+            "lecons": len(mine),
+            "minutes_lecon": round(minutes, 1),
+            "cout_lecons_usd": round(spent, 4),
+            "cout_minute_usd": round(spent / minutes, 4) if minutes > 0 else None,
+            "hors_contrat": notes[w],
+        }
+    return out
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -240,6 +352,7 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
             "marge_eur": round(
                 margin_eur(revenue["net"]["total"], fees_all, cost_all["total"], settings), 2
             ),
+            "suivi": {**await _follow(db, moment), "seuil_escalade": ESCALATION_ALERT},
             "reglages": {
                 "eur_par_usd": settings.admin_eur_par_usd,
                 "cotisations": settings.admin_cotisations,

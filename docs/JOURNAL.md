@@ -1169,3 +1169,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Site : `fil.ts` (`pages`, « mini » avec `page`, `filScenario`), `opening.ts`, `annex.ts` (`pageSteps`, `pageOfSteps`), `camera.ts`, `resume-ask.ts` (`RESUME_QUESTION`, `resumeOfDecision`, `resumeChoice`, `inTime`), `LessonScreen.tsx` (page entière, `pageWait`, « On reprend ? » par `sendHand`, secours en 4 s), `LiveLoader.tsx` (`resume`).
 - Tests : pytest 2335 + 3 sautés (`test_r18_page_brouillon.py` 8), Vitest 960 (`r18.test.ts` 7), e2e `r18-brouillon` 1/1 (nouveau ; `fil-fake.ts` : option `pages`), `s13zc`, `s13u`, `s13q`, `s13ze`, `lecon-nouvelle`, `reponses`, `r10-reprise` verts.
 - Reste : voir « Reste de R18 » dans ETAT.
+
+## P1 — Confidentialité du micro, coûts suivis, décisions strictes (11/12/2026, branche `p1-micro-couts`)
+- Confidentialité : `lib/legal/texts.tsx` (paragraphe `#micro`, ligne Mistral, `PRIVACY_NUMBER` 4 / `PRIVACY_DATE`, `versionLine`), `LegalPage.tsx` ; phrase et lien sous le micro à la 1re leçon (`lib/lesson/mic-privacy.tsx`, `listen-note` de `LessonScreen.tsx`, 12 s). CGU inchangées : pas de réacceptation.
+- Coûts suivis : `routes/admin.py` (`_follow`, `suivi.jour` / `suivi.semaine`, `ESCALATION_ALERT` 0,12) ; `voice/lesson.py` (`_served` : `tts_calls.outcome = "cache"`, une fois par phrase et par leçon) ; `lib/admin/admin.ts` (`Follow`, `percent`, `tokens`, `rolesOf`), `AdminBoard.tsx` (tableau « Coûts suivis », alerte).
+- Décisions strictes : `judge.py` (`read_decided_full`, `read_judged_full`, `unknown_fields`, `mistyped`, notes `champ: …`, jugement redemandé une fois), `journal.py` (`NOTE_PREFIX`, `unknown_count`), `fil.py` (`unknown_fields` dans `/cout`), `routes/generation.py` (`_log_exchange` écrit les notes).
+- Brave : `lib/lesson/p1-brave.test.ts` (erreur `network` → enregistrement → transcription ; erreurs dites). e2e `micro` rouge connu, ne couvre pas ce cas : non réparé.
+- Tests : pytest 2350 + 3 sautés (`test_p1_micro_couts.py` 15 ; `test_r6_coupure_depart` instable sous charge, vert seul), Vitest 969, lint et build OK, e2e `b0h-admin` 2/2, `b0e-legal` 7/7, `lecon-nouvelle` 21/21, `micro` 1/2 (rouge connu).
+- Reste : voir « Reste de P1 » dans ETAT.

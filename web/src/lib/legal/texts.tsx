@@ -14,6 +14,18 @@ import { VAT_LINE } from "@/lib/paiement/paiement";
 export const LEGAL_VERSION = "2026-12-10-v3";
 export const LEGAL_NUMBER = 3;
 export const LEGAL_DATE = "10 décembre 2026";
+/** P1: the privacy policy has its own version (the microphone said plainly): information, not
+ * a contract, so nothing is accepted again (the CGU keep LEGAL_VERSION). */
+export const PRIVACY_NUMBER = 4;
+export const PRIVACY_DATE = "11 décembre 2026";
+/** P1: the paragraph of the policy on the microphone (linked from the lesson, once). */
+export const MIC_ANCHOR = "micro";
+export const MIC_PRIVACY_HREF = `/confidentialite#${MIC_ANCHOR}`;
+
+/** The version line of a legal page (the privacy policy has its own). */
+export function versionLine(doc: LegalDoc): string {
+  return doc === "confidentialite" ? `Version ${PRIVACY_NUMBER} du ${PRIVACY_DATE}` : `Version ${LEGAL_NUMBER} du ${LEGAL_DATE}`;
+}
 
 export type LegalDoc = "mentions-legales" | "cgu" | "cgv" | "confidentialite";
 
@@ -83,7 +95,7 @@ export const PROCESSORS: readonly Processor[] = [
   { name: "Anthropic", country: "États-Unis", purpose: "écrire les leçons et les réponses du tuteur (modèles Claude) à partir de ta demande et de tes questions" },
   { name: "Google", country: "États-Unis et Union européenne", purpose: "la voix de Gribou et certains modèles (Gemini), la connexion avec Google" },
   { name: "Speechify", country: "États-Unis", purpose: "la voix du tuteur (le texte dit à voix haute)" },
-  { name: "Mistral AI", country: "France", purpose: "comprendre ce que tu dis au micro (transcription de ta voix en texte)" },
+  { name: "Mistral AI", country: "France", purpose: "comprendre ce que tu dis au micro quand ton navigateur ne le fait pas lui-même (Firefox, Brave, ou si sa reconnaissance échoue) : transcription de l'enregistrement en texte" },
   { name: "Stripe", country: "Irlande et États-Unis", purpose: "le paiement des offres (ta carte n'arrive jamais chez Griboard), les factures" },
   { name: "Resend", country: "États-Unis (envoi depuis l'Irlande)", purpose: "envoyer les e-mails de connexion et transmettre tes signalements à l'équipe" },
   { name: "OVH", country: "France (serveur indiqué dans les mentions légales)", purpose: "héberger le site, l'API et la base de données" },
@@ -232,6 +244,18 @@ function privacy(f: Facts): ReactNode[] {
         <li><b>Sécurité</b> : l&apos;adresse IP et les cookies de connexion, pour limiter les abus (gardés en mémoire une heure). Base : notre intérêt légitime.</li>
       </ul>,
       p("a", "Nous ne vendons pas tes données, ne faisons pas de publicité et n'utilisons pas tes données pour entraîner des modèles."),
+      <div key="micro" id={MIC_ANCHOR} data-testid="legal-micro">
+        <h3>Ta voix, quand tu parles au micro</h3>
+        <ul>
+          <li>
+            <b>Par ton navigateur</b> (le plus souvent) : Griboard utilise la reconnaissance vocale intégrée à ton navigateur. Ta voix est alors envoyée <b>par le navigateur</b> au service de son éditeur, qui la transforme en texte selon sa propre politique de confidentialité : <b>Google</b> pour Chrome, <b>Microsoft</b> pour Edge, <b>Apple</b> pour Safari. Griboard ne reçoit que le texte, jamais ta voix.
+          </li>
+          <li>
+            <b>Par Griboard</b> (quand le navigateur ne la propose pas ou qu&apos;elle échoue, par exemple Firefox ou Brave) : l&apos;enregistrement de ce que tu dis est envoyé à notre serveur, qui le fait transcrire par Mistral AI (France), puis ne garde que le texte.
+          </li>
+        </ul>
+        <p>Tu peux couper le micro à tout moment (🎙️) et écrire tes questions à la place.</p>
+      </div>,
     ),
     section("age", "3. 15 ans et plus",
       p("a", "Griboard est réservé aux personnes de 15 ans et plus : à partir de 15 ans, tu peux accepter seul le traitement de tes données pour ce service (article 45 de la loi Informatique et Libertés)."),

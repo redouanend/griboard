@@ -280,6 +280,8 @@ class LessonVoice:
     # SN1: the beats of a step said by groups of sentences in one call (VOIX_GROUPES); False:
     # one call per beat, as before (same texts, same cache keys)
     groups: bool = False
+    # P1: the sentences (fingerprints) of this lesson already said or served from the cache
+    served: set[str] = field(default_factory=set)
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -418,10 +420,14 @@ class LessonVoice:
         digest = fingerprint(self.spec, text)
         cached = self.cache.get(digest)
         if cached is not None:
+            await self._served(text, phrase, digest, cached)
             return cached
         pending = self.cache.inflight.get(digest)
         if pending is not None:
-            return await asyncio.shield(pending)
+            said = await asyncio.shield(pending)
+            if said is not None:
+                await self._served(text, phrase, digest, said)
+            return said
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self.cache.inflight[digest] = future
         try:
@@ -452,6 +458,7 @@ class LessonVoice:
             with call_context(priority=self.priority):
                 result = await self.tts.synthesize(self.spec.request(text))
             said = await self.cache.put(self.spec, text, digest, result)
+            self.served.add(digest)  # P1: said for this lesson (not a sentence of the cache)
         except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson
             record.outcome, record.error = "erreur", str(err)[:300]
             record.total_s = round(time.monotonic() - t0, 3)
@@ -507,6 +514,7 @@ class LessonVoice:
             with call_context(priority=self.priority):
                 result = await tts.synthesize(spec.request(text))
             said = await self.cache.put(spec, text, digest, result)
+            self.served.add(digest)
         except Exception as err:  # noqa: BLE001 - the beat stays without sound, as before
             record.outcome, record.error = "erreur", f"{why} : {err}"[:300]
             record.total_s = round(time.monotonic() - t0, 3)
@@ -528,6 +536,30 @@ class LessonVoice:
         if self.on_said:
             self.on_said(text, said, record.cost_usd)
         return said
+
+    async def _served(self, text: str, phrase: str, digest: str, said: Said) -> None:
+        """P1: a sentence of this lesson served without a synthesis of its own (already in the
+        cache, or being said for another lesson) is logged once, outcome « cache », cost 0: the
+        admin page counts the share of the cache. Asked again in the same lesson: not again."""
+        if not self.lesson or digest in self.served:
+            return
+        self.served.add(digest)
+        await self._log(
+            TtsCallRecord(
+                series=self.series,
+                code="",
+                lesson=self.lesson[:32],
+                student=self.student[:64],
+                voice=self.spec.name,
+                provider=self.spec.provider,
+                model=self.spec.model,
+                voice_id=self.spec.voice,
+                phrase=phrase[:48],
+                chars=len(text),
+                duration_s=said.duration_s,
+                outcome="cache",
+            )
+        )
 
     async def _log(self, record: TtsCallRecord) -> None:
         try:

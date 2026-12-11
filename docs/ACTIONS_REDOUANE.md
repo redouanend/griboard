@@ -2,6 +2,11 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après P1 — Micro, coûts suivis, décisions strictes (0 $)
+- [ ] Relire le paragraphe « Ta voix, quand tu parles au micro » de `/confidentialite` (version 4 du 11/12) ; la phrase sous le micro n'apparaît qu'à la 1re leçon (clé locale `HEARD_KEY` : à vider dans le navigateur pour la revoir).
+- [ ] Après quelques leçons réelles : `/admin` → « Coûts suivis » (étapes passées à Sonnet, part du cache des voix, coût d'une minute de leçon, champs hors contrat). Une alerte rouge s'affiche au-dessus de 12 % d'escalade.
+- [ ] Sur le VPS : `STT_PROVIDER=mistral` et `MISTRAL_API_KEY` (voir « Avant la mise en ligne — `.env` du VPS »), puis un essai avec Brave : parler au micro de la barre, la phrase doit arriver (≈ 1 s de plus que dans Chrome).
+
 ## Après D1 — Refaire les deux essais de documents (≈ 0,10 $)
 - [ ] Fusionner `d1-documents`, redémarrer l'API (aucune variable `.env` nouvelle, aucune migration).
 - [ ] **TD, exercice 6** : déposer le TD (ML et Deep Learning) sans rien taper, mode « Un exercice » : la carte « J'ai trouvé N exercices » doit venir **avant** tout tableau, avec les numéros du document ; choisir l'exercice 6 : le tuteur dit « Parfait, on attaque l'exercice 6 ! », l'étape 1 pose le « Rappel : » de la page d'avant ($J(\theta)$, $\varepsilon^{(i)}$), l'épingle « Ton énoncé » montre la page de l'exercice 6 et s'ouvre en grand d'un clic. Dans le journal de l'API : **un seul** `POST /generation/fil`, et les lignes `start <id>: lecture / plan / 1re étape / 1re voix at … s` (heure au dixième).
@@ -900,3 +905,4 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] `STRIPE_PROVIDER=stripe` et `STRIPE_WEBHOOK_SECRET` (quand le vrai paiement ouvre), `GRILLE` si besoin.
 - [ ] `ADMIN_EMAILS` (ou `ALERTE_EMAIL`) rempli : alertes d'erreurs et des liens de connexion.
 - [ ] `COMPTES_PAR_IP_JOUR=10`, `ROLE_FIGURE=haiku` (déjà dans le `.env` local).
+- [ ] **`STT_PROVIDER=mistral`** et **`MISTRAL_API_KEY`** (P1) : sans eux, Firefox et Brave n'ont pas de micro (leur reconnaissance du navigateur manque ou échoue avec « network » ; l'enregistrement part alors chez Mistral, Voxtral).

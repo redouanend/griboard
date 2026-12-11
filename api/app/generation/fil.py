@@ -40,7 +40,13 @@ from typing import Any, Literal
 from app.config import get_settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.forced import answer_schema, decode
-from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
+from app.generation.journal import (
+    CallRecord,
+    Journal,
+    MemoryJournal,
+    error_messages,
+    unknown_count,
+)
 from app.generation.known import skipped, useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
@@ -1845,6 +1851,7 @@ class FilGenerator:
             **generation_counts(self.records),
             "refusals": refusals(self.records),  # C5
             "start_calls": list(session.start_calls),  # C5
+            "unknown_fields": unknown_count(self.records),  # P1
         }
 
 
