@@ -1202,3 +1202,17 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recherches web : prix Cloudflare Workers AI, Black Forest Labs, fal.ai, Google, OpenAI, Recraft ; délais Artificial Analysis ; licences des banques ; US Copyright Office.
 - Aucun code, aucun test touché, aucune image générée.
 - Reste : décision de Redouane, puis l'essai sur 10 scènes.
+
+## A3 — Fin de leçon : étoiles, gros boutons, récap avec quiz et cartes (11/12/2026, branche `a3-fin-de-lecon`)
+- Reprise d'une session arrêtée par erreur : son travail non commité relu, gardé, et mis à **nos libellés et notre style** (identite-et-limites) : « On continue », « Ton récap », « Revoir le tableau », « Partager », « Quitter » ; « Il t'a plu, ce tableau ? » sur post-it ; papier crème, encre bleu canard, Gribou qui félicite.
+- API : `routes/fin.py` (note, récap, `/admin/notes`), `generation/recap.py` (appel Haiku par l'adaptateur, contenu entre balises), modèles `LessonRating` et `LessonRecap`, migration `0016`, export et effacement du compte ; verrou par leçon libéré aussi en cas d'échec.
+- Site : `components/fin/` (EndScreen, Stars, RecapView, FinishConfirm, fin.css), `lib/fin/` (fin.ts, overview.ts), page `/lecon/[exemple]/recap`, `admin/AdminRatings.tsx` ; `LiveLoader.tsx` (EndCard retirée) ; `LessonScreen.tsx` : 3 champs de `LiveHooks` et ≈ 20 lignes.
+- Tests : pytest 2453 + 3 sautés, Vitest 1069, e2e `a3-fin` (nouveau), `s14f`, `sg2-visite`, `b0h-admin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de A3 » dans ETAT.
+
+## P2 — Leçons plus pédagogiques, voix au même niveau (11/12/2026, branche `p2-pedagogie-voix`)
+- Prompts : `docs/PROMPT_SCENARIO.md` § 3 (situation concrète, prédiction tôt, erreur tentante entourée, « Autrement dit », calcul par l'élève ; Mon exercice : grandes étapes cochées, méthode demandée avant chaque pas, élément entouré, erreur corrigée avec pourquoi puis recalculée, vérification par l'élève ; nos propres exemples, rien d'ahaboard), place reprise ailleurs (11 945 jetons < 11 950) ; `docs/PROMPT_PLAN.md` (`piège:`) ; `api/app/generation/questions.py` (`FIRST_GENRE`, `METHOD_NOTE`, `METHOD_AGAIN`, `first_question_note`, piège dans `FIL_QUESTION_GENRE`), `prompts.py` (envoi avec chaque étape à question).
+- Banc : `api/app/generation/banc_pedagogie.py` (`--fichiers`, simulé, `--reel`, `--budget`, `--enonces`, `--sortie`) ; avant : 0/16 leçons avec les trois essentiels, méthode d'abord 0/10 ; simulé : consignes 16/16.
+- Voix : `api/app/voice/loudness.py` (ffmpeg loudnorm deux passes, −16 LUFS, −1,5 dBTP), `VoiceCache.put` (`lesson.py`), `VOIX_SONIE_LUFS` (`config.py`, `.env.example`), `app.voice.cli normaliser` ; ffmpeg dans `api/Dockerfile`, `Dockerfile.dev`, CI. Tests : `VOIX_SONIE_LUFS=0` par défaut (`tests/conftest.py`), plus rapides et sans test temporel rouge en CI.
+- Tests : pytest 2466 + 3 sautés (après fusion de main), Vitest 1070 (`test_p2_pedagogie_voix.py` 22).
+- Reste : voir « Reste de P2 » dans ETAT.

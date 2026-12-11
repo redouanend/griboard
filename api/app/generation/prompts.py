@@ -20,7 +20,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.generation.domains import choose_domains
-from app.generation.questions import FIL_MOCK_PLAN, FIL_QUESTIONS_PLAN, genre_note
+from app.generation.questions import (
+    FIL_MOCK_PLAN,
+    FIL_QUESTIONS_PLAN,
+    first_question_note,
+    genre_note,
+)
 from app.scenario.pace import step_words, step_words_aimed, target_words
 from app.scenario.prompt import PROMPT_FILE, REPO, domain_files, domain_index
 from app.scenario.report import Problem
@@ -731,6 +736,13 @@ def fil_next_message(session, after: str, expect: str) -> str:
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE
         message += "\n" + genre_note(session.steps)  # R7: short, a genre other than the last
+        first = first_question_note(
+            session.steps,
+            bool(getattr(session, "mock", False)),
+            exercise=session.request.mode == "exercise",
+        )
+        if first:  # P2 (feedback 93): the first question a prediction; the method first
+            message += "\n" + first
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
     return message + "\n" + FIL_DIAGRAM  # R6 (point 49)

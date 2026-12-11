@@ -36,6 +36,8 @@ import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
 import { STUDENT_ACTION } from "@/lib/temps/temps";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
+import { FinishConfirm } from "@/components/fin/FinishConfirm";
+import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -129,6 +131,9 @@ export interface LiveHooks {
   onRetry?: () => void;
   onFinish?: () => void;
   onEnded?: () => void; // S13k: the lesson was played to its end
+  overview?: number; // A3: the end band's height: the notebook zooms out whole above it (0: no)
+  replay?: number; // A3: « Revoir le tableau »: each new value plays it again from the start
+  confirmEnd?: boolean; // A3: « Terminer » asks first (« Tu auras un récap et un quiz »)
   playable?: number; // steps the player may play (the next ones are being written or prepared)
   mode?: FilMode; // « Je participe » / « J'écoute », changeable in the top bar
   statement?: PinStatement | null; // S14f: the statement pinned in the right margin (photo, PDF)
@@ -696,6 +701,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (pos.seg > 0)
       saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now(), step: lesson[pos.seg]?.stepId });
   }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName, lesson]);
+  useEndOverview(cahier ? camera : undefined, cahier?.height, screen, insets, live?.overview ?? 0); // A3
+  // A3: « Revoir le tableau »: from the start, with what is there (nothing asked again)
+  const replayKey = live?.replay ?? 0;
+  useEffect(() => {
+    if (!replayKey) return;
+    clearResume(window.localStorage, keptName);
+    camera.backToLive();
+    p.restore(0, [], []);
+  }, [replayKey]); // eslint-disable-line react-hooks/exhaustive-deps -- once per « Revoir »
+  const [askEnd, setAskEnd] = useState(false); // A3: « Terminer » asks first
   const liveEnded = live?.onEnded;
   useEffect(() => {
     if (started && p.ended) liveEnded?.(); // S13k: the loader offers the next exercise
@@ -3015,7 +3030,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 <span aria-hidden="true">⛶</span><span className="focus-label"> Focus</span></button>
             )}
             {started && !p.ended && (
-              <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+              <button className="text-btn finish" data-action="end-lesson" onClick={() => (live?.confirmEnd ? setAskEnd(true) : finishLesson())}>Terminer<span className="label">&nbsp;la leçon</span></button>
             )}
             {/* R6 (test of 10/12, point 53): full screen in the top bar, never hidden in « … » */}
             {fsOk && (
@@ -3236,6 +3251,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 )}
               </div>
             </div>
+          )}
+          {askEnd && !p.ended && (
+            <FinishConfirm onYes={() => {
+              setAskEnd(false);
+              finishLesson();
+            }} onNo={() => setAskEnd(false)} />
           )}
           {soundPill && (
             <p className="sound-pill" role="status" data-testid="sound-pill">🔊 Touche l&apos;écran pour le son</p>

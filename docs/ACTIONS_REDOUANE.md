@@ -2,6 +2,13 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après P2 — Banc de pédagogie réel et voix au même niveau (≈ 0,65 $ de texte avec Haiku)
+- [ ] Après la fusion, reconstruire les images (`docker compose build api`) : ffmpeg y est maintenant. Sur le PC sans Docker : `winget install Gyan.FFmpeg`, puis rouvrir PowerShell (`ffmpeg -version` doit répondre).
+- [ ] `.env` (PC et VPS) : `VOIX_SONIE_LUFS=-16` (valeur par défaut ; `0` pour garder les voix telles quelles).
+- [ ] Renormaliser le cache existant, sans aucun appel payant : dans `api/`, `uv run python -m app.voice.cli normaliser` (sur le VPS : `docker compose exec api python -m app.voice.cli normaliser`). Relancer ne refait rien.
+- [ ] Écouter une leçon : tuteur, Gribou et phrases en cache au même niveau, plus fort qu'avant ; le dire au chat.
+- [ ] Banc réel (payant, coût estimé affiché avant, plafond 1,50 $ par défaut) : dans `api/`, `uv run python -m app.generation.banc_pedagogie --reel` (16 leçons ≈ 0,65 $ avec Haiku ; `--enonces 1,9,13 --budget 0.2` pour un essai). Résultats et leçons dans `docs/retours/P2/` (`RESULTATS.md` : avant / après). Coller la dernière ligne au chat ; lire 2 ou 3 leçons (un exercice, une notion) pour juger la méthode demandée avant chaque pas, l’élément entouré, l’erreur expliquée puis recalculée par l’élève, et la vérification finale.
+
 ## Après P1 — Micro, coûts suivis, décisions strictes (0 $)
 - [ ] Relire le paragraphe « Ta voix, quand tu parles au micro » de `/confidentialite` (version 4 du 11/12) ; la phrase sous le micro n'apparaît qu'à la 1re leçon (clé locale `HEARD_KEY` : à vider dans le navigateur pour la revoir).
 - [ ] Après quelques leçons réelles : `/admin` → « Coûts suivis » (étapes passées à Sonnet, part du cache des voix, coût d'une minute de leçon, champs hors contrat). Une alerte rouge s'affiche au-dessus de 12 % d'escalade.
@@ -902,6 +909,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 ## Après R19 — Ordres directs (≈ 0,01 $ de voix)
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
+
+## Après A3 — Fin de leçon, étoiles et récap (≈ 0,005 $ par récap avec Haiku)
+- [ ] **Migration `0016`** (tables `lesson_ratings` et `lesson_recaps`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Essai** (Chrome, vrai modèle) : finir une leçon (ou « Terminer » → « Terminer ») : le tableau se montre en entier, la bande en bas ; noter 4 étoiles avec un commentaire ; « Ton récap » → écran d'attente puis l'essentiel, le quiz (rater une question : reposée à la fin), les cartes ; recharger la page : affichage immédiat, sans nouvel appel ; `/admin` → « Notes des leçons ». « On continue » → le tuteur va plus loin.
+- [ ] **Relire les libellés** (« On continue », « Ton récap », « Revoir le tableau », « Il t'a plu, ce tableau ? », bulle de Gribou).
 
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`
