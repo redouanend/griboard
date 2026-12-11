@@ -590,11 +590,15 @@ def level_length(niveau: str | None, length: str | None) -> str | None:
 
 
 def level_header(header):
-    """The header with its length raised for its level (S13i)."""
+    """The header with its length raised for its level (S13i). T4: a new notebook lesson is
+    laid out in the four named zones (`quatre_zones`, set by the code only)."""
     length = level_length(getattr(header, "niveau", None), getattr(header, "length", None))
-    if length == getattr(header, "length", None):
-        return header
-    return header.model_copy(update={"length": length})
+    update: dict = {}
+    if length != getattr(header, "length", None):
+        update["length"] = length
+    if getattr(header, "layout", "") == "cahier" and not getattr(header, "quatre_zones", True):
+        update["quatre_zones"] = True
+    return header.model_copy(update=update) if update else header
 
 
 def plan_need(header) -> int:

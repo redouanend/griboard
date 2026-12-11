@@ -36,6 +36,7 @@ from .layout import (
     ANNEX_X0,
     ASK_LABEL,
     ASK_PAD,
+    BLOCK_GAP,
     BOARD_W,
     CAHIER_W,
     CHIP_GAP,
@@ -48,17 +49,20 @@ from .layout import (
     NOTE_CORNER,
     NOTE_SKETCH_H,
     NOTE_SKETCH_W,
+    PROGRAMME_ID,
     TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
     VIEW_H,
     VIEW_LEFT,
+    VIEW_TOP_ROOM,
     VIEW_ZOOM_OUT,
     WIDE_COL,
     Rect,
     camera_view,
     fit_zoom,
+    is_annex,
     overview_view,
     place_near,
     section_view,
@@ -202,6 +206,9 @@ def note_body(el, live, width: float = NOTE_W) -> dict[str, Any]:
     return {"title": title, "px": lpx, "lines": lines, "sketch": sketch, "h": y + NOTE_PAD}
 
 
+PROGRAMME_HEAD = "g_prog_t"  # T4: the title « Au programme » that opens the post-it's card
+
+
 class _Resolver:
     def __init__(self, scenario: Scenario):
         from .validate import _Pass, _Shared  # validator internals: one layout for both
@@ -292,6 +299,11 @@ class _Resolver:
                 "camera": self._camera(),
                 "blocks": self._blocks(els),
             }
+            if getattr(self.s.header, "quatre_zones", False):  # T4: the four named zones
+                out["cahier"]["zones"] = self._zones()
+                out["cahier"]["vierges"] = [
+                    {"step": sid, "y": round(y, 2)} for sid, y in self.p.blanks.items()
+                ]
             if self.p.annexes:  # S13m: the annex pages, their title from the plan
                 titles = {item.id: item.title for item in self.s.header.plan}
                 out["cahier"]["annexes"] = [
@@ -306,6 +318,24 @@ class _Resolver:
                     for a in self.p.annexes
                 ]
         return out
+
+    def _zones(self) -> dict[str, list[float]]:
+        """T4: the four zones as [x, y, w, h] on the notebook: `fil`, `visuel` and `aparte` run
+        down the whole notebook; `programme` is the post-it's card (the plan of the header),
+        `aparte` starts under it."""
+        bottom = max(self.p.height, VIEW_H)
+        card = self.p.aside_cards.get(PROGRAMME_HEAD) or self.p.aside_cards.get(PROGRAMME_ID)
+        if card is None:  # reserved from the header: its title and one line per step
+            items = [x for x in self.s.header.plan if not is_annex(x.id)]
+            card = Rect(MARGE_COL[0], MARGIN, MARGE_COL[1], 64.0 + 41.0 * min(8, len(items)))
+        top = card.bottom + BLOCK_GAP
+        out = {
+            "fil": [TEXT_COL[0], 0.0, TEXT_COL[1], bottom],
+            "visuel": [FIGURE_COL[0], 0.0, FIGURE_COL[1], bottom],
+            "programme": _rect(card),
+            "aparte": [MARGE_COL[0], round(top, 2), MARGE_COL[1], round(bottom - top, 2)],
+        }
+        return {k: [round(v, 2) for v in r] for k, r in out.items()}
 
     def _marks(self) -> dict[str, Any]:
         """Felt-pen marks (S08g), keyed by marks.mark_key: {"kind", "pieces", "in"?, "spans"?}."""
@@ -443,6 +473,11 @@ class _Resolver:
                     left[page] = (view, base, section)
                 (view, base, section), saved, page = saved, None, None
             VIEW_LEFT.set(ANNEX_X0 if page is not None else 0.0)  # A2: that part of the board
+            blank = p.blanks.get(sid) if page is None else None
+            if blank is not None and (k == 0 or labels[k - 1][0] != i):
+                # T4: a blank zone opens: the camera glides to its top (never during a writing:
+                # the player waits for the glide before the beat writes)
+                view = base = Rect(0.0, max(0.0, blank - VIEW_TOP_ROOM), CAHIER_W, VIEW_H)
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order
             written = [] if actions else list(drawn)  # the "À toi" box of a question

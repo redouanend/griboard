@@ -1252,6 +1252,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
 
+## T4 — Le tableau en quatre zones, la vie de l'animation (11/12/2026, branche `t4-zones-animation`)
+- Quatre zones nommées `fil`, `visuel`, `programme`, `aparte` (`layout.ZONE_NAMES`), réservées dès l'en-tête (`Header.quatre_zones`, mis par le code pour toute nouvelle leçon cahier ; anciennes leçons inchangées) ; `zone` sur `text`, `list`, `figure` ; `cahier.zones` et `cahier.vierges` dans la mise en page.
+- Une étape qui ne tient plus dans son écran ouvre une zone vierge sous tout ce qui est écrit ; la caméra glisse vers son haut.
+- Animation : crayon vérifié, karaoké sur papier crème (dits en noir, le reste en gris), choix faux entouré en rouge et bon en vert toujours, l'horloge attend la fin du glissement de la caméra avant d'écrire (`settleTimes`).
+- Refus par le code : `duplicate` (même contenu dans deux zones d'une étape), `axes` (repère sans graduations ni noms d'axes) ; changement de notion : l'ancien « Au programme » est effacé, le nouveau écrit sous « Au programme ».
+- Tests : pytest `test_t4_zones.py` (9), Vitest `t4.test.ts` (6), e2e `t4-zones` (2, nouveau, captures de chaque zone, plus long écart entre images 50 ms) ; `a2-sans-fin`, `lecon-nouvelle`, `reponses`, `s13zc`, `r10-reprise` verts.
+- Reste : voir « Reste de T4 » dans ETAT.
+
 ## Q1 — Savoir où ça rate à l'oral : traces, corpus, critères (11/12/2026, branche `q1-qualite-oral`)
 - Traces : une par intervention orale (`POST …/intervention/trace`, `api/app/generation/traces.py`, `web/src/lib/lesson/oral.ts`) : transcriptions définitive et provisoire, texte nettoyé, écho, ordre, annonce, tableau avant / après, temps ; l'API y joint chemin, décision et contrôles. `/cout` → `interventions[].trace`, `traces` ; journal sans les mots de l'élève (`traces.redacted` sur les causes) ; page `/dev/traces` (404 en production) qui range chaque raté en entendre / comprendre / exécuter / annoncer et compte les signaux de bêta.
 - Corpus : `corpus_oral.json` (180 phrases dont 55 pièges) et `app.generation.corpus_oral [--reel] [--fois 3]` ; simulé dans pytest. Corrections trouvées par lui dans `settle.py` (une question ou une phrase reprise ne déclenche plus retour d'étape ni effacement ; « attends, j'ai pas compris » n'est plus une pause) et `coherence.py` (« j'écris plus gros »).

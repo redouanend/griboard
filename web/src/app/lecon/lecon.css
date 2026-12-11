@@ -2426,21 +2426,33 @@ button.pin {
 .lesson[data-layout="plein"][data-theme="dark"] .answer-bar {
   background: #262c35;
 }
-/* subtitle: a dark band, white text (the words to come a little lighter) */
+/* subtitle (T4, karaoke): on our cream paper, the words said in black ink, the rest in grey;
+   with « Tableau sombre », a dark band, white text (the words to come a little lighter) */
 .lesson[data-layout="plein"] .subtitle {
   bottom: calc(84px + env(safe-area-inset-bottom));
 }
 .lesson[data-layout="plein"] .subtitle .pill {
   padding: 0.6em 1.1em;
-  background: rgba(31, 42, 42, 0.88);
-  box-shadow: none;
+  background: rgba(253, 250, 240, 0.95);
+  box-shadow: 0 1px 4px rgba(31, 42, 42, 0.18);
   font-family: Inter, system-ui, sans-serif;
-  color: #fff;
+  color: #15212a;
 }
 .lesson[data-layout="plein"] .subtitle .w {
-  color: rgba(255, 255, 255, 0.72);
+  color: #6b7a80; /* 4.5:1 on the cream pill */
 }
 .lesson[data-layout="plein"] .subtitle .w.said {
+  color: #15212a;
+}
+.lesson[data-layout="plein"][data-theme="dark"] .subtitle .pill {
+  background: rgba(31, 42, 42, 0.88);
+  box-shadow: none;
+  color: #fff;
+}
+.lesson[data-layout="plein"][data-theme="dark"] .subtitle .w {
+  color: rgba(255, 255, 255, 0.72);
+}
+.lesson[data-layout="plein"][data-theme="dark"] .subtitle .w.said {
   color: #fff;
 }
 .lesson[data-layout="plein"] .gribou-subtitle .who {

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  boardHeight, boardWidth, cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, zoomOf, type Insets,
+  boardHeight, boardWidth, cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, settleTimes, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, zoomOf, type Insets,
 } from "@/lib/board/camera";
 import { endsOnQuestion, mainViewAt, overviewBox, pageOfSteps, ZONE_CHECK, zoomStepped } from "@/lib/lesson/annex";
 import { annexJump, miniRank, newestMini } from "@/lib/lesson/annex-hold";
@@ -463,7 +463,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const confSeenRef = useRef<ReadonlySet<string>>(new Set());
   const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
   const atStepEnd = useCallback((stepId: string) => atAnnexEnd(stepId) || (keyIds.has(stepId) && !confSeenRef.current.has(stepId)), [atAnnexEnd, keyIds]);
+  // T4: the clock waits for the camera's glide at the start of a beat (set once shots exist)
+  const settles = useRef<number[]>([]);
+  const settle = useCallback((i: number) => settles.current[i] ?? 0, []);
   const p = usePlayer(scenario, {
+    settle,
     haltAt,
     pauseAtStepEnd: atStepEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
@@ -483,6 +487,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       full: (on: boolean) => setFullNotebook(on), // tests: the whole notebook, full height
       camera: () => prepared.layout?.cahier?.camera ?? [], // tests: views, blocks and figures
       blocks: () => prepared.layout?.cahier?.blocks ?? [], // tests: where each block was laid out
+      zones: () => prepared.layout?.cahier?.zones ?? null, // tests (T4): the four named zones
+      vierges: () => prepared.layout?.cahier?.vierges ?? [], // tests (T4): the blank zones opened
     };
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
@@ -583,6 +589,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     () => (cahier ? cameraShots(lesson, cahier, { view: planView, back: TRANSITION_TAIL }) : []),
     [cahier, lesson, planView],
   );
+  const settleList = useMemo(() => (cahier && !reduced ? settleTimes(lesson, shots) : []), [cahier, reduced, lesson, shots]);
+  useEffect(() => {
+    settles.current = settleList;
+  }, [settleList]);
   const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
   const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
   const moves = useMemo(() => figureMoves(glides, place), [glides, place]);

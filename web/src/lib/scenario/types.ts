@@ -730,6 +730,7 @@ export interface Text {
   size?: "s" | "m" | "l" | "xl";
   bold?: boolean;
   aside?: boolean;
+  zone?: ("fil" | "visuel" | "aparte") | null;
   points_to?: string | null;
 }
 /**
@@ -828,6 +829,7 @@ export interface ListEl {
   size?: "s" | "m" | "l" | "xl";
   bold?: boolean;
   aside?: boolean;
+  zone?: ("fil" | "visuel" | "aparte") | null;
 }
 /**
  * Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
@@ -1287,6 +1289,7 @@ export interface Figure {
   h: number;
   with?: string | null;
   large?: boolean | "plein";
+  zone?: ("visuel" | "fil") | null;
   /**
    * @maxItems 40
    */
