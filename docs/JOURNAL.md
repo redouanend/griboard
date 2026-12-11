@@ -1183,3 +1183,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : `POST /generation/fil/{id}/ordre` (`OrderBody`, `_main_step`), `FilSession.orders`, `/cout` (mesures R19) ; `config/tuteurs.toml` et `voice/tutors.py` (8 situations de confirmation).
 - Tests : pytest 2422 + 3 sautés (`test_r19_ordres.py`), Vitest 1049 (`r19.test.ts`), e2e `r19-ordres` 1/1 (nouveau), `c2-actions` 2/2 (adapté), `r10-reprise` 11/11, `reponses` 13/13, `lecon-nouvelle` 21/21.
 - Reste : voir « Reste de R19 » dans ETAT.
+
+## B4 — Étude : bibliothèque de cours et d'annales (11/12/2026, branche `b4-etude-bibliotheque`)
+- Rapport : `docs/recherche/bibliotheque.md` (sources libres et licences, annales et droits, ahaboard, 3 options, recommandation, 9 questions).
+- Aucun code, aucun test touché.
+- Reste : décision de Redouane avant toute session de code.
