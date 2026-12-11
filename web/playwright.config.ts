@@ -40,6 +40,8 @@ export default defineConfig({
         STRIPE_PROVIDER: "fake", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "",
         // B0e: an account from the first click (no minutes without one); the admin of /admin
         TEMPS_SANS_COMPTE_MIN: "0", ADMIN_EMAILS: "admin-e2e@exemple.fr",
+        // R20: a restart of the API simulated by the e2e (`r20-redemarrage`)
+        ESSAI_REDEMARRAGE: "true",
       },
       url: `http://localhost:${API}/health`,
       reuseExistingServer: true,

@@ -26,6 +26,7 @@ from app.accounts.models import (
     Device,
     LessonRating,
     LessonRecap,
+    LessonState,
     LessonUsage,
     LoginRequest,
     Payment,
@@ -712,6 +713,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
     await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3
     await db.execute(delete(Replay).where(Replay.student_id == student.id))  # B2
+    await db.execute(delete(LessonState).where(LessonState.student_id == student.id))  # R20
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

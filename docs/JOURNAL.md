@@ -1231,8 +1231,15 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Reste : voir « Reste de A2 » dans ETAT.
 
 ## B2 — Partager le replay avec la voix (11/12/2026, branche `b2-replay`)
-- API : `app/replay.py` (instantané : validation, prénom retiré, voix trouvées dans le cache seulement, groupes SN1, questions si cochées), `app/routes/replay.py`, table `replays` (`accounts/models.py`, migration `0019`, à rebrancher sur `0018` après R20), effacement et export du compte.
+- API : `app/replay.py` (instantané : validation, prénom retiré, voix trouvées dans le cache seulement, groupes SN1, questions si cochées), `app/routes/replay.py`, table `replays` (`accounts/models.py`, migration `0019` après `0018` de R20), effacement et export du compte.
 - Site : `lib/replay/replay.ts`, `components/replay/ShareReplay.tsx` et `replay.css`, page `app/replay/[token]/` (métadonnées Open Graph, carte de départ, « Essayer Griboard », post-it des questions), bouton « Partager » de la fin (A3), boutons de « Mes tableaux », copie de la leçon avec ses zones (`revisit.ts`, `LiveLoader.tsx`), `robots.txt`.
 - Vidéo : étude MediaRecorder (mesures dans ETAT « Reste de B2 »), non livrée.
-- Tests : pytest 2491 + 3 sautés (`test_b2_replay.py`), Vitest 1111 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
+- Tests : pytest 2498 + 3 sautés après fusion de R20 (`test_b2_replay.py` ; `test_r6_coupure_depart` et `test_r11_essai_1828` rouges une fois en suite complète, verts seuls : délais connus), Vitest 1115 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
 - Reste : voir « Reste de B2 » dans ETAT.
+## R20 — Une leçon survit à un redémarrage de l'API (11/12/2026, branche `r20-lecon-durable`)
+- Retour 91 : l'état utile d'une leçon au fil est gardé en base (`lesson_states`, migration `0018`, `api/app/generation/durable.py`), écrit en tâche de fond après chaque étape envoyée et chaque intervention décidée ; effacé avec le compte, purgé 24 h après la dernière activité.
+- Une requête sur une leçon inconnue en mémoire la recharge (`revive`, dans la dépendance `fil_owner` et le récap A3), puis continue : étapes envoyées jamais réécrites, étape pas encore envoyée réécrite.
+- Site : « elle a expiré » seulement pour une leçon vraiment introuvable, avec « Reprendre ce tableau » (copie du navigateur, sans appel) à côté de « Nouvelle leçon » (`lib/lesson/gone.ts`).
+- Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
+- Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de R20 » dans ETAT.

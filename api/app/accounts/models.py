@@ -332,3 +332,21 @@ class Replay(Base):
     views: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LessonState(Base):
+    """R20 (feedback 91): the useful state of a lesson « au fil » being played (header and plan,
+    steps sent, answers, recent exchanges, referent, zones, mode, tutor, text of the source
+    read: never the document), written in background after each step sent and each decision:
+    a lesson survives a restart of the API. Erased with the account; purged 24 h after its
+    last activity."""
+
+    __tablename__ = "lesson_states"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/durable.py)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

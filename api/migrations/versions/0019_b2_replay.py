@@ -2,11 +2,11 @@
 played again with its voice from the cache. « Arrêter le partage » deletes the row. Erased with
 the account.
 
-0018 is R20's (the state of the lessons kept in the database), made in parallel: while R20 is
-not merged, this one follows 0017. Merged after R20: `down_revision = "0018"` (one head).
+Follows R20's 0018 (`lesson_states`, purged 24 h after the last activity: a replay keeps its
+own snapshot in its table, never relies on it).
 
 Revision ID: 0019
-Revises: 0017
+Revises: 0018
 Create Date: 2026-12-11
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0019"
-down_revision = "0017"
+down_revision = "0018"
 branch_labels = None
 depends_on = None
 

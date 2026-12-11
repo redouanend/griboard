@@ -911,10 +911,14 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
 ## Après B2 — Replay partagé (aucun coût : la voix vient du cache)
-- [ ] **Migration `0019`** (table `replays`) : si R20 est fusionnée avant, vérifier que `0019` suit `0018` (ETAT « Reste de B2 ») ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Migration `0019`** (table `replays`) : après `0018` de R20 ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome, vrai modèle) : finir une leçon où tu as posé une question → « Partager » → cocher « Inclure mes questions » → « Partager le replay » → ouvrir le lien dans une fenêtre privée : la leçon se rejoue avec la voix du tuteur, ta question sur un post-it, sans ton prénom ; « Essayer Griboard » ramène à l'accueil. Puis « Mes tableaux » → « Arrêter le partage » : le lien ne marche plus.
 - [ ] **Aperçu sur les réseaux** (une fois en ligne) : coller un lien de replay dans un message ou dans le débogueur de partage de Facebook : titre et image du tableau.
 - [ ] **Vidéo** : choisir une piste (ETAT « Reste de B2 ») ou attendre.
+## Après R20 — Une leçon survit à un redémarrage de l'API (aucun coût)
+- [ ] **Migration `0018`** (table `lesson_states`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Ne jamais mettre `ESSAI_REDEMARRAGE=true`** dans le `.env` du VPS (route d'essai des e2e seulement).
+- [ ] **Essai** (Chrome) : lancer une leçon, attendre l'étape 2, relancer l'API (`docker compose restart api`) : la leçon continue sans « elle a expiré » ; recharger la page : elle reprend où elle en était ; poser une question juste après le redémarrage.
 
 ## Après B1 — Écriture du tableau, tableau téléchargeable (aucun coût : tout se fait dans le navigateur)
 - [ ] **Migration `0017`** (colonne `students.board_writing`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
