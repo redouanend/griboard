@@ -1305,3 +1305,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Vérifié fichiers de l'école sortis : pytest 2608 + 3 sautés (Postgres) ; aucun e2e ni script ne les lit. Fichiers remis, pas supprimés.
 - À regarder avant le public : export ChatGPT `.txt` dans `docs/recherche/`, `comparaison/journal.jsonl` suivi, mentions personnelles dans les docs.
 - CI GitHub bloquée par la facturation : vérifications locales seulement.
+
+## P3 — Contrôles de pédagogie de l'essai du 11/12 (11/12/2026, branche `p3-controles`)
+- Nouveau `api/app/generation/controls.py` : réponse écrite ou dite avant sa question (`given`), monotonie contredite par la courbe de l'étape (`claim`, SymPy ou évaluateur restreint, jamais `eval`), consigne lue à voix haute (`said`).
+- `FilGenerator._controls` : temps fautif redemandé une fois, puis phrase fautive retirée par le code (jamais la question), journal `dropped`.
+- Prompt au fil : `FIL_QUESTION_RULE` (« chercher avant la réponse »), `FIL_RIGOR` ; prompt de base inchangé.
+- Tests : pytest 2649 + 3 sautés (`test_p3_controles.py` 41), ruff OK, banc simulé 22/22 valides. CI bloquée (facturation).
+- Reste : voir « Reste de P3 » dans ETAT.

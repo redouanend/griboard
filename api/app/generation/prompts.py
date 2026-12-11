@@ -413,7 +413,8 @@ FIL_QUESTION_RULE = (
     "consigne (« calcule… », « combien… ? ») : Gribou ou la boîte la posent. Le dernier temps "
     "avant la boîte prépare seulement (ce qu'on sait, ce qui est au tableau) et l'annonce au "
     "plus (« À toi de jouer. ») ; les exemples annexes où le `say` pose la question ne valent "
-    "pas ici."
+    "pas ici. On fait chercher **avant** d'écrire la réponse : la réponse de la boîte (ni son "
+    "idée) n'est jamais écrite ni dite plus tôt dans l'étape ; elle vient dans la solution."
 )
 # S14f: a new word pinned in the right margin (optional field `word` of the step)
 FIL_WORD = (
@@ -431,6 +432,14 @@ FIL_DIAGRAM = (
     "branches parallèles qui se rejoignent pour un vote ou une moyenne (bagging, forêt "
     "aléatoire). Le texte de l'étape et le schéma disent la même chose : chaque flèche dessinée "
     "est vraie, aucune ne contredit ce qui est dit."
+)
+# P3 (trial of 11/12): « f(x) augmente » for x² drawn on [−2 ; 2], and « je ne trace aucune
+# droite » said aloud. Told with each step asked, never in the base prompt (kept under its limit)
+FIL_RIGOR = (
+    "Rigueur : chaque phrase est vraie sur tout ce que montre la figure ; sinon dis où "
+    "(« pour x positif », « sur [0 ; 2] »). Tu dis ce que l'élève voit et fait, jamais ce que "
+    "tu ne traces ou n'écris pas (« je ne trace aucune droite ») : c'est une consigne, pas une "
+    "phrase pour l'élève."
 )
 FIL_MODES = {
     "interactif": "interactif (« Je participe » : une question courte par étape)",
@@ -568,7 +577,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         start += "\n" + FIL_MOCK_PLAN + "\n" + FIL_QUESTION_RULE
     elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
-    start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM
+    start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR  # P3
     return lesson_message(req) + "\n\n" + start
 
 
@@ -749,7 +758,7 @@ def fil_next_message(session, after: str, expect: str) -> str:
             message += "\n" + first
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
-    return message + "\n" + FIL_DIAGRAM  # R6 (point 49)
+    return message + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR  # R6 (point 49), P3
 
 
 # C3: elements the student erased (the step prepared before relied on them: written again)
@@ -846,7 +855,8 @@ def fil_ask_message(session, after: str, expect: str, text: str, hint: str = "")
     said = f"Tu viens de lui dire : « {hint.strip()[:900]} »\n" if hint.strip() else ""
     question = _tag(text.strip(), "question")
     message = FIL_ASK.format(after=after, expect=expect, text=question, hint=said)
-    return message + "\n" + FIL_DIAGRAM  # R6 (point 49): a diagram asked shows the real order
+    # R6 (point 49): a diagram asked shows the real order; P3: rigor
+    return message + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR
 
 
 def fil_other_message(
