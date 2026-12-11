@@ -154,7 +154,7 @@
 .recap-head svg { width: 64px; height: auto; }
 .recap-main h2 { color: #0b6f77; }
 /* the essential on a yellow post-it */
-.recap-postit {
+.recap-section.recap-postit {
   background: #fef3a7;
   border-radius: 2px;
   box-shadow: 0 6px 16px rgba(31, 42, 42, 0.14);

@@ -1202,3 +1202,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recherches web : prix Cloudflare Workers AI, Black Forest Labs, fal.ai, Google, OpenAI, Recraft ; délais Artificial Analysis ; licences des banques ; US Copyright Office.
 - Aucun code, aucun test touché, aucune image générée.
 - Reste : décision de Redouane, puis l'essai sur 10 scènes.
+
+## A3 — Fin de leçon : étoiles, gros boutons, récap avec quiz et cartes (11/12/2026, branche `a3-fin-de-lecon`)
+- Reprise d'une session arrêtée par erreur : son travail non commité relu, gardé, et mis à **nos libellés et notre style** (identite-et-limites) : « On continue », « Ton récap », « Revoir le tableau », « Partager », « Quitter » ; « Il t'a plu, ce tableau ? » sur post-it ; papier crème, encre bleu canard, Gribou qui félicite.
+- API : `routes/fin.py` (note, récap, `/admin/notes`), `generation/recap.py` (appel Haiku par l'adaptateur, contenu entre balises), modèles `LessonRating` et `LessonRecap`, migration `0016`, export et effacement du compte ; verrou par leçon libéré aussi en cas d'échec.
+- Site : `components/fin/` (EndScreen, Stars, RecapView, FinishConfirm, fin.css), `lib/fin/` (fin.ts, overview.ts), page `/lecon/[exemple]/recap`, `admin/AdminRatings.tsx` ; `LiveLoader.tsx` (EndCard retirée) ; `LessonScreen.tsx` : 3 champs de `LiveHooks` et ≈ 20 lignes.
+- Tests : pytest 2453 + 3 sautés, Vitest 1069, e2e `a3-fin` (nouveau), `s14f`, `sg2-visite`, `b0h-admin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de A3 » dans ETAT.
+

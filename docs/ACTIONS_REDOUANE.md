@@ -903,6 +903,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
+## Après A3 — Fin de leçon, étoiles et récap (≈ 0,005 $ par récap avec Haiku)
+- [ ] **Migration `0016`** (tables `lesson_ratings` et `lesson_recaps`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Essai** (Chrome, vrai modèle) : finir une leçon (ou « Terminer » → « Terminer ») : le tableau se montre en entier, la bande en bas ; noter 4 étoiles avec un commentaire ; « Ton récap » → écran d'attente puis l'essentiel, le quiz (rater une question : reposée à la fin), les cartes ; recharger la page : affichage immédiat, sans nouvel appel ; `/admin` → « Notes des leçons ». « On continue » → le tuteur va plus loin.
+- [ ] **Relire les libellés** (« On continue », « Ton récap », « Revoir le tableau », « Il t'a plu, ce tableau ? », bulle de Gribou).
+
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`
 - [ ] **`IP_DEPUIS_PROXY=true`** : derrière Caddy, sans cette ligne, l'API voit tous les élèves avec la même IP ; la limite de comptes gratuits par IP (`COMPTES_PAR_IP_JOUR=10`) et les limites `LIMITE_*_IP` vaudraient alors pour tout le site.
