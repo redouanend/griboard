@@ -910,6 +910,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
+## Après B3 — « Un cours » : plan en chapitres, progression (aucun coût nouveau sauf le récap d'A3 pour l'exercice)
+- [ ] **Migration `0020`** (table `course_spaces`) : après `0019` de B2 ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Essai** (Chrome, vrai modèle) : accueil → « Un cours » → déposer un vrai cours (PDF de 20 pages et plus) : le plan a-t-il de bons chapitres ? « Modifier le plan » : renommer, monter, retirer, « il manque … » ; finir une notion → retour : « Vue », barre, post-it « À voir ensuite », petit exercice.
+- [ ] **CGU** : reformuler la section 6 (plan gardé, 30 jours qui repartent à chaque usage) : voir ETAT « Reste de B3 ».
+
 ## Après B2 — Replay partagé (aucun coût : la voix vient du cache)
 - [ ] **Migration `0019`** (table `replays`) : après `0018` de R20 ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome, vrai modèle) : finir une leçon où tu as posé une question → « Partager » → cocher « Inclure mes questions » → « Partager le replay » → ouvrir le lien dans une fenêtre privée : la leçon se rejoue avec la voix du tuteur, ta question sur un post-it, sans ton prénom ; « Essayer Griboard » ramène à l'accueil. Puis « Mes tableaux » → « Arrêter le partage » : le lien ne marche plus.

@@ -1261,3 +1261,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Reprise après interruption : fusion de main (R20, B2, A1 ; conflit d'import dans `routes/generation.py`), `audio_oral.py` réécrit sans `re.compile(` littéral (test des règles permanentes), `q1-traces.spec.ts` réparé (micro autorisé comme `s13u`, traces lues avec leur URL).
 - Tests : pytest 2544 + 3 sautés, Vitest 1133, e2e `q1-traces` 2/2, `oral-audio` 2/2, `r19-ordres`, `reponses`, `lecon-nouvelle`, `s13u`, `s13y` verts ; `micro` 1/2 (rouge connu).
 - Reste : voir « Reste de Q1 » dans ETAT.
+## B3 — « Mon examen » devient un cours (11/12/2026, branche `b3-espace-cours`)
+- Plan en chapitres et notions (`api/app/entree/espace.py`, table `course_spaces`, migration `0020`) : chapitres rendus par l'appel court d'E2, sinon un seul ; modifiable sans modèle (renommer, déplacer, retirer, ajouter une notion par une phrase, nouveau chapitre).
+- Gardé avec le compte autant que le texte du cours (30 jours), les deux prolongés à chaque usage ; export, effacement, purge ; pages d'avant B3 reprises depuis « Mes tableaux ».
+- Progression « À voir / En cours (Reprendre) / Vue », barre du cours et des chapitres, notion suivante sur le post-it, petit exercice = 1re question du quiz du récap d'A3, proposé une fois.
+- Accueil : « Un cours » avec « Reprendre un cours » ; « Mes tableaux » : les cours d'abord, filtre « Cours ».
+- Tests : pytest `test_b3_espace_cours.py` (24), Vitest `exam.test.ts` (13, réécrit), e2e `b3-espace` (2, nouveau), `e1-examen`, `e2-examen` adaptés.
+- Reste : voir « Reste de B3 » dans ETAT.

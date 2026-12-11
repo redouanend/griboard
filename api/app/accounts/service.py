@@ -22,6 +22,7 @@ from app.accounts.models import (
     MIN_AGE,
     AuthSession,
     Board,
+    CourseSpace,
     CourseText,
     Device,
     LessonRating,
@@ -609,6 +610,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
     replays = (  # B2: the boards shared by a link
         await db.scalars(select(Replay).where(Replay.student_id == student.id))
     ).all()
+    from app.entree import espace  # here: the entree modules import the accounts
+
+    spaces = await espace.listed(db, student.id)  # B3: the plans of the courses
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -690,6 +694,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             }
             for r in replays
         ],
+        "cours": espace.exported(spaces),  # B3: plan and progress of each course
         "temps": {  # B0b
             "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
             "semaine": student.week_key or None,
@@ -713,6 +718,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
     await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3
     await db.execute(delete(Replay).where(Replay.student_id == student.id))  # B2
+    await db.execute(delete(CourseSpace).where(CourseSpace.student_id == student.id))  # B3
     await db.execute(delete(LessonState).where(LessonState.student_id == student.id))  # R20
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)

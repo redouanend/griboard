@@ -4,7 +4,7 @@ import { guessFileMode, guessMode, modeOf, MODES, plain } from "./mode";
 
 describe("S14: the mode guessed on the home page", () => {
   it("the three bubbles, in the order of the mock-up", () => {
-    expect(MODES.map((m) => m.label)).toEqual(["Une notion", "Un exercice", "Un examen"]);
+    expect(MODES.map((m) => m.label)).toEqual(["Une notion", "Un exercice", "Un cours"]);
   });
 
   it("plain text: no accents, one case, single spaces", () => {

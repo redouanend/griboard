@@ -277,3 +277,8 @@ export const STATE_LABELS: Record<BoardState, string> = {
   expiree: "Plus disponible",
   a_relire: "À relire (sans voix)",
 };
+
+/** B3: the courses (pages « Mon cours ») before the boards, each in its order. */
+export function coursesFirst<T extends { mode: Mode }>(boards: readonly T[]): T[] {
+  return [...boards.filter((b) => b.mode === "exam"), ...boards.filter((b) => b.mode !== "exam")];
+}

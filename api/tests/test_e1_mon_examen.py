@@ -112,7 +112,7 @@ async def test_too_few_titles_one_short_call_on_the_titles_only() -> None:
     assert request.system == EXAM_SYSTEM and request.system.startswith(EXAM_MARK)
     sent = request.messages[0].content
     assert "<cours>" in sent and FILLER.split("\n")[0] not in sent  # titles, never the pages
-    assert request.max_tokens <= 400
+    assert request.max_tokens <= 700  # B3: the chapters too
     assert len(found.records) == 1 and found.records[0].step == "examen"
 
 

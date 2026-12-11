@@ -84,7 +84,7 @@ import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
-import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
+import { boardUrl, examBody, examHref, examLessonOf, notionsOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
@@ -1117,7 +1117,7 @@ export function LiveLoader() {
     const fault = out.type !== "intervention" && out.type !== "plafond";
     // R10 (feedback 68, exception): a board of « Mon examen »: another notion of the page asked:
     // « D'accord, on passe à … », then its own board of the page opens (one board a notion)
-    if (out.type === "intervention" && typeof out.examen_rang === "number" && req?.exam && req.exam.rank !== out.examen_rang) {
+    if (out.type === "intervention" && typeof out.examen_rang === "number" && req?.exam) {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: String(out.dit ?? "") }];
       keep();
       const url = typeof voice?.url === "string" ? voice.url : null;
@@ -1568,12 +1568,15 @@ function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "
 }
 
 /** R10 (feedback 68): the board of another notion of the page « Mon examen » opened (this one
- * stays « En cours » with its lesson). */
-async function openExamNotion(lesson: ExamLesson, rank: number, session: string): Promise<void> {
+ * stays « En cours » with its lesson). B3: `index` is its place among the notions sent with
+ * this lesson: found in the course by its name. */
+async function openExamNotion(lesson: ExamLesson, index: number, session: string): Promise<void> {
   const page = await loadExam(lesson.id).catch(() => null);
-  if (!page || rank < 0 || rank >= page.notions.length) return window.location.assign(examHref(lesson.id));
+  const name = lesson.notions[index];
+  const target = page && name ? notionsOf(page).find((n) => n.title === name) : undefined;
+  if (!page || !target) return window.location.assign(examHref(lesson.id));
   if (session) await markNotion(lesson.id, lesson.rank, "e", session).catch(() => null);
-  window.location.assign(boardUrl(page, rank));
+  window.location.assign(boardUrl(page, target.id));
 }
 
 function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajoutee"): void {
@@ -1654,7 +1657,7 @@ async function backToExam(lesson: ExamLesson, session: string | undefined, done 
 function ExamReturn({ lesson, session, done = false }: { lesson: ExamLesson; session?: string; done?: boolean }) {
   return (
     <button type="button" className="exam-return" data-action="exam-return" onClick={() => void backToExam(lesson, session, done)}>
-      ← Mon examen
+      ← Mon cours
     </button>
   );
 }
@@ -1691,7 +1694,7 @@ function SourceCard({ source }: { source: LessonSource }) {
 const MODES: { value: LiveRequest["mode"]; label: string }[] = [
   { value: "exercise", label: "Mon exercice" },
   { value: "notion", label: "Une notion" },
-  { value: "exam", label: "Mon examen" },
+  { value: "exam", label: "Mon cours" },
 ];
 
 /** S08j: the small form of /lecon/nouvelle without parameters (the real home page comes later). */

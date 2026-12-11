@@ -6,6 +6,7 @@
 // stays for the developer mode): no choice of « Interactif / Exposé » nor of a length here.
 // B0e: an account from the first click: without one, « Allons au tableau » keeps the request
 // (lib/compte/pending.ts) and opens the account window; the lesson starts at the return.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -13,13 +14,29 @@ import { AccountDialog } from "@/components/compte/AccountDialog";
 import { currentMe, returnMessage, whenNamed } from "@/lib/compte/account";
 import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequest } from "@/lib/compte/pending";
 
+import { examHref } from "@/lib/examen/exam";
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { markDelay } from "@/lib/lesson/gribou";
 import { CARD_TAIL } from "@/lib/lesson/tutor-choice";
 import { FILE_ACCEPT, linkKind, liveQuery, sendLink, uploadFile, type LiveRequest } from "@/lib/lesson/live";
+import { useBoards } from "@/lib/tableaux/useBoards";
 
 const PAGES_CODES = new Set(["pages_max", "taille", "pages"]);
 const devTail = () => (new URLSearchParams(window.location.search).get("dev") === "1" ? "&dev=1" : "");
+
+/** B3: « Un cours »: the courses already sent, to take up (the most recent first). */
+function HomeCourses() {
+  const courses = (useBoards() ?? []).filter((b) => b.mode === "exam").slice(0, 3);
+  if (!courses.length) return null;
+  return (
+    <div className="home-courses" data-testid="home-courses">
+      <span>Reprendre un cours :</span>
+      {courses.map((b) => (
+        <Link key={b.id} href={examHref(b.id)} data-action="home-course">{b.title.replace(/^Mon (cours|examen) : /, "")}</Link>
+      ))}
+    </div>
+  );
+}
 
 export function HomeForm() {
   const router = useRouter();
@@ -117,7 +134,7 @@ export function HomeForm() {
     clear();
   };
 
-  /** E1: « Un examen »: the page of the notions, at once (the course sent, nothing read). */
+  /** E1: « Un examen », B3: « Un cours »: the page of the course, at once (the course sent, nothing read). */
   const goExam = async (ask: Ask) => {
     const q = new URLSearchParams();
     if (ask.file || ask.url) {
@@ -200,7 +217,7 @@ export function HomeForm() {
         onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}>
         <label htmlFor="home-ask" className="sr-only">Ta demande</label>
         <textarea id="home-ask" name="enonce" rows={3} maxLength={20000} value={text} autoComplete="off"
-          placeholder="Un exercice, une notion, une photo de ton cours…"
+          placeholder={mode === "exam" ? "Dépose ton cours (PDF, diapos, notes) ou écris le chapitre…" : "Un exercice, une notion, une photo de ton cours…"}
           onChange={(e) => takeText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -229,6 +246,7 @@ export function HomeForm() {
         )}
         {linkOpen && link.trim() && !linkKind(link) && <p className="home-note">Colle un lien complet, qui commence par https://</p>}
         {error && <p className="home-error" role="alert" data-testid="home-error">{error}</p>}
+        {mode === "exam" && <HomeCourses />}
         <div className="home-row">
           <div className="home-sources">
             <label className="home-pill" data-visite="fichier">
