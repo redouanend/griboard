@@ -1342,3 +1342,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure : `/cout` → `depart` (refus, réparations, temps perdu) ; `/admin` → départs refusés et temps perdu (jour, 7 jours).
 - Gain estimé sur ce cas : ≈ 15 à 16 s (étape 1 prête vers 5,3 s au lieu d'≈ 21 s).
 - Tests : pytest 2719 + 3 sautés, Vitest 1199, e2e `b0h-admin` 2/2, `lecon-nouvelle` 21/21.
+
+## R26 — Petits suivis de R23 et F2 (12/12/2026, branche `r26-suivis`)
+- Figure pleine largeur de l'étape 1 (tableau en quatre zones) : réduite à la largeur libre à gauche du post-it « Au programme », juste sous l'énoncé (`CahierFlow._beside_programme`) ; anciennes leçons inchangées au pixel près.
+- Menu du clic fermé par un geste de l'élève sur le tableau (glisser, molette, « − / + », « Vue d'ensemble », flèches) : `Camera.onStudentMove` ; un nouveau clic le rouvre au bon endroit.
+- Temps perdu exact des départs refusés : table `start_delays` (migration `0021`), écrite quand l'étape 1 est prête, effacée avec le compte ; `/admin` l'affiche au lieu de l'estimation tirée de `llm_calls`.
+- Tests : pytest 2726 + 3 sautés (`test_r26_suivis.py` 7), Vitest 1200, e2e `a1-clic` 9/9 (2 nouveaux) et fichiers touchés verts. Captures `r26-*`.

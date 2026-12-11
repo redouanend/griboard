@@ -121,6 +121,90 @@ test("R23: on a board in four zones, step 1 goes on right under the title (no bl
   expect(statement.y).toBeGreaterThan(section.y);
 });
 
+// R26: captures « avant » / « après » (R26_CAPTURE=avant on the build of main)
+const shot = (name: string) => `e2e/captures/r26-${name}-${process.env.R26_CAPTURE ?? "apres"}.png`;
+
+test("R26: on a board in four zones, the full-width figure goes beside the post-it, right under the statement", async ({ page }) => {
+  const raw = await reservoir(page);
+  (raw.header as Record<string, unknown>).quatre_zones = true;
+  await fakeFil(page, { raw, holdAfter: "q1" });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  const scene = page.locator("[data-block-key='scene']");
+  await expect(scene).toHaveCount(1, { timeout: 30_000 });
+  await page.locator('[data-action="play"]').click(); // paused
+  await page.waitForTimeout(1600);
+  await page.locator('[data-action="overview"]').click(); // the whole board: title, post-it, figure
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: shot("1-figure") });
+  const key = async (id: string) => (await page.locator(`[data-block-key='${id}']`).boundingBox())!;
+  const statement = await key("t_enonce");
+  const fig = await key("scene");
+  const post = (await page.locator(".lesson-frame [data-content='g_prog']").boundingBox())!;
+  const k = (await frame(page).boundingBox())!.width / 1600;
+  // right under the statement (before R26: under the post-it, ≈ 250 notebook px lower)
+  expect(fig.y - (statement.y + statement.height), "blank between the statement and the figure").toBeLessThan(60 * Math.max(k, 0.3) + 8);
+  // on the post-it's left, never over it
+  expect(fig.x + fig.width).toBeLessThanOrEqual(post.x + 1);
+  expect(fig.y).toBeLessThan(post.y + post.height);
+});
+
+test("R26: a move or a zoom of the board closes the click menu; a new click opens it where it belongs", async ({ page }) => {
+  await open(page, { holdAfter: "q1" });
+  const text = await statementInView(page);
+  const menu = page.locator("[data-block-bar='t_enonce'] [data-block-action]");
+  const click = async () => {
+    const b = (await text.boundingBox())!;
+    await page.mouse.click(b.x + b.width / 3, b.y + b.height / 2);
+    await expect(menu).toHaveCount(3);
+    await page.waitForTimeout(900); // the view may move so that the element is seen whole
+  };
+  const closed = async () => {
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator("[data-block-frame='t_enonce'][data-selected='1']")).toHaveCount(0);
+  };
+  // the wheel
+  await click();
+  await page.screenshot({ path: shot("2-menu-ouvert") });
+  const f = (await frame(page).boundingBox())!;
+  await page.mouse.move(f.x + f.width * 0.7, f.y + f.height * 0.4);
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: shot("3-apres-molette") });
+  await closed();
+  await page.mouse.wheel(0, -3000);
+  await page.waitForTimeout(500);
+  // a new click: the menu again, where it belongs
+  await click();
+  await expectMenuClear(page, "t_enonce");
+  // a drag of the board
+  const b = (await text.boundingBox())!;
+  await page.mouse.move(f.x + f.width * 0.75, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(f.x + f.width * 0.75, b.y + b.height / 2 + 40, { steps: 5 });
+  await page.mouse.up();
+  await closed();
+  await page.waitForTimeout(500);
+  // « − », « + » (100 % is the most: « + » after « − »), then « Vue d'ensemble »
+  for (const action of ["zoom-out", "zoom-in", "overview"]) {
+    await page.mouse.wheel(0, -3000);
+    await page.waitForTimeout(500);
+    await click();
+    await page.locator(`[data-action="${action}"]`).click();
+    await closed();
+    await page.waitForTimeout(700);
+  }
+  await page.screenshot({ path: shot("4-vue-ensemble") });
+  // a new click in the overview: the menu next to the element
+  await click();
+  const el = (await text.boundingBox())!;
+  const first = (await menu.first().boundingBox())!;
+  expect(Math.abs(first.y - el.y) < el.height + 120).toBe(true);
+  expect(first.x < el.x + el.width + 40 && first.x + first.width > el.x - 400).toBe(true);
+  await page.screenshot({ path: shot("5-menu-rouvert") });
+});
+
 test("the keyboard: Tab to an element, Enter opens its menu, Escape closes it", async ({ page }) => {
   await open(page);
   await statementInView(page);

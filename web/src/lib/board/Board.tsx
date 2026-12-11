@@ -1345,7 +1345,11 @@ export function Board(props: BoardProps) {
   // an action, Escape, a click elsewhere or the menu not allowed any more (« À toi », an answer)
   const [selected, setSelected] = useState<{ id: string; keyboard: boolean } | null>(null);
   const onBlockAction = props.onBlockAction;
-  const picked = onBlockAction && selected && drawnIds.has(selected.id) ? selected.id : null;
+  // R26: the student moves or zooms the board (drag, wheel, « − / + », « Vue d'ensemble »): the
+  // menu closes (a new click opens it again where it belongs)
+  const studentMove = cam?.onStudentMove;
+  useEffect(() => studentMove?.(() => setSelected(null)), [studentMove]);
+  const picked =onBlockAction && selected && drawnIds.has(selected.id) ? selected.id : null;
   useEffect(() => {
     if (!picked) return;
     const key = (e: KeyboardEvent) => {

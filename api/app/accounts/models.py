@@ -371,3 +371,22 @@ class CourseSpace(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class StartDelay(Base):
+    """R26: the exact time lost by a start refused (a lesson « au fil » whose header or step 1
+    the code refused): step 1 ready minus the moment the first answer had written it (F2,
+    `/cout` → `depart`). Written when step 1 is ready, read by /admin (today, 7 days) instead
+    of the estimate from `llm_calls`. A cost trace: erased with the account when it is linked
+    to one; none of the cost traces is purged (`llm_calls`, `tts_calls`, `lesson_usage`)."""
+
+    __tablename__ = "start_delays"
+
+    lesson: Mapped[str] = mapped_column(String(64), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    refused: Mapped[int] = mapped_column(Integer, default=0)  # answers of the start refused
+    lost_s: Mapped[float] = mapped_column(Float, default=0.0)
+    ready_s: Mapped[float] = mapped_column(Float, default=0.0)  # step 1 ready (from the start)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

@@ -212,6 +212,18 @@ def journal_for(settings: Settings) -> Journal:
     return MemoryJournal()
 
 
+def starts_for(settings: Settings):
+    """R26: where the exact time lost by a start refused is kept (/admin); None without
+    database (it stays in `/cout` → `depart`)."""
+    if not settings.database_url:
+        return None
+    from app.db import get_sessionmaker, shared_ledger
+    from app.generation.departs import DbStarts
+
+    maker = get_sessionmaker()
+    return shared_ledger("start_delays", maker, lambda: DbStarts(maker))
+
+
 def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
     override = settings.llm_provider.strip().lower()
 
@@ -687,6 +699,7 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
         journal=journal_for(settings),
         max_repairs=settings.max_reprises,
         redraw_spec=registry.get(figure) if figure else None,  # D2
+        starts=starts_for(settings),  # R26
     )
 
 

@@ -33,6 +33,7 @@ from app.accounts.models import (
     Payment,
     Replay,
     Report,
+    StartDelay,
     Student,
     Trial,
     aware,
@@ -720,6 +721,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(Replay).where(Replay.student_id == student.id))  # B2
     await db.execute(delete(CourseSpace).where(CourseSpace.student_id == student.id))  # B3
     await db.execute(delete(LessonState).where(LessonState.student_id == student.id))  # R20
+    await db.execute(delete(StartDelay).where(StartDelay.student_id == student.id))  # R26
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

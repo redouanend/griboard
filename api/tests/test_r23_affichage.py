@@ -91,9 +91,9 @@ def test_step_one_goes_on_right_under_the_title_on_a_board_in_four_zones():
     assert section.y - title.bottom <= SECTION_GAP + 1
     assert section.y < programme.bottom
     assert statement.y > section.bottom
-    # the full-width figure of the step goes under the post-it, never over it
+    # the full-width figure of the step never goes over the post-it (R26: reduced beside it,
+    # right under the statement: test_r26_suivis.py)
     scene = b["scene"]
-    assert scene.y >= programme.bottom
     assert scene.y >= statement.bottom
 
 

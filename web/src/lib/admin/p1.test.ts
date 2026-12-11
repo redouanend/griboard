@@ -53,4 +53,10 @@ describe("F2: the starts refused on /admin", () => {
     const refused = { ...follow({}), departs: 4, departs_refuses: 1, part_departs_refuses: 0.25, temps_perdu_departs_s: 13, temps_perdu_par_refus_s: 13 };
     expect(startsLine(refused)).toBe("1/4 (25 %) · 13,0 s perdues (13,0 s par refus)");
   });
+  it("R26: the exact times, and how many starts refused were measured", () => {
+    const refused = { ...follow({}), departs: 4, departs_refuses: 2, part_departs_refuses: 0.5, temps_perdu_departs_s: 13, temps_perdu_par_refus_s: 13 };
+    expect(startsLine({ ...refused, temps_perdu_mesures: 1 })).toBe("2/4 (50 %) · 13,0 s perdues (13,0 s par refus), mesuré sur 1");
+    expect(startsLine({ ...refused, temps_perdu_mesures: 2, temps_perdu_par_refus_s: 6.5 })).toBe("2/4 (50 %) · 13,0 s perdues (6,5 s par refus)");
+    expect(startsLine({ ...refused, temps_perdu_mesures: 0, temps_perdu_departs_s: 0, temps_perdu_par_refus_s: null })).toBe("2/4 (50 %) · temps perdu non mesuré");
+  });
 });

@@ -475,6 +475,18 @@ class CahierFlow:
         if zone == "fil":
             box = Rect(self.left + TEXT_COL[0], self.text_y, w, h)
             self.text_y = box.bottom + BLOCK_GAP
+        elif zone == "full" and (beside := self._beside_programme(w, shown)) is not None:
+            # R26: next to the « Au programme » post-it, reduced to the free width on its left,
+            # right under the text of the step (no blank under the post-it)
+            y, s = beside
+            w, h, shown = w * s, h * s, shown * s
+            box = Rect(self.left + FULL_COL[0], y, w, h)
+            below = box.bottom + BLOCK_GAP
+            self.text_y, self.fig_y = max(self.text_y, below), max(self.fig_y, below)
+            self.side_y = max(self.side_y, below)
+            self.last_text = None
+            if fid:
+                self.large.add(fid)
         elif zone == "full":
             box = Rect(self.left + FULL_COL[0], self.lowest, w, h)
             self.text_y = self.fig_y = self.side_y = box.bottom + BLOCK_GAP
@@ -498,6 +510,22 @@ class CahierFlow:
             self.size[fid] = (w, h)
             self.scale[fid] = self.fit[fid] = shown
         return box
+
+    def _beside_programme(self, w: float, shown: float) -> tuple[float, float] | None:
+        """R26: a full-width figure that would wait under the reserved « Au programme » post-it
+        (a board in four zones, nothing written in `marge` since) goes right under the text,
+        reduced to the free width on the post-it's left. Returns its top and its extra
+        reduction, or None (old lessons, post-it passed, or reduced below FIGURE_FIT_MIN)."""
+        if not self.programme_y or abs(self.side_y - self.programme_y) > 0.5:
+            return None
+        y = max(self.text_y, self.fig_y)
+        if y >= self.programme_y - BLOCK_GAP:
+            return None  # already under the post-it: full width as before
+        room = MARGE_COL[0] - ZONE_GAP_X - FULL_COL[0]
+        s = min(1.0, room / w)
+        if shown * s < FIGURE_FIT_MIN - 1e-9:
+            return None
+        return y, s
 
     def _marge(self, w: float, h: float, fid: str) -> Rect:
         """A card or a sticky note in `marge`, top-aligned with the text being written."""
