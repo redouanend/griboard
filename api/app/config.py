@@ -202,6 +202,8 @@ class Settings(BaseSettings):
     magic_links_per_hour: int = 5  # per e-mail address
     # Tests / e2e on SQLite only: create the tables at startup instead of the migrations
     db_create_all: bool = False
+    # R20, e2e only: POST /generation/essai/redemarrage simulates a restart (never in production)
+    essai_redemarrage: bool = False
 
     # B0b, the minutes of lesson (counted by the server, brought back to the speed 1x)
     # B0e (DECISIONS 09/12 22 h 15): an account from the first click, no lesson without one

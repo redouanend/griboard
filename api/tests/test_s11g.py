@@ -122,6 +122,13 @@ def test_a_lesson_gone_says_so(client, monkeypatch: pytest.MonkeyPatch) -> None:
     lesson = _start(client)[0]["id"]
     generation._FIL[lesson][0].last_used -= generation.FIL_TTL_S + 1
     _start(client)  # old sessions are dropped at a new start
+    assert lesson not in generation._FIL
+    # R20: its state was kept: reloaded (a restart, a lesson idle); gone once it is not kept
+    assert client.get(f"/generation/fil/{lesson}").status_code == 200
+    from app.generation import durable
+
+    generation._drop(lesson)
+    durable.forget(lesson)
     res = client.get(f"/generation/fil/{lesson}")
     assert res.status_code == 404 and "expirée" in res.json()["detail"]
 
