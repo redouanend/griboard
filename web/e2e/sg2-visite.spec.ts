@@ -17,6 +17,10 @@ async function finished(page: Page, settle = 0): Promise<void> {
   await begin(page);
   if (settle) await page.waitForTimeout(settle);
   await page.locator('[data-action="end-lesson"]').click();
+  // A3: « Terminer » asks first (a short lesson may also end by itself meanwhile)
+  const confirm = page.locator('[data-action="end-lesson-confirm"]');
+  await expect(confirm.or(page.getByTestId("end-card")).first()).toBeVisible({ timeout: 30_000 });
+  if (await confirm.isVisible()) await confirm.click({ timeout: 5_000 }).catch(() => undefined);
   await expect(page.getByTestId("end-card")).toBeVisible({ timeout: 30_000 });
 }
 

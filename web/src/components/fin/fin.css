@@ -1,0 +1,227 @@
+/* A3: the end of a lesson (a band at the bottom, the board zoomed out above it) and the page
+   of the recap (/lecon/<id>/recap). */
+.end-screen {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(900px, calc(100vw - 24px));
+  max-height: min(58vh, 560px);
+  overflow: auto;
+  padding: 18px 22px 14px;
+  border: 1.5px solid rgba(14, 140, 150, 0.35);
+  border-radius: 18px 22px 16px 20px;
+  /* our cream paper, with the faint ruling of a notebook */
+  background:
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(14, 140, 150, 0.06) 31px 32px),
+    #fbf6e9;
+  color: #1f2a2a;
+  box-shadow: 0 16px 48px rgba(31, 42, 42, 0.22);
+  text-align: left;
+}
+.end-screen-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+}
+.end-screen-head .end-card-gribou svg { width: 56px; height: auto; }
+.end-screen h2 {
+  display: inline-block;
+  margin: 0;
+  padding-bottom: 2px;
+  color: #0b6f77;
+  font: 700 34px/1.1 "Griboard Caveat", Caveat, cursive;
+  /* the hand-drawn underline of the logo, in teal ink */
+  background: no-repeat left bottom / 100% 6px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 C 25 1, 55 6, 99 2' fill='none' stroke='%230e8c96' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.end-screen-bubble {
+  position: relative;
+  margin: 6px 0 0;
+  padding: 4px 10px;
+  width: fit-content;
+  border: 1.5px solid #1f2a2a;
+  border-radius: 12px 14px 12px 4px;
+  background: #fff;
+  font: 600 18px/1.2 "Griboard Caveat", Caveat, cursive;
+}
+.end-screen .end-card-lesson { margin: 2px 0 0; font-size: 13px; opacity: 0.75; }
+.end-big {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.end-big-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid #0e8c96;
+  border-radius: 14px 10px 16px 12px; /* a little uneven: drawn by hand */
+  background: #fffdf7;
+  color: #0b5f66;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.end-big-btn span { font-size: 20px; line-height: 1; opacity: 0.8; }
+.end-big-btn:hover { background: #eef8f8; }
+.end-big-btn:focus-visible { outline: 2px solid #0e8c96; outline-offset: 2px; }
+.end-big-btn.primary {
+  grid-column: span 2;
+  border-color: #0b6f77;
+  background: #0e8c96;
+  color: #fff;
+  font-size: 18px;
+}
+.end-big-btn.primary:hover { background: #0b7c85; }
+/* the stars on our yellow post-it, slightly turned */
+.end-stars {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px 0 6px 6px;
+  padding: 12px 16px 10px;
+  background: #fef3a7;
+  box-shadow: 0 6px 14px rgba(31, 42, 42, 0.14);
+  transform: rotate(-1.2deg);
+}
+.end-stars-ask { margin: 0 0 4px; font: 700 22px/1.1 "Griboard Caveat", Caveat, cursive; }
+.end-stars-row { display: flex; align-items: center; gap: 2px; }
+.end-star {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  font-size: 30px;
+  line-height: 1;
+  color: #d6d0c2;
+  cursor: pointer;
+}
+.end-star.on { color: #e08e0b; }
+.end-star:focus-visible { outline: 2px solid #0e8c96; border-radius: 8px; }
+.end-stars-label { margin-left: 8px; font-size: 13px; opacity: 0.75; }
+.end-stars-more { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.end-stars-comment {
+  flex: 1 1 260px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(31, 42, 42, 0.2);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.end-stars .end-stars-send { flex: 0 0 auto; width: auto; min-height: 44px; }
+.end-stars-error { flex-basis: 100%; margin: 0; color: #b3261e; font-size: 13px; }
+.end-stars-thanks { margin: 10px 0 4px; font: 700 20px/1.2 "Griboard Caveat", Caveat, cursive; color: #0b6f77; }
+.end-more { margin-top: 10px; border-top: 1px solid rgba(31, 42, 42, 0.1); padding-top: 8px; }
+.end-more .end-card-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.end-more .end-choice { min-height: 44px; font-size: 14px; }
+.end-more .end-card-ask { margin: 6px 0; font-size: 13px; font-weight: 600; }
+.end-more .end-card-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.end-more .end-card-boards { margin-top: 6px; }
+.finish-confirm { z-index: 45; }
+@media (max-width: 560px) {
+  .end-screen { padding: 14px; max-height: 66vh; }
+  .end-screen h2 { font-size: 28px; }
+  .end-big { grid-template-columns: repeat(2, 1fr); }
+  .end-big-btn { min-height: 60px; font-size: 15px; }
+}
+
+/* the page of the recap */
+.recap-page {
+  min-height: 100dvh;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(14, 140, 150, 0.06) 31px 32px),
+    #f7f1e1;
+  color: #1f2a2a;
+  padding: 24px 16px 48px;
+}
+.recap-main { width: min(760px, 100%); margin: 0 auto; }
+.recap-back { display: inline-block; margin-bottom: 12px; font-size: 14px; color: #0e7a83; background: none; border: 0; cursor: pointer; padding: 0; }
+.recap-main h1 { margin: 0 0 4px; color: #0b6f77; font: 700 42px/1.1 "Griboard Caveat", Caveat, cursive; }
+.recap-head { display: flex; align-items: center; gap: 12px; }
+.recap-head svg { width: 64px; height: auto; }
+.recap-main h2 { color: #0b6f77; }
+/* the essential on a yellow post-it */
+.recap-postit {
+  background: #fef3a7;
+  border-radius: 2px;
+  box-shadow: 0 6px 16px rgba(31, 42, 42, 0.14);
+  transform: rotate(-0.6deg);
+}
+.recap-postit h2 { font: 700 26px/1.1 "Griboard Caveat", Caveat, cursive; color: #1f2a2a; }
+.quiz-done { display: flex; align-items: center; gap: 12px; }
+.quiz-done svg { width: 56px; height: auto; }
+.recap-wait svg { width: 90px; height: auto; }
+.recap-sub { margin: 0 0 20px; opacity: 0.75; }
+.recap-section {
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fbf8f1;
+  box-shadow: 0 4px 16px rgba(31, 42, 42, 0.08);
+}
+.recap-section h2 { margin: 0 0 10px; font-size: 20px; }
+.recap-points { margin: 0; padding-left: 20px; }
+.recap-points li { margin: 6px 0; line-height: 1.45; }
+.recap-wait { text-align: center; padding: 48px 16px; }
+.recap-wait p { font-size: 18px; }
+.recap-wait ol { list-style: none; padding: 0; margin: 16px auto; width: fit-content; text-align: left; }
+.recap-wait li { margin: 6px 0; opacity: 0.45; }
+.recap-wait li[data-state="now"] { opacity: 1; font-weight: 700; }
+.recap-wait li[data-state="done"] { opacity: 0.75; }
+.quiz-q { font-weight: 700; margin: 0 0 10px; }
+.quiz-retry { margin: 0 0 6px; font-size: 13px; color: #8a5a00; }
+.quiz-choices { display: grid; gap: 8px; }
+.quiz-choice {
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid rgba(31, 42, 42, 0.18);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.quiz-choice[data-state="right"] { border-color: #2e7d32; background: #e7f4e8; }
+.quiz-choice[data-state="wrong"] { border-color: #b3261e; background: #fbe9e7; }
+.quiz-choice:disabled { cursor: default; color: inherit; }
+.quiz-feedback { margin: 10px 0; }
+.quiz-feedback b { margin-right: 6px; }
+.quiz-next, .cards-shuffle, .recap-retry {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #0e8c96;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quiz-count { font-size: 13px; opacity: 0.7; margin: 0 0 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.memory-card {
+  min-height: 120px;
+  padding: 14px;
+  border: 1px solid rgba(31, 42, 42, 0.16);
+  border-top: 4px solid #0e8c96; /* an index card, its teal line on top */
+  border-radius: 4px;
+  background: #fffdf7;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.memory-card[data-side="verso"] { background: #e8f5f6; border-color: #0e8c96; }
+.memory-card small { display: block; margin-top: 8px; font-size: 11px; opacity: 0.6; }

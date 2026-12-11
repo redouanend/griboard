@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { NOINDEX } from "@/lib/seo/site";
 
 import { AdminBoard } from "./AdminBoard";
+import { AdminRatings } from "./AdminRatings";
 import { AdminReports } from "./AdminReports";
 
 import "../home.css";
@@ -19,6 +20,8 @@ export default function AdminPage() {
     <div className="home-page">
       <main className="connexion-main admin-main">
         <AdminBoard />
+        {/* A3: the stars given at the end of the lessons */}
+        <AdminRatings />
         {/* B0e: « Signaler un problème » */}
         <AdminReports />
       </main>

@@ -269,3 +269,39 @@ class CourseText(Base):
     exam: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class LessonRating(Base):
+    """A3 (DECISIONS 11/12 03 h 05): « Comment s'est passée cette leçon ? », 1 to 5 stars and an
+    optional comment (a datum, never sent to a model), once per lesson. Erased with the account,
+    in its export; the average of 7 days and the last ones on /admin."""
+
+    __tablename__ = "lesson_ratings"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    stars: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class LessonRecap(Base):
+    """A3: the recap of a lesson (the essential, the quiz, the memory cards), made once by the
+    exchange model and kept with the lesson: shown again without any call. Erased with the
+    account, in its export."""
+
+    __tablename__ = "lesson_recaps"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # the lesson session
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/recap.Recap)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

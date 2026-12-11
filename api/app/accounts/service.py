@@ -24,6 +24,8 @@ from app.accounts.models import (
     Board,
     CourseText,
     Device,
+    LessonRating,
+    LessonRecap,
     LessonUsage,
     LoginRequest,
     Payment,
@@ -583,6 +585,12 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
     courses = (  # V1: the text of the courses kept 30 days
         await db.scalars(select(CourseText).where(CourseText.student_id == student.id))
     ).all()
+    ratings = (  # A3: the stars given at the end of a lesson
+        await db.scalars(select(LessonRating).where(LessonRating.student_id == student.id))
+    ).all()
+    recaps = (  # A3: the recaps kept with the lessons
+        await db.scalars(select(LessonRecap).where(LessonRecap.student_id == student.id))
+    ).all()
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -638,6 +646,20 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             }
             for c in courses
         ],
+        "notes_lecons": [  # A3
+            {
+                "le": _iso(r.created_at),
+                "lecon": r.id,
+                "tableau": r.title,
+                "etoiles": r.stars,
+                "commentaire": r.comment,
+            }
+            for r in ratings
+        ],
+        "recaps": [  # A3
+            {"le": _iso(r.created_at), "lecon": r.id, "tableau": r.title, **json.loads(r.content)}
+            for r in recaps
+        ],
         "temps": {  # B0b
             "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
             "semaine": student.week_key or None,
@@ -658,6 +680,8 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(Board).where(Board.student_id == student.id))
     await db.execute(delete(Report).where(Report.student_id == student.id))  # B0e
     await db.execute(delete(CourseText).where(CourseText.student_id == student.id))  # V1
+    await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
+    await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(
