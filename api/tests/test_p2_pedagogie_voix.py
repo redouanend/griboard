@@ -41,7 +41,7 @@ def test_base_prompt_carries_the_five_rules_under_its_limit():
     for rule in banc.RULE_SYSTEM:
         assert rule in text
     assert "On pourrait penser à" in text and "l'élève le fait" in text
-    # ahaboard « Devoirs »: the method first, the big steps ticked, checked by the student
+    # exercises (chat, 11/12): the method first, the big steps ticked, checked by the student
     assert "Avant chaque pas, demande d'abord ce qu'on fait" in text
     assert "cochées (`tick`)" in text and "vérification finale est faite par l'élève" in text
     assert "entourée en rouge `#C0392B`" in text
@@ -89,7 +89,7 @@ GOOD = {
             "id": "s1",
             "kind": "explain",
             "beats": [
-                {"say": "Imagine le compteur de ta voiture sur l'autoroute."},
+                {"say": "Imagine que tu montes une rue en pente à vélo."},
                 {"say": "Autrement dit, la vitesse dit combien de mètres en une seconde."},
             ],
         },
@@ -166,6 +166,11 @@ def test_an_exercise_asks_the_method_before_each_step():
     assert banc.marks(asked)["methode"] is True
     told = {"header": {"mode": "exercise"}, "steps": [_ask("Calcule x."), _ask("Que fais-tu ?")]}
     assert banc.marks(told)["methode"] is False  # the answer asked first
+    skipped = {
+        "header": {"mode": "exercise"},
+        "steps": [_ask("Quelle opération fais-tu ?"), _ask("Calcule 3x."), _ask("Calcule x.")],
+    }
+    assert banc.marks(skipped)["methode"] is False  # a step without its method question
     rows = [banc.Row(1, banc.marks(asked)), banc.Row(2, banc.marks(GOOD))]
     assert "méthode d'abord 1/1" in banc.summary(rows, "x")
 

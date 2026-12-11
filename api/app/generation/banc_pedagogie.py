@@ -9,9 +9,9 @@ What a lesson must hold (`docs/PROMPT_SCENARIO.md` § 3, `questions.FIL_QUESTION
   parce que … »); `entoure`: that solution circles something (the wrong answer);
 - `autrement_dit`: an obscure sentence translated (« Autrement dit : … »);
 - `calcul_eleve`: the student computes (a `calcul` question, or a number / expression to find);
-- `methode` (« Mon exercice » only, ahaboard « Devoirs »): the method asked before each step
-  of the resolution: at least half of the questions ask what to do (« quelle opération… ? »),
-  and the first one does; a notion has no such mark (shown « – »).
+- `methode` (« Mon exercice » only, the method of the exercises): the method asked before each step
+  of the resolution: the first question asks what to do (« quelle opération… ? »), and never
+  two questions in a row without such a method question; a notion has no such mark (shown « – »).
 The first three are the essential ones (`ESSENTIAL`). The marks are found by the code in the
 lesson's text (sentences said and written): an estimate, read the lessons to judge.
 
@@ -83,9 +83,8 @@ _SITUATION = (
     "chez toi",
     "a la maison",
     "dans la rue",
-    "en voiture",
-    "ta voiture",
-    "le compteur",
+    "a velo",
+    "sur l'etiquette",
     "au supermarche",
     "dans un magasin",
     "ton telephone",
@@ -197,7 +196,9 @@ def _method(lesson: dict, questions: list[dict]) -> bool | None:
     if (lesson.get("header") or {}).get("mode", "exercise") != "exercise":
         return None
     asks = [_has([str(q.get("ask", ""))], _METHOD) for q in questions]
-    return bool(asks) and asks[0] and 2 * sum(asks) >= len(asks)
+    # each step opens with its method question: never two steps in a row without one
+    in_a_row = any(not a and not b for a, b in zip(asks, asks[1:], strict=False))
+    return bool(asks) and asks[0] and not in_a_row
 
 
 def marks(lesson: dict) -> dict[str, bool | None]:
@@ -315,7 +316,7 @@ def rules_sent(requests: list[Any], steps: list[Any], mode: str = "") -> dict[st
     out = {"prompt": all(rule in system for rule in RULE_SYSTEM)}
     if any(getattr(s, "question", None) is not None for s in steps):
         out["piège"] = RULE_TRAP in said
-        if mode == "exercise":  # ahaboard « Devoirs »: the method first, at every question
+        if mode == "exercise":  # the method of the exercises: the method first, at every question
             out["méthode"] = RULE_METHOD in said
         else:
             out["1re question"] = RULE_FIRST in said

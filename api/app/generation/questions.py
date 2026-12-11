@@ -180,14 +180,15 @@ FIL_QUESTION_GENRE = (
 FIRST_GENRE = "C'est la 1re question de la leçon : une prédiction (`predire`)."
 
 
-# P2 (ahaboard « Devoirs », 11/12): an exercise asks the method before each step of the
-# resolution, then the student computes, and checks the result at the end
+# P2 (method of the exercises, chat 11/12): an exercise asks the method before each step
+# of the resolution, then the student computes, and checks the result at the end
 METHOD_NOTE = (
     "Mon exercice : **avant chaque pas, demande d'abord ce qu'on fait** (question de méthode, "
     "souvent `qcm` : « Pour enlever le −7, quelle opération fais-tu des deux côtés ? »), jamais "
     "la réponse en premier ; une fois la méthode trouvée, c'est l'élève qui fait le calcul "
-    "(`calcul`), et la dernière question lui fait **vérifier** le résultat. Entoure ou surligne "
-    "au tableau l'élément sur lequel on agit (le −7), et coche (`tick`) la grande étape finie."
+    "(`calcul`) ; une erreur : corrige en disant pourquoi, puis il recalcule ; la dernière "
+    "question lui fait **vérifier** le résultat. Entoure ou surligne au "
+    "tableau l'élément sur lequel on agit (le −7), et coche (`tick`) la grande étape finie."
 )
 
 
