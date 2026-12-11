@@ -1147,3 +1147,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 87 : parler ne ferme plus la page de réponse en cours d'écriture (`onHush`, `LiveLoader.tsx`).
 - Tests : pytest 2296 + 3 sautés (`test_r15_salut.py` 7), Vitest 940 (`r15-voix-choix.test.ts` 6), e2e `r15-voix-choix` 1/1 (nouveau), `s14d` 8/8, `s13q` 2/2 (Chrome, build de production).
 - Reste : voir « Reste de R15 » dans ETAT (dont le retour 89, non traité).
+
+## T2 — Trier les tests (10/12/2026, branche `t2-tri-tests`)
+- Mesures avant/après, couverture par paquet, durée de chaque e2e et fichiers supprimés : `docs/recette/TESTS.md` (nouveau).
+- pytest 233 s → 63 s (bancs de C4, C5, R11 sans attentes fixes ni mesures refaites ; R14 raccourci ; `pytest-xdist`, `pytest-cov`) ; couverture 93,2 % sans baisse ; Vitest 20 → 17 s.
+- e2e : jeu court de 8 fichiers (`npm run e2e`) en CI (job `e2e`, 2 morceaux) ; `npm run e2e:tout` pour le reste ; `comparaison` supprimé, `exemples-s05c` fusionné, `lecteur` et `lecon-exemples` allégés, `c2-actions` et `r10-reprise` plus rapides ; `b0c-stripe`, `b0h-admin`, `s13p` réparés.
+- `CLAUDE.md` : consigne Playwright avec le jeu court et les fichiers par page.
+- Tests (après fusion de R15) : pytest 2327 + 3 sautés, Vitest 940, e2e jeu court 62/62, `r15-voix-choix` 1/1.
+- Reste : voir « Reste de T2 » dans ETAT.

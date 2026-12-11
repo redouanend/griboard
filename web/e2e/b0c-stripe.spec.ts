@@ -53,7 +53,7 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/moi", { cache: "no-store" })).json()) as { paiement?: { offre: string; gerer: boolean } });
   expect(me.paiement).toMatchObject({ offre: "plus_mensuel", gerer: true });
   // a second subscription is refused (it is changed in the portal)
-  const again = await page.evaluate(async (t) => (await fetch("/api/paiement/checkout", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ offre: "annuel", cgv: true }) })).status, await csrf(page));
+  const again = await page.evaluate(async (t) => (await fetch("/api/paiement/checkout", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ offre: "plus_annuel", cgv: true }) })).status, await csrf(page));
   expect(again).toBe(409);
   await eraseTheTestAccount(page); // the next run starts clean
 });

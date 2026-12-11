@@ -31,7 +31,7 @@ async function open(page: Page, mode: Mode, fake: { forme?: "orale" | "tableau" 
     ? { plan: [{ id: "s2", title: "Une autre suite", kind: "explain", dur: 30 }], steps: [{ id: "s2", kind: "explain", beats: [{ say: "Voici la nouvelle suite du programme, pas à pas.", do: [{ do: "draw", el: { type: "text", id: "s2_new", text: "Autre méthode" } }] }, { say: "Et on continue tranquillement.", do: [{ do: "draw", el: { type: "text", id: "s2_go", text: "On continue" } }] }] } as unknown as Step] }
     : undefined;
   await fakeFil(page, { raw, forme: fake.forme as "orale" | "tableau" | undefined, decision: fake.decision, check: fake.check, hand: fake.hand, extra: fake.extra, cutForBoard: fake.cutForBoard, replan });
-  await page.goto(`/lecon/nouvelle?enonce=x&vitesse=1${mode === "ecoute" ? "&deroule=expose" : ""}`);
+  await page.goto(`/lecon/nouvelle?enonce=x&vitesse=3${mode === "ecoute" ? "&deroule=expose" : ""}`); // T2: 3× (was 1×)
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   if (mode === "pas-a-pas") {

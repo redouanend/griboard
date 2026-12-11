@@ -1,5 +1,7 @@
-// The 5 examples play to the end on /lecon/<example> (every solution shown), light on a
-// computer and dark on a phone in landscape. Capture of the end: e2e/captures/lecon-fin-*.png.
+// The examples play to the end on /lecon/<example> (every solution shown), light on a computer.
+// T2: the dark phone in landscape of each example was dropped (the same play again; the phone
+// and the dark device are checked by lecon-cone.spec.ts and c3-theme.spec.ts).
+// Capture of the end: e2e/captures/lecon-fin-*.png.
 import { expect, test, type Page } from "@playwright/test";
 
 import { EXAMPLES } from "../src/lib/lesson/examples";
@@ -31,15 +33,5 @@ for (const example of EXAMPLES) {
     await playToEnd(page);
     await expect(page.locator(".lesson-frame")).toHaveAttribute("data-status", "ended");
     await page.screenshot({ path: `e2e/captures/lecon-fin-${example}-clair.png` });
-  });
-
-  test(`${example} · téléphone paysage sombre`, async ({ page }) => {
-    await page.setViewportSize({ width: 844, height: 390 });
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto(`/lecon/${example}?vitesse=25`);
-    await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
-    await playToEnd(page);
-    await expect(page.locator(".lesson-frame")).toHaveAttribute("data-status", "ended");
-    await page.screenshot({ path: `e2e/captures/lecon-fin-${example}-telephone-sombre.png` });
   });
 }

@@ -1,6 +1,6 @@
 // R14 (retour 82): a passing failure (5xx of the proxy or the API, network cut) of a call the
 // lesson can do without is tried again twice; still failing, it never stops the lesson.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { reportTime } from "../temps/temps";
 import { fetchAgain, sendSoft, SOFT_WAITS_MS } from "./retry";
@@ -10,6 +10,10 @@ const reply = (status: number, body: unknown = {}) => new Response(JSON.stringif
 const noWait = { waits: [0, 0] };
 
 describe("R14: tried again twice, then the lesson goes on", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("two short waits", () => {
     expect(SOFT_WAITS_MS).toHaveLength(2);
     expect(Math.max(...SOFT_WAITS_MS)).toBeLessThanOrEqual(1000);
@@ -52,13 +56,17 @@ describe("R14: tried again twice, then the lesson goes on", () => {
     const gone = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    await expect(sendSoft("/api/generation/fil/x/depart", { quoi: "mot" }, gone as unknown as typeof fetch)).resolves.toBeNull();
+    vi.useFakeTimers(); // T2: the real waits (300 + 900 ms) are never waited
+    const sent = sendSoft("/api/generation/fil/x/depart", { quoi: "mot" }, gone as unknown as typeof fetch);
+    await vi.runAllTimersAsync();
+    await expect(sent).resolves.toBeNull();
     expect(gone).toHaveBeenCalledTimes(3);
   });
 
   it("an incident is sent again after a 500", async () => {
     const f = vi.fn().mockResolvedValueOnce(reply(500)).mockResolvedValueOnce(new Response(null, { status: 204 }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.useFakeTimers();
     reportStop("L1", { kind: "echec", reason: "x" }, f as unknown as typeof fetch);
     await vi.waitFor(() => expect(f).toHaveBeenCalledTimes(2), { timeout: 2000 });
     warn.mockRestore();
@@ -66,7 +74,10 @@ describe("R14: tried again twice, then the lesson goes on", () => {
 
   it("the minutes of the lesson are sent again after a 502 of the proxy", async () => {
     const f = vi.fn().mockResolvedValueOnce(reply(502)).mockResolvedValueOnce(reply(200, { comptes: true, minutes: 4, lecons: 0 }));
-    const got = await reportTime("abc", [{ ms: 1000, vitesse: 1, etat: "actif" }], f as unknown as typeof fetch);
+    vi.useFakeTimers();
+    const sent = reportTime("abc", [{ ms: 1000, vitesse: 1, etat: "actif" }], f as unknown as typeof fetch);
+    await vi.runAllTimersAsync();
+    const got = await sent;
     expect(got?.minutes).toBe(4);
     expect(f).toHaveBeenCalledTimes(2);
   });

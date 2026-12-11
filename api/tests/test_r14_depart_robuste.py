@@ -68,14 +68,16 @@ def test_a_full_pool_or_a_slow_write_is_not_a_database_out_of_reach(caplog) -> N
     assert not guard.available()
 
 
-def test_background_writes_take_a_few_slots_and_never_time_out_waiting() -> None:
+def test_background_writes_take_a_few_slots_and_never_time_out_waiting(monkeypatch) -> None:
+    # T2: shorter writes and a shorter limit (the whole run, 1 s, is longer than the limit)
+    monkeypatch.setattr(db, "WRITE_TIMEOUT_S", 0.5)
     seen = {"now": 0, "most": 0, "done": 0}
 
     class Writer:
         async def add(self, _i) -> None:
             seen["now"] += 1
             seen["most"] = max(seen["most"], seen["now"])
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.02)
             seen["now"] -= 1
             seen["done"] += 1
 
@@ -224,19 +226,20 @@ def test_thirty_requests_of_the_start_at_once_never_set_the_database_aside(base,
 
 @pytest.mark.parametrize("base", BASES, indirect=True)
 def test_a_start_right_after_a_restart_does_not_meet_the_warm_up(base, caplog, monkeypatch) -> None:
-    """The warm-up pieces are slowed down (a thread that keeps the GIL 1.5 s, as on the dev PC);
+    """The warm-up pieces are slowed down (a thread that keeps the GIL 0.6 s; 1.5 s on the dev PC,
+    shortened in T2: the order is what is checked, not the length);
     the first lesson starts at once: no piece runs while it asks the API, no error, nothing set
     aside."""
     ran: list[tuple[float, float]] = []
 
     def hog() -> None:  # pure Python: keeps the GIL as fontTools does
         t, x = time.monotonic(), 0
-        while time.monotonic() - t < 1.5:
+        while time.monotonic() - t < 0.6:
             x += sum(i * i for i in range(2000))
         ran.append((t, time.monotonic()))
 
     monkeypatch.setattr(warm, "pieces", lambda: [(f"lourd {i}", hog) for i in range(3)])
-    monkeypatch.setattr(warm, "QUIET_S", 1.0)
+    monkeypatch.setattr(warm, "QUIET_S", 0.5)
     monkeypatch.setattr(warm, "_last_active", float("-inf"))
     _clear()
     try:
