@@ -25,3 +25,16 @@
 
 ## Tests
 - `test_r6_coupure_depart` échoue quand la machine est chargée (0,7 s au lieu de 0,6 s) : élargir le seuil ou le marquer comme lent ?
+
+## Modes
+- On garde nos noms « Je participe / J'écoute » (pas « Interactif / Exposé » d'ahaboard) ?
+
+## Illustrations (I1, `docs/recherche/illustrations.md`)
+1. Style : trait noir seul ou avec des aplats pâles ? Plutôt « crayon » ou « feutre » ?
+2. As-tu une carte graphique avec au moins 13 Go de mémoire ? Sinon, d'accord pour créer un compte Cloudflare gratuit (génération FLUX.2 klein 4B, 0 €) ?
+3. Budget : 0 € (environ 2 jours de travail), ou environ 8 $ (Gemini Flash Lite Image) si klein déçoit ?
+4. La liste des 150 scènes te va ?
+5. Qui relit les 150 images et leurs ancres (environ 3 h) ?
+6. D'accord pour mélanger des personnages Open Peeps (CC0) avec des images générées ?
+7. Génération en direct : plus tard ?
+8. Animer des parties des images (aiguille, bille) dès la première version ?

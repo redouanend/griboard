@@ -1197,6 +1197,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Aucun code, aucun test touché.
 - Reste : décision de Redouane avant toute session de code.
 
+## I1 (illustrations) — Étude : illustrations au trait pour les accroches (11/12/2026, branche `i1-etude-illustrations`)
+- Rapport : `docs/recherche/illustrations.md` (150 scènes par matière, 4 pistes chiffrées avec licences et style, format SVG avec ancres et mots-clés, génération en direct, tableau coût / qualité / risque, 8 questions).
+- Recherches web : prix Cloudflare Workers AI, Black Forest Labs, fal.ai, Google, OpenAI, Recraft ; délais Artificial Analysis ; licences des banques ; US Copyright Office.
+- Aucun code, aucun test touché, aucune image générée.
+- Reste : décision de Redouane, puis l'essai sur 10 scènes.
+
 ## P2 — Leçons plus pédagogiques, voix au même niveau (11/12/2026, branche `p2-pedagogie-voix`)
 - Prompts : `docs/PROMPT_SCENARIO.md` § 3 (situation concrète, prédiction tôt, erreur tentante entourée, « Autrement dit », calcul par l'élève ; Mon exercice : grandes étapes cochées, méthode demandée avant chaque pas, élément entouré, erreur corrigée avec pourquoi puis recalculée, vérification par l'élève ; nos propres exemples, rien d'ahaboard), place reprise ailleurs (11 945 jetons < 11 950) ; `docs/PROMPT_PLAN.md` (`piège:`) ; `api/app/generation/questions.py` (`FIRST_GENRE`, `METHOD_NOTE`, `METHOD_AGAIN`, `first_question_note`, piège dans `FIL_QUESTION_GENRE`), `prompts.py` (envoi avec chaque étape à question).
 - Banc : `api/app/generation/banc_pedagogie.py` (`--fichiers`, simulé, `--reel`, `--budget`, `--enonces`, `--sortie`) ; avant : 0/16 leçons avec les trois essentiels, méthode d'abord 0/10 ; simulé : consignes 16/16.
