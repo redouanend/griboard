@@ -128,6 +128,8 @@ test("S13zc: after the end of the lesson, a question is still answered: aloud, t
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 120_000 });
   await page.screenshot({ path: "e2e/captures/s13zc-fin.png" });
+  // A3: the end card over the board: closed (« × »), the board and its bar are there again
+  await page.getByRole("region", { name: "Bravo, c'est fini !" }).getByRole("button", { name: "Fermer" }).click();
   // written: answered aloud
   await ask(page, "Pourquoi un cône ?");
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(1);

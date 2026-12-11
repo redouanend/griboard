@@ -1216,3 +1216,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Voix : `api/app/voice/loudness.py` (ffmpeg loudnorm deux passes, −16 LUFS, −1,5 dBTP), `VoiceCache.put` (`lesson.py`), `VOIX_SONIE_LUFS` (`config.py`, `.env.example`), `app.voice.cli normaliser` ; ffmpeg dans `api/Dockerfile`, `Dockerfile.dev`, CI. Tests : `VOIX_SONIE_LUFS=0` par défaut (`tests/conftest.py`), plus rapides et sans test temporel rouge en CI.
 - Tests : pytest 2466 + 3 sautés (après fusion de main), Vitest 1070 (`test_p2_pedagogie_voix.py` 22).
 - Reste : voir « Reste de P2 » dans ETAT.
+
+
+## A2 — Tableau sans fin (11/12/2026, branche `a2-tableau-sans-fin`)
+- Reprise d'une session arrêtée par erreur (changements non commités relus, gardés, terminés).
+- Réponses au tableau dans une zone à droite du cahier, à hauteur de ce qu'elles expliquent (`zones.py`, `layout.py`, `validate._zone_top`, `resolve.py`), 2e question dans la même zone ; caméra qui glisse en 0,6 s et revient ; − / + (40 à 100 %), « Vue d'ensemble », « Revenir à la leçon », glisser pour déplacer (style Griboard).
+- Supprimés : fenêtre annexe, croix, « On reprend ? » à compte à rebours, « Tes questions ». Fin de zone : reprise directe ou « C'est plus clair ? » par la décision.
+- Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
+- Reste : voir « Reste de A2 » dans ETAT.
