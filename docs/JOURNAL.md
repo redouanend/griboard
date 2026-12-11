@@ -1155,3 +1155,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `CLAUDE.md` : consigne Playwright avec le jeu court et les fichiers par page.
 - Tests (après fusion de R15) : pytest 2327 + 3 sautés, Vitest 940, e2e jeu court 62/62, `r15-voix-choix` 1/1.
 - Reste : voir « Reste de T2 » dans ETAT.
+
+## R17 — Bouton « Pas à pas » et question de Gribou jamais sautée (11/12/2026, branche `r17-pas-a-pas-gribou`)
+- 90 : bouton « Pas à pas » dans la barre du haut, à côté de « Je participe / J'écoute », `aria-pressed`, même réglage et même annonce que la case des réglages ; caché en cahier quand la barre de mode l'est (`LessonScreen.tsx`, `lib/lesson/step-toggle.ts`, `lecon.css`).
+- 89 : une question de Gribou est posée en entier ou pas du tout (`lib/lesson/gribou-turn.ts` : `atQuestion`, `waitTurn`, `askAgain` ; `askQuestion` rend `gribou`/`ecrit`/`coupee`/`rien` ; `Speaker.cut` ; `gribouAsk` de `LiveLoader.tsx` ; effet de la question de `LessonScreen.tsx`). En retard : attend la fin de la voix qui joue ; question quittée : jamais dite ni montrée ; coupée alors qu'elle attend : reposée.
+- Tests : Vitest 953 (`r17.test.ts` 14), build OK, e2e `r17-pas-a-pas` 1/1, `r17-gribou` 2/2 (nouveaux, le 1er rouge sur l'ancien code), `s13zd`, `lecon-nouvelle`, `s14f`, `sg1-gribou`, `s13u`, `s13zf`, `reponses` verts (Chrome, build de production).
+- Reste : voir « Reste de R17 » dans ETAT.

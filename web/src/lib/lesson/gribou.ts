@@ -5,6 +5,7 @@
 // hint, the solution, the lesson), never a second « Bravo ».
 // Off, or in Exposé: the tutor asks and reacts, as in S12.
 import { floor } from "./floor";
+import type { GribouAsked } from "./gribou-turn";
 import { SaidKeys } from "./tutors";
 import type { Verdict, VerdictPlan } from "./answer-flow";
 import { estimateWordTimings, SPEECH_SHARE } from "./words";
@@ -93,8 +94,11 @@ export interface GribouLine {
 export class Speaker {
   private done: ((ok: boolean) => void) | null = null;
   constructor(private audio: HTMLAudioElement) {}
+  /** R17: the last phrase was stopped (by another voice, the student), not failed nor ended. */
+  cut = false;
   play(url: string, onStart?: () => void): Promise<boolean> {
     this.stop();
+    this.cut = false;
     return new Promise((resolve) => {
       let release = () => {};
       const done = (ok: boolean) => {
@@ -116,6 +120,7 @@ export class Speaker {
   stop(): void {
     const d = this.done;
     if (!d) return;
+    this.cut = true;
     this.audio.pause();
     d(false);
   }
@@ -164,25 +169,37 @@ export function wordsOf(s: Said): GribouLine["words"] {
 export const QUESTION_LATE_MS = 0;
 
 export interface AskHooks {
-  entry: () => Promise<void>; // Gribou's opening phrase (cached, loaded in advance)
+  // Gribou's opening phrase (cached, loaded in advance); R17: false, cut by another voice
+  entry: () => Promise<void | boolean>;
   usable: (s: Said | null) => boolean; // its sound is there (or the voice is off: read)
-  gribou: (s: Said) => Promise<void>;
-  written: () => Promise<void>; // S13i: not ready: the question written in Gribou's bubble
+  gribou: (s: Said) => Promise<void | boolean>; // R17: false, cut by another voice
+  written: () => Promise<void | boolean>; // S13i: not ready: the question written in Gribou's bubble
   wait: (ms: number) => Promise<void>;
+  // R17 (feedback 89): the lesson is still at this question; false: nothing more is said
+  still?: () => boolean;
 }
 
 /** The opening phrase, then the question prepared in advance (`ready`): said by Gribou if it
- * came in time, else shown written at once. How it was asked. */
-export async function askQuestion(ready: Promise<Said | null>, h: AskHooks, late = QUESTION_LATE_MS): Promise<"gribou" | "ecrit"> {
+ * came in time, else shown written at once. How it was asked. R17: never started, nor said
+ * after the opening phrase, once the lesson left the question (« rien »); cut by another voice
+ * while the question still waits: « coupee » (the lesson asks it again). */
+export async function askQuestion(ready: Promise<Said | null>, h: AskHooks, late = QUESTION_LATE_MS): Promise<GribouAsked> {
+  const still = h.still ?? (() => true);
+  if (!still()) return "rien";
   let got: Said | null | undefined;
   void ready.then((s) => (got = s), () => (got = null));
-  await h.entry();
+  const entered = await h.entry();
+  if (!still()) return "rien";
+  if (entered === false) return "coupee"; // another voice plays: never said over it
   const said = got !== undefined ? got : late > 0 ? await Promise.race([ready.catch(() => null), h.wait(late).then(() => null)]) : null;
+  if (!still()) return "rien";
   if (h.usable(said)) {
-    await h.gribou(said!);
+    const ok = await h.gribou(said!);
+    if (ok === false) return still() ? "coupee" : "rien";
     return "gribou";
   }
-  await h.written();
+  const ok = await h.written();
+  if (ok === false) return still() ? "coupee" : "rien";
   return "ecrit";
 }
 

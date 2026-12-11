@@ -3004,3 +3004,23 @@ button.pin {
 @media (prefers-reduced-motion: reduce) {
   .act-note { animation: none; }
 }
+/* R17 (feedback 90): « Pas à pas », pressed while the mode is on (as the mode's buttons) */
+.step-toggle {
+  flex: 0 0 auto;
+  border: 1px solid var(--line, #ccc);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.step-toggle[aria-pressed="true"] {
+  background: var(--accent-soft, rgba(0, 0, 0, 0.08));
+  font-weight: 600;
+}
+.lesson[data-layout="plein"] .step-toggle {
+  border: 0;
+  color: var(--muted);
+}
+.lesson[data-layout="plein"] .step-toggle[aria-pressed="true"] {
+  background: #ddf0f1;
+  color: #1f2a2a;
+  font-weight: 700;
+}

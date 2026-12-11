@@ -47,6 +47,8 @@ import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackRe
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { afterHand, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
+import { stepToggleShown } from "./step-toggle";
+import { ASK_AGAIN_MS, askAgain, atQuestion, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralTimes } from "./oral";
@@ -181,7 +183,7 @@ export interface LiveHooks {
   onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
-  onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void) => Promise<void>;
+  onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void, turn?: GribouTurn) => Promise<GribouAsked | void>;
   /** S13h: Gribou's short reaction to a verdict (cached), before the tutor says the rest. */
   onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
   /** S13h: a step with an « À toi » box arrived: Gribou's question is made now (≈ 5 s). */
@@ -999,6 +1001,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [scenario.steps, gribouOn, started]);
   const lastSay = gribouStep ? lesson.filter((sg) => sg.stepId === gribouStep && sg.kind === "beat").pop()?.say ?? "" : "";
   const gribouQuiet = !!gribouStep && tutorAsked(lastSay, step.question?.ask ?? "");
+  // R17 (feedback 89): where the lesson is, for Gribou while it asks (read when it goes on)
+  const askAt = useRef({ segStep: "", segKind: "", waiting: false, cueAsk: false, decided: new Set<string>() as ReadonlySet<string>, answered: {} as Record<string, string>, busy: false });
+  useEffect(() => {
+    askAt.current = {
+      segStep: seg?.stepId ?? "", segKind: seg?.kind ?? "", waiting: p.waiting, cueAsk: cue === "ask",
+      decided: p.decided, answered, busy: !!hand || handUp !== null || onAnnex || !!annexPending,
+    };
+  });
+  const stillAt = (stepId: string) => {
+    const a = askAt.current;
+    return atQuestion(stepId, { ...a, decided: a.decided.has(stepId), answered: a.answered[stepId] !== undefined });
+  };
+  const askTries = useRef(new Map<string, number>());
+  const [askNext, setAskNext] = useState(0); // a question cut: asked again
   useEffect(() => {
     if (!gribouStep || gribouAsked.current.has(gribouStep)) return;
     gribouAsked.current.add(gribouStep);
@@ -1007,11 +1023,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // will react to the answer), the question is never said twice
     if (gribouQuiet) return;
     setMood("ask"); // eslint-disable-line react-hooks/set-state-in-effect -- Gribou asks now
-    void Promise.resolve(hooks.current?.onGribouAsk?.(gribouStep, setGribouLine)).catch(() => undefined).then(() => {
+    // R17: a question asked late (the box already waits, asked again) waits for the voice
+    // playing; one left meanwhile is never said; one cut while it still waits is asked again
+    const asked = gribouStep;
+    const tries = (askTries.current.get(asked) ?? 0) + 1;
+    askTries.current.set(asked, tries);
+    const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" };
+    void Promise.resolve(hooks.current?.onGribouAsk?.(asked, setGribouLine, turn)).catch(() => undefined).then((how) => {
       setGribouLine(null);
       setMood((m) => (m === "ask" ? "" : m));
+      const a = askAt.current;
+      const pending = !a.decided.has(asked) && a.answered[asked] === undefined && (a.segStep === asked || a.busy);
+      if (!askAgain(how, tries, pending)) return;
+      gribouAsked.current.delete(asked);
+      window.setTimeout(() => setAskNext((n) => n + 1), ASK_AGAIN_MS);
     });
-  }, [gribouStep, gribouQuiet]);
+  }, [gribouStep, gribouQuiet, askNext]); // eslint-disable-line react-hooks/exhaustive-deps -- cue read when Gribou starts
   // S13h: Gribou reacts (its face, a cached phrase), then goes back to its corner: the tutor resumes
   const react = async (v: Verdict): Promise<void> => {
     setMood(moodOf(v));
@@ -2799,6 +2826,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 }}>{m === "interactif" ? "Je participe" : "J'écoute"}</button>
             ))}
           </div>
+        )}
+        {/* R17 (feedback 90): « Pas à pas » beside the mode, the same value as the settings' box */}
+        {stepToggleShown({ cahier: !!cahier, modeBar: !!(live?.onMode && live.mode) }) && (
+          <button className="text-btn step-toggle" data-action="step-mode" aria-pressed={settings.stepMode}
+            title="Pas à pas : chaque phrase attend « Suivant »" onClick={() => setSetting("stepMode", !settings.stepMode)}>Pas à pas</button>
         )}
         {cahier ? (
           <>

@@ -53,6 +53,8 @@ import {
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } from "@/lib/lesson/startWatch";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
+import { floor } from "@/lib/lesson/floor";
+import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import { HAND_FAULT, type BlockAction, type HandReply } from "@/lib/lesson/LessonScreen";
@@ -781,22 +783,25 @@ export function LiveLoader() {
     if (el) await spoken.around(text, () => playPhrase(el, url, tutorStarts));
   };
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
-  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void) => {
+  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void): Promise<boolean> => {
     const b = readSaid(said);
-    if (!b) return;
+    if (!b) return true; // nothing to say: nothing cut
     if (!voiceRef.current || !b.url || typeof Audio === "undefined") {
       onStart?.();
       const t0 = performance.now();
       show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000 });
       await new Promise((r) => window.setTimeout(r, Math.min(4000, 600 + b.text.length * 45)));
       spoken.note(b.text); // S13i: read aloud by the student, it is still not an answer
-      return;
+      return true;
     }
     gribouSpeaker.current ??= new Speaker(new Audio());
     const sp = gribouSpeaker.current;
     show({ text: b.text, words: wordsOf(b), clock: () => sp.time() }); // S13h: estimated (Gemini)
     const url = b.url;
-    await spoken.around(b.text, () => sp.play(url, onStart)); // S13i: never taken for the student
+    // S13i: never taken for the student; R17: false, cut by another voice (or the student);
+    // a sound that fails is not a cut (the question goes on, as before)
+    await spoken.around(b.text, () => sp.play(url, onStart));
+    return !sp.cut;
   };
   const fetchSaid = (url: string, ms: number) =>
     fetch(url, { signal: AbortSignal.timeout(ms) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -850,24 +855,29 @@ export function LiveLoader() {
   const gribouEntries = useRef(new Map<string, Promise<unknown>>());
   /** S12b: Gribou asks: an opening phrase (cached), then the question (made in advance); S13h:
    * not there ≈ 3 s after the opening phrase: the tutor says it. */
-  const gribouAsk = async (stepId: string, show: (l: GribouLine | null) => void) => {
+  const gribouAsk = async (stepId: string, show: (l: GribouLine | null) => void, turn?: GribouTurn): Promise<GribouAsked> => {
     const ready = gribouPrepare(stepId);
-    await askQuestion(ready, {
+    // R17 (feedback 89): a late question waits for the voice playing to end (never cuts it)
+    const still = turn?.still ?? (() => true);
+    if (turn?.late && !(await waitTurn(still, () => floor.busy(), (ms) => new Promise((r) => window.setTimeout(r, ms))))) return "rien";
+    return askQuestion(ready, {
+      still,
       entry: async () => {
         let said = gribouEntries.current.get(stepId);
         if (!said) {
           const key = gribouPick.current?.entry();
           said = key ? fetchSaid(gribouUrl(key), RELANCE_WAIT_MS) : Promise.resolve(null);
         }
-        await gribouSays(await said, show, () => markDelay("gribouStart", "tutorEnd", "tutorToGribou"));
+        const ok = await gribouSays(await said, show, () => markDelay("gribouStart", "tutorEnd", "tutorToGribou"));
         markDelay("entryEnd");
+        return ok;
       },
       usable: (b) => !!b && (!voiceRef.current || !!b.url),
       gribou: (b) => gribouSays(b, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion")),
       written: async () => {
         // S13i: not ready: the question written in Gribou's bubble at once (no tutor, no wait)
         const ask = now.current.steps.find((st) => st.id === stepId)?.question?.ask ?? "";
-        await gribouSays({ text: ask, url: null }, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion"));
+        return gribouSays({ text: ask, url: null }, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion"));
       },
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
     });
