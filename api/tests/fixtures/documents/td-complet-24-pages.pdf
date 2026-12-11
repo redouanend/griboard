@@ -1,0 +1,2077 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R 30 0 R 32 0 R 34 0 R 36 0 R 38 0 R 40 0 R 42 0 R 44 0 R 46 0 R 48 0 R 50 0 R] /Count 24 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 545 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 1 : une suite géométrique) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une suite géométrique définie par $u_{n+1} = q \\, u_n$ avec $u_0 = 3$ et $q = 1/2$.) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 3007 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 1 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 1 : le tracé de une suite géométrique, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 2) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 2925 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 1 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 3) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 547 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 2 : une fonction affine) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une fonction affine définie par $f\(x\) = a x + b$ qui passe par A\(1, 2\) et B\(3, 6\).) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
+endobj
+13 0 obj
+<< /Length 3005 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 2 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 2 : le tracé de une fonction affine, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 5) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 150.0 4 4 re f
+116.4 152.4 4 4 re f
+122.9 154.7 4 4 re f
+129.3 157.1 4 4 re f
+135.8 159.5 4 4 re f
+142.2 161.9 4 4 re f
+148.6 164.2 4 4 re f
+155.1 166.6 4 4 re f
+161.5 169.0 4 4 re f
+168.0 171.4 4 4 re f
+174.4 173.7 4 4 re f
+180.8 176.1 4 4 re f
+187.3 178.5 4 4 re f
+193.7 180.8 4 4 re f
+200.2 183.2 4 4 re f
+206.6 185.6 4 4 re f
+213.1 188.0 4 4 re f
+219.5 190.3 4 4 re f
+225.9 192.7 4 4 re f
+232.4 195.1 4 4 re f
+238.8 197.5 4 4 re f
+245.3 199.8 4 4 re f
+251.7 202.2 4 4 re f
+258.1 204.6 4 4 re f
+264.6 206.9 4 4 re f
+271.0 209.3 4 4 re f
+277.5 211.7 4 4 re f
+283.9 214.1 4 4 re f
+290.3 216.4 4 4 re f
+296.8 218.8 4 4 re f
+303.2 221.2 4 4 re f
+309.7 223.6 4 4 re f
+316.1 225.9 4 4 re f
+322.5 228.3 4 4 re f
+329.0 230.7 4 4 re f
+335.4 233.1 4 4 re f
+341.9 235.4 4 4 re f
+348.3 237.8 4 4 re f
+354.7 240.2 4 4 re f
+361.2 242.5 4 4 re f
+367.6 244.9 4 4 re f
+374.1 247.3 4 4 re f
+380.5 249.7 4 4 re f
+386.9 252.0 4 4 re f
+393.4 254.4 4 4 re f
+399.8 256.8 4 4 re f
+406.3 259.2 4 4 re f
+412.7 261.5 4 4 re f
+419.2 263.9 4 4 re f
+425.6 266.3 4 4 re f
+432.0 268.6 4 4 re f
+438.5 271.0 4 4 re f
+444.9 273.4 4 4 re f
+451.4 275.8 4 4 re f
+457.8 278.1 4 4 re f
+464.2 280.5 4 4 re f
+470.7 282.9 4 4 re f
+477.1 285.3 4 4 re f
+483.6 287.6 4 4 re f
+490.0 290.0 4 4 re f
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 2925 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 2 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 6) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 150.0 4 4 re f
+116.4 152.4 4 4 re f
+122.9 154.7 4 4 re f
+129.3 157.1 4 4 re f
+135.8 159.5 4 4 re f
+142.2 161.9 4 4 re f
+148.6 164.2 4 4 re f
+155.1 166.6 4 4 re f
+161.5 169.0 4 4 re f
+168.0 171.4 4 4 re f
+174.4 173.7 4 4 re f
+180.8 176.1 4 4 re f
+187.3 178.5 4 4 re f
+193.7 180.8 4 4 re f
+200.2 183.2 4 4 re f
+206.6 185.6 4 4 re f
+213.1 188.0 4 4 re f
+219.5 190.3 4 4 re f
+225.9 192.7 4 4 re f
+232.4 195.1 4 4 re f
+238.8 197.5 4 4 re f
+245.3 199.8 4 4 re f
+251.7 202.2 4 4 re f
+258.1 204.6 4 4 re f
+264.6 206.9 4 4 re f
+271.0 209.3 4 4 re f
+277.5 211.7 4 4 re f
+283.9 214.1 4 4 re f
+290.3 216.4 4 4 re f
+296.8 218.8 4 4 re f
+303.2 221.2 4 4 re f
+309.7 223.6 4 4 re f
+316.1 225.9 4 4 re f
+322.5 228.3 4 4 re f
+329.0 230.7 4 4 re f
+335.4 233.1 4 4 re f
+341.9 235.4 4 4 re f
+348.3 237.8 4 4 re f
+354.7 240.2 4 4 re f
+361.2 242.5 4 4 re f
+367.6 244.9 4 4 re f
+374.1 247.3 4 4 re f
+380.5 249.7 4 4 re f
+386.9 252.0 4 4 re f
+393.4 254.4 4 4 re f
+399.8 256.8 4 4 re f
+406.3 259.2 4 4 re f
+412.7 261.5 4 4 re f
+419.2 263.9 4 4 re f
+425.6 266.3 4 4 re f
+432.0 268.6 4 4 re f
+438.5 271.0 4 4 re f
+444.9 273.4 4 4 re f
+451.4 275.8 4 4 re f
+457.8 278.1 4 4 re f
+464.2 280.5 4 4 re f
+470.7 282.9 4 4 re f
+477.1 285.3 4 4 re f
+483.6 287.6 4 4 re f
+490.0 290.0 4 4 re f
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 17 0 R >>
+endobj
+17 0 obj
+<< /Length 525 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 3 : une parabole) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une parabole définie par $g\(x\) = x^2 - 4x + 3$ sur l'intervalle [0, 4].) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 7) Tj ET
+endstream
+endobj
+18 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 19 0 R >>
+endobj
+19 0 obj
+<< /Length 2998 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 3 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 3 : le tracé de une parabole, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 8) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+20 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 21 0 R >>
+endobj
+21 0 obj
+<< /Length 2925 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 3 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 9) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+22 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 23 0 R >>
+endobj
+23 0 obj
+<< /Length 536 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 4 : un classifieur) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie un classifieur définie par $p = \\sigma\(2x - 1\)$ pour un score x entre -3 et 3.) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 10) Tj ET
+endstream
+endobj
+24 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 25 0 R >>
+endobj
+25 0 obj
+<< /Length 3001 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 4 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 4 : le tracé de un classifieur, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 11) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 120.5 4 4 re f
+116.4 120.6 4 4 re f
+122.9 120.7 4 4 re f
+129.3 120.9 4 4 re f
+135.8 121.1 4 4 re f
+142.2 121.4 4 4 re f
+148.6 121.7 4 4 re f
+155.1 122.0 4 4 re f
+161.5 122.5 4 4 re f
+168.0 123.0 4 4 re f
+174.4 123.7 4 4 re f
+180.8 124.5 4 4 re f
+187.3 125.5 4 4 re f
+193.7 126.7 4 4 re f
+200.2 128.2 4 4 re f
+206.6 130.0 4 4 re f
+213.1 132.1 4 4 re f
+219.5 134.6 4 4 re f
+225.9 137.6 4 4 re f
+232.4 141.1 4 4 re f
+238.8 145.3 4 4 re f
+245.3 150.1 4 4 re f
+251.7 155.7 4 4 re f
+258.1 162.1 4 4 re f
+264.6 169.3 4 4 re f
+271.0 177.2 4 4 re f
+277.5 185.8 4 4 re f
+283.9 195.1 4 4 re f
+290.3 204.9 4 4 re f
+296.8 214.9 4 4 re f
+303.2 225.1 4 4 re f
+309.7 235.1 4 4 re f
+316.1 244.9 4 4 re f
+322.5 254.2 4 4 re f
+329.0 262.8 4 4 re f
+335.4 270.7 4 4 re f
+341.9 277.9 4 4 re f
+348.3 284.3 4 4 re f
+354.7 289.9 4 4 re f
+361.2 294.7 4 4 re f
+367.6 298.9 4 4 re f
+374.1 302.4 4 4 re f
+380.5 305.4 4 4 re f
+386.9 307.9 4 4 re f
+393.4 310.0 4 4 re f
+399.8 311.8 4 4 re f
+406.3 313.3 4 4 re f
+412.7 314.5 4 4 re f
+419.2 315.5 4 4 re f
+425.6 316.3 4 4 re f
+432.0 317.0 4 4 re f
+438.5 317.5 4 4 re f
+444.9 318.0 4 4 re f
+451.4 318.3 4 4 re f
+457.8 318.6 4 4 re f
+464.2 318.9 4 4 re f
+470.7 319.1 4 4 re f
+477.1 319.3 4 4 re f
+483.6 319.4 4 4 re f
+490.0 319.5 4 4 re f
+endstream
+endobj
+26 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 27 0 R >>
+endobj
+27 0 obj
+<< /Length 2926 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 4 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 12) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 120.5 4 4 re f
+116.4 120.6 4 4 re f
+122.9 120.7 4 4 re f
+129.3 120.9 4 4 re f
+135.8 121.1 4 4 re f
+142.2 121.4 4 4 re f
+148.6 121.7 4 4 re f
+155.1 122.0 4 4 re f
+161.5 122.5 4 4 re f
+168.0 123.0 4 4 re f
+174.4 123.7 4 4 re f
+180.8 124.5 4 4 re f
+187.3 125.5 4 4 re f
+193.7 126.7 4 4 re f
+200.2 128.2 4 4 re f
+206.6 130.0 4 4 re f
+213.1 132.1 4 4 re f
+219.5 134.6 4 4 re f
+225.9 137.6 4 4 re f
+232.4 141.1 4 4 re f
+238.8 145.3 4 4 re f
+245.3 150.1 4 4 re f
+251.7 155.7 4 4 re f
+258.1 162.1 4 4 re f
+264.6 169.3 4 4 re f
+271.0 177.2 4 4 re f
+277.5 185.8 4 4 re f
+283.9 195.1 4 4 re f
+290.3 204.9 4 4 re f
+296.8 214.9 4 4 re f
+303.2 225.1 4 4 re f
+309.7 235.1 4 4 re f
+316.1 244.9 4 4 re f
+322.5 254.2 4 4 re f
+329.0 262.8 4 4 re f
+335.4 270.7 4 4 re f
+341.9 277.9 4 4 re f
+348.3 284.3 4 4 re f
+354.7 289.9 4 4 re f
+361.2 294.7 4 4 re f
+367.6 298.9 4 4 re f
+374.1 302.4 4 4 re f
+380.5 305.4 4 4 re f
+386.9 307.9 4 4 re f
+393.4 310.0 4 4 re f
+399.8 311.8 4 4 re f
+406.3 313.3 4 4 re f
+412.7 314.5 4 4 re f
+419.2 315.5 4 4 re f
+425.6 316.3 4 4 re f
+432.0 317.0 4 4 re f
+438.5 317.5 4 4 re f
+444.9 318.0 4 4 re f
+451.4 318.3 4 4 re f
+457.8 318.6 4 4 re f
+464.2 318.9 4 4 re f
+470.7 319.1 4 4 re f
+477.1 319.3 4 4 re f
+483.6 319.4 4 4 re f
+490.0 319.5 4 4 re f
+endstream
+endobj
+28 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 29 0 R >>
+endobj
+29 0 obj
+<< /Length 546 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 5 : un coût quadratique) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie un coût quadratique définie par $J\(w\) = \(w - 2\)^2 + 1$ et un pas $\\alpha = 0.25$.) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 13) Tj ET
+endstream
+endobj
+30 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 31 0 R >>
+endobj
+31 0 obj
+<< /Length 3006 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 5 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 5 : le tracé de un coût quadratique, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 14) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+32 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 33 0 R >>
+endobj
+33 0 obj
+<< /Length 2926 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 5 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 15) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 320.0 4 4 re f
+116.4 306.7 4 4 re f
+122.9 293.8 4 4 re f
+129.3 281.4 4 4 re f
+135.8 269.4 4 4 re f
+142.2 257.9 4 4 re f
+148.6 246.9 4 4 re f
+155.1 236.3 4 4 re f
+161.5 226.2 4 4 re f
+168.0 216.6 4 4 re f
+174.4 207.4 4 4 re f
+180.8 198.7 4 4 re f
+187.3 190.4 4 4 re f
+193.7 182.6 4 4 re f
+200.2 175.2 4 4 re f
+206.6 168.3 4 4 re f
+213.1 161.9 4 4 re f
+219.5 155.9 4 4 re f
+225.9 150.4 4 4 re f
+232.4 145.3 4 4 re f
+238.8 140.7 4 4 re f
+245.3 136.6 4 4 re f
+251.7 132.9 4 4 re f
+258.1 129.7 4 4 re f
+264.6 127.0 4 4 re f
+271.0 124.7 4 4 re f
+277.5 122.8 4 4 re f
+283.9 121.4 4 4 re f
+290.3 120.5 4 4 re f
+296.8 120.1 4 4 re f
+303.2 120.1 4 4 re f
+309.7 120.5 4 4 re f
+316.1 121.4 4 4 re f
+322.5 122.8 4 4 re f
+329.0 124.7 4 4 re f
+335.4 127.0 4 4 re f
+341.9 129.7 4 4 re f
+348.3 132.9 4 4 re f
+354.7 136.6 4 4 re f
+361.2 140.7 4 4 re f
+367.6 145.3 4 4 re f
+374.1 150.4 4 4 re f
+380.5 155.9 4 4 re f
+386.9 161.9 4 4 re f
+393.4 168.3 4 4 re f
+399.8 175.2 4 4 re f
+406.3 182.6 4 4 re f
+412.7 190.4 4 4 re f
+419.2 198.7 4 4 re f
+425.6 207.4 4 4 re f
+432.0 216.6 4 4 re f
+438.5 226.2 4 4 re f
+444.9 236.3 4 4 re f
+451.4 246.9 4 4 re f
+457.8 257.9 4 4 re f
+464.2 269.4 4 4 re f
+470.7 281.4 4 4 re f
+477.1 293.8 4 4 re f
+483.6 306.7 4 4 re f
+490.0 320.0 4 4 re f
+endstream
+endobj
+34 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 35 0 R >>
+endobj
+35 0 obj
+<< /Length 552 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 6 : une droite de régression) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une droite de régression définie par les points \(0, 1\), \(1, 3\), \(2, 4\), \(3, 6\).) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 16) Tj ET
+endstream
+endobj
+36 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 37 0 R >>
+endobj
+37 0 obj
+<< /Length 3011 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 6 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 6 : le tracé de une droite de régression, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 17) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 150.0 4 4 re f
+116.4 152.4 4 4 re f
+122.9 154.7 4 4 re f
+129.3 157.1 4 4 re f
+135.8 159.5 4 4 re f
+142.2 161.9 4 4 re f
+148.6 164.2 4 4 re f
+155.1 166.6 4 4 re f
+161.5 169.0 4 4 re f
+168.0 171.4 4 4 re f
+174.4 173.7 4 4 re f
+180.8 176.1 4 4 re f
+187.3 178.5 4 4 re f
+193.7 180.8 4 4 re f
+200.2 183.2 4 4 re f
+206.6 185.6 4 4 re f
+213.1 188.0 4 4 re f
+219.5 190.3 4 4 re f
+225.9 192.7 4 4 re f
+232.4 195.1 4 4 re f
+238.8 197.5 4 4 re f
+245.3 199.8 4 4 re f
+251.7 202.2 4 4 re f
+258.1 204.6 4 4 re f
+264.6 206.9 4 4 re f
+271.0 209.3 4 4 re f
+277.5 211.7 4 4 re f
+283.9 214.1 4 4 re f
+290.3 216.4 4 4 re f
+296.8 218.8 4 4 re f
+303.2 221.2 4 4 re f
+309.7 223.6 4 4 re f
+316.1 225.9 4 4 re f
+322.5 228.3 4 4 re f
+329.0 230.7 4 4 re f
+335.4 233.1 4 4 re f
+341.9 235.4 4 4 re f
+348.3 237.8 4 4 re f
+354.7 240.2 4 4 re f
+361.2 242.5 4 4 re f
+367.6 244.9 4 4 re f
+374.1 247.3 4 4 re f
+380.5 249.7 4 4 re f
+386.9 252.0 4 4 re f
+393.4 254.4 4 4 re f
+399.8 256.8 4 4 re f
+406.3 259.2 4 4 re f
+412.7 261.5 4 4 re f
+419.2 263.9 4 4 re f
+425.6 266.3 4 4 re f
+432.0 268.6 4 4 re f
+438.5 271.0 4 4 re f
+444.9 273.4 4 4 re f
+451.4 275.8 4 4 re f
+457.8 278.1 4 4 re f
+464.2 280.5 4 4 re f
+470.7 282.9 4 4 re f
+477.1 285.3 4 4 re f
+483.6 287.6 4 4 re f
+490.0 290.0 4 4 re f
+endstream
+endobj
+38 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 39 0 R >>
+endobj
+39 0 obj
+<< /Length 2926 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 6 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 18) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 150.0 4 4 re f
+116.4 152.4 4 4 re f
+122.9 154.7 4 4 re f
+129.3 157.1 4 4 re f
+135.8 159.5 4 4 re f
+142.2 161.9 4 4 re f
+148.6 164.2 4 4 re f
+155.1 166.6 4 4 re f
+161.5 169.0 4 4 re f
+168.0 171.4 4 4 re f
+174.4 173.7 4 4 re f
+180.8 176.1 4 4 re f
+187.3 178.5 4 4 re f
+193.7 180.8 4 4 re f
+200.2 183.2 4 4 re f
+206.6 185.6 4 4 re f
+213.1 188.0 4 4 re f
+219.5 190.3 4 4 re f
+225.9 192.7 4 4 re f
+232.4 195.1 4 4 re f
+238.8 197.5 4 4 re f
+245.3 199.8 4 4 re f
+251.7 202.2 4 4 re f
+258.1 204.6 4 4 re f
+264.6 206.9 4 4 re f
+271.0 209.3 4 4 re f
+277.5 211.7 4 4 re f
+283.9 214.1 4 4 re f
+290.3 216.4 4 4 re f
+296.8 218.8 4 4 re f
+303.2 221.2 4 4 re f
+309.7 223.6 4 4 re f
+316.1 225.9 4 4 re f
+322.5 228.3 4 4 re f
+329.0 230.7 4 4 re f
+335.4 233.1 4 4 re f
+341.9 235.4 4 4 re f
+348.3 237.8 4 4 re f
+354.7 240.2 4 4 re f
+361.2 242.5 4 4 re f
+367.6 244.9 4 4 re f
+374.1 247.3 4 4 re f
+380.5 249.7 4 4 re f
+386.9 252.0 4 4 re f
+393.4 254.4 4 4 re f
+399.8 256.8 4 4 re f
+406.3 259.2 4 4 re f
+412.7 261.5 4 4 re f
+419.2 263.9 4 4 re f
+425.6 266.3 4 4 re f
+432.0 268.6 4 4 re f
+438.5 271.0 4 4 re f
+444.9 273.4 4 4 re f
+451.4 275.8 4 4 re f
+457.8 278.1 4 4 re f
+464.2 280.5 4 4 re f
+470.7 282.9 4 4 re f
+477.1 285.3 4 4 re f
+483.6 287.6 4 4 re f
+490.0 290.0 4 4 re f
+endstream
+endobj
+40 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 41 0 R >>
+endobj
+41 0 obj
+<< /Length 545 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 7 : une suite arithmétique) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une suite arithmétique définie par $v_{n+1} = v_n + r$ avec $v_0 = 5$ et $r = -2$.) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 19) Tj ET
+endstream
+endobj
+42 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 43 0 R >>
+endobj
+43 0 obj
+<< /Length 3009 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 7 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 7 : le tracé de une suite arithmétique, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 20) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 150.0 4 4 re f
+116.4 152.4 4 4 re f
+122.9 154.7 4 4 re f
+129.3 157.1 4 4 re f
+135.8 159.5 4 4 re f
+142.2 161.9 4 4 re f
+148.6 164.2 4 4 re f
+155.1 166.6 4 4 re f
+161.5 169.0 4 4 re f
+168.0 171.4 4 4 re f
+174.4 173.7 4 4 re f
+180.8 176.1 4 4 re f
+187.3 178.5 4 4 re f
+193.7 180.8 4 4 re f
+200.2 183.2 4 4 re f
+206.6 185.6 4 4 re f
+213.1 188.0 4 4 re f
+219.5 190.3 4 4 re f
+225.9 192.7 4 4 re f
+232.4 195.1 4 4 re f
+238.8 197.5 4 4 re f
+245.3 199.8 4 4 re f
+251.7 202.2 4 4 re f
+258.1 204.6 4 4 re f
+264.6 206.9 4 4 re f
+271.0 209.3 4 4 re f
+277.5 211.7 4 4 re f
+283.9 214.1 4 4 re f
+290.3 216.4 4 4 re f
+296.8 218.8 4 4 re f
+303.2 221.2 4 4 re f
+309.7 223.6 4 4 re f
+316.1 225.9 4 4 re f
+322.5 228.3 4 4 re f
+329.0 230.7 4 4 re f
+335.4 233.1 4 4 re f
+341.9 235.4 4 4 re f
+348.3 237.8 4 4 re f
+354.7 240.2 4 4 re f
+361.2 242.5 4 4 re f
+367.6 244.9 4 4 re f
+374.1 247.3 4 4 re f
+380.5 249.7 4 4 re f
+386.9 252.0 4 4 re f
+393.4 254.4 4 4 re f
+399.8 256.8 4 4 re f
+406.3 259.2 4 4 re f
+412.7 261.5 4 4 re f
+419.2 263.9 4 4 re f
+425.6 266.3 4 4 re f
+432.0 268.6 4 4 re f
+438.5 271.0 4 4 re f
+444.9 273.4 4 4 re f
+451.4 275.8 4 4 re f
+457.8 278.1 4 4 re f
+464.2 280.5 4 4 re f
+470.7 282.9 4 4 re f
+477.1 285.3 4 4 re f
+483.6 287.6 4 4 re f
+490.0 290.0 4 4 re f
+endstream
+endobj
+44 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 45 0 R >>
+endobj
+45 0 obj
+<< /Length 418 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 7 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 21) Tj ET
+endstream
+endobj
+46 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 47 0 R >>
+endobj
+47 0 obj
+<< /Length 548 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 8 : une chaîne de traitement) Tj ET
+BT /F1 11 Tf 50 775 Td (On étudie une chaîne de traitement définie par trois étapes : capteur, filtre, puis décision.) Tj ET
+BT /F1 11 Tf 50 760 Td (1\) Écris les trois premières valeurs et décris leur évolution en une phrase.) Tj ET
+BT /F1 11 Tf 50 745 Td (2\) Donne une expression générale et justifie-la par un raisonnement court.) Tj ET
+BT /F1 11 Tf 50 730 Td (3\) Vérifie ton expression sur une valeur que tu calcules à la main.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 22) Tj ET
+endstream
+endobj
+48 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 49 0 R >>
+endobj
+49 0 obj
+<< /Length 3011 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 8 \(suite\)) Tj ET
+BT /F1 11 Tf 50 775 Td (4\) Lis sur la figure ci-dessous la valeur au point marqué et compare-la) Tj ET
+BT /F1 11 Tf 50 760 Td (avec ta formule : l'écart doit rester inférieur à une graduation.) Tj ET
+BT /F1 11 Tf 50 745 Td (5\) Explique ce que représente la pente ou la courbure visible sur le tracé.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure 8 : le tracé de une chaîne de traitement, axes gradués de 0 à 10.) Tj ET
+BT /F1 11 Tf 50 715 Td (Page 23) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 220.0 4 4 re f
+116.4 242.0 4 4 re f
+122.9 261.7 4 4 re f
+129.3 277.3 4 4 re f
+135.8 287.0 4 4 re f
+142.2 290.0 4 4 re f
+148.6 285.8 4 4 re f
+155.1 275.1 4 4 re f
+161.5 258.7 4 4 re f
+168.0 238.4 4 4 re f
+174.4 216.3 4 4 re f
+180.8 194.5 4 4 re f
+187.3 175.3 4 4 re f
+193.7 160.7 4 4 re f
+200.2 152.0 4 4 re f
+206.6 150.2 4 4 re f
+213.1 155.5 4 4 re f
+219.5 167.3 4 4 re f
+225.9 184.5 4 4 re f
+232.4 205.2 4 4 re f
+238.8 227.4 4 4 re f
+245.3 248.9 4 4 re f
+251.7 267.5 4 4 re f
+258.1 281.2 4 4 re f
+264.6 288.8 4 4 re f
+271.0 289.4 4 4 re f
+277.5 283.0 4 4 re f
+283.9 270.2 4 4 re f
+290.3 252.3 4 4 re f
+296.8 231.1 4 4 re f
+303.2 208.9 4 4 re f
+309.7 187.7 4 4 re f
+316.1 169.8 4 4 re f
+322.5 157.0 4 4 re f
+329.0 150.6 4 4 re f
+335.4 151.2 4 4 re f
+341.9 158.8 4 4 re f
+348.3 172.5 4 4 re f
+354.7 191.1 4 4 re f
+361.2 212.6 4 4 re f
+367.6 234.8 4 4 re f
+374.1 255.5 4 4 re f
+380.5 272.7 4 4 re f
+386.9 284.5 4 4 re f
+393.4 289.8 4 4 re f
+399.8 288.0 4 4 re f
+406.3 279.3 4 4 re f
+412.7 264.7 4 4 re f
+419.2 245.5 4 4 re f
+425.6 223.7 4 4 re f
+432.0 201.6 4 4 re f
+438.5 181.3 4 4 re f
+444.9 164.9 4 4 re f
+451.4 154.2 4 4 re f
+457.8 150.0 4 4 re f
+464.2 153.0 4 4 re f
+470.7 162.7 4 4 re f
+477.1 178.3 4 4 re f
+483.6 198.0 4 4 re f
+490.0 220.0 4 4 re f
+endstream
+endobj
+50 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 51 0 R >>
+endobj
+51 0 obj
+<< /Length 418 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 8 \(indications\)) Tj ET
+BT /F1 11 Tf 50 775 Td (Pour la question 2, commence par écrire les deux premiers termes l'un sous) Tj ET
+BT /F1 11 Tf 50 760 Td (l'autre et cherche ce qui passe de l'un à l'autre. Pour la question 4, place) Tj ET
+BT /F1 11 Tf 50 745 Td (une règle sur le tracé plutôt que d'estimer à l'oeil ; garde deux décimales.) Tj ET
+BT /F1 11 Tf 50 730 Td (Page 24) Tj ET
+endstream
+endobj
+xref
+0 52
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000275 00000 n 
+0000000372 00000 n 
+0000000498 00000 n 
+0000001094 00000 n 
+0000001220 00000 n 
+0000004279 00000 n 
+0000004405 00000 n 
+0000007382 00000 n 
+0000007510 00000 n 
+0000008109 00000 n 
+0000008237 00000 n 
+0000011295 00000 n 
+0000011423 00000 n 
+0000014401 00000 n 
+0000014529 00000 n 
+0000015106 00000 n 
+0000015234 00000 n 
+0000018285 00000 n 
+0000018413 00000 n 
+0000021391 00000 n 
+0000021519 00000 n 
+0000022107 00000 n 
+0000022235 00000 n 
+0000025289 00000 n 
+0000025417 00000 n 
+0000028396 00000 n 
+0000028524 00000 n 
+0000029122 00000 n 
+0000029250 00000 n 
+0000032309 00000 n 
+0000032437 00000 n 
+0000035416 00000 n 
+0000035544 00000 n 
+0000036148 00000 n 
+0000036276 00000 n 
+0000039340 00000 n 
+0000039468 00000 n 
+0000042447 00000 n 
+0000042575 00000 n 
+0000043172 00000 n 
+0000043300 00000 n 
+0000046362 00000 n 
+0000046490 00000 n 
+0000046960 00000 n 
+0000047088 00000 n 
+0000047688 00000 n 
+0000047816 00000 n 
+0000050880 00000 n 
+0000051008 00000 n 
+trailer
+<< /Size 52 /Root 1 0 R >>
+startxref
+51478
+%%EOF

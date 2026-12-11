@@ -1297,3 +1297,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - R21 : `credit_epuise` dans `GET /admin/tableau`, tuile « Crédit épuisé chez … · refus à HH:MM » sur `/admin` pendant la pause.
 - B3 : CGU version 4 (`2026-12-11-v4`, section 6 « Un cours », réacceptation D3), confidentialité version 5 ; nom de cours + plusieurs pages (diaporama, PDF ≥ 4 pages comptées dans le navigateur) → « Un cours ».
 - Tests : pytest 2608 + 3 sautés (`test_r22_suivis.py` 7), Vitest 1158, e2e `s14-accueil`, `b0h-admin`, `d3-cgu`, `b0e-legal` verts.
+
+## R24 — Dépôt public : tests sans les fichiers de l'école (11/12/2026, branche `r24-public`)
+- Documents d'essai originaux écrits par `api/tests/fixtures/documents/fabriquer.py` (PDF 4 / 3 / 7 / 24 / 5 / 40 pages, photo d'un sujet sans sa figure) et `s09c-lectures.json` réécrit.
+- `test_s09b.py`, `test_s09c.py`, `test_s13k.py`, `test_s13k2.py` les lisent ; aucun test sauté pour un fichier absent.
+- `.gitignore` : les chemins qui seront retirés de l'historique ; `entrees/README.md` réécrit, chemins de mesure de `ACTIONS_REDOUANE.md` vers `entrees-locales/`.
+- Vérifié fichiers de l'école sortis : pytest 2608 + 3 sautés (Postgres) ; aucun e2e ni script ne les lit. Fichiers remis, pas supprimés.
+- À regarder avant le public : export ChatGPT `.txt` dans `docs/recherche/`, `comparaison/journal.jsonl` suivi, mentions personnelles dans les docs.
+- CI GitHub bloquée par la facturation : vérifications locales seulement.

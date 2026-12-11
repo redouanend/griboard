@@ -17,22 +17,22 @@ from tests.test_s09 import (  # noqa: F401 - `client` is a fixture
     client,
     png_with_text,
 )
-from tests.test_s09b import ENTREES, scripted
+from tests.test_s09b import DOCUMENTS, scripted
 from tests.test_s09c import blocks_answer
 
 # --- 1. a figure the statement refers to, absent from the photo ----------------------------------
 
-PHOTO = ENTREES / "cc-architecture-l3-eea.jpg"
+PHOTO = DOCUMENTS / "photo-sujet-sans-figure.jpg"  # R24: made by us, its Figure 1 absent
 STATEMENT = (
-    "Exercice 1. On considère la machine dont la structure est donnée ci-après. "
-    "Le schéma présenté sur la Figure 1 montre son chemin de données. "
-    "1) Donner la suite des micro-opérations de l'instruction ADD."
+    "Exercice 1. On étudie la petite machine décrite ci-après. "
+    "Le schéma de la Figure 1 donne son chemin de données. "
+    "1) Écrire la suite des micro-opérations de l'instruction ADD."
 )
 FIGURE = "Machine à accumulateur : ACC, UAL, CO, RI, RAD, RDO et une mémoire de 4096 mots."
 
 
 def photo_reading(missing: list[str]) -> str:
-    block = {"kind": "exercice", "title": "Machine", "start": "Exercice 1. On considère"}
+    block = {"kind": "exercice", "title": "Machine", "start": "Exercice 1. On étudie"}
     return blocks_answer(
         [block | {"figures_manquantes": missing}], [{"page": 1, "text": STATEMENT}]
     )

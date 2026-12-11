@@ -4,7 +4,8 @@
    measure of 02/12/2026), a few are converted, and a refused formula gets one more Haiku try
    with the error before Sonnet.
 2. The text extracted by the code is never rewritten: the model cuts by markers; coverage
-   control (the real `notion-error-analysis.pdf`, the incomplete answer reproduced); the
+   control (a course note made by us, `fixtures/documents/notion-5-pages.pdf`, with the
+   incomplete answer of the measure of 02/12/2026 reproduced on it); the
    escalation gets exactly the same pages; the correction is kept apart.
 3. « Une notion » from a course document: its whole text is the source of the lesson.
 No paid call: scripted / simulated models.
@@ -39,7 +40,9 @@ from tests.test_s09 import (  # noqa: F401 - `client` is a fixture
     png_with_text,
 )
 
-ENTREES = Path(__file__).resolve().parents[2] / "docs" / "recette" / "entrees"
+# R24: the test documents made by us (`fixtures/documents/fabriquer.py`, original content); the
+# school files stay with Redouane in `docs/recette/entrees-locales/`, never committed
+DOCUMENTS = Path(__file__).resolve().parent / "fixtures" / "documents"
 
 
 def answer(exercises: list[dict], pages: list[dict] | None = None, doubt=False) -> str:
@@ -69,7 +72,7 @@ def photo_answer(text: str, **kw) -> str:
 @pytest.mark.parametrize(
     "tex",
     [
-        # the two real messages of the measure (td1-exercice-7, notion-error-analysis)
+        # the two real messages of the measure of 02/12/2026 (a TD extract, a course note)
         r"\Delta\theta_j \triangleq \frac{\partial J}{\partial \theta_j}",
         r"\text{Bias} \longleftrightarrow \text{Variance}",
         r"A \iff B \implies C \Rightarrow D \Leftrightarrow E \longrightarrow F",
@@ -153,13 +156,13 @@ def test_markers_are_found_despite_spaces_case_and_quotes():
     assert reading.coverage < 1.0  # "Fin du TD." left out
 
 
-INCOMPLETE = answer(  # the reading of the measure: page 3 only, cut at its end
+INCOMPLETE = answer(  # as in the measure: page 3 only, cut at its end
     [
         {
-            "title": "Pipeline de reconnaissance faciale",
-            "start": "Figure 1: Face recognition pipeline",
-            "end": "since it's a convenient way to",
-            "figures": ["Figure 1 : schéma du pipeline de reconnaissance faciale."],
+            "title": "Chaîne de reconnaissance de chiffres",
+            "start": "Figure 1 : chaîne de reconnaissance de chiffres",
+            "end": "ce qui est pratique pour",
+            "figures": ["Figure 1 : schéma de la chaîne de reconnaissance de chiffres."],
         }
     ]
 )
@@ -167,15 +170,15 @@ COMPLETE = answer(
     [
         {
             "title": "Biais, variance et analyse d'erreur",
-            "start": "CS229 Bias-Variance and Error Analysis",
-            "end": "focus on what really matters.",
+            "start": "Biais, variance et analyse des erreurs",
+            "end": "pour ce qui compte vraiment.",
         }
     ]
 )
 
 
 def _notion_doc():
-    return _load((ENTREES / "notion-error-analysis.pdf").read_bytes())
+    return _load((DOCUMENTS / "notion-5-pages.pdf").read_bytes())
 
 
 async def test_coverage_catches_the_lost_text_then_raw_text():
@@ -190,8 +193,8 @@ async def test_coverage_catches_the_lost_text_then_raw_text():
     # S10c: the partial fallback keeps the model's block, the text it left out is kept too
     assert reading.fallback == "partiel" and reading.coverage >= COVERAGE_MIN
     text = "\n".join([reading.context, reading.course, reading.exercises[0].statement])
-    assert "Bias-Variance" in text and "Face recognition pipeline" in text
-    assert "focus on what really matters" in text
+    assert "Biais, variance" in text and "reconnaissance de chiffres" in text
+    assert "ce qui compte vraiment" in text
 
 
 async def test_coverage_retry_that_succeeds():

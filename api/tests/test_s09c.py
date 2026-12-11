@@ -1,8 +1,9 @@
 """S09c: the reading classes each block of the document (exercice / cours / correction / autre).
 
-1. The three real TD extracts (course slides after the statement, no correction) give 1, 1 and
-   2 exercises: the answers of the real readings of 02/12/2026 are reproduced with the kind of
-   each block (`tests/fixtures/s09c-lectures.json`).
+1. Three TD extracts (course slides after the statement, no correction) give 1, 1 and 2
+   exercises, as the real readings of 02/12/2026 did. R24: the extracts are made by us
+   (`fixtures/documents/fabriquer.py`, original content) and the readings given to the
+   simulated model are in `tests/fixtures/s09c-lectures.json` (written by the same script).
 2. A `correction` block joins its exercise; an `autre` block is only counted in the coverage.
 3. The course of the document is the source of the lesson « Mon exercice » (in the tutor's
    call), never sent to the student's page.
@@ -24,12 +25,13 @@ from tests.test_s09 import (  # noqa: F401 - `client` is a fixture
     client,
     pdf_with_text,
 )
-from tests.test_s09b import ENTREES, scripted
+from tests.test_s09b import DOCUMENTS, scripted
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "s09c-lectures.json").read_text(encoding="utf-8")
 )
-REAL = ["td1-exercice-6", "td1-exercice-7", "td1-exercices-6-et-7"]
+REAL = ["td-un-exercice-4-pages", "td-un-exercice-3-pages", "td-deux-exercices-7-pages"]
+COURSE_TITLE = "Rappel de cours : classifieur logistique"  # on every course slide
 
 
 def blocks_answer(blocks: list[dict], pages: list[dict] | None = None) -> str:
@@ -42,13 +44,13 @@ def blocks_answer(blocks: list[dict], pages: list[dict] | None = None) -> str:
     )
 
 
-# --- 1. the real TD extracts ---------------------------------------------------------------------
+# --- 1. the TD extracts ----- ---------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("name", REAL)
 async def test_course_slides_are_not_exercises(name):
     real = FIXTURE[name]
-    doc = _load((ENTREES / f"{name}.pdf").read_bytes())
+    doc = _load((DOCUMENTS / f"{name}.pdf").read_bytes())
     reply = json.dumps({k: real[k] for k in ("pages", "blocks", "doubt")}, ensure_ascii=False)
     reader, h, s = scripted([reply])
     result = await reader.read(doc)
@@ -56,18 +58,18 @@ async def test_course_slides_are_not_exercises(name):
     assert len(reading.exercises) == real["expected"]  # 1, 1 and 2
     assert not result.retried and not result.escalated and len(h.requests) == 1
     assert not reading.fallback and reading.coverage >= COVERAGE_MIN
-    assert "Binary classification with MLE" in reading.course
+    assert COURSE_TITLE in reading.course
     for ex in reading.exercises:
-        assert "Binary classification with MLE" not in ex.statement
+        assert COURSE_TITLE not in ex.statement
         assert "(notes)" not in ex.title and ex.correction == ""
 
 
 async def test_the_old_answer_without_kinds_still_reads():
     """An answer in the S09b format (`exercises`, no `kind`): every block is an exercise."""
-    real = FIXTURE["td1-exercices-6-et-7"]
+    real = FIXTURE["td-deux-exercices-7-pages"]
     old = [{k: v for k, v in b.items() if k != "kind"} for b in real["blocks"]]
     reply = json.dumps({"pages": real["pages"], "exercises": old, "doubt": real["doubt"]})
-    doc = _load((ENTREES / "td1-exercices-6-et-7.pdf").read_bytes())
+    doc = _load((DOCUMENTS / "td-deux-exercices-7-pages.pdf").read_bytes())
     reader, _, _ = scripted([reply])
     reading = (await reader.read(doc)).reading
     assert len(reading.exercises) == 5 and reading.course == ""
