@@ -910,6 +910,12 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
+## Après B2 — Replay partagé (aucun coût : la voix vient du cache)
+- [ ] **Migration `0019`** (table `replays`) : si R20 est fusionnée avant, vérifier que `0019` suit `0018` (ETAT « Reste de B2 ») ; appliquée par `deploie.sh` (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Essai** (Chrome, vrai modèle) : finir une leçon où tu as posé une question → « Partager » → cocher « Inclure mes questions » → « Partager le replay » → ouvrir le lien dans une fenêtre privée : la leçon se rejoue avec la voix du tuteur, ta question sur un post-it, sans ton prénom ; « Essayer Griboard » ramène à l'accueil. Puis « Mes tableaux » → « Arrêter le partage » : le lien ne marche plus.
+- [ ] **Aperçu sur les réseaux** (une fois en ligne) : coller un lien de replay dans un message ou dans le débogueur de partage de Facebook : titre et image du tableau.
+- [ ] **Vidéo** : choisir une piste (ETAT « Reste de B2 ») ou attendre.
+
 ## Après B1 — Écriture du tableau, tableau téléchargeable (aucun coût : tout se fait dans le navigateur)
 - [ ] **Migration `0017`** (colonne `students.board_writing`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome) : Réglages → « Imprimée » : le tableau se réécrit en Lexend, les formules restent ; « Manuscrite » : retour à l'écriture d'avant ; sur un autre appareil connecté au même compte, la leçon s'ouvre avec le même choix. Menu « ⋯ » → « Télécharger » : PNG, PDF A4, PDF une page ; puis sur la fin de leçon. Vérifier qu'aucune figure n'est coupée entre deux pages et que les fichiers s'ouvrent sur téléphone.

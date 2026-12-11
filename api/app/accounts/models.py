@@ -13,6 +13,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
 )
@@ -308,3 +309,26 @@ class LessonRecap(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/recap.Recap)
     cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Replay(Base):
+    """B2: the replay of a board shared by a public link (its token: random, never guessed),
+    played again with its voice from the cache, without any call. A snapshot taken when the
+    student shares: the board's steps (never the first name, never the document), the voice of
+    each beat found in the cache, the student's questions only when asked. « Arrêter le
+    partage » deletes the row: the link is dead at once. Erased with the account."""
+
+    __tablename__ = "replays"
+
+    token: Mapped[str] = mapped_column(String(32), primary_key=True)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    board_id: Mapped[str] = mapped_column(String(40), nullable=False)  # the lesson session
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    questions: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (app/replay.py)
+    preview: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)  # JPEG
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

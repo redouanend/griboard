@@ -29,6 +29,7 @@ from app.accounts.models import (
     LessonUsage,
     LoginRequest,
     Payment,
+    Replay,
     Report,
     Student,
     Trial,
@@ -604,6 +605,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
     recaps = (  # A3: the recaps kept with the lessons
         await db.scalars(select(LessonRecap).where(LessonRecap.student_id == student.id))
     ).all()
+    replays = (  # B2: the boards shared by a link
+        await db.scalars(select(Replay).where(Replay.student_id == student.id))
+    ).all()
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -674,6 +678,17 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             {"le": _iso(r.created_at), "lecon": r.id, "tableau": r.title, **json.loads(r.content)}
             for r in recaps
         ],
+        "replays_partages": [  # B2
+            {
+                "tableau": r.board_id,
+                "titre": r.title,
+                "lien": f"/replay/{r.token}",
+                "avec_mes_questions": r.questions,
+                "vues": r.views,
+                "partage_le": _iso(r.created_at),
+            }
+            for r in replays
+        ],
         "temps": {  # B0b
             "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
             "semaine": student.week_key or None,
@@ -696,6 +711,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(CourseText).where(CourseText.student_id == student.id))  # V1
     await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
     await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3
+    await db.execute(delete(Replay).where(Replay.student_id == student.id))  # B2
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

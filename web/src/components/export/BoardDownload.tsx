@@ -15,7 +15,7 @@ import "./export.css";
 const frame = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()));
 
 /** Draws the lesson's board whole off screen and hands its SVG to `take`; always cleaned up. */
-async function withWholeBoard<T>(render: () => React.ReactElement, take: (svg: SVGSVGElement) => Promise<T>): Promise<T> {
+export async function withWholeBoard<T>(render: () => React.ReactElement, take: (svg: SVGSVGElement) => Promise<T>): Promise<T> {
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   host.dataset.testid = "export-source";

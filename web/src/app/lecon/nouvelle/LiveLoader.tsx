@@ -543,8 +543,10 @@ export function LiveLoader() {
   // SN4: a copy of the lesson written so far (header and steps), read again once the API has
   // forgotten it (lib/lesson/revisit.ts)
   useEffect(() => {
-    if (fil.id && fil.header && fil.steps.length) keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps });
-  }, [fil.id, fil.header, fil.steps]);
+    if (!fil.id || !fil.header || !fil.steps.length) return;
+    const zones = { ...(fil.ancres ? { ancres: fil.ancres } : {}), ...(fil.pages ? { pages: fil.pages } : {}) }; // B2
+    keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps, ...(zones.ancres || zones.pages ? { fil: zones } : {}) });
+  }, [fil.id, fil.header, fil.steps, fil.ancres, fil.pages]);
   useEffect(() => keep(), [fil.hidden, keep]);
   // R2 (test of 10/12, point 35; SEO1): the tab says the title of the board (changed too when
   // another notion is asked in the middle of the lesson)

@@ -1229,3 +1229,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Supprimés : fenêtre annexe, croix, « On reprend ? » à compte à rebours, « Tes questions ». Fin de zone : reprise directe ou « C'est plus clair ? » par la décision.
 - Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
 - Reste : voir « Reste de A2 » dans ETAT.
+
+## B2 — Partager le replay avec la voix (11/12/2026, branche `b2-replay`)
+- API : `app/replay.py` (instantané : validation, prénom retiré, voix trouvées dans le cache seulement, groupes SN1, questions si cochées), `app/routes/replay.py`, table `replays` (`accounts/models.py`, migration `0019`, à rebrancher sur `0018` après R20), effacement et export du compte.
+- Site : `lib/replay/replay.ts`, `components/replay/ShareReplay.tsx` et `replay.css`, page `app/replay/[token]/` (métadonnées Open Graph, carte de départ, « Essayer Griboard », post-it des questions), bouton « Partager » de la fin (A3), boutons de « Mes tableaux », copie de la leçon avec ses zones (`revisit.ts`, `LiveLoader.tsx`), `robots.txt`.
+- Vidéo : étude MediaRecorder (mesures dans ETAT « Reste de B2 »), non livrée.
+- Tests : pytest 2491 + 3 sautés (`test_b2_replay.py`), Vitest 1111 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
+- Reste : voir « Reste de B2 » dans ETAT.
