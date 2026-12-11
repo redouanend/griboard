@@ -725,7 +725,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const showOverview = () => {
     const boxes = pages;
     const whole: [number, number, number, number] = [0, 0, boardWidth(boxes), boardHeight(cahier?.height ?? VIEW_H, boxes)];
-    camera.look(screenView(overviewBox(whole), screen, insets, 1));
+    camera.look(screenView(overviewBox(whole), screen, insets, 1), true);
   };
   // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
   // to the player one render later

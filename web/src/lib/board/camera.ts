@@ -462,8 +462,12 @@ export interface Camera {
   toBoard: (clientX: number, clientY: number) => [number, number];
   /** Virtual px per screen px. */
   scale: () => number;
-  /** S13m: show this view (an annex page kept in « Tes questions »): leaves the live view. */
-  look: (v: Box) => void;
+  /** S13m: show this view (an annex page kept in « Tes questions »): leaves the live view.
+   * R26: `student`: a move asked by the student (« Vue d'ensemble »), told to `onStudentMove`. */
+  look: (v: Box, student?: boolean) => void;
+  /** R26: called on each move of the student (drag, wheel, pinch, keys, « − / + », « Vue
+   * d'ensemble »), never on a move of the lesson; returns the unsubscribe. */
+  onStudentMove: (fn: () => void) => () => void;
 }
 
 /** Camera controller: eases the view towards `target` (follow mode), or shows where the
@@ -477,6 +481,15 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   const move = useRef<{ from: Box; to: Box; t0: number; dur: number } | null>(null);
   const raf = useRef(0);
   const free = useRef<Box | null>(null); // where the student moved the view (past an edge while dragging)
+  // R26: who wants to know that the student moved the view (the click menu closes)
+  const watchers = useRef(new Set<() => void>());
+  const told = useCallback(() => watchers.current.forEach((fn) => fn()), []);
+  const onStudentMove = useCallback((fn: () => void) => {
+    watchers.current.add(fn);
+    return () => {
+      watchers.current.delete(fn);
+    };
+  }, []);
 
   const apply = useCallback((v: Box) => {
     cur.current = v;
@@ -537,14 +550,15 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   const clampIn = useCallback((v: Box) => clampPaged(v, height, [edgeTop, edgeBottom], pages), [height, edgeTop, edgeBottom, pages]);
 
   // a gesture of the student: the camera stops following; the free view starts where it is
-  const takeOver = useCallback((): Box => {
+  const takeOver = useCallback((student = true): Box => {
+    if (student) told();
     cancelAnimationFrame(raf.current);
     move.current = null;
     gliding(svgRef.current, false);
     setFollow(false);
     if (!free.current) free.current = cur.current;
     return free.current;
-  }, []);
+  }, [told]);
 
   const panBy = useCallback(
     (dx: number, dy: number) => {
@@ -616,8 +630,8 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   }, []);
 
   const look = useCallback(
-    (v: Box) => {
-      takeOver();
+    (v: Box, student = false) => {
+      takeOver(student);
       free.current = v;
       animate(v);
     },
@@ -638,8 +652,8 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
     return m && m.a > 0 ? 1 / m.a : cur.current[2] / Math.max(1, svgRef.current?.clientWidth ?? VIEW_W);
   }, []);
   return useMemo(
-    () => ({ attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look }),
-    [attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look],
+    () => ({ attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look, onStudentMove }),
+    [attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look, onStudentMove],
   );
 }
 
@@ -661,5 +675,6 @@ export function fixedCamera(v: Box): Camera {
     toBoard: () => [v[0], v[1]],
     scale: () => 1,
     look: noop,
+    onStudentMove: () => noop,
   };
 }

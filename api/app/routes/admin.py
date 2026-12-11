@@ -30,6 +30,7 @@ from app.accounts.models import (
     Device,
     LessonUsage,
     Payment,
+    StartDelay,
     Student,
     aware,
     now,
@@ -161,11 +162,21 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             LlmCall.created_at,
             LlmCall.attempt,
             LlmCall.outcome,
-            LlmCall.total_s,
         )
         .where(LlmCall.created_at >= first)
         .order_by(LlmCall.created_at, LlmCall.id)
     )
+    # R26: the exact time lost by each start refused (`start_delays`): when, how long
+    delays = [
+        (aware(at), float(lost or 0.0))
+        for at, lost in (
+            await db.execute(
+                select(StartDelay.created_at, StartDelay.lost_s).where(
+                    StartDelay.created_at >= first
+                )
+            )
+        ).all()
+    ]
     starts_of: dict[str, dict] = {}  # F2: the start of each lesson, from its calls
     for (
         role,
@@ -180,9 +191,8 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
         at,
         attempt,
         outcome,
-        secs,
     ) in rows.all():
-        _start_call(starts_of, lesson, step, attempt or "", outcome or "", secs or 0.0, at)
+        _start_call(starts_of, lesson, step, attempt or "", outcome or "", at)
         for w in (x for x in FOLLOW if aware(at) >= starts[x]):
             row = tokens[w].setdefault(
                 role or "?", {"entree": 0, "cache": 0, "sortie": 0, "total": 0, "cout_usd": 0.0}
@@ -249,7 +259,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             "cout_lecons_usd": round(spent, 4),
             "cout_minute_usd": round(spent / minutes, 4) if minutes > 0 else None,
             "hors_contrat": notes[w],
-            **_start_counts(starts_of, starts[w]),  # F2
+            **_start_counts(starts_of, starts[w], delays),  # F2, R26
         }
     return out
 
@@ -260,44 +270,40 @@ def _start_call(
     step: str,
     attempt: str,
     outcome: str,
-    secs: float,
     at: datetime,
 ) -> None:
     """F2: one call of the journal added to the start of its lesson: the first call `debut`
-    (its moment, step 1's id), the answers refused by the code, the calls that followed a
-    refusal (`debut:…` again, the repairs of step 1) and their duration."""
+    (its moment, step 1's id) and the answers refused by the code (R26: the time lost is no
+    longer estimated from the calls: `start_delays`)."""
     from app.generation.fil import start_refused
 
-    head = attempt.split(":")[0]
-    first_step = starts_of.get(lesson or "", {}).get("step")
-    again = head == "debut" and ":" in attempt
-    repair = bool(first_step) and step == first_step and "reprise" in attempt
-    if head != "debut" and not repair:
+    if attempt.split(":")[0] != "debut":
         return
-    entry = starts_of.setdefault(
-        lesson or "", {"at": aware(at), "step": "", "refus": 0, "perdu_s": 0.0}
-    )
+    entry = starts_of.setdefault(lesson or "", {"at": aware(at), "step": "", "refus": 0})
     entry["at"] = min(entry["at"], aware(at))
     if attempt == "debut" and step:
         entry["step"] = step
     entry["refus"] += start_refused(attempt, outcome)
-    if again or repair:
-        entry["perdu_s"] += secs
 
 
-def _start_counts(starts_of: dict[str, dict], since: datetime) -> dict:
-    """F2: the starts of a window, the starts refused (an answer of the start refused by the
-    code) and the time lost (the calls that followed, summed: an estimate from the journal,
-    the exact time of each lesson is in its `/cout` → `depart`)."""
+def _start_counts(
+    starts_of: dict[str, dict], since: datetime, delays: list[tuple[datetime, float]]
+) -> dict:
+    """F2: the starts of a window and the starts refused (an answer of the start refused by the
+    code), from the journal of the calls. R26: the time lost is the exact one kept for each
+    start refused (`start_delays`, `temps_perdu_mesures` of them; the older starts refused,
+    before migration 0021, have none), no longer an estimate from the calls."""
     mine = [e for e in starts_of.values() if e["at"] >= since]
     refused = [e for e in mine if e["refus"]]
-    lost = sum(e["perdu_s"] for e in refused)
+    measured = [lost for at, lost in delays if at >= since]
+    lost = sum(measured)
     return {
         "departs": len(mine),
         "departs_refuses": len(refused),
         "part_departs_refuses": _share(len(refused), len(mine)),
         "temps_perdu_departs_s": round(lost, 1),
-        "temps_perdu_par_refus_s": round(lost / len(refused), 1) if refused else None,
+        "temps_perdu_par_refus_s": round(lost / len(measured), 1) if measured else None,
+        "temps_perdu_mesures": len(measured),
     }
 
 

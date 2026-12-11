@@ -1,5 +1,6 @@
-"""F2: the starts refused counted on /admin (`suivi`, today and the last 7 days), with the
-time lost, read from the journal of the calls."""
+"""F2: the starts refused counted on /admin (`suivi`, today and the last 7 days), read from the
+journal of the calls. R26: the time lost is no longer estimated from the calls (exact times:
+`start_delays`, test_r26_suivis.py): none kept here, none shown."""
 
 from datetime import timedelta
 
@@ -47,6 +48,7 @@ def test_admin_counts_the_starts_refused_and_the_time_lost(client) -> None:  # n
     suivi = client.get("/admin/tableau").json()["suivi"]
     day, week = suivi["jour"], suivi["semaine"]
     assert (day["departs"], day["departs_refuses"], day["part_departs_refuses"]) == (2, 1, 0.5)
-    assert day["temps_perdu_departs_s"] == 13.0 and day["temps_perdu_par_refus_s"] == 13.0
     assert (week["departs"], week["departs_refuses"]) == (3, 2)
-    assert week["temps_perdu_departs_s"] == 15.5
+    for w in (day, week):  # R26: no exact time kept for these starts: no estimate either
+        assert w["temps_perdu_departs_s"] == 0.0 and w["temps_perdu_mesures"] == 0
+        assert w["temps_perdu_par_refus_s"] is None

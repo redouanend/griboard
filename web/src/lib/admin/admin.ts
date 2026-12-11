@@ -40,23 +40,29 @@ export interface Follow {
   cout_minute_usd: number | null;
   hors_contrat: number;
   /** F2: the starts (lessons started), those refused (an answer of the start refused by the
-   * code), and the time lost by the calls that followed (an estimate from the journal). Absent
-   * from an older API. */
+   * code). R26: the exact time lost by the starts refused kept in the database
+   * (`temps_perdu_mesures` of them; older ones have none). Absent from an older API. */
   departs?: number;
   departs_refuses?: number;
   part_departs_refuses?: number | null;
   temps_perdu_departs_s?: number;
   temps_perdu_par_refus_s?: number | null;
+  temps_perdu_mesures?: number;
 }
 
-/** F2: the starts refused of one window, in French: « 1/4 (25 %) · 13,0 s perdues (13,0 s par refus) ». */
+/** F2: the starts refused of one window, in French: « 1/4 (25 %) · 13,0 s perdues (13,0 s par refus) »
+ * (R26: the exact times, « , mesuré sur N » when some starts refused have none). */
 export function startsLine(f: Follow): string {
   if (!f.departs) return "—";
   const share = `${f.departs_refuses ?? 0}/${f.departs} (${percent(f.part_departs_refuses ?? null)})`;
   if (!f.departs_refuses) return share;
   const s = (v: number) => `${v.toFixed(1).replace(".", ",")} s`;
+  const measured = f.temps_perdu_mesures;
+  if (measured === 0) return `${share} · temps perdu non mesuré`;
   const each = f.temps_perdu_par_refus_s == null ? "" : ` (${s(f.temps_perdu_par_refus_s)} par refus)`;
-  return `${share} · ${s(f.temps_perdu_departs_s ?? 0)} perdues${each}`;
+  // R26: some starts refused before the exact measure (migration 0021): said
+  const part = measured !== undefined && measured < f.departs_refuses ? `, mesuré sur ${measured}` : "";
+  return `${share} · ${s(f.temps_perdu_departs_s ?? 0)} perdues${each}${part}`;
 }
 
 export const FOLLOW_WINDOWS = [

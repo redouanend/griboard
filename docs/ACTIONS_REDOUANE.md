@@ -953,3 +953,7 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 ## 11/12, 14 h 40 — urgent
 
 - [ ] **Facturation GitHub Actions** : depuis 13 h environ, GitHub refuse de lancer les CI (« recent account payments have failed or your spending limit needs to be increased »). Régler le moyen de paiement ou relever le plafond dans Settings → Billing & plans. Ensuite, Claude relance la CI de `main` (0e9f891) et de `f1-fluidite` (19bfd92), puis fusionne F1 si c'est vert.
+
+## Après R26 (12/12)
+
+- [ ] Migrations 0019, 0020 et 0021 : `cd api; uv run alembic upgrade head` (ta boucle le fait seule au redémarrage de l'API ; en production, à faire au déploiement). Sans 0021, le temps perdu des départs refusés n'est pas écrit.

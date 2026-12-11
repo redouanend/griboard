@@ -39,6 +39,7 @@ from typing import Any, Literal
 
 from app.config import get_settings
 from app.generation import controls
+from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
 from app.generation.forced import answer_schema, decode
@@ -340,6 +341,9 @@ class FilGenerator:
     # F1: a beat of any step validated in the stream (the step made of the beats so far, its
     # JSON): its voice is asked at once (the route sets it)
     on_temps: Callable[[FilSession, dict], None] | None = None
+    # R26: the exact time lost by a start refused, when step 1 is ready (/admin); None: kept
+    # nowhere but in `/cout` → `depart`
+    starts: Starts | None = None
 
     def _beat(self, raw: Any) -> None:
         if self.on_beat is None:
@@ -357,6 +361,28 @@ class FilGenerator:
         self.system = self.system or system_prompt()
 
     # --- journal ----------------------------------------------------------------------------
+
+    async def _start_ready(self, session: FilSession, t0: float) -> None:
+        """F2: step 1 ready (`start_s`). R26: a start refused gives its exact time lost to
+        `starts` (the database of /admin); never raises (the lesson goes on)."""
+        session.start_s = round(time.monotonic() - t0, 3)
+        if self.starts is None:
+            return
+        depart = start_refusals(self.records, session)
+        if not depart["refuse"]:
+            return
+        try:
+            await self.starts.add(
+                StartRecord(
+                    lesson=session.id,
+                    owner=session.owner,
+                    refused=depart["refus"],
+                    lost_s=float(depart["temps_perdu_s"] or 0.0),
+                    ready_s=float(session.start_s),
+                )
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("start delays: not kept for %s", session.id)
 
     async def _log(
         self,
@@ -1097,7 +1123,7 @@ class FilGenerator:
                 yield {"type": "header", "header": _dump(session.header)}
         if early:
             step = session.steps[0]
-            session.start_s = round(time.monotonic() - t0, 3)  # F2
+            await self._start_ready(session, t0)  # F2, R26
             yield {
                 "type": "step",
                 "step": _dump(step),
@@ -1178,7 +1204,7 @@ class FilGenerator:
             LLMMessage("assistant", compact({"header": _dump(header), "steps": [_dump(step)]})),
         ]
         _ = text
-        session.start_s = round(time.monotonic() - t0, 3)  # F2
+        await self._start_ready(session, t0)  # F2, R26
         yield {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
         yield {
             "type": "end",
