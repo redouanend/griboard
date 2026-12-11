@@ -949,3 +949,7 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] `ADMIN_EMAILS` (ou `ALERTE_EMAIL`) rempli : alertes d'erreurs et des liens de connexion.
 - [ ] `COMPTES_PAR_IP_JOUR=10`, `ROLE_FIGURE=haiku` (déjà dans le `.env` local).
 - [ ] **`STT_PROVIDER=mistral`** et **`MISTRAL_API_KEY`** (P1) : sans eux, Firefox et Brave n'ont pas de micro (leur reconnaissance du navigateur manque ou échoue avec « network » ; l'enregistrement part alors chez Mistral, Voxtral).
+
+## 11/12, 14 h 40 — urgent
+
+- [ ] **Facturation GitHub Actions** : depuis 13 h environ, GitHub refuse de lancer les CI (« recent account payments have failed or your spending limit needs to be increased »). Régler le moyen de paiement ou relever le plafond dans Settings → Billing & plans. Ensuite, Claude relance la CI de `main` (0e9f891) et de `f1-fluidite` (19bfd92), puis fusionne F1 si c'est vert.

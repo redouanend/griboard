@@ -674,3 +674,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - T4 : le `fil` garde 39 % de largeur. Si `duplicate` ou `axes` reviennent après la nouvelle demande, le code retire l'élément fautif (comme R5), la leçon continue.
 - R21 : tuile « crédit épuisé » sur `/admin` ; pause de 10 min fixe.
 - B3 : section 6 des CGU reformulée (plan du cours gardé, 30 jours depuis le dernier usage) avec nouvelle version (réacceptation D3) ; `b3-espace` reste dans le jeu du dimanche ; un fichier de cours de plusieurs pages ouvre « Un cours », un court reste « Une notion ».
+- 14 h 40 : F1 fusionnée seulement après une CI verte (CI bloquée par la facturation GitHub). Vérification réelle : essai guidé sur le PC après F1, avec une liste à cocher.
