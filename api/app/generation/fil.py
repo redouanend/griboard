@@ -2268,11 +2268,34 @@ def _without_praise(step: Step) -> Step:
         return out
 
     update: dict = {"beats": clean(step.beats)}
+    # R25: nor a farewell written on the board (« Bon sport ! »)
+    update["beats"] = [_board_without_farewell(beat) for beat in update["beats"]]
     if step.question is not None:
         update["question"] = step.question.model_copy(
             update={"solution": clean(step.question.solution)}
         )
     return step.model_copy(update=update)
+
+
+def _board_without_farewell(beat):
+    """R25: the texts and list items a mini-step writes, without a farewell sentence (a text
+    made only of one is kept as it is: never an empty block)."""
+    from app.generation.judge import no_praise
+
+    acts, changed = [], False
+    for act in beat.do or []:
+        el = getattr(act, "el", None)
+        kind = getattr(el, "type", "")
+        if kind == "text" and (fixed := no_praise(el.text)) and fixed != el.text:
+            act = act.model_copy(update={"el": el.model_copy(update={"text": fixed})})
+            changed = True
+        elif kind == "list":
+            items = [no_praise(i) or i for i in el.items]
+            if items != el.items:
+                act = act.model_copy(update={"el": el.model_copy(update={"items": items})})
+                changed = True
+        acts.append(act)
+    return beat.model_copy(update={"do": acts}) if changed else beat
 
 
 RESULT_SAY = "C'est bien ça : j'écris le résultat."

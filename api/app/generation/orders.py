@@ -121,6 +121,25 @@ _GO = (
     r"revenir|va|vas|aller|on reprend|on recommence|on retourne|on revient|on va|repars)"
 )
 
+# R25 (test of 11/12, « Recommence la vallée »): « recommence / refais / réécris / redessine »
+# followed by what to write again (1 to 4 words after an article): the code finds that element
+# on the board and plays it again in place (web: `redrawTarget`); none: the step being played.
+# A request for something new or different (« refais-le autrement », « refais un exemple »,
+# « pourquoi on recommence ? ») is no order: it goes to the tutor's decision.
+_REDO = (
+    r"(?:recommence|recommencer|recommences|refais|refaire|refait|reecris|reecrire|reecrit|"
+    r"redessine|redessiner|redessines|retrace|retracer)"
+)
+_NOT_REDO = (
+    r"autrement|differemment|pourquoi|comment|avec|sans|mais|pas|plus|jamais|quoi|exemple|"
+    r"etape|tout|depuis|debut|encore|autre|nouveau|nouvelle"
+)
+_REDRAW = (
+    rf"(?!.*\b(?:{_NOT_REDO})\b){_REDO}(?: moi| nous)? "
+    r"(?:le|la|l|les|ce|cet|cette|ces|ton|ta|tes|ma|mon|mes) "
+    r"(?P<cible>[a-z0-9]+(?: [a-z0-9]+){0,3})"
+)
+
 # (order, value, pattern): the first one that matches the whole cleaned sentence; the same
 # patterns, in the same order, in web/src/lib/lesson/orders.ts
 PATTERNS: tuple[tuple[str, str, str], ...] = (
@@ -175,6 +194,7 @@ PATTERNS: tuple[tuple[str, str, str], ...] = (
         r"(?: depuis le debut| du debut)?|"
         r"(?:recommence|recommencer)(?: depuis le debut| du debut)?",
     ),
+    ("redessiner", "", _REDRAW),
     (
         "precedente",
         "",
@@ -236,6 +256,7 @@ NAMES = (
     "pause",
     "reprendre",
     "etape",
+    "redessiner",
     "suivante",
     "precedente",
     "repeter",
@@ -262,9 +283,12 @@ def match(text: str) -> dict[str, Any] | None:
     if not words or len(words.split()) > MAX_WORDS:
         return None
     for name, value, src in PATTERNS:
-        if not re.fullmatch(f"(?:{src})", words):  # a pattern of ours (re caches it)
+        found = re.fullmatch(f"(?:{src})", words)  # a pattern of ours (re caches it)
+        if not found:
             continue
         out: dict[str, Any] = {"ordre": name}
+        if name == "redessiner":
+            out["cible"] = found.group("cible")
         if name == "etape":
             out["etape"] = next(
                 (_number(w) for w in words.split() if _number(w) is not None), 0

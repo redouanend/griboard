@@ -19,6 +19,7 @@ import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, 
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
 import { asideMarks, headerEnv, type BoardState, type ElState, type Element, type MarkState } from "./state";
+import { overflowScale } from "./fit";
 import { BOARD_BG, BRAND, INK, baseline, fitTitle, layoutRuns, prefixWidth, splitRuns, texLive, type BoardFont, type Run } from "./text";
 
 export type Theme = "light" | "dark";
@@ -648,10 +649,14 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
   }
   const tilt = "tilt" in lay ? lay.tilt : undefined;
   const [cx, cy] = [box[0] + box[2] / 2, box[1] + box[3] / 2];
+  // R25: a line wider than its box is drawn reduced to it, never out of its card or zone
+  const fit = lay.kind === "text" ? overflowScale(lay.lines, box[2], TEXT_PAD) : overflowScale(lay.items.flatMap((i) => i.lines), box[2], TEXT_PAD, lay.indent);
+  const squeeze = fit < 1 ? `translate(${x} ${y}) scale(${fit}) translate(${-x} ${-y})` : undefined;
   const transform = tilt ? `translate(${cx} ${cy}) rotate(${tilt[0]}) skewX(${tilt[1]}) translate(${-cx} ${-cy})` : undefined;
   return (
-    <g data-el={e.id} opacity={e.fade ? e.draw : 1} transform={transform}>
+    <g data-el={e.id} data-fit={fit < 1 ? fit.toFixed(3) : undefined} opacity={e.fade ? e.draw : 1} transform={transform}>
       {lay.aside && <AsideCard id={e.id} card={shift ? [lay.aside[0] + shift[0], lay.aside[1] + shift[1], lay.aside[2], lay.aside[3]] : lay.aside} p={e.fade ? 1 : e.draw} c={c} />}
+      <g transform={squeeze}>
       {e.aside && <AsideProgressMarks e={e} itemRows={itemRows} c={c} />}
       <LinesHighlight e={e} rows={rows} c={c} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
@@ -659,6 +664,7 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
       {e.itemStrike && e.itemStrike.p > 0 && (
         <StrikeMark id={`${e.id}-items`} p={e.itemStrike.p} lines={e.itemStrike.items.flatMap((k) => (itemRows[k] ? strikeLines(itemRows[k], c) : []))} />
       )}
+      </g>
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
   );

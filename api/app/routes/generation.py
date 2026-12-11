@@ -2655,7 +2655,14 @@ async def fil_order(session_id: str, body: OrderBody) -> dict:
     out: dict[str, Any] = {"type": "ordre", "ordre": name}
     main = [p.id for p in session.header.plan if not is_mini(p.id)] if session.header else []
     here = _main_step(session, body.after, main)
-    if name == "etape":
+    if name == "redessiner":
+        # R25: the browser plays the element named again in place and only tells the API; when
+        # it found none on the board, it asks here: the step being played, from its start
+        out["cible"] = found["cible"]
+        if here < 0:
+            return {"type": "modele"}
+        out["revenir"] = main[here]
+    elif name == "etape":
         n = int(found.get("etape") or 0)
         if n == 0:
             if here < 0:
@@ -2692,6 +2699,7 @@ async def fil_order(session_id: str, body: OrderBody) -> dict:
             "remis_apres_ordre": body.remis_apres_ordre,
             **({"impossible": True} if "impossible" in out else {}),
             **({"revenir": out["revenir"]} if "revenir" in out else {}),  # Q1: the trace
+            **({"cible": out["cible"]} if "cible" in out else {}),  # R25
         }
     )
     log.info(

@@ -14,8 +14,8 @@ from app.generation.settle import asking, ordered, taken_back
 
 def test_the_corpus_is_whole() -> None:
     corpus = corpus_oral.load()
-    assert len(corpus) == 180
-    assert len({e["id"] for e in corpus}) == 180
+    assert len(corpus) == 186  # R25: 3 « recommence la vallée » and 3 of their traps
+    assert len({e["id"] for e in corpus}) == 186
     by = Counter(e["famille"] for e in corpus)
     assert by["piege"] >= 50 and by["ordre"] >= 30 and by["question"] >= 20
     assert by["reponse"] >= 20 and by["hesitation"] >= 15

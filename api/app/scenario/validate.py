@@ -278,6 +278,33 @@ class _Pass:
     def step_id(self, index: int) -> str:
         return self.s.steps[index].id
 
+    def _annex_wide(self, step: int) -> bool:
+        """R25 (test of 11/12, « Ta question »): a mini-step written in an answer zone (T4) uses
+        the zone's wide part: its texts go in `fil`, its sticky notes in `visuel`; an aside stays
+        an aside only when the mini-step also writes in `fil` (a real aside)."""
+        if not getattr(self.header, "quatre_zones", False) or not (0 <= step < len(self.s.steps)):
+            return False
+        return is_annex(self.step_id(step))
+
+    def block_zone(self, d: Drawn) -> str:
+        """T4: the zone a block is written in (`written_zone`), R25: on an answer zone, an aside
+        without any text in `fil` beside it goes in `fil`."""
+        zone = written_zone(d.el)
+        if zone != "aparte" or not self._annex_wide(d.step):
+            return zone
+        cache = self.__dict__.setdefault("_real_aside", {})
+        if d.step not in cache:
+            cache[d.step] = any(
+                o.step == d.step
+                and o.id not in self.tl.sections
+                and self._is_text(o)
+                and getattr(o.el, "at", None) is None
+                and not getattr(o.el, "in_", None)
+                and written_zone(o.el) == "fil"
+                for o in self.drawn.values()
+            )
+        return "aparte" if cache[d.step] else "fil"
+
     def report(self, p: Problem, step: int) -> None:
         if step >= self.scope and p.key not in self.problems:
             self.problems[p.key] = p
@@ -417,9 +444,14 @@ class _Pass:
         """Width a text-like element is wrapped in (padding included)."""
         at = d.el.at
         if at is None:
-            if getattr(d.el, "aside", False):
+            if d.id in self.tl.sections:
+                return FULL_COL[1]
+            # R25: the zone the block is written in, `zone` included (T4: `"zone": "aparte"`
+            # was wrapped as wide as the left column, then drawn on its narrow card)
+            zone = self.block_zone(d) if self.cahier else "fil"
+            if zone == "aparte" or (not self.cahier and getattr(d.el, "aside", False)):
                 return ASIDE_TEXT_W
-            return FULL_COL[1] if d.id in self.tl.sections else TEXT_COL[1]
+            return FIGURE_COL[1] if zone == "visuel" else TEXT_COL[1]
         if isinstance(at, Anchor):
             return ANCHOR_MAX_W
         if isinstance(at, Center):
@@ -525,8 +557,10 @@ class _Pass:
             frame = self.figures[fig]
         elif self.cahier and d.id in self.flow_ids:
             col = FULL_COL if d.id in self.tl.sections else TEXT_COL
-            if getattr(d.el, "aside", False):  # its card in `marge` (S08n)
+            if self.block_zone(d) == "aparte":  # its card in `marge` (S08n)
                 col = MARGE_COL
+            elif d.id not in self.tl.sections and self.block_zone(d) == "visuel":
+                col = FIGURE_COL
             left = ANNEX_X0 if is_annex(self.step_id(d.step)) and self.annexes else 0.0
             frame = Rect(left + col[0], 0, col[1], self.extent)
         else:
@@ -709,7 +743,7 @@ class _Pass:
                 and self._is_text(d)
                 and getattr(d.el, "at", None) is None
                 and not getattr(d.el, "in_", None)
-                and written_zone(d.el) == "fil"
+                and self.block_zone(d) == "fil"
             ):
                 h = self._size(d, TEXT_COL[1])[1] + BLOCK_GAP
                 self.section_h[sec] = self.section_h.get(sec, 0.0) + h
@@ -722,7 +756,9 @@ class _Pass:
                 zone = figure_zone(el.w, el.fit, el.large)[0]
                 if el.with_ is not None and any(b.id == el.with_ for b in before):
                     before = before[: [b.id for b in before].index(el.with_)]
-            elif kind == "note" or written_zone(el) == "aparte":
+            elif kind == "note" and self._annex_wide(d.step):
+                zone = "figures"  # R25: on an answer zone, a sticky note goes in `visuel`
+            elif kind == "note" or self.block_zone(d) == "aparte":
                 zone = "marge"
             elif (
                 self._is_text(d)
@@ -798,7 +834,7 @@ class _Pass:
                 self.blanks[self.step_id(d.step)] = flow.blank()
             box = self.boxes[d.id] = flow.section(size, self.section_needs.get(d.id))
             return "section", box
-        zone = written_zone(el)
+        zone = self.block_zone(d)
         aside = zone == "aparte"
         col_w = ASIDE_TEXT_W if aside else FIGURE_COL[1] if zone == "visuel" else TEXT_COL[1]
         size = self._size(d, col_w)
@@ -851,7 +887,7 @@ class _Pass:
         live = lambda px: lambda t: self.live(t, px)  # noqa: E731
         w = MARGE_COL[1]  # S08n: in `marge`; too tall there, in `figures` (as before)
         h = note_body(d.el, live, w)["h"]
-        if h > FIGURE_MAX_H:
+        if h > FIGURE_MAX_H or self._annex_wide(d.step):  # R25: an answer zone: `visuel`
             w = NOTE_COL_W
             h = note_body(d.el, live, w)["h"]
         self.notes[d.id] = flow.note(h, d.id, w)

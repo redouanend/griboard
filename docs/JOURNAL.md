@@ -1318,3 +1318,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prompt au fil : `FIL_QUESTION_RULE` (« chercher avant la réponse »), `FIL_RIGOR` ; prompt de base inchangé.
 - Tests : pytest 2649 + 3 sautés (`test_p3_controles.py` 41), ruff OK, banc simulé 22/22 valides. CI bloquée (facturation).
 - Reste : voir « Reste de P3 » dans ETAT.
+
+## R25 — « Recommence la vallée » et la page « Ta question » (11/12/2026, branche `r25-recommence`)
+- Ordre direct `redessiner` (« recommence / refais / réécris / redessine » + élément) : l'élément nommé rejoué sur place avec sa voix puis retour où on était ; rien de nommé : l'étape en cours (API `revenir`). Situation `recommence` (3 variantes par tuteur), corpus Q1 186 phrases.
+- Zone de réponse (`qN`) en T4 : apartés sans texte du `fil` → `fil`, post-it → `visuel` ; vrai aparté gardé.
+- Cause du texte qui sortait des post-it : `"zone": "aparte"` coupé à 624 px au lieu de 288 (`text_width`) ; filet `fit.ts` dans le lecteur.
+- « Bon sport ! » venait du modèle : phrase d'adieu seule retirée des phrases dites et des textes de mini-étape.
+- « Petite pause » ne s'ouvre plus pendant l'attente d'une réponse de `/bloc` ou d'une zone (`busy`).
+- Tests : pytest 2646 + 3 sautés, Vitest 1180, e2e `r25-recommence` 5/5 et fichiers touchés verts. CI bloquée par la facturation.
