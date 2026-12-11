@@ -1311,3 +1311,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Carte de fin : post-it des étoiles à droite du titre, cinq boutons sur une ligne, offre de visite sur une ligne : tout tient en 1280 × 720 et 1280 × 800.
 - Grand vide au début : le post-it « Au programme » poussait le titre de l'étape 1 sous lui (règle S08n de la figure pleine largeur) ; réservé sur un tableau en quatre zones (`CahierFlow.programme_y`) ; anciennes leçons inchangées.
 - Tests : pytest 2610 + 3 sautés (`test_r23_affichage.py` 2), Vitest 1167 (`r23.test.ts` 9), e2e touchés verts ; CI bloquée par la facturation GitHub.
+
+## P3 — Contrôles de pédagogie de l'essai du 11/12 (11/12/2026, branche `p3-controles`)
+- Nouveau `api/app/generation/controls.py` : réponse écrite ou dite avant sa question (`given`), monotonie contredite par la courbe de l'étape (`claim`, SymPy ou évaluateur restreint, jamais `eval`), consigne lue à voix haute (`said`).
+- `FilGenerator._controls` : temps fautif redemandé une fois, puis phrase fautive retirée par le code (jamais la question), journal `dropped`.
+- Prompt au fil : `FIL_QUESTION_RULE` (« chercher avant la réponse »), `FIL_RIGOR` ; prompt de base inchangé.
+- Tests : pytest 2649 + 3 sautés (`test_p3_controles.py` 41), ruff OK, banc simulé 22/22 valides. CI bloquée (facturation).
+- Reste : voir « Reste de P3 » dans ETAT.
