@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { percent, rolesOf, tokens, type Follow } from "./admin";
+
+const follow = (roles: Record<string, number>): Follow => ({
+  depuis: "2026-12-11T00:00:00+01:00",
+  jetons_par_role: Object.fromEntries(Object.entries(roles).map(([r, usd]) => [r, { entree: 1, cache: 0, sortie: 1, total: 2, cout_usd: usd }])),
+  etapes: 0,
+  etapes_escaladees: 0,
+  part_escalade: null,
+  alerte_escalade: false,
+  phrases_voix: 0,
+  phrases_cache: 0,
+  part_cache_voix: null,
+  lecons: 0,
+  minutes_lecon: 0,
+  cout_lecons_usd: 0,
+  cout_minute_usd: null,
+  hors_contrat: 0,
+});
+
+describe("P1: the costs followed on /admin", () => {
+  it("writes shares and tokens in French", () => {
+    expect(percent(0.1234)).toBe("12,3 %");
+    expect(percent(null)).toBe("—");
+    expect(tokens(950)).toBe("950");
+    expect(tokens(12_345)).toBe("12,3 k");
+    expect(tokens(4_560_000)).toBe("4,56 M");
+  });
+
+  it("lists every role, the most expensive of the 7 days first", () => {
+    const week = follow({ scenario: 1, echanges: 0.2, escalade: 3 });
+    const day = follow({ figure: 0.01 });
+    expect(rolesOf({ jour: day, semaine: week })).toEqual(["escalade", "scenario", "echanges", "figure"]);
+  });
+});

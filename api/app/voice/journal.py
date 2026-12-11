@@ -34,7 +34,7 @@ class TtsCallRecord:
     words: int = 0  # word timings received
     cost_usd: float = 0.0
     total_s: float = 0.0
-    outcome: str = ""  # "ok" or "erreur"
+    outcome: str = ""  # "ok" or "erreur"; P1: "cache" (served without a synthesis, cost 0)
     error: str = ""
     lesson: str = ""  # S11c: lesson id (voice of a lesson)
     student: str = ""  # S11c: student id, when there is one

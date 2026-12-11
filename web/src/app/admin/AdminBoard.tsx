@@ -3,7 +3,7 @@
 // and cost per minute counted, margin, then the students (sort by a column, search).
 import { useEffect, useMemo, useState } from "react";
 
-import { COLUMNS, day, eur, fetchBoard, searchRows, sortRows, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
+import { COLUMNS, day, eur, fetchBoard, FOLLOW_WINDOWS, percent, rolesOf, searchRows, sortRows, tokens, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
 
 const three = (w: Windows, show: (v: number) => string) => `${show(w.jour)} · ${show(w.mois)} · ${show(w.total)}`;
 const perMinute = (v: number | null) => (v === null ? "—" : usd(v, 4));
@@ -62,6 +62,7 @@ export function AdminBoard() {
           </small>
         </div>
       </div>
+      {board.suivi && <FollowedCosts follow={board.suivi} />}
       <h2>Par offre</h2>
       <table className="admin-table" data-testid="admin-per-offer">
         <thead><tr><th align="left">Offre</th><th align="right">Jour</th><th align="right">Mois</th><th align="right">Total</th></tr></thead>
@@ -107,5 +108,52 @@ export function AdminBoard() {
         </table>
       </div>
     </section>
+  );
+}
+
+/** P1: the costs followed, today and over the last 7 days (read from the journals). */
+function FollowedCosts({ follow }: { follow: NonNullable<Board["suivi"]> }) {
+  const windows = FOLLOW_WINDOWS.map((w) => ({ ...w, f: follow[w.key] }));
+  const roles = rolesOf({ jour: follow.jour, semaine: follow.semaine });
+  const alert = windows.filter((w) => w.f.alerte_escalade);
+  return (
+    <>
+      <h2>Coûts suivis</h2>
+      {alert.length > 0 && (
+        <p className="admin-alert" role="alert" data-testid="admin-escalation-alert">
+          Escalade vers Sonnet au-dessus de {percent(follow.seuil_escalade)} : {alert.map((w) => `${w.label.toLowerCase()} ${percent(w.f.part_escalade)}`).join(" · ")}.
+        </p>
+      )}
+      <table className="admin-table" data-testid="admin-follow">
+        <thead><tr><th align="left">Mesure</th>{windows.map((w) => <th key={w.key} align="right">{w.label}</th>)}</tr></thead>
+        <tbody>
+          <tr data-row="escalade">
+            <td>Étapes passées à Sonnet</td>
+            {windows.map((w) => <td key={w.key} align="right" className={w.f.alerte_escalade ? "admin-loss" : ""}>{percent(w.f.part_escalade)} <small>({w.f.etapes_escaladees}/{w.f.etapes})</small></td>)}
+          </tr>
+          <tr data-row="cache">
+            <td>Phrases de voix servies par le cache</td>
+            {windows.map((w) => <td key={w.key} align="right">{percent(w.f.part_cache_voix)} <small>({w.f.phrases_cache}/{w.f.phrases_voix})</small></td>)}
+          </tr>
+          <tr data-row="minute">
+            <td>Coût moyen d&apos;une minute de leçon</td>
+            {windows.map((w) => <td key={w.key} align="right">{w.f.cout_minute_usd === null ? "—" : usd(w.f.cout_minute_usd, 4)} <small>({w.f.lecons} leçons, {w.f.minutes_lecon.toFixed(1)} min)</small></td>)}
+          </tr>
+          <tr data-row="hors-contrat">
+            <td>Champs hors contrat (décisions, jugements)</td>
+            {windows.map((w) => <td key={w.key} align="right">{w.f.hors_contrat}</td>)}
+          </tr>
+          {roles.map((r) => (
+            <tr key={r} data-role={r}>
+              <td>Jetons · {r}</td>
+              {windows.map((w) => {
+                const t = w.f.jetons_par_role[r];
+                return <td key={w.key} align="right">{t ? <>{tokens(t.total)} <small>(entrée {tokens(t.entree)}, cache {tokens(t.cache)}, sortie {tokens(t.sortie)} · {usd(t.cout_usd)})</small></> : "—"}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

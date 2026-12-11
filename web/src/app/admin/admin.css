@@ -14,3 +14,4 @@
 .admin-search { width: min(420px, 100%); padding: 6px 10px; border: 1px solid #d9d0bf; border-radius: 8px; font: inherit; margin-bottom: 8px; }
 .admin-cancel { color: #b4441f; display: block; }
 .admin-loss { color: #b4441f; }
+.admin-alert { color: #b4441f; font-weight: 600; margin: 4px 0 8px; } /* P1: escalation above the threshold */

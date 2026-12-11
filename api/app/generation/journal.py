@@ -65,6 +65,15 @@ def error_messages(errors: Iterable[Any]) -> list[str]:
     return out
 
 
+# P1: a note of a field the model wrote outside its contract (judge.py), kept with the messages
+NOTE_PREFIX = "champ: "
+
+
+def unknown_count(records: Iterable[CallRecord]) -> int:
+    """P1: the fields written outside the contract (unknown, unknown value, odd item)."""
+    return sum(1 for r in records for m in r.error_messages if m.startswith(NOTE_PREFIX))
+
+
 class Journal(Protocol):
     async def add(self, record: CallRecord) -> None: ...
 

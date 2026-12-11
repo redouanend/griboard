@@ -19,7 +19,7 @@ import re
 import time
 import unicodedata
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -28,6 +28,7 @@ from app.generation import actions as register
 from app.generation import coherence, referent
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
+from app.generation.journal import NOTE_PREFIX
 from app.generation.presented import PresentationState, render
 from app.generation.settle import back_decision, other_notion_asked, settle
 from app.providers.limits import Priority, call_context
@@ -369,6 +370,9 @@ class Judgement:
     cost_usd: float = 0.0
     latency_s: float = 0.0
     usage: Usage = field(default_factory=Usage)
+    # P1: what the model wrote outside the contract (logged, counted); why a judgement failed
+    notes: list[str] = field(default_factory=list)
+    cause: str = ""
 
     def public(self) -> dict[str, Any]:
         return {
@@ -546,15 +550,31 @@ def judge_message(statement: str, question, given: str, wrong: int = 0) -> str:
     )
 
 
-def read_judged(text: str) -> _Judged | None:
+def read_judged_full(text: str) -> tuple[_Judged | None, str, list[str]]:
+    """The judgement read; why not ("illisible": no JSON, "format: …": the contract broken, P1:
+    asked again once) and what was left out of it (`notes`, unknown fields: logged, counted)."""
     try:
         raw = extract_json(text)
     except Exception:  # noqa: BLE001 - any unreadable answer: not judged
-        return None
+        return None, "illisible", []
+    if not isinstance(raw, dict):
+        return None, "illisible", []
+    notes = [f"{NOTE_PREFIX}inconnu {k}" for k in unknown_fields(raw, _Judged)][:MAX_NOTES]
+    for name in [k for k, v in raw.items() if v is None and k != "verdict"]:
+        raw.pop(name)
+    bad = mistyped(raw, {"ce_qui_manque": 300, "relance": 300}, {})
+    if bad:
+        return None, bad, notes
     try:
-        return _Judged.model_validate(raw)
-    except ValidationError:
-        return None
+        return _Judged.model_validate(raw), "", notes
+    except ValidationError as err:
+        first = err.errors()[0]
+        where = ".".join(str(x) for x in first.get("loc", ()))
+        return None, f"format: {where}: {first.get('msg', '')}"[:200], notes
+
+
+def read_judged(text: str) -> _Judged | None:
+    return read_judged_full(text)[0]
 
 
 # R2 (test of 10/12, point 33): « (C'est une) (très) bonne question » is forbidden since I3; the
@@ -607,26 +627,51 @@ async def judge(
     )
     request = _short(request, tone)
     t0 = time.monotonic()
-    try:
-        with call_context(priority=Priority.LIVE):
-            response = await llm.complete(request)
-    except Exception:  # noqa: BLE001 - the lesson never stops on a judgement
-        return Judgement(None, "modele", latency_s=time.monotonic() - t0)
-    out = read_judged(response.text)
-    paid = round(cost(spec, response.usage), 6)
+    paid, usage, notes, why = 0.0, Usage(), [], ""
+    out: _Judged | None = None
+    # P1: a judgement whose contract is broken (a known field of the wrong type, a verdict
+    # unknown) is asked once more, like an invalid decision; unreadable or failed: not judged
+    for _ in range(2):
+        try:
+            with call_context(priority=Priority.LIVE):
+                response = await llm.complete(request)
+        except Exception as err:  # noqa: BLE001 - the lesson never stops on a judgement
+            why = _why(err)
+            break
+        out, why, found = read_judged_full(response.text)
+        paid += round(cost(spec, response.usage), 6)
+        usage = _added(usage, response.usage)
+        notes += found
+        if out is not None or not why.startswith("format"):
+            break
+        log.warning("judgement refused by the contract (%s): asked again", why)
+    if notes:
+        log.warning("judgement: outside the contract: %s", "; ".join(notes))
     if out is None:
         return Judgement(
-            None, "modele", cost_usd=paid, latency_s=time.monotonic() - t0, usage=response.usage
+            None,
+            "modele",
+            cost_usd=round(paid, 6),
+            latency_s=time.monotonic() - t0,
+            usage=usage,
+            notes=notes[:MAX_NOTES],
+            cause=why,
         )
     return Judgement(
         out.verdict,
         "modele",
         _spoken(out.ce_qui_manque) if out.verdict != "juste" else "",
         without_reaction(_spoken(out.relance)) if gribou else _spoken(out.relance),
-        paid,
+        round(paid, 6),
         time.monotonic() - t0,
-        response.usage,
+        usage,
+        notes=notes[:MAX_NOTES],
     )
+
+
+def _added(a: Usage, b: Usage) -> Usage:
+    """P1: the usage of two calls (a judgement asked again) as one."""
+    return Usage(**{f.name: getattr(a, f.name) + getattr(b, f.name) for f in fields(Usage)})
 
 
 Reponse = Literal["repondre", "preciser", "taire", "escalader"]
@@ -886,6 +931,8 @@ class Decision:
     first_s: float = 0.0  # O1: the first sentence streamed this long after the call began
     # R16: what the request is about (« reponse », « etape », « doute ») after the code's rule
     about: str = ""
+    # P1: what the model wrote outside the contract (unknown fields...): logged and counted
+    notes: list[str] = field(default_factory=list)
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -982,27 +1029,83 @@ def _clip(text: str, limit: int) -> str:
     return cut[: end + 1] if end >= limit // 2 else cut
 
 
-def read_decided_why(text: str) -> tuple[_Decided | None, str]:
-    """S13ze: the decision read, and why not when it is None ("format: …"). A field too long
-    is cut rather than refused (before, an answer of 601 characters was a failed answer)."""
+# P1 (DECISIONS 11/12 02 h 10, strict decisions): what the model wrote outside the contract is
+# never dropped in silence. An unknown field, an unknown value of a field that changes nothing
+# (pedagogy, `porte`, an intent) or an item of the wrong kind in a list is noted (`notes`: logged
+# and counted, `unknown_fields` in /cout) and the valid decision is played; a known field of the
+# wrong type (a text that is not a text, a list that is not a list) makes the decision invalid:
+# asked again once. `null` is read as the field left out.
+MAX_NOTES = 6
+_SCALARS = (str, int, float)
+
+
+def _name(value: object) -> str:
+    """A field name or value of the model, short and on one line (data, never an order)."""
+    return re.sub(r"\s+", " ", str(value))[:40]
+
+
+def unknown_fields(raw: object, model: type[BaseModel]) -> list[str]:
+    """P1: the keys of `raw` the contract `model` does not know."""
+    if not isinstance(raw, dict):
+        return []
+    known = set(model.model_fields)
+    return [_name(k) for k in raw if k not in known]
+
+
+def mistyped(raw: dict, texts: dict[str, int], lists: dict[str, int]) -> str:
+    """P1: the first known field of the wrong type ("format: dit: …"), "" when none."""
+    for name in texts:
+        if raw.get(name) is not None and not isinstance(raw[name], str):
+            return f"format: {name}: texte attendu ({type(raw[name]).__name__})"
+    for name in lists:
+        value = raw.get(name)
+        if value is not None and not isinstance(value, list):
+            return f"format: {name}: liste attendue ({type(value).__name__})"
+        if value is not None and not all(isinstance(x, _SCALARS) for x in value):
+            return f"format: {name}: liste de textes attendue"
+    return ""
+
+
+def read_decided_full(text: str) -> tuple[_Decided | None, str, list[str]]:
+    """S13ze: the decision read, why not when it is None ("format: …") and (P1) what was left
+    out of it (`notes`, each "champ: …"). A field too long is cut rather than refused (before,
+    an answer of 601 characters was a failed answer)."""
     try:
         raw = extract_json(text)
     except Exception as err:  # noqa: BLE001 - any unreadable answer: not decided
-        return None, f"format: {err}"[:200]
+        return None, f"format: {err}"[:200], []
+    if not isinstance(raw, dict):
+        return None, "format: un objet JSON est attendu", []
+    notes = [f"{NOTE_PREFIX}inconnu {k}" for k in unknown_fields(raw, _Decided)]
+    for name in [k for k, v in raw.items() if v is None]:
+        raw.pop(name)  # null: the field left out (its default)
+    bad = mistyped(raw, _TEXT_LIMITS, _LIST_LIMITS)
+    if not bad and "tableau" in raw and not isinstance(raw["tableau"], list):
+        bad = f"format: tableau: liste attendue ({type(raw['tableau']).__name__})"
+    if bad:
+        return None, bad[:200], notes[:MAX_NOTES]
     for name, limit in _TEXT_LIMITS.items():
         if name in raw:
-            raw[name] = _clip(raw[name], limit) if isinstance(raw[name], str) else ""
+            raw[name] = _clip(raw[name], limit)
     for name, limit in _LIST_LIMITS.items():
         if name in raw:
-            value = raw[name] if isinstance(raw[name], list) else []
-            raw[name] = [str(x) for x in value[:limit]]
-    _allowed_values(raw)
+            raw[name] = [str(x) for x in raw[name][:limit]]
+    odd = [x for x in raw.get("tableau", []) if not isinstance(x, dict)]
+    if odd:
+        notes.append(f"{NOTE_PREFIX}tableau: {len(odd)} élément(s) non objet")
+    notes += _allowed_values(raw)
+    notes = notes[:MAX_NOTES]
     try:
-        return _Decided.model_validate(raw), ""
+        return _Decided.model_validate(raw), "", notes
     except ValidationError as err:
         first = err.errors()[0]
         where = ".".join(str(x) for x in first.get("loc", ()))
-        return None, f"format: {where}: {first.get('msg', '')}"[:200]
+        return None, f"format: {where}: {first.get('msg', '')}"[:200], notes
+
+
+def read_decided_why(text: str) -> tuple[_Decided | None, str]:
+    out, why, _ = read_decided_full(text)
+    return out, why
 
 
 def _key(value: object) -> str:
@@ -1047,24 +1150,29 @@ _NEAR: dict[str, dict[str, str]] = {
 }
 
 
-def _allowed_values(raw: dict) -> None:
+def _allowed_values(raw: dict) -> list[str]:
     """I4: each enumerated field brought back to its permitted spelling (« Répondre » ->
     « repondre »), or to a permitted value of the same meaning (`_NEAR`); an unknown pedagogy
     (it changes nothing that is done) falls back to its default; unknown intents are dropped
-    when a known one remains. Anything else unknown stays as it is: refused by the contract."""
+    when a known one remains. Anything else unknown stays as it is: refused by the contract.
+    P1: what is dropped is given back as notes (logged and counted, never silent)."""
+    notes: list[str] = []
     for name, near in _NEAR.items():
         if isinstance(raw.get(name), str) and raw[name]:
             found = near.get(_key(raw[name]))
             if found is not None:
                 raw[name] = found if name == "porte" else found or _key(raw[name])
             elif name in ("pedagogie", "porte"):
-                raw.pop(name)
+                notes.append(f"{NOTE_PREFIX}{name} inconnu {_name(raw.pop(name))}")
     for name in ("actions", "intentions"):
         if isinstance(raw.get(name), list):
             raw[name] = [_key(x) or x for x in raw[name]]
     known = [i for i in raw.get("intentions", []) if i in INTENTS]
     if known:
+        dropped = [i for i in raw["intentions"] if i not in INTENTS]
+        notes += [f"{NOTE_PREFIX}intention inconnue {_name(i)}" for i in dropped]
         raw["intentions"] = known
+    return notes
 
 
 def read_decided(text: str) -> _Decided | None:
@@ -1191,7 +1299,9 @@ def _decision(
     soft_ok: bool = False,
     quiet: bool = False,
 ) -> Decision:
-    out, why = read_decided_why(text)
+    out, why, notes = read_decided_full(text)
+    if notes and not quiet:
+        log.warning("intervention: outside the contract: %s", "; ".join(notes))
     fallback: Decision | None = None
     paid = round(cost(spec, usage), 6)
     wrong = why or (contradiction(out, state, heard) if out is not None else "")
@@ -1259,6 +1369,7 @@ def _decision(
             usage=usage,
             cause=wrong if wrong.startswith("format") else f"contrat: {wrong}",
             fallback=fallback,
+            notes=notes,
         )
     head = {
         "intentions": list(out.intentions),
@@ -1280,6 +1391,7 @@ def _decision(
             usage,
             refused=True,
             category=category if category in CATEGORIES else "autre",
+            notes=notes,
             **head | {"reponse": "repondre"},
         )
     silent = out.reponse == "taire"
@@ -1312,6 +1424,7 @@ def _decision(
         impossible=impossible,
         target=_spoken(out.cible)[:200],
         about=referent.about(heard, out.porte, state.dernier if state is not None else None),
+        notes=notes,
         **head,
     )
 

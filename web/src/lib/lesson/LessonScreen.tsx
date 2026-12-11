@@ -66,6 +66,7 @@ import { CutFlow } from "./cutflow";
 import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
+import { MicPrivacy } from "./mic-privacy";
 import { listen, micKind, type Listening } from "./speech";
 import { blockBarOn } from "./blocks";
 import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
@@ -2213,7 +2214,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [listenWanted, micRestarts]); // eslint-disable-line react-hooks/exhaustive-deps -- devMode never changes
   useEffect(() => {
     if (!listenNote) return;
-    const t = window.setTimeout(() => setListenNote(false), 7000);
+    const t = window.setTimeout(() => setListenNote(false), 12000); // P1: time to read the link
     return () => window.clearTimeout(t);
   }, [listenNote]);
   // S13i: the tutor's sentence joins the log of what the application says (echo of any voice)
@@ -3339,7 +3340,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             title={settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
             aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>{cahier ? <MicIcon /> : "🎙️"}</button>
         )}
-        {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}</span>}
+        {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}<MicPrivacy /></span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
         {canHand ? (
           <button className="text-btn" data-action="hand" data-visite="main" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}

@@ -1641,6 +1641,15 @@ async def _log_exchange(
         record.escalation_reason = cause
         record.error_messages = [cause]
         log.warning("exchange failed (%s, %s, %s): %s", label, step, session.id, cause)
+    if found.notes:  # P1: outside the contract: never silent (counted: `unknown_fields`)
+        record.error_messages = [*record.error_messages, *found.notes]
+        log.warning(
+            "exchange outside the contract (%s, %s, %s): %s",
+            label,
+            step,
+            session.id,
+            "; ".join(found.notes),
+        )
     generator.records.append(record)
     await generator.journal.add(record)
 
