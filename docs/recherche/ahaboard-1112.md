@@ -48,3 +48,21 @@ Toutes les interventions ont été **tapées**, jamais dites au micro. Éditeur 
 3. **Réponses rapides en boutons** sous chaque question du tuteur, y compris les questions ouvertes (« Je sais déjà » / « On revoit »).
 4. **Illustrations dessinées** : à chiffrer (coût d'une image, délai) avant de décider. Nos schémas vecteurs sont plus justes, mais moins beaux pour une scène de la vie courante.
 5. **« Recommence l'étape 1 » avec une étape réécrite** plutôt que rejouée : à proposer en option (« la même » / « autrement »).
+
+## Leur page « Nouveautés » (19 octobre – 29 novembre 2026), rapprochée de Griboard
+
+Ils publient une nouveauté par semaine.
+
+| Leur nouveauté | Chez nous | Suite proposée |
+|---|---|---|
+| Barre compacte en bas (micro et message réunis) ; la main levée envoie en un clic « Pas compris », « Plus de détails » ou « Un exemple » | Barre du bas avec micro, main levée et champ | **Ajouté à A1** : la main levée propose ces 3 envois en un clic |
+| Écriture du tableau « Manuscrite » ou « Imprimée » dans les réglages | Polices manuscrites seulement dans la leçon (le lecteur de dev a plusieurs polices) | Petite session : réglage « Écriture du tableau » |
+| PDF : barre de progression page par page ; le tuteur voit les schémas et figures de chaque page | G2 : crans « Je lis ton document (pages 3 et 4) » ; depuis R11, l'étape 1 part du **texte brut**, sans les figures | À surveiller : une notion dont le cours repose sur un schéma perd ce schéma à l'étape 1 |
+| Déplacer le tableau à la souris (glisser) ; un clic pose une question | Rien | **Ajouté à A2** (glisser pour se déplacer) ; le clic est dans A1 |
+| Mode sombre ; barre Leçon / Espaces / Explorer, historique | Thème sombre (C3) ; « Mes tableaux » | — |
+| Télécharger le tableau (avec la progression, le nom de la leçon, formules et images gardées) | Rien | Plus tard : export PNG ou PDF du tableau |
+| Partager le replay avec la voix, exporter une vidéo, Communauté | Lien de partage seulement | Plus tard (la vidéo coûte cher à produire) |
+| « Espaces » : un manuel ou des diapos deviennent des chapitres et des leçons, avec un plan modifiable et la reprise là où on s'était arrêté | « Mon examen » : notions d'un cours, un tableau par notion, « Vue », reprise | Proche : « Mon examen » pourrait devenir un espace de cours (plan modifiable, progression) |
+| Bibliothèque de cours (13 cours complets, puis des dizaines), exercices de manuel, annales par région, petit exercice après chaque leçon | Rien | Stratégie de contenu, à décider (coût, droits des manuels) |
+| 6 tuteurs avec leur style et leur voix, changeables en pleine leçon | 4 tuteurs + Gribou ; changement possible dans les réglages | — |
+| Corrections : la voix ne grésille plus quand le micro est actif (iPhone) ; boutons du bas qui ne se chevauchent plus sur téléphone | À vérifier sur téléphone | Ajouter au prochain essai sur téléphone |
