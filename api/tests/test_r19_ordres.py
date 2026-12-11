@@ -29,6 +29,8 @@ def test_case(case):
         want["etape"] = case["etape"]
     if "valeur" in case:
         want["valeur"] = case["valeur"]
+    if "cible" in case:  # R25
+        want["cible"] = case["cible"]
     assert got == want
 
 

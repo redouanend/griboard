@@ -1,4 +1,4 @@
-"""Q1: the corpus of understanding (180 sentences said in a lesson, `corpus_oral.json`).
+"""Q1: the corpus of understanding (186 sentences said in a lesson, `corpus_oral.json`).
 
 Each sentence goes through the real chain of the lesson: the direct orders first (R19, the
 code alone), then the decision of the exchange model (I2, « haiku »), asked again once when the
@@ -78,6 +78,8 @@ def of_order(found: dict) -> list[tuple[str, Any]]:
         return [("etape", int(found.get("etape") or 0) or STEP)]
     if name == "precedente":
         return [("etape", STEP - 1)]
+    if name == "redessiner":  # R25: the element named, played again in place
+        return [("redessiner", found.get("cible"))]
     if name == "effacer_schema":
         return [("effacer", "s1_fig")]
     if name in ("sous_titres", "plein_ecran"):

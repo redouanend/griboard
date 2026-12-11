@@ -429,6 +429,14 @@ export function renderRange(view: Box): [number, number] {
 }
 
 const NO_PAGES: readonly Box[] = [];
+
+/** R23: `data-gliding` on the board's <svg> while the camera glides (no React render): Gribou's
+ * bubble waits for the end of the glide, never over the « À toi » box meanwhile (lecon.css). */
+function gliding(svg: SVGSVGElement | null, on: boolean): void {
+  if (!svg) return;
+  if (on) svg.setAttribute("data-gliding", "1");
+  else svg.removeAttribute("data-gliding");
+}
 const sameBox = (a: Box, b: Box) => a.every((x, i) => Math.abs(x - b[i]) < 0.01);
 
 export interface Camera {
@@ -485,16 +493,21 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
       if (d === 0 || sameBox(from, to)) {
         apply(to);
         move.current = null;
+        gliding(svgRef.current, false);
         return;
       }
       move.current = { from, to, t0: performance.now(), dur: d };
+      gliding(svgRef.current, true);
       const tick = (now: number) => {
         const m = move.current;
         if (!m) return;
         const p = (now - m.t0) / 1000 / m.dur;
         apply(mixView(m.from, m.to, p));
         if (p < 1) raf.current = requestAnimationFrame(tick);
-        else move.current = null;
+        else {
+          move.current = null;
+          gliding(svgRef.current, false);
+        }
       };
       raf.current = requestAnimationFrame(tick);
     },
@@ -527,6 +540,7 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   const takeOver = useCallback((): Box => {
     cancelAnimationFrame(raf.current);
     move.current = null;
+    gliding(svgRef.current, false);
     setFollow(false);
     if (!free.current) free.current = cur.current;
     return free.current;

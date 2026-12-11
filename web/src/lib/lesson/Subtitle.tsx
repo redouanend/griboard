@@ -43,7 +43,7 @@ function SubtitleView({ seg, t, frameWidth, lines }: Props) {
   return (
     <div className="subtitle" data-lines={lines} aria-live="off"
       style={{ fontSize: `${px}px` }} data-testid="subtitle" data-said={said} data-words={words.length}>
-      <span className="pill">
+      <span className="pill" data-cover="">
         {words.slice(from, to).map((w, i) => (
           <span key={from + i} className={from + i < said ? "w said" : "w"}><Notation text={w.word} />{from + i < to - 1 ? " " : ""}</span>
         ))}

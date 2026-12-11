@@ -8,12 +8,13 @@ import type { Situation } from "./tutors";
 
 export type OrderName =
   | "effacer_tableau" | "effacer_schema" | "remettre" | "ralentir" | "accelerer" | "pause" | "reprendre"
-  | "etape" | "suivante" | "precedente" | "repeter" | "plein_ecran" | "sous_titres";
+  | "etape" | "redessiner" | "suivante" | "precedente" | "repeter" | "plein_ecran" | "sous_titres";
 
 export interface Order {
   ordre: OrderName;
   etape?: number; // « recommence l'étape N »; 0: the step being played
   valeur?: "oui" | "non"; // full screen, subtitles
+  cible?: string; // R25: « recommence la vallée »: what to write again (cleaned words)
 }
 
 export const MAX_WORDS = 6;
@@ -41,6 +42,13 @@ const NUM = String.raw`(?:\d{1,2}|un|une|deux|trois|quatre|cinq|six|sept|huit|ne
 const ORD = "(?:premiere|premier|1ere|1er|deuxieme|seconde|second|2e|2eme|troisieme|3e|3eme|quatrieme|4e|4eme|cinquieme|5e|5eme|sixieme|6e|6eme|septieme|7e|huitieme|8e|neuvieme|9e|dixieme|10e)";
 const GO = "(?:recommence|recommencer|reprends|reprend|refais|refaire|retourne|retourner|reviens|revenir|va|vas|aller|on reprend|on recommence|on retourne|on revient|on va|repars)";
 
+// R25 (test of 11/12): « recommence / refais / réécris / redessine » + what to write again (1 to 4
+// words after an article): played again in place (`redrawTarget`); none found: the step being
+// played. Something new or different (« refais-le autrement », « un exemple ») goes to the tutor.
+const REDO = "(?:recommence|recommencer|recommences|refais|refaire|refait|reecris|reecrire|reecrit|redessine|redessiner|redessines|retrace|retracer)";
+const NOT_REDO = "autrement|differemment|pourquoi|comment|avec|sans|mais|pas|plus|jamais|quoi|exemple|etape|tout|depuis|debut|encore|autre|nouveau|nouvelle";
+const REDRAW = `(?!.*\\b(?:${NOT_REDO})\\b)${REDO}(?: moi| nous)? (?:le|la|l|les|ce|cet|cette|ces|ton|ta|tes|ma|mon|mes) (?<cible>[a-z0-9]+(?: [a-z0-9]+){0,3})`;
+
 // the same patterns, in the same order, as orders.py
 const PATTERNS: [OrderName, "" | "oui" | "non", string][] = [
   ["effacer_schema", "", "(?:efface|effacer|effaces|enleve|enlever|retire|retirer)(?: moi| nous)? (?:le|la|ce|cette|ton|ta) (?:schema|dessin|figure|graphique|croquis)"],
@@ -50,6 +58,7 @@ const PATTERNS: [OrderName, "" | "oui" | "non", string][] = [
   ["plein_ecran", "non", "(?:quitte|quitter|sors|sortir|enleve|enlever|retire|ferme|desactive|coupe)(?: le| du)? plein ecran|pas de plein ecran|plein ecran non"],
   ["plein_ecran", "oui", "(?:(?:mets|met|passe|passer|active|activer|ouvre)(?: le| en)? )?(?:en )?plein ecran"],
   ["etape", "", `${GO}(?: a| au)?(?: l| la)? etape ${NUM}(?: depuis le debut| du debut)?|${GO}(?: a| au)? la ${ORD} etape(?: depuis le debut| du debut)?|(?:recommence|recommencer|refais|refaire|reprends|reprend)(?: l| cette| la meme) etape(?: depuis le debut| du debut)?|(?:recommence|recommencer)(?: depuis le debut| du debut)?`],
+  ["redessiner", "", REDRAW],
   ["precedente", "", "(?:(?:reviens|revenir|retourne|retourner|va|vas|on revient|on retourne|repasse|recule)(?: a)?(?: l| la)? (?:etape precedente|etape d avant|precedente))|etape precedente|l etape d avant|precedent|precedente"],
   ["suivante", "", "(?:(?:passe|passons|passer|on passe|va|vas|aller|allons|on va)(?: a)?(?: l| la)? (?:etape suivante|suite|suivante))|etape suivante|suivant|suivante|la suite"],
   ["remettre", "", "(?:remets|remet|remettre|remettez|annule|annuler|annulez|defais|defaire)(?: le| la| les| ca| tout| moi ca| le tableau| comme avant| tout comme avant| ce que tu as efface)?"],
@@ -76,8 +85,10 @@ export function matchOrder(text: string): Order | null {
   const words = cleanOrder(text);
   if (!words || words.split(" ").length > MAX_WORDS) return null;
   for (const [name, value, re] of COMPILED) {
-    if (!re.test(words)) continue;
+    const found = re.exec(words);
+    if (!found) continue;
     const out: Order = { ordre: name };
+    if (name === "redessiner") out.cible = found.groups?.cible ?? "";
     if (name === "etape") out.etape = words.split(" ").map(numberOf).find((n) => n !== undefined) ?? 0;
     if (value) out.valeur = value;
     return out;
@@ -98,6 +109,7 @@ export const CONFIRM: Record<OrderName, Situation> = {
   pause: "pause",
   reprendre: "continue",
   etape: "retour",
+  redessiner: "recommence",
   precedente: "retour",
   suivante: "suivante",
   repeter: "repete",
@@ -114,6 +126,7 @@ export const CONFIRM_TEXT: Record<OrderName, string> = {
   pause: "D'accord, je fais une pause.",
   reprendre: "Je reprends.",
   etape: "On y retourne.",
+  redessiner: "Je le réécris.",
   precedente: "On revient à l'étape d'avant.",
   suivante: "On passe à la suite.",
   repeter: "Je répète.",
@@ -141,6 +154,70 @@ export function schemaId(els: readonly { id: string; draw: number; erase: number
   if (figure) return figure.id;
   const words = new Set(["text", "math", "list", "table", "note", "question", ""]);
   return [...shown].reverse().find((e) => !inside(e) && !words.has(type(e)))?.id ?? null;
+}
+
+/** R25: what « recommence <cible> » plays again: the element of the board it names (its text,
+ * a note's title, a section title; « le schéma », « la courbe »: the last drawing), with what
+ * goes with it (a figure and its labels; a section title and its step), as the segments to
+ * play again (`from`..`to`, both included); null: nothing on the board is named so. Pure. */
+export interface RedrawEl {
+  id: string;
+  draw: number;
+  erase: number;
+  isAsk?: boolean;
+  seg: number;
+  order?: number;
+  el: unknown;
+}
+const STOP = new Set(["le", "la", "les", "l", "de", "du", "des", "d", "un", "une", "et", "a", "au", "aux", "en", "ce", "cette", "ces", "cet", "son", "sa", "ses", "on", "y", "est", "qui", "que"]);
+const DRAWINGS = new Set(["schema", "dessin", "figure", "graphique", "croquis", "courbe", "graphe", "trace"]);
+const stem = (w: string) => (w.length > 3 ? w.replace(/(?:s|x)$/, "") : w);
+export const wordsOf = (text: string): string[] =>
+  cleanOrder(text.replace(/\*\*|\$/g, " ")).split(" ").filter((w) => w && !STOP.has(w)).map(stem);
+function textOf(el: unknown): string {
+  const e = (el ?? {}) as { text?: unknown; title?: unknown; items?: unknown; lines?: unknown };
+  const parts: unknown[] = [e.title, e.text, ...(Array.isArray(e.items) ? e.items : []), ...(Array.isArray(e.lines) ? e.lines : [])];
+  return parts.filter((x): x is string => typeof x === "string").join(" ");
+}
+export function redrawTarget(els: readonly RedrawEl[], wiped: readonly string[], cible: string, stepOf: (seg: number) => string = () => ""): { id: string; from: number; to: number } | null {
+  const want = wordsOf(cible);
+  if (!want.length) return null;
+  const shown = els.filter((e) => e.draw > 0 && e.erase < 1 && !e.isAsk && !wiped.includes(e.id) && !e.id.startsWith("g_prog"));
+  const later = (a: RedrawEl, b: RedrawEl) => a.seg - b.seg || (a.order ?? 0) - (b.order ?? 0);
+  let target: RedrawEl | null = null;
+  if (want.every((w) => DRAWINGS.has(w))) {
+    const id = schemaId(shown as never, wiped);
+    target = shown.find((e) => e.id === id) ?? null;
+  } else {
+    let best = 0;
+    for (const e of shown) {
+      const has = wordsOf(textOf(e.el));
+      if (!has.length || !want.every((w) => has.includes(w))) continue;
+      const score = has.join(" ") === want.join(" ") ? 3 : has.slice(0, want.length).join(" ") === want.join(" ") ? 2 : 1;
+      if (score > best || (score === best && target && later(e, target) > 0)) {
+        best = score;
+        target = e;
+      }
+    }
+  }
+  if (!target) return null;
+  const meta = (e: RedrawEl) => (e.el ?? {}) as { in?: unknown; at?: { near?: unknown } | null };
+  const figureOf = (e: RedrawEl): string | null => {
+    const m = meta(e);
+    if (typeof m.in === "string") return m.in;
+    const near = typeof m.at?.near === "string" ? shown.find((o) => o.id === m.at?.near) : undefined;
+    return near && typeof meta(near).in === "string" ? (meta(near).in as string) : null;
+  };
+  const fig = String((target.el as { type?: unknown } | null)?.type ?? "") === "figure" ? target.id : figureOf(target);
+  let group: RedrawEl[] = [target];
+  if (fig) group = shown.filter((e) => e.id === fig || figureOf(e) === fig || e.id === target.id);
+  else if (target.id.startsWith("section:")) {
+    const step = target.id.split(":")[1];
+    group = shown.filter((e) => e.seg >= target.seg && stepOf(e.seg) === step);
+    if (!group.length) group = [target];
+  }
+  const segs = group.map((e) => e.seg);
+  return { id: target.id, from: Math.min(...segs), to: Math.max(...segs) };
 }
 
 /** How long the sentence said stays in the bar once the answer came. */

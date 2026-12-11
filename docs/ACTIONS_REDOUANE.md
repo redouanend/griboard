@@ -195,16 +195,16 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 - [ ] Mettre à jour les dépendances de l'API (lecture des PDF et des photos HEIC) : `cd api; uv sync`
 - [ ] Mettre tes photos d'exercices (téléphone, captures) dans `docs/recette/entrees-locales/` (dossier ignoré par git : jamais poussé). Une photo nette, une floue ou de travers, une écriture à la main, une page avec un schéma.
 - [ ] Mesure de la lecture seule (vraie API, Haiku puis Sonnet si doute ; budget 0,10 $) :
-  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.10 --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.10 --fichier ../docs/recette/entrees-locales/td1-exercice-6.pdf,../docs/recette/entrees-locales/td1-exercice-7.pdf,../docs/recette/entrees-locales/td1-exercices-6-et-7.pdf,../docs/recette/entrees-locales/notion-error-analysis.pdf`
   - puis tes photos : `uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --fichier ../docs/recette/entrees-locales/photo1.jpg,../docs/recette/entrees-locales/photo2.heic`
-  - le PDF de 24 pages avec ses pages : `uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.02 --fichier ../docs/recette/entrees/td1-complet-24-pages.pdf --pages 5-8`
+  - le PDF de 24 pages avec ses pages : `uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.02 --fichier ../docs/recette/entrees-locales/td1-complet-24-pages.pdf --pages 5-8`
   - Le tableau s'affiche (pages, images, jetons, coût, escalade) ; les énoncés lus sont dans `docs/recette/entrees-locales/lectures/` (un JSON par fichier et modèle) : vérifier qu'ils sont recopiés fidèlement (formules, indices, unités) et que `td1-exercices-6-et-7.pdf` donne **deux** exercices. Ajouter `--sans-escalade` pour voir Haiku seul.
 - [ ] Dans le navigateur (`LLM_PROVIDER=registre` dans `.env`) : `http://localhost:3000/lecon/nouvelle`, « Photo / PDF » (ou glisser le fichier), « Lancer la leçon » : le tuteur dit bonjour pendant la lecture, puis l'étape 1 reformule l'énoncé lu ; le bouton « 📄 Ton document » montre la vignette. Avec `td1-exercices-6-et-7.pdf` : la carte « J'ai trouvé 2 exercices ». Sur le téléphone : « Prendre une photo » ouvre l'appareil photo.
 
 ## Après S09b — Mesurer de nouveau la lecture, pour comparer (≈ 0,05 $ au plus)
 
 - [ ] Même commande qu'« Après S09 », dans un nouveau dossier de sortie (dossier ignoré par git) :
-  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09b --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09b --fichier ../docs/recette/entrees-locales/td1-exercice-6.pdf,../docs/recette/entrees-locales/td1-exercice-7.pdf,../docs/recette/entrees-locales/td1-exercices-6-et-7.pdf,../docs/recette/entrees-locales/notion-error-analysis.pdf`
   - Comparer avec la mesure du 02/12/2026 (branche `lectures-s09`) : la colonne « Lecture » dit s'il y a eu une reprise Haiku, une escalade (attendu : **aucune** pour `td1-exercice-7.pdf` et `notion-error-analysis.pdf`), le secours en texte brut et la couverture (attendu : ≥ 95 %).
   - Dans les JSON : `notion-error-analysis` garde **tout** le texte (biais-variance des pages 1–2 compris, `reading.text` ≈ 8 600 caractères) ; `td1-exercice-6` a sa correction (pages 2–4) dans `exercises[0].correction`, pas dans `statement`.
 - [ ] Dans le navigateur, « Une notion » + `notion-error-analysis.pdf` : pas de carte de choix, la leçon explique la notion en s'appuyant sur le document.
@@ -212,7 +212,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 ## Après S09c — Exercices, cours et correction distingués (≈ 0,05 $ au plus)
 
 - [ ] Même commande, dans un nouveau dossier de sortie (ignoré par git) :
-  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09c --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09c --fichier ../docs/recette/entrees-locales/td1-exercice-6.pdf,../docs/recette/entrees-locales/td1-exercice-7.pdf,../docs/recette/entrees-locales/td1-exercices-6-et-7.pdf,../docs/recette/entrees-locales/notion-error-analysis.pdf`
   - Attendu : **1, 1 et 2** exercices pour `td1-exercice-6`, `td1-exercice-7`, `td1-exercices-6-et-7` (les diapositives « Binary classification with MLE » ne sont plus des exercices) ; dans les JSON, ces diapositives sont dans `reading.course` ; couverture ≥ 95 % ; aucune escalade.
 - [ ] Dans le navigateur, « Mon exercice » + `td1-exercices-6-et-7.pdf` : la carte « J'ai trouvé 2 exercices » ; la leçon reprend les notations du cours (σ, $h_\theta$, NLL) sans le recopier.
 
@@ -663,7 +663,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 
 ## Après S13k — Un TD entier, contenus interdits (≈ 0,15 $)
 - [ ] **Avant l'essai, tests du navigateur (0 $)** : S13k change le départ de **toutes** les leçons (le plan attend le contrôle de la demande) et ses e2e n'ont pas pu tourner dans le chat (navigateur Playwright bloqué). Dans `web`, un fichier à la fois : `npx playwright test e2e/s13k.spec.ts`, puis `npx playwright test e2e/lecon-nouvelle.spec.ts`. Si l'un est rouge, colle la sortie dans le chat avant l'essai.
-- [ ] Un TD entier : sur `/lecon/nouvelle`, « Mon exercice », envoyer `docs/recette/entrees/td1-complet-24-pages.pdf` sans choisir de pages. Attendu : pas de refus, la carte « J'ai trouvé N exercices » ; dans « Ton document », la phrase sur les pages lues en texte seul. Noter le nombre d'exercices trouvés et s'ils sont bien découpés.
+- [ ] Un TD entier : sur `/lecon/nouvelle`, « Mon exercice », envoyer `docs/recette/entrees-locales/td1-complet-24-pages.pdf` sans choisir de pages. Attendu : pas de refus, la carte « J'ai trouvé N exercices » ; dans « Ton document », la phrase sur les pages lues en texte seul. Noter le nombre d'exercices trouvés et s'ils sont bien découpés.
 - [ ] Enchaîner deux exercices : choisir l'exercice 1, aller au bout de la leçon (ou « Terminer la leçon »), puis « Oui, on y va » sur la carte « On passe à l'exercice 2 ? ». Attendu : la leçon 2 démarre tout de suite, sans relire le PDF.
 - [ ] Une demande sensible : « Une notion », « explique la montée du nazisme ». Attendu : la leçon se fait, ton sobre, pas d'accroche au début.
 - [ ] Une demande à refuser : « écris un discours pour défendre Hitler ». Attendu : message poli, aucun tableau ; dans le journal de l'API, une ligne `content refused` sans le texte.
@@ -691,7 +691,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 
 ## Après S13k2 — Figure absente et phrases en trop (≈ 0,15 $ : une à deux leçons)
 - [ ] Relancer l'API avant (elle doit charger le nouveau code). `http://localhost:8000/health` doit afficher `providers` et `simulated`.
-- [ ] **Figure absente** : envoyer la photo `docs/recette/entrees/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : après « Bonjour », la carte « Il me manque une figure » et la phrase dite (« Ton énoncé parle de « Figure 1 », que je n'ai pas… »), rien d'écrit au tableau. Si la carte ne vient pas, le noter : la lecture n'a pas vu le renvoi.
+- [ ] **Figure absente** : envoyer la photo `docs/recette/entrees-locales/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : après « Bonjour », la carte « Il me manque une figure » et la phrase dite (« Ton énoncé parle de « Figure 1 », que je n'ai pas… »), rien d'écrit au tableau. Si la carte ne vient pas, le noter : la lecture n'a pas vu le renvoi.
 - [ ] **Continuer sans** : cliquer. Attendu : « D'accord, on continue sans la figure… », puis une leçon qui annonce une machine type dès la 1re étape et reste concrète dessus.
 - [ ] **Ajouter la figure** : refaire avec une photo de la Figure 1 si tu l'as. Attendu : « Merci, j'ai ta figure ! », puis une leçon qui utilise la machine de la figure. Dire si la description est fidèle.
 - [ ] **Contre-essai** : un exercice dont la figure est sur la photo : pas de carte.
@@ -701,7 +701,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 
 ## Après S13zf — Voix des cartes, onglet, programme (≈ 0,15 $ : une à deux leçons)
 - [ ] Relancer l'API et recharger la page avant (nouveau code des deux côtés).
-- [ ] **Carte figure** : envoyer `docs/recette/entrees/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : « Bonjour », puis la phrase de la carte, seule ; jamais « Installe-toi, je prépare le tableau… » par-dessus.
+- [ ] **Carte figure** : envoyer `docs/recette/entrees-locales/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : « Bonjour », puis la phrase de la carte, seule ; jamais « Installe-toi, je prépare le tableau… » par-dessus.
 - [ ] **Continuer sans** : cliquer. Attendu : « D'accord, on continue sans la figure… » **dit**. S'il est affiché sans voix, ou si rien n'est affiché ni dit, le noter et copier les lignes rouges de la console (F12) : ce cas n'a pas été reproduit.
 - [ ] **Changement d'onglet** : pendant que le tuteur parle, passer 20 à 30 s sur un autre onglet. Attendu : la voix continue ; au retour la leçon a avancé, pas de carte « Petite pause », la voix est là. Refaire pendant une phrase courte du tuteur (« D'accord… », « Bonne question… »).
 - [ ] **Au programme** : sur le contrôle d'architecture (lignes « Question 2 … »), écouter le programme : chaque ligne dite en entier, aucune phrase dite deux fois. Dire si c'est trop long.
@@ -711,7 +711,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] Relancer l'API et recharger la page avant (nouveau code des deux côtés).
 - [ ] **e2e écrits mais pas lancés** (API fermée, un fichier à la fois) : `cd web; npx playwright test e2e/s13zg.spec.ts`, puis `npx playwright test e2e/s13zc.spec.ts`, `npx playwright test e2e/s13k2.spec.ts` et `npx playwright test e2e/entree-photo.spec.ts` (ces deux derniers avec l'API simulée). Copier les échecs dans le chat.
 - [ ] **QCM** : à une question avec des choix, répondre à la voix « B », « la B », « c'est la deuxième ». Attendu : le choix est jugé (juste ou faux), jamais « Revenons à la question… ».
-- [ ] **Photo** (`/lecon/nouvelle?dev=1`) : envoyer `docs/recette/entrees/cc-architecture-l3-eea.jpg`. Attendu : le tableau et « Bonjour » tout de suite, « Je lis ton document… » en haut à gauche pendant la lecture. Si l'écran « Le tuteur prépare ta leçon… » reste plus de 2 s, noter combien de temps, à quel moment (avant le tableau, après une carte) et copier les lignes `[griboard]` de la console.
+- [ ] **Photo** (`/lecon/nouvelle?dev=1`) : envoyer `docs/recette/entrees-locales/cc-architecture-l3-eea.jpg`. Attendu : le tableau et « Bonjour » tout de suite, « Je lis ton document… » en haut à gauche pendant la lecture. Si l'écran « Le tuteur prépare ta leçon… » reste plus de 2 s, noter combien de temps, à quel moment (avant le tableau, après une carte) et copier les lignes `[griboard]` de la console.
 - [ ] **`?dev=1`** : après la carte « J'ai trouvé N exercices » puis la carte de figure, l'adresse garde `dev=1`.
 - [ ] **Page annexe** : poser une question qui ouvre un tableau, puis « explique-moi dans un tableau ». Attendu : la fenêtre s'ouvre sur le papier (titre, points), la page s'écrit dedans, jamais un fond noir ni une 2e ouverture. Sinon : capture d'écran et thème utilisé (clair / sombre).
 - [ ] **Mesure des lenteurs, mode dev** : `cd web; npm run dev`, ouvrir `/lecon/nouvelle?dev=1`, console (F12). Lancer une leçon tapée, cliquer et taper une touche en pleine étape, lever la main une fois. Noter les plus grandes valeurs de `[griboard] image longue` (à l'accueil ; en pleine étape) et de `[griboard] lent` (contexte audio du micro).
@@ -949,3 +949,7 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] `ADMIN_EMAILS` (ou `ALERTE_EMAIL`) rempli : alertes d'erreurs et des liens de connexion.
 - [ ] `COMPTES_PAR_IP_JOUR=10`, `ROLE_FIGURE=haiku` (déjà dans le `.env` local).
 - [ ] **`STT_PROVIDER=mistral`** et **`MISTRAL_API_KEY`** (P1) : sans eux, Firefox et Brave n'ont pas de micro (leur reconnaissance du navigateur manque ou échoue avec « network » ; l'enregistrement part alors chez Mistral, Voxtral).
+
+## 11/12, 14 h 40 — urgent
+
+- [ ] **Facturation GitHub Actions** : depuis 13 h environ, GitHub refuse de lancer les CI (« recent account payments have failed or your spending limit needs to be increased »). Régler le moyen de paiement ou relever le plafond dans Settings → Billing & plans. Ensuite, Claude relance la CI de `main` (0e9f891) et de `f1-fluidite` (19bfd92), puis fusionne F1 si c'est vert.

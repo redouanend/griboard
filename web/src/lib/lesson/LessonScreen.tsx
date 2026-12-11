@@ -70,6 +70,7 @@ import { RECORD_MS } from "./micReplay";
 import { CutFlow } from "./cutflow";
 import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
+import { barRoom } from "./bar-room";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { MicPrivacy } from "./mic-privacy";
 import { listen, micKind, type Listening } from "./speech";
@@ -87,7 +88,7 @@ import { FluidityMeter, postFluidity } from "./fluidite";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
-import { CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
+import { CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, redrawTarget, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -453,6 +454,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13ze: the sentence cut is said again after an answer on the board (lib/lesson/detour.ts)
   const detour = useRef<Detour | null>(null);
   const [haltAt, setHaltAt] = useState<number | null>(null);
+  // R25: an element played again in place (« recommence la vallée »): its segments, and the
+  // lesson time to come back to once the last one is said
+  const redrawBack = useRef<{ at: number; from: number; to: number } | null>(null);
   // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
   // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
   // participe »)
@@ -972,7 +976,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return () => ro.disconnect();
   }, [barEl]);
   // S11h: in full screen the bar floats over the paper: the camera keeps the text above it
-  const extra = cahier && barShown ? Math.max(0, barH - (compact ? 40 : 56)) : 0;
+  // R23: and, while a question of the step waits for its answer, Gribou's bubble just above the
+  // bar (« Hop ! Une question pour toi. »): the « À toi » box ends above it
+  const bubblePx = settings.subtitles && question ? subtitlePx(Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE)) : 0;
+  const extra = cahier && barShown ? barRoom(barH, compact, bubblePx) : 0;
   if (extra !== barExtra) setBarExtra(extra);
 
   // S08k2, lesson « au fil »: each step that starts playing asks for the next one; what the
@@ -1827,6 +1834,23 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (u.name === "sous_titres") set("subtitles", !!u.value);
     else if (u.name === "plein_ecran" && !!u.value !== !!document.fullscreenElement) toggleFullscreen();
   };
+  /** R25: the segments `from`..`to` played again (erased and written again with their voice,
+   * where they are on the board), then back to where the lesson was. False: not possible. */
+  const replayInPlace = (from: number, to: number): boolean => {
+    const segments = control.current?.segments() ?? [];
+    const here = segments[pos.seg];
+    if (!segments[from] || !here || Number.isNaN(segments[from].start)) return false;
+    detour.current = null;
+    closeHand(false);
+    if (to < pos.seg) {
+      // written before the sentence being said: back there once it is written again
+      redrawBack.current = { at: here.start + Math.max(0, pos.t), from, to };
+      setHaltAt(to);
+    } // else: written in the sentence being said: the lesson simply goes on from it
+    control.current?.seekTime(segments[from].start);
+    window.setTimeout(() => p.setPlaying(true), 0);
+    return true;
+  };
   /** R19 (DECISIONS 11/12 02 h 10): a simple order carried out by the code, without the model,
    * on the final words (or the text typed): the action first, then its confirmation in the
    * tutor's voice (a cached phrase); the API is told (no model); the action joins the history
@@ -1838,6 +1862,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t0 = orderClock();
     const delai = () => oralTimes.elapsed() ?? Math.round(orderClock() - t0);
     const beat = beatAt(h?.seg ?? pos.seg);
+    // R25: « recommence la vallée »: the element named, played again in place; none on the
+    // board: the step being played, from its start (asked to the API, as « recommence »)
+    const segsNow = control.current?.segments() ?? [];
+    const redraw = o.ordre === "redessiner" ? redrawTarget(state.els, editsNow.current.wiped, o.cible ?? "", (k) => segsNow[k]?.step ?? "") : null;
+    const api = needsApi(o) || (o.ordre === "redessiner" && !redraw);
     hooks.current?.onForget?.(); // an answer prepared from provisional words: cancelled
     if (handNow.current === "waiting") {
       window.clearTimeout(handTimer.current);
@@ -1852,7 +1881,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     showHeard(text);
     setHandReply("");
     let answer: OrderAnswer | null = null;
-    if (needsApi(o)) {
+    if (api) {
       answer = (await Promise.resolve(hooks.current?.onOrder?.(text, beat, delai(), false)).catch(() => null)) ?? { type: "error" };
       if (cut()) return;
       if (answer.type === "modele" || answer.type === "error") {
@@ -1865,8 +1894,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const undone = o.ordre === "remettre" && lastOrder.current > 0 && orderClock() - lastOrder.current < UNDO_WINDOW_MS;
     // the action, now
     let impossible = answer?.impossible ?? "";
-    let confirmKey = CONFIRM[o.ordre];
-    let confirmText = CONFIRM_TEXT[o.ordre];
+    let confirmKey = redraw || o.ordre !== "redessiner" ? CONFIRM[o.ordre] : CONFIRM.etape;
+    let confirmText = redraw || o.ordre !== "redessiner" ? CONFIRM_TEXT[o.ordre] : CONFIRM_TEXT.etape;
     let acts: BoardAct[] = [];
     let hold = false;
     let repeat = false;
@@ -1913,7 +1942,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       moved = res.moved;
       impossible = impossible || res.failed;
     }
-    if (!needsApi(o)) void Promise.resolve(hooks.current?.onOrder?.(text, beat, delai(), undone)).catch(() => undefined);
+    if (!api) void Promise.resolve(hooks.current?.onOrder?.(text, beat, delai(), undone)).catch(() => undefined);
     if (!impossible) lastOrder.current = orderClock();
     heardGone(!impossible);
     if (cut()) return;
@@ -1932,6 +1961,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     handNow.current = "open";
     if (moved) return; // « remets » brought back where we were
     if (back && !impossible && goBack(back)) return;
+    if (redraw && !impossible && replayInPlace(redraw.from, Math.min(redraw.to, Math.max(redraw.from, pos.seg)))) return;
     if (repeat && h) {
       // « répète »: the sentence being said, from its start
       closeHand(false);
@@ -2540,6 +2570,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     window.setTimeout(() => p.setPlaying(true), 0);
     return true;
   };
+  // R25: the student went elsewhere during a replay in place: nothing to come back to
+  useEffect(() => {
+    const r = redrawBack.current;
+    if (!r || (pos.seg >= r.from && pos.seg <= r.to)) return;
+    redrawBack.current = null;
+    setHaltAt(null);
+  }, [pos.seg]);
   // the student went elsewhere meanwhile (progress bar, restart): no sentence waits any more
   useEffect(() => {
     const d = detour.current;
@@ -2550,9 +2587,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const sentenceBack = p.beatPause && haltAt !== null && pos.seg === haltAt;
   useEffect(() => {
     if (!sentenceBack) return;
+    const back = redrawBack.current;
+    if (back) {
+      // R25: the element played again: back where the lesson was, and on
+      redrawBack.current = null;
+      setHaltAt(null);
+      control.current?.seekTime(back.at);
+      window.setTimeout(() => p.setPlaying(true), 0);
+      return;
+    }
     const d = detour.current;
     detour.current = null;
-    setHaltAt(null); // eslint-disable-line react-hooks/set-state-in-effect -- the detour is over
+    setHaltAt(null); // the detour is over
     const segments = control.current?.segments() ?? [];
     const next = d ? afterDetour(segments, d) : null;
     if (!next) return p.resume();
@@ -3110,6 +3156,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const pauseCard = pauseCardShown({
     cahier: !!cahier, started, paused: status === "paused", follow: camera.follow, barOpen, panel: !!panel,
     waiting: !!p.waiting, stopped: !!liveStop, fullNotebook: !!fullNotebook, touring: !!touring, hand, asking, pending,
+    busy: !!cutNote || !!annexPending || pageWait !== null, // R25: an answer of /bloc, /intervention awaited
   });
 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
@@ -3136,7 +3183,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       }}
       onPointerMove={cahier ? (e) => e.pointerType === "mouse" && wake() : undefined}>
       <header ref={topRef} className="lesson-top" aria-label="Barre du haut">
-        <div className="chrome-pill top-left">
+        <div className="chrome-pill top-left" data-cover="">
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
         {cahier ? (
@@ -3168,7 +3215,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
         </div>
         <span className="spacer" />
-        <div className="chrome-pill top-right">
+        <div className="chrome-pill top-right" data-cover="">
         {live && !cahier && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
@@ -3290,14 +3337,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
           {cahier && (
             // A2: zoom of the board (40 to 100 %) and the whole board; the student's own view
-            <div className="zoom-ctl" role="group" aria-label="Zoom du tableau" data-no-pan="">
+            <div className="zoom-ctl" data-cover="" role="group" aria-label="Zoom du tableau" data-no-pan="">
               <button type="button" data-action="zoom-out" aria-label="Dézoomer" title="Dézoomer" onClick={() => zoomStep(-1)}>−</button>
               <button type="button" data-action="zoom-in" aria-label="Zoomer" title="Zoomer" onClick={() => zoomStep(1)}>+</button>
               <button type="button" data-action="overview" onClick={showOverview}>Vue d&apos;ensemble</button>
             </div>
           )}
           {cahier && !camera.follow && (
-            <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir à la leçon">
+            <button className="follow-btn" data-cover="" data-action="follow" onClick={camera.backToLive} aria-label="Revenir à la leçon">
               ⤓ Revenir à la leçon
             </button>
           )}
@@ -3437,7 +3484,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
         </div>
         {barShown && (
-          <div ref={setBarEl} className="answer-bar" data-testid="answer-bar" data-visite="question">
+          <div ref={setBarEl} className="answer-bar" data-cover="" data-testid="answer-bar" data-visite="question">
             {question && result && (
               <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
@@ -3550,7 +3597,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </button>
       )}
       <footer className="lesson-controls" aria-label="Commandes">
-        <div className="chrome-pill bottom-right">
+        <div className="chrome-pill bottom-right" data-cover="">
         <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
         {status === "beat-end" ? (
           <button className="icon-btn play" data-action="resume" onClick={() => { unlockSound(); p.resume(); }} aria-label="Suivant" title="Suivant (espace)">⏭</button>
@@ -3586,7 +3633,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </nav>}
         </div>
         {!cahier && <>{speedSelect}{subtitlesButton}</>}
-        <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} hidden={!!cahier && (barShown || (compact && !canHand))}>
+        <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} data-cover="" hidden={!!cahier && (barShown || (compact && !canHand))}>
         {cahier ? (
           // C1: one field (mock-up); a click or a typed character opens the bar, as a typed key did
           <button className="ask-input" data-action="ask" data-visite="question" disabled={!started || !!hand || p.waiting}

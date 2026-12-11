@@ -1307,3 +1307,31 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2585 + 3 sautés, Vitest 1147, e2e `f1-fluidite` 3/3 (nouveau) et 10 fichiers de la leçon au fil verts.
 - Reprise : origin/main (T4, R21, R22) fusionnée (situations `accuse_*` et `plein_ecran` gardées ensemble) ; CI rouge corrigée : page de leçon plantée par un tuteur sans `relances` (`LiveLoader.tsx`, `?.`), formatage ruff. Après fusion : pytest 2625 + 3 sautés, Vitest 1167, e2e touchés verts (dont `s14-accueil`, `b0e-legal`, `t4-zones`).
 - Reste : voir « Reste de F1 » dans ETAT.
+## R24 — Dépôt public : tests sans les fichiers de l'école (11/12/2026, branche `r24-public`)
+- Documents d'essai originaux écrits par `api/tests/fixtures/documents/fabriquer.py` (PDF 4 / 3 / 7 / 24 / 5 / 40 pages, photo d'un sujet sans sa figure) et `s09c-lectures.json` réécrit.
+- `test_s09b.py`, `test_s09c.py`, `test_s13k.py`, `test_s13k2.py` les lisent ; aucun test sauté pour un fichier absent.
+- `.gitignore` : les chemins qui seront retirés de l'historique ; `entrees/README.md` réécrit, chemins de mesure de `ACTIONS_REDOUANE.md` vers `entrees-locales/`.
+- Vérifié fichiers de l'école sortis : pytest 2608 + 3 sautés (Postgres) ; aucun e2e ni script ne les lit. Fichiers remis, pas supprimés.
+- À regarder avant le public : export ChatGPT `.txt` dans `docs/recherche/`, `comparaison/journal.jsonl` suivi, mentions personnelles dans les docs.
+- CI GitHub bloquée par la facturation : vérifications locales seulement.
+## R23 — Défauts d'affichage des captures du 11/12 (11/12/2026, branche `r23-affichage`)
+- Menu du clic : jamais sur l'élément cliqué ni sur un autre élément écrit ni sous une commande quand une place libre existe (au-dessus, en dessous, à droite, à gauche ; `menu-place.ts`) ; l'élément cliqué est ramené en entier hors des commandes (`revealShift`, `camera.look`) ; commandes marquées `data-cover`.
+- « À toi » : la bulle de Gribou ne chevauche plus la boîte ni la barre (place de la bulle gardée pendant une question, `bar-room.ts` ; bulle cachée pendant un glissement de caméra, `data-gliding`).
+- Carte de fin : post-it des étoiles à droite du titre, cinq boutons sur une ligne, offre de visite sur une ligne : tout tient en 1280 × 720 et 1280 × 800.
+- Grand vide au début : le post-it « Au programme » poussait le titre de l'étape 1 sous lui (règle S08n de la figure pleine largeur) ; réservé sur un tableau en quatre zones (`CahierFlow.programme_y`) ; anciennes leçons inchangées.
+- Tests : pytest 2610 + 3 sautés (`test_r23_affichage.py` 2), Vitest 1167 (`r23.test.ts` 9), e2e touchés verts ; CI bloquée par la facturation GitHub.
+
+## P3 — Contrôles de pédagogie de l'essai du 11/12 (11/12/2026, branche `p3-controles`)
+- Nouveau `api/app/generation/controls.py` : réponse écrite ou dite avant sa question (`given`), monotonie contredite par la courbe de l'étape (`claim`, SymPy ou évaluateur restreint, jamais `eval`), consigne lue à voix haute (`said`).
+- `FilGenerator._controls` : temps fautif redemandé une fois, puis phrase fautive retirée par le code (jamais la question), journal `dropped`.
+- Prompt au fil : `FIL_QUESTION_RULE` (« chercher avant la réponse »), `FIL_RIGOR` ; prompt de base inchangé.
+- Tests : pytest 2649 + 3 sautés (`test_p3_controles.py` 41), ruff OK, banc simulé 22/22 valides. CI bloquée (facturation).
+- Reste : voir « Reste de P3 » dans ETAT.
+
+## R25 — « Recommence la vallée » et la page « Ta question » (11/12/2026, branche `r25-recommence`)
+- Ordre direct `redessiner` (« recommence / refais / réécris / redessine » + élément) : l'élément nommé rejoué sur place avec sa voix puis retour où on était ; rien de nommé : l'étape en cours (API `revenir`). Situation `recommence` (3 variantes par tuteur), corpus Q1 186 phrases.
+- Zone de réponse (`qN`) en T4 : apartés sans texte du `fil` → `fil`, post-it → `visuel` ; vrai aparté gardé.
+- Cause du texte qui sortait des post-it : `"zone": "aparte"` coupé à 624 px au lieu de 288 (`text_width`) ; filet `fit.ts` dans le lecteur.
+- « Bon sport ! » venait du modèle : phrase d'adieu seule retirée des phrases dites et des textes de mini-étape.
+- « Petite pause » ne s'ouvre plus pendant l'attente d'une réponse de `/bloc` ou d'une zone (`busy`).
+- Tests : pytest 2646 + 3 sautés, Vitest 1180, e2e `r25-recommence` 5/5 et fichiers touchés verts. CI bloquée par la facturation.

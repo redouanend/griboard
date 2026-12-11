@@ -20,10 +20,10 @@ from tests.test_s09 import (  # noqa: F401 - `client` is a fixture
     client,
     pdf_with_text,
 )
-from tests.test_s09b import ENTREES, scripted
+from tests.test_s09b import DOCUMENTS, scripted
 from tests.test_s09c import blocks_answer
 
-TD = ENTREES / "td1-complet-24-pages.pdf"
+TD = DOCUMENTS / "td-complet-24-pages.pdf"  # R24: made by us, 14 pages with a figure
 
 # --- 1. a whole TD -------------------------------------------------------------------------------
 

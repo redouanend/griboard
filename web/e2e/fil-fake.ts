@@ -55,6 +55,7 @@ export interface Fake {
   miniCheck?: string; // A2: the last beat of the mini-step q1 asks this (« C'est plus clair ? »)
   ancre?: string; // A2: the answer zone of q1 is level with this element (the API's `ancre`)
   handDelay?: number; // F1: …/intervention/flux answers this many ms after it is asked
+  miniDo?: unknown[]; // R25: what the first beat of the mini-step q1 writes (asides, a note…)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -166,6 +167,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         if (/pr[ée]c[ée]dente|d'avant/i.test(t)) return json(here > 0 ? { type: "ordre", ordre: "precedente", revenir: main[here - 1] } : { type: "ordre", ordre: "precedente", impossible: "On est déjà à la première étape." });
         if (/[ée]tape/i.test(t) && n) return json(Number(n[1]) - 1 <= here ? { type: "ordre", ordre: "etape", revenir: main[Number(n[1]) - 1] } : { type: "modele" });
         if (/suivante|suite/i.test(t)) return json({ type: "modele" });
+        // R25: « recommence la vallée »: asked only when nothing on the board is named so
+        if (/^(?:recommence|refais|r[ée][ée]cris|redessine)\s/i.test(t)) return json(here >= 0 ? { type: "ordre", ordre: "redessiner", revenir: main[here] } : { type: "modele" });
         return json({ type: "ordre", ordre: "autre" });
       }
       if (url.endsWith("/intervention/flux")) {
@@ -297,7 +300,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         if (other) plan = plan.map((p) => (p.id === id ? { ...p, title: "Autrement" } : p));
         if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Montre un exemple" } : p));
         const extra = Array.from({ length: Math.max(0, (fake.miniBeats ?? 1) - 1) }, (_, i) => ({ say: `Et encore un point, le numéro ${i + 2}.`, do: [{ do: "draw", el: { type: "text", id: `q1_t${i + 2}`, text: `Point ${i + 2} : la pente compte.` } }] }));
-        const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }, ...extra] };
+        const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: (fake.miniDo as never[] | undefined) ?? [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }, ...extra] };
         // A2: the answer ends on a question (the check decided): the lesson waits for the student
         if (fake.miniCheck) step.beats.push({ say: fake.miniCheck, do: [{ do: "draw", el: { type: "text", id: "q1_c", text: "Clair ?" } }] });
         // S13b: « Autrement » cuts the step being played after its beat

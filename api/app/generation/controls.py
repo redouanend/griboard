@@ -1,0 +1,573 @@
+"""P3 (trial of 11/12, 17 h 20): three controls of pedagogy on a step written au fil, by the
+code, never by a call.
+
+1. `given`: the right answer of the « À toi » question (its choice, or the word to complete)
+   is already written or said earlier in the same step (« f(x) augmente de plus en plus
+   vite. », then « … monte-t-elle A. de plus en plus vite ? »): the student must search first.
+2. `claim`: a sentence says that a function of the step's figure increases (or decreases)
+   while it does not on the whole domain drawn (« f(x) augmente » for x² on [−2 ; 2]). The
+   function is read by the restricted parser (SymPy for a polynomial, sampled otherwise),
+   never evaluated by Python; a sentence that restricts the domain (« pour x positif »,
+   « sur [0 ; 2] ») is checked there, and one whose restriction cannot be read is skipped.
+3. `said`: a sentence said that tells what the tutor does not write or draw (« je ne trace
+   aucune droite : on regarde seulement la courbe »): an instruction read aloud.
+
+Each problem names its beat: the model is asked that beat again once (targeted repair, like
+the other refusals); then, as a last resort, the code cuts the faulty sentence (never the
+question) and the step is validated again (`without_faults`).
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+from typing import Any
+
+from app.scenario import expr as ex
+from app.scenario.report import Problem
+
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+
+# --- words ---------------------------------------------------------------------------------
+
+_STOP = frozenset(
+    """le la les l un une des du de d et ou en a au aux est sont etait ce cet cette ces ca
+    qui que quoi qu dont on il elle ils elles je tu nous vous se s sa son ses ta ton tes ma
+    mon mes leur leurs y ne n pas t quand si pour par sur dans avec sans comme mais donc
+    alors aussi tres bien tout tous toute toutes fait faire etre avoir va vont peut quel
+    quelle quels quelles combien comment pourquoi est-ce lorsque puis cela ici voila voici
+    reponse question choix vrai faux toi moi oui non""".split()
+)
+_CLAUSE = _rx(r"(?<=[.!?…;:])\s+|\n+")
+_SENTENCE = _rx(r"(?<=[.!?…])\s+|\n+")
+_LABEL = _rx(r"^\s*(?:[A-Da-d]|[1-4])\s*[.)–-]\s+")
+
+
+def flat(text: str) -> str:
+    """Lower case, no accents, plain apostrophes, math marks out (`$`, braces, `\\`)."""
+    text = text.replace("’", "'").replace("−", "-").replace("⩾", ">=").replace("≥", ">=")
+    text = text.replace("⩽", "<=").replace("≤", "<=")
+    text = re.sub(r"\\(?:geq|ge)\b", ">=", text)
+    text = re.sub(r"\\(?:leq|le)\b", "<=", text)
+    text = re.sub(r"[${}\\]", " ", text)
+    text = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def _stem(word: str) -> str:
+    if len(word) > 3 and word.endswith("s"):
+        word = word[:-1]
+    return word[:5]
+
+
+def keywords(text: str) -> set[str]:
+    """The content words of a text (stems of 5 letters), numbers kept."""
+    text = re.sub(r"\{\{.*?\}\}", " ", text)  # a value computed by the code
+    words = re.findall(r"[a-z0-9]+", flat(text))
+    return {_stem(w) for w in words if w not in _STOP and (len(w) >= 3 or w.isdigit())}
+
+
+def sentences(text: str, clauses: bool = True) -> list[str]:
+    """The sentences of a text; `clauses`: cut at « : » and « ; » too."""
+    split = _CLAUSE if clauses else _SENTENCE
+    return [p.strip() for p in split.split(text.strip()) if p.strip()]
+
+
+# --- what a beat writes and says -------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Piece:
+    """A sentence of the step: said in beat `beat`, or written by an element of it."""
+
+    beat: int
+    text: str
+    where: str  # "say", "text", "item", "line", "annotate"
+    el: str = ""  # the element written (or "" for what is said)
+    index: int = -1  # the list item or note line, the action of an annotation
+    clauses: bool = True  # cut at « : » and « ; » (a whole sentence otherwise)
+
+
+def _written(el: Any, beat: int, out: list[Piece]) -> None:
+    if not isinstance(el, dict):
+        return
+    kind, el_id = el.get("type"), str(el.get("id") or "")
+    if kind == "text" and isinstance(el.get("text"), str):
+        out += [Piece(beat, s, "text", el_id) for s in sentences(el["text"])]
+    elif kind == "list":
+        for i, item in enumerate(el.get("items") or []):
+            if isinstance(item, str):
+                out.append(Piece(beat, item, "item", el_id, i))
+    elif kind == "note":
+        for i, line in enumerate(el.get("lines") or []):
+            if isinstance(line, str):
+                out.append(Piece(beat, line, "line", el_id, i))
+    for child in el.get("items") or [] if kind in ("figure", "group") else []:
+        _written(child, beat, out)
+
+
+def pieces(
+    step: dict, said: bool = True, written: bool = True, clauses: bool = True
+) -> list[Piece]:
+    """The sentences said and written by the beats of a raw step, in order."""
+    out: list[Piece] = []
+    for b, beat in enumerate(step.get("beats") or []):
+        if not isinstance(beat, dict):
+            continue
+        if said and isinstance(beat.get("say"), str):
+            out += [Piece(b, s, "say", clauses=clauses) for s in sentences(beat["say"], clauses)]
+        if not written:
+            continue
+        for a, act in enumerate(beat.get("do") or []):
+            if not isinstance(act, dict):
+                continue
+            if act.get("do") == "draw":
+                _written(act.get("el"), b, out)
+            elif act.get("do") == "annotate" and isinstance(act.get("text"), str):
+                out.append(Piece(b, act["text"], "annotate", str(act.get("id") or ""), a))
+    return out
+
+
+def _quote(text: str, n: int = 90) -> str:
+    text = " ".join(text.split())
+    return f"« {text[:n]}{'…' if len(text) > n else ''} »"
+
+
+# --- 1. the answer given before its question -------------------------------------------------
+
+
+def _answer_texts(question: dict) -> tuple[str, list[str]] | None:
+    """The right answer of a question as words (a choice, the word to complete), and the
+    wrong choices; None when the answer is a number or an expression (not compared)."""
+    answer = question.get("answer")
+    if not isinstance(answer, dict):
+        return None
+    if answer.get("type") == "choice":
+        choices = [c for c in question.get("choices") or [] if isinstance(c, str)]
+        i = answer.get("index")
+        if not isinstance(i, int) or not 0 <= i < len(choices):
+            return None
+        plain = [_LABEL.sub("", c) for c in choices]
+        return plain[i], [c for j, c in enumerate(plain) if j != i]
+    if answer.get("type") == "text":
+        criteria = [c for c in answer.get("criteria") or [] if isinstance(c, str)]
+        return (criteria[0], []) if len(criteria) == 1 else None
+    return None
+
+
+def gives_answer(sentence: str, right: set[str], wrong: list[set[str]], ask: set[str]) -> bool:
+    """A sentence (not a question) that holds every key word of the right answer, none of a
+    wrong choice whole, and the idea of the question (key words of `ask` besides the answer:
+    one with an answer of 2 key words or more, two with a single key word)."""
+    if sentence.rstrip().endswith("?") or not right or all(w.isdigit() for w in right):
+        return False  # a number is not compared by its words
+    words = keywords(sentence)
+    if not right <= words:
+        return False
+    if any(w and not w <= right and w <= words for w in wrong):
+        return False  # the alternatives listed, not the answer given
+    shared = (ask - right) & words
+    return len(shared) >= (1 if len(right) >= 2 else 2)
+
+
+def given_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """1: the right answer of the step's question written or said earlier in the step."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    found = _answer_texts(q)
+    if found is None:
+        return []
+    right = keywords(found[0])
+    wrong = [keywords(w) for w in found[1]]
+    wrong = [w for w in wrong if w != right]
+    ask = keywords(q["ask"])
+    out = []
+    for p in pieces(step):
+        if p.beat < int(skip_first):  # F1+P3: the beats already played (a count)
+            continue
+        if gives_answer(p.text, right, wrong, ask):
+            how = "said" if p.where == "say" else f"written (`{p.el}`)"
+            out.append(
+                Problem(
+                    "given",
+                    str(step.get("id") or ""),
+                    f"beats[{p.beat}]",
+                    (p.el,) if p.el else (),
+                    f"answer_given: the answer of the « À toi » question ({_quote(found[0], 60)})"
+                    f" is already {how} before it: {_quote(p.text)}. Make the student search"
+                    " first: this beat prepares the question without its answer; the answer"
+                    " comes in the solution, after the student's try",
+                )
+            )
+    return out
+
+
+# --- 2. a monotony that the figure contradicts ----------------------------------------------
+
+_NUM = r"(-?\s*\d+(?:[.,]\d+)?)"
+_SUBJ = r"(?:f\s*\(\s*x\s*\)|\bf\b|\by\b|la courbe|la fonction(?:\s+f)?|le graphe|la parabole)"
+_UP = r"(?:augmente|croit|grandit|monte|est (?:strictement )?croissante)"
+_DOWN = r"(?:diminue|decroit|descend|baisse|est (?:strictement )?decroissante)"
+_ADV = r"(?:(?:est|reste)\s+)?(?:(?:toujours|bien|donc|aussi|alors|partout)\s+)?"
+_CLAIM_UP = _rx(rf"{_SUBJ}\s+{_ADV}{_UP}\b")
+_CLAIM_DOWN = _rx(rf"{_SUBJ}\s+{_ADV}{_DOWN}\b")
+# « quand x augmente » is the condition, not the claim
+_COND = _rx(
+    r"\b(?:quand|lorsque|si|a mesure que|au fur et a mesure que)\s+x\s+(?:augmente|grandit|croit)\b"
+)
+_NEG = _rx(r"\b(?:ne|n'|pas|jamais|ni)\b|\bn'")
+_TURN = _rx(r"\b(?:puis|ensuite|d'abord|avant de|apres avoir|jusqu|change|sauf)\b")
+# restrictions read: positive, negative, x > a, a < x, on [a ; b], between a and b, from a
+_RESTRICT = [
+    (_rx(r"\b(?:pour |avec |si |quand |lorsque )?(?:les? )?x (?:strictement )?positifs?\b"), "pos"),
+    (_rx(r"\b(?:pour |avec |si |quand |lorsque )?(?:les? )?x (?:strictement )?negatifs?\b"), "neg"),
+    (_rx(rf"\b(?:pour |avec |si |quand |lorsque )?x\s*(>=|>)\s*{_NUM}"), "lo"),
+    (_rx(rf"\b(?:pour |avec |si |quand |lorsque )?x\s*(<=|<)\s*{_NUM}"), "hi"),
+    (
+        _rx(rf"\b(?:sur |dans |pour x dans |pour x de )?[\[\]]\s*{_NUM}\s*[;,]\s*{_NUM}\s*[\[\]]"),
+        "ab",
+    ),
+    (_rx(rf"\b(?:pour x |quand x est |x )?(?:compris )?entre {_NUM} et {_NUM}"), "ab"),
+    (_rx(rf"\b(?:a droite de|a partir de|apres)\s+(?:x\s*=\s*)?{_NUM}"), "from"),
+    (_rx(rf"\b(?:a gauche de|avant|jusqu'a)\s+(?:x\s*=\s*)?{_NUM}"), "to"),
+]
+# a restriction the code cannot read: the sentence is skipped
+_UNREAD = _rx(
+    r"\b(?:pour|sur|entre|a partir|a droite|a gauche|apres|avant|jusqu|ici|partie|branche|"
+    r"cote|moitie|zone|intervalle|region|debut|fin|morceau|portion|quand|lorsque|si|tant)\b"
+    r"|[<>\[\]]"
+)
+
+
+def _number(text: str) -> float:
+    return float(text.replace(" ", "").replace(",", "."))
+
+
+def claim_of(sentence: str) -> tuple[str, float, float] | None:
+    """A sentence that says a function increases (`up`) or decreases (`down`), with the
+    interval it is said on (±inf: the whole domain drawn); None when there is no such claim,
+    or when it cannot be read for sure (negation, change of direction, an unread
+    restriction)."""
+    text = " " + flat(sentence) + " "
+    text = re.sub(r"\s+", " ", text)
+    text = _COND.sub(" ", text)
+    up, down = _CLAIM_UP.search(text), _CLAIM_DOWN.search(text)
+    if bool(up) == bool(down) or _NEG.search(text) or _TURN.search(text):
+        return None
+    if re.search(rf"{_UP}|{_DOWN}", text[(up or down).end() :]):
+        return None  # another direction said after: « … augmente puis diminue »
+    lo, hi = -math.inf, math.inf
+    rest = text.replace((up or down).group(0), " ")
+    for pattern, kind in _RESTRICT:
+        for m in list(pattern.finditer(rest)):
+            try:
+                if kind == "pos":
+                    lo = max(lo, 0.0)
+                elif kind == "neg":
+                    hi = min(hi, 0.0)
+                elif kind == "lo":
+                    lo = max(lo, _number(m.group(2)))
+                elif kind == "hi":
+                    hi = min(hi, _number(m.group(2)))
+                elif kind == "ab":
+                    a, b = sorted((_number(m.group(1)), _number(m.group(2))))
+                    lo, hi = max(lo, a), min(hi, b)
+                elif kind == "from":
+                    lo = max(lo, _number(m.group(1)))
+                else:
+                    hi = min(hi, _number(m.group(1)))
+            except ValueError:
+                return None
+        rest = pattern.sub(" ", rest)
+    if _UNREAD.search(rest):
+        return None
+    return ("up" if up else "down"), lo, hi
+
+
+def _curves(step: dict) -> list[dict]:
+    """The curves `y = fn(x)` drawn by the step (in a figure or alone)."""
+    out: list[dict] = []
+
+    def walk(el: Any) -> None:
+        if not isinstance(el, dict):
+            return
+        if el.get("type") == "curve" and isinstance(el.get("fn"), str):
+            out.append(el)
+        if el.get("type") in ("figure", "group"):
+            for child in el.get("items") or []:
+                walk(child)
+
+    for beat in step.get("beats") or []:
+        for act in beat.get("do") or [] if isinstance(beat, dict) else []:
+            if isinstance(act, dict) and act.get("do") == "draw":
+                walk(act.get("el"))
+    return out
+
+
+SAMPLES = 400
+
+
+def monotone(fn: str, var: str, lo: float, hi: float, way: str) -> bool | None:
+    """Whether `fn` increases (`up`) or decreases (`down`) on [lo, hi]; None when the code
+    cannot say. A polynomial is decided by SymPy, the rest sampled by the restricted
+    evaluator (never Python's eval)."""
+    if not (math.isfinite(lo) and math.isfinite(hi)) or hi - lo <= 1e-9:
+        return None
+    try:
+        tree = ex.parse(fn)
+        if ex.names(tree) - {var}:
+            return None  # a constant or a variable of the lesson: not decided here
+    except ex.ExprError:
+        return None
+    try:
+        import sympy as sp
+
+        from app.scenario.checks import symbolic
+
+        f = symbolic(fn)
+        x = sp.Symbol(var, real=True)
+        if f.is_polynomial(x):
+            test = sp.is_increasing if way == "up" else sp.is_decreasing
+            found = test(f, sp.Interval(lo, hi), x)
+            if found is not None:
+                return bool(found)
+    except Exception:  # noqa: BLE001 - SymPy cannot say: the samples decide
+        pass
+    values = []
+    for i in range(SAMPLES + 1):
+        t = lo + (hi - lo) * i / SAMPLES
+        try:
+            v = ex._eval(tree, {var: t}, fn)
+        except (ex.ExprError, ArithmeticError, ValueError):
+            continue
+        if math.isfinite(v):
+            values.append(v)
+    if len(values) < SAMPLES * 0.8:
+        return None
+    tol = 1e-9 * (max(values) - min(values) + 1.0)
+    steps = [b - a for a, b in zip(values, values[1:], strict=False)]
+    if way == "up":
+        return all(d >= -tol for d in steps)
+    return all(d <= tol for d in steps)
+
+
+def _domain(curve: dict) -> tuple[float, float] | None:
+    dom = curve.get("domain")
+    if not isinstance(dom, list | tuple) or len(dom) != 2:
+        return None
+    out = []
+    for v in dom:
+        if isinstance(v, int | float):
+            out.append(float(v))
+        elif isinstance(v, str):
+            try:
+                out.append(ex.evaluate(v, {}))
+            except (ex.ExprError, ArithmeticError, ValueError):
+                return None
+        else:
+            return None
+    return (out[0], out[1]) if out[0] < out[1] else None
+
+
+def _fmt(v: float) -> str:
+    return f"{v:g}".replace(".", ",").replace("-", "−")
+
+
+def claim_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """2: a sentence (said or written) that says the function of the step's figure increases
+    or decreases where it does not (one curve `fn` drawn by the step; else nothing said)."""
+    curves = _curves(step)
+    if len({(c.get("fn"), c.get("var") or "x") for c in curves}) != 1:
+        return []
+    curve = curves[0]
+    dom = _domain(curve)
+    if dom is None:
+        return []
+    fn, var = str(curve["fn"]), str(curve.get("var") or "x")
+    out = []
+    for p in pieces(step):
+        if p.beat < int(skip_first):  # F1+P3: the beats already played (a count)
+            continue
+        claim = claim_of(p.text)
+        if claim is None:
+            continue
+        way, lo, hi = claim
+        lo, hi = max(lo, dom[0]), min(hi, dom[1])
+        if monotone(fn, var, lo, hi, way) is not False:
+            continue
+        verb = "increases" if way == "up" else "decreases"
+        out.append(
+            Problem(
+                "claim",
+                str(step.get("id") or ""),
+                f"beats[{p.beat}]",
+                (p.el,) if p.el else (),
+                f"false_claim: {_quote(p.text)} says the function {verb}, but y = {fn} does not"
+                f" on [{_fmt(lo)} ; {_fmt(hi)}] (the domain drawn or said): say where it holds"
+                " (« pour x positif », « sur [0 ; 2] »), every sentence true on what the figure"
+                " shows",
+            )
+        )
+    return out
+
+
+# --- 3. an instruction read aloud -------------------------------------------------------------
+
+_BOARD_VERB = r"(?:trac|dessin|ecri|not|met|ajout|rajout|represent|montr|place|fai)\w*"
+_SAID_RULES = [
+    # « je ne trace aucune droite », « je n'écris pas la formule », « je ne vais pas dessiner »
+    _rx(rf"\bje (?:ne |n')(?:\w+ ){{0,2}}?{_BOARD_VERB}"),
+    _rx(r"\bon (?:ne |n')(?:\w+ ){0,2}?(?:trac|dessin|ecri|ajout)\w*"),
+    # « aucune droite » with a verb of the board in the same sentence
+    _rx(
+        r"\baucun(?:e)? (?:droite|trait|fleche|dessin|figure|schema|tangente|segment|ligne|"
+        rf"texte|formule|calcul|repere|axe)s?\b.*\b{_BOARD_VERB}"
+    ),
+    _rx(
+        rf"\b{_BOARD_VERB} aucun(?:e)? (?:droite|trait|fleche|dessin|figure|schema|tangente|"
+        r"segment|ligne|texte|formule|calcul|repere|axe)s?\b"
+    ),
+]
+
+
+def said_rule(sentence: str) -> bool:
+    text = re.sub(r"\s+", " ", flat(sentence))
+    return any(rule.search(text) for rule in _SAID_RULES)
+
+
+def said_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """3: a sentence said that tells what the tutor does not write or draw."""
+    out = []
+    for p in pieces(step, written=False, clauses=False):
+        if p.beat < int(skip_first):  # F1+P3: the beats already played (a count)
+            continue
+        if said_rule(p.text):
+            out.append(
+                Problem(
+                    "said",
+                    str(step.get("id") or ""),
+                    f"beats[{p.beat}]",
+                    (),
+                    f"said_instruction: {_quote(p.text)} reads an instruction aloud (what you"
+                    " do not draw or write): say only what the student sees and does",
+                )
+            )
+    return out
+
+
+def problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """The three controls on a raw step. `skip_first`: the first beat was already played
+    (C4, R11: never written again), its sentences are not checked."""
+    return [
+        *given_problems(step, skip_first),
+        *claim_problems(step, skip_first),
+        *said_problems(step, skip_first),
+    ]
+
+
+# --- the last resort: the faulty sentences cut ------------------------------------------------
+
+
+def _faulty(step: dict, found: list[Problem]) -> list[Piece]:
+    """The pieces at fault (found again from the problems' beats and quotes)."""
+    beats = {int(m.group(1)) for p in found if (m := re.match(r"beats\[(\d+)\]", p.beat))}
+    out = []
+    for piece in [*pieces(step), *pieces(step, written=False, clauses=False)]:
+        if piece.beat not in beats:
+            continue
+        if any(_quote(piece.text) in p.msg for p in found) and piece not in out:
+            out.append(piece)
+    return out
+
+
+def _cut_say(beats: list, b: int, text: str, clauses: bool) -> bool:
+    if not 0 <= b < len(beats):
+        return False
+    beat = beats[b]
+    parts = sentences(beat.get("say") or "", clauses)
+    keep = [s for s in parts if s != text]
+    if len(keep) == len(parts):
+        return False
+    if keep:
+        beat["say"] = " ".join(keep)
+        return True
+    # the only sentence of its beat: the beat goes, its actions joined to a neighbour
+    if len(beats) < 2:
+        return False
+    acts = beat.get("do") or []
+    del beats[b]
+    if acts:
+        other = beats[b - 1] if b > 0 else beats[0]
+        other.setdefault("do", [])
+        if b > 0:
+            other["do"] = [*other["do"], *acts]
+        else:
+            other["do"] = [*acts, *other["do"]]
+    return True
+
+
+def _find_el(step: dict, el_id: str) -> dict | None:
+    found: list[dict] = []
+
+    def walk(el: Any) -> None:
+        if isinstance(el, dict):
+            if el.get("id") == el_id and el.get("type") not in (None, "figure", "group"):
+                found.append(el)
+            for child in el.get("items") or [] if el.get("type") in ("figure", "group") else []:
+                walk(child)
+
+    for beat in step.get("beats") or []:
+        for act in beat.get("do") or []:
+            if isinstance(act, dict) and act.get("do") == "draw":
+                walk(act.get("el"))
+    return found[0] if found else None
+
+
+def cut(step: dict, found: list[Problem]) -> tuple[dict, list[str], set[str]] | None:
+    """The raw step without the faulty sentences (a copy), the sentences cut and the elements
+    to leave out whole (a text, list or note emptied); None when nothing can be cut."""
+    out = copy.deepcopy(step)
+    faulty = _faulty(out, found)
+    if not faulty:
+        return None
+    lines: list[str] = []
+    whole: set[str] = set()
+    # from the last beat to the first: removing a beat never shifts the next ones to cut
+    for piece in sorted(faulty, key=lambda p: (p.beat, p.index), reverse=True):
+        beats = out.get("beats") or []
+        if piece.where == "say":
+            if _cut_say(beats, piece.beat, piece.text, piece.clauses):
+                lines.append(piece.text)
+            continue
+        if piece.where == "annotate":
+            acts = beats[piece.beat].get("do") or []
+            if 0 <= piece.index < len(acts):
+                del acts[piece.index]
+                lines.append(piece.text)
+            continue
+        el = _find_el(out, piece.el)
+        if el is None:
+            continue
+        if piece.where == "text":
+            keep = [s for s in sentences(el.get("text") or "") if s != piece.text]
+            if keep:
+                el["text"] = " ".join(keep)
+            else:
+                whole.add(piece.el)
+        else:
+            key = "items" if piece.where == "item" else "lines"
+            items = list(el.get(key) or [])
+            if 0 <= piece.index < len(items):
+                del items[piece.index]
+            if items or (piece.where == "line" and el.get("sketch")):
+                el[key] = items
+            else:
+                whole.add(piece.el)
+        lines.append(piece.text)
+    if not lines:
+        return None
+    return out, lines, whole

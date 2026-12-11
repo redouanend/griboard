@@ -1,0 +1,257 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 7 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 864 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 3) Tj ET
+BT /F1 11 Tf 50 775 Td (On cherche les poids $w_0, w_1, \\dots, w_d$ d'un modèle linéaire qui minimisent) Tj ET
+BT /F1 11 Tf 50 760 Td (le coût quadratique $J\(w\) = \\frac{1}{2} \\sum_{i=1}^{n} \(w^T x_i - y_i\)^2$ sur n exemples.) Tj ET
+BT /F1 11 Tf 50 745 Td (On utilise la descente de gradient : $w_k \\leftarrow w_k - \\alpha \\, g_k$,) Tj ET
+BT /F1 11 Tf 50 730 Td (où $\\alpha$ est le pas d'apprentissage et $g_k = \\frac{\\partial J}{\\partial w_k}$.) Tj ET
+BT /F1 11 Tf 50 715 Td (1\) Calcule $g_k$ pour un seul exemple $\(x_i, y_i\)$ et montre qu'il s'écrit) Tj ET
+BT /F1 11 Tf 50 700 Td ($g_k = e_i \\, x_{i,k}$ avec $e_i = w^T x_i - y_i$ l'erreur sur cet exemple.) Tj ET
+BT /F1 11 Tf 50 685 Td (2\) Que devient la mise à jour quand l'erreur $e_i$ est nulle ? Interprète.) Tj ET
+BT /F1 11 Tf 50 670 Td (3) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 527 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (Un classifieur binaire doit renvoyer une probabilité entre 0 et 1.) Tj ET
+BT /F1 11 Tf 50 760 Td (On part d'un score linéaire $s = w^T x + b$, qui peut prendre n'importe quelle) Tj ET
+BT /F1 11 Tf 50 745 Td (valeur réelle, et on le fait passer dans une fonction qui écrase les valeurs.) Tj ET
+BT /F1 11 Tf 50 730 Td (Illustration : un dé à deux faces, pile ou face, dont on estime la chance.) Tj ET
+BT /F1 11 Tf 50 715 Td (4) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 583 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (La fonction logistique : $\\sigma\(s\) = \\frac{1}{1 + e^{-s}}$, toujours dans ]0, 1[.) Tj ET
+BT /F1 11 Tf 50 760 Td (Elle vaut 1/2 en $s = 0$, tend vers 1 quand s grandit et vers 0 quand s diminue.) Tj ET
+BT /F1 11 Tf 50 745 Td (Le modèle : $P\(y = 1 \\mid x\) = \\sigma\(w^T x + b\)$ et $P\(y = 0 \\mid x\) = 1 - \\sigma\(w^T x + b\)$.) Tj ET
+BT /F1 11 Tf 50 730 Td (On classe dans la classe 1 quand la probabilité dépasse un seuil, souvent 1/2.) Tj ET
+BT /F1 11 Tf 50 715 Td (5) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 3050 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (La réciproque de $\\sigma$ est le logit : $s = \\log \\frac{p}{1 - p}$, le log des chances.) Tj ET
+BT /F1 11 Tf 50 760 Td (Le score linéaire mesure donc les chances de la classe 1 sur une échelle log.) Tj ET
+BT /F1 11 Tf 50 745 Td (La frontière de décision $w^T x + b = 0$ est un hyperplan de l'espace des x.) Tj ET
+BT /F1 11 Tf 50 730 Td (Figure : la courbe de $\\sigma$ en fonction du score s, de -6 à 6.) Tj ET
+BT /F1 11 Tf 50 715 Td (6) Tj ET
+0 0 0 rg
+110.0 120.0 3 3 re f
+120.0 120.0 3 3 re f
+130.0 120.0 3 3 re f
+140.0 120.0 3 3 re f
+150.0 120.0 3 3 re f
+160.0 120.0 3 3 re f
+170.0 120.0 3 3 re f
+180.0 120.0 3 3 re f
+190.0 120.0 3 3 re f
+200.0 120.0 3 3 re f
+210.0 120.0 3 3 re f
+220.0 120.0 3 3 re f
+230.0 120.0 3 3 re f
+240.0 120.0 3 3 re f
+250.0 120.0 3 3 re f
+260.0 120.0 3 3 re f
+270.0 120.0 3 3 re f
+280.0 120.0 3 3 re f
+290.0 120.0 3 3 re f
+300.0 120.0 3 3 re f
+310.0 120.0 3 3 re f
+320.0 120.0 3 3 re f
+330.0 120.0 3 3 re f
+340.0 120.0 3 3 re f
+350.0 120.0 3 3 re f
+360.0 120.0 3 3 re f
+370.0 120.0 3 3 re f
+380.0 120.0 3 3 re f
+390.0 120.0 3 3 re f
+400.0 120.0 3 3 re f
+410.0 120.0 3 3 re f
+420.0 120.0 3 3 re f
+430.0 120.0 3 3 re f
+440.0 120.0 3 3 re f
+450.0 120.0 3 3 re f
+460.0 120.0 3 3 re f
+470.0 120.0 3 3 re f
+480.0 120.0 3 3 re f
+490.0 120.0 3 3 re f
+110.0 120.0 3 3 re f
+110.0 130.0 3 3 re f
+110.0 140.0 3 3 re f
+110.0 150.0 3 3 re f
+110.0 160.0 3 3 re f
+110.0 170.0 3 3 re f
+110.0 180.0 3 3 re f
+110.0 190.0 3 3 re f
+110.0 200.0 3 3 re f
+110.0 210.0 3 3 re f
+110.0 220.0 3 3 re f
+110.0 230.0 3 3 re f
+110.0 240.0 3 3 re f
+110.0 250.0 3 3 re f
+110.0 260.0 3 3 re f
+110.0 270.0 3 3 re f
+110.0 280.0 3 3 re f
+110.0 290.0 3 3 re f
+110.0 300.0 3 3 re f
+110.0 310.0 3 3 re f
+110.0 120.5 4 4 re f
+116.4 120.6 4 4 re f
+122.9 120.7 4 4 re f
+129.3 120.9 4 4 re f
+135.8 121.1 4 4 re f
+142.2 121.4 4 4 re f
+148.6 121.7 4 4 re f
+155.1 122.0 4 4 re f
+161.5 122.5 4 4 re f
+168.0 123.0 4 4 re f
+174.4 123.7 4 4 re f
+180.8 124.5 4 4 re f
+187.3 125.5 4 4 re f
+193.7 126.7 4 4 re f
+200.2 128.2 4 4 re f
+206.6 130.0 4 4 re f
+213.1 132.1 4 4 re f
+219.5 134.6 4 4 re f
+225.9 137.6 4 4 re f
+232.4 141.1 4 4 re f
+238.8 145.3 4 4 re f
+245.3 150.1 4 4 re f
+251.7 155.7 4 4 re f
+258.1 162.1 4 4 re f
+264.6 169.3 4 4 re f
+271.0 177.2 4 4 re f
+277.5 185.8 4 4 re f
+283.9 195.1 4 4 re f
+290.3 204.9 4 4 re f
+296.8 214.9 4 4 re f
+303.2 225.1 4 4 re f
+309.7 235.1 4 4 re f
+316.1 244.9 4 4 re f
+322.5 254.2 4 4 re f
+329.0 262.8 4 4 re f
+335.4 270.7 4 4 re f
+341.9 277.9 4 4 re f
+348.3 284.3 4 4 re f
+354.7 289.9 4 4 re f
+361.2 294.7 4 4 re f
+367.6 298.9 4 4 re f
+374.1 302.4 4 4 re f
+380.5 305.4 4 4 re f
+386.9 307.9 4 4 re f
+393.4 310.0 4 4 re f
+399.8 311.8 4 4 re f
+406.3 313.3 4 4 re f
+412.7 314.5 4 4 re f
+419.2 315.5 4 4 re f
+425.6 316.3 4 4 re f
+432.0 317.0 4 4 re f
+438.5 317.5 4 4 re f
+444.9 318.0 4 4 re f
+451.4 318.3 4 4 re f
+457.8 318.6 4 4 re f
+464.2 318.9 4 4 re f
+470.7 319.1 4 4 re f
+477.1 319.3 4 4 re f
+483.6 319.4 4 4 re f
+490.0 319.5 4 4 re f
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
+endobj
+13 0 obj
+<< /Length 759 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 4) Tj ET
+BT /F1 11 Tf 50 775 Td (On reprend le classifieur logistique et un jeu de n exemples $\(x_i, y_i\)$, $y_i \\in \\{0, 1\\}$.) Tj ET
+BT /F1 11 Tf 50 760 Td (La vraisemblance des données s'écrit $L\(w\) = \\prod_{i=1}^{n} p_i^{y_i} \(1 - p_i\)^{1 - y_i}$) Tj ET
+BT /F1 11 Tf 50 745 Td (avec $p_i = \\sigma\(w^T x_i\)$ la probabilité prédite pour l'exemple i.) Tj ET
+BT /F1 11 Tf 50 730 Td (1\) Écris la perte $C\(w\) = -\\log L\(w\)$ comme une somme sur les exemples.) Tj ET
+BT /F1 11 Tf 50 715 Td (2\) Pourquoi minimiser $C\(w\)$ revient-il à maximiser la vraisemblance ?) Tj ET
+BT /F1 11 Tf 50 700 Td (3\) Calcule la perte d'un exemple bien classé avec $p_i = 0.9$ et $y_i = 1$.) Tj ET
+BT /F1 11 Tf 50 685 Td (7) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 431 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (Entraîner le modèle, c'est choisir w pour que les données observées soient) Tj ET
+BT /F1 11 Tf 50 760 Td (les plus probables possible : c'est le principe du maximum de vraisemblance.) Tj ET
+BT /F1 11 Tf 50 745 Td (Illustration : une pièce lancée dix fois, dont on cherche la probabilité de pile.) Tj ET
+BT /F1 11 Tf 50 730 Td (8) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 17 0 R >>
+endobj
+17 0 obj
+<< /Length 546 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (Mise à jour par descente de gradient sur la perte logistique :) Tj ET
+BT /F1 11 Tf 50 760 Td ($C\(w\) = -\\sum_{i} \\left[ y_i \\log p_i + \(1 - y_i\) \\log \(1 - p_i\) \\right]$) Tj ET
+BT /F1 11 Tf 50 745 Td (Le gradient garde une forme simple : $\\nabla C\(w\) = \\sum_{i} \(p_i - y_i\) \\, x_i$.) Tj ET
+BT /F1 11 Tf 50 730 Td (On l'obtient avec la dérivée $\\sigma'\(s\) = \\sigma\(s\)\(1 - \\sigma\(s\)\)$.) Tj ET
+BT /F1 11 Tf 50 715 Td (9) Tj ET
+endstream
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000155 00000 n 
+0000000252 00000 n 
+0000000378 00000 n 
+0000001293 00000 n 
+0000001419 00000 n 
+0000001997 00000 n 
+0000002123 00000 n 
+0000002757 00000 n 
+0000002885 00000 n 
+0000005988 00000 n 
+0000006116 00000 n 
+0000006927 00000 n 
+0000007055 00000 n 
+0000007538 00000 n 
+0000007666 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R >>
+startxref
+8264
+%%EOF

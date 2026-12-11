@@ -1,0 +1,70 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 759 >>
+stream
+BT /F1 11 Tf 50 790 Td (Exercice 4) Tj ET
+BT /F1 11 Tf 50 775 Td (On reprend le classifieur logistique et un jeu de n exemples $\(x_i, y_i\)$, $y_i \\in \\{0, 1\\}$.) Tj ET
+BT /F1 11 Tf 50 760 Td (La vraisemblance des données s'écrit $L\(w\) = \\prod_{i=1}^{n} p_i^{y_i} \(1 - p_i\)^{1 - y_i}$) Tj ET
+BT /F1 11 Tf 50 745 Td (avec $p_i = \\sigma\(w^T x_i\)$ la probabilité prédite pour l'exemple i.) Tj ET
+BT /F1 11 Tf 50 730 Td (1\) Écris la perte $C\(w\) = -\\log L\(w\)$ comme une somme sur les exemples.) Tj ET
+BT /F1 11 Tf 50 715 Td (2\) Pourquoi minimiser $C\(w\)$ revient-il à maximiser la vraisemblance ?) Tj ET
+BT /F1 11 Tf 50 700 Td (3\) Calcule la perte d'un exemple bien classé avec $p_i = 0.9$ et $y_i = 1$.) Tj ET
+BT /F1 11 Tf 50 685 Td (7) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 431 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (Entraîner le modèle, c'est choisir w pour que les données observées soient) Tj ET
+BT /F1 11 Tf 50 760 Td (les plus probables possible : c'est le principe du maximum de vraisemblance.) Tj ET
+BT /F1 11 Tf 50 745 Td (Illustration : une pièce lancée dix fois, dont on cherche la probabilité de pile.) Tj ET
+BT /F1 11 Tf 50 730 Td (8) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 546 >>
+stream
+BT /F1 11 Tf 50 790 Td (Rappel de cours : classifieur logistique) Tj ET
+BT /F1 11 Tf 50 775 Td (Mise à jour par descente de gradient sur la perte logistique :) Tj ET
+BT /F1 11 Tf 50 760 Td ($C\(w\) = -\\sum_{i} \\left[ y_i \\log p_i + \(1 - y_i\) \\log \(1 - p_i\) \\right]$) Tj ET
+BT /F1 11 Tf 50 745 Td (Le gradient garde une forme simple : $\\nabla C\(w\) = \\sum_{i} \(p_i - y_i\) \\, x_i$.) Tj ET
+BT /F1 11 Tf 50 730 Td (On l'obtient avec la dérivée $\\sigma'\(s\) = \\sigma\(s\)\(1 - \\sigma\(s\)\)$.) Tj ET
+BT /F1 11 Tf 50 715 Td (9) Tj ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000350 00000 n 
+0000001160 00000 n 
+0000001286 00000 n 
+0000001768 00000 n 
+0000001894 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+2491
+%%EOF

@@ -674,3 +674,15 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - T4 : le `fil` garde 39 % de largeur. Si `duplicate` ou `axes` reviennent après la nouvelle demande, le code retire l'élément fautif (comme R5), la leçon continue.
 - R21 : tuile « crédit épuisé » sur `/admin` ; pause de 10 min fixe.
 - B3 : section 6 des CGU reformulée (plan du cours gardé, 30 jours depuis le dernier usage) avec nouvelle version (réacceptation D3) ; `b3-espace` reste dans le jeu du dimanche ; un fichier de cours de plusieurs pages ouvre « Un cours », un court reste « Une notion ».
+- 14 h 40 : F1 fusionnée seulement après une CI verte (CI bloquée par la facturation GitHub). Vérification réelle : essai guidé sur le PC après F1, avec une liste à cocher.
+
+## 11/12, 17 h — dépôt public
+
+- CI bloquée (quota d'Actions du dépôt privé épuisé) : le dépôt devient **public**. Avant : retirés de **tout l'historique** les PDF de l'EPF et la note CS229, la photo du contrôle L3, le PDF et l'export ChatGPT, les captures TikTok de `docs/design/references`, et `docs/recette/comparaison/journal.jsonl`. Copies gardées sur le PC de Redouane dans `docs/recette/entrees-locales/` (ignoré par git). Les tests utilisent nos propres documents (R24).
+- Mentions personnelles dans les docs : gardées telles quelles.
+- Seules `main`, `f1-fluidite` et `r23-affichage` sont gardées ; les anciennes branches de session sont supprimées de GitHub. Sur le PC : `git fetch` puis `git reset --hard origin/main` après la réécriture.
+
+## 11/12, 18 h — R23
+
+- Figure pleine largeur sous « Au programme » : réduite pour tenir dans la largeur libre à gauche du post-it (plus de vide).
+- Menu du clic : un déplacement ou un zoom du tableau le ferme ; un nouveau clic le rouvre au bon endroit.

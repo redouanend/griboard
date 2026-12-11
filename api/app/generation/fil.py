@@ -38,6 +38,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
+from app.generation import controls
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
 from app.generation.forced import answer_schema, decode
@@ -83,7 +84,7 @@ from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
-from app.scenario.drop import Kept, keep_without, with_first_beat, without_ghosts
+from app.scenario.drop import Kept, keep_without, leave_out, with_first_beat, without_ghosts
 from app.scenario.greeting import strip_greeting
 from app.scenario.layout import is_annex, on_pages
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
@@ -606,6 +607,7 @@ class FilGenerator:
                 header, plan_error = self._with_plan(session, plan, expect)
                 errors: list[Problem] = []
                 fixed = 0  # G1: the fixes of a refused answer are logged too
+                p3_lines: list[str] = []  # P3: the sentences cut as a last resort
                 if plan_error:
                     errors = [Problem("schema", expect, "", (), plan_error)]
                 elif not isinstance(raw, dict) or raw.get("id") != expect:
@@ -655,6 +657,19 @@ class FilGenerator:
                         kind = "question" if short.startswith("question_") else "length"
                         report.errors.append(Problem(kind, expect, "", (), short))
                         report.ok = False
+                    if report.ok:  # P3: answer given, false monotony, instruction said
+                        report, p3_cut = await self._controls(
+                            session,
+                            header,
+                            report,
+                            last=attempt > 0 or spec is not self.spec,
+                            # F1: every beat already sent in the stream is played too
+                            played=max(
+                                int(first_beat is not None),
+                                len(flux.sent) if flux is not None else 0,
+                            ),
+                        )
+                        p3_lines += p3_cut
                     if report.ok and report.step.question is not None:
                         # R13 (point 81): never a letter that the board does not show
                         report.step, left = self._named(session, expect, report.step)
@@ -672,7 +687,7 @@ class FilGenerator:
                     if report.ok:
                         for warning in report.warnings:  # R3: a symbol used by image
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
-                        dropped = ghosts + (kept.lines() if kept is not None else [])
+                        dropped = ghosts + (kept.lines() if kept is not None else []) + p3_lines
                         for line in dropped:  # R5: never a silent removal
                             log.warning("lesson %s step %s: dropped %s", session.id, expect, line)
                         await self._log(
@@ -773,6 +788,11 @@ class FilGenerator:
             return None
         if not report.ok or short_beat(report.step):
             return None
+        # P3: a beat with an answer given early, a false claim or an instruction said is never
+        # published (it would be played before the controls of the whole step)
+        dumped = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if await asyncio.to_thread(controls.problems, dumped, len(flux.sent)):
+            return None
         step = flux.shape(report.step) if flux.shape is not None else report.step
         try:
             if await asyncio.to_thread(_refused, header, [*session.steps, step]):
@@ -791,6 +811,41 @@ class FilGenerator:
             return
         with contextlib.suppress(Exception, asyncio.CancelledError, TimeoutError):
             await asyncio.wait_for(asyncio.shield(written.task), FIRST_WAIT_S)
+
+    async def _controls(
+        self, session: FilSession, header: Header, report: Any, *, last: bool, played: int
+    ) -> tuple[Any, list[str]]:
+        """P3 (trial of 11/12): the step refused when its question's answer is written or said
+        before it, when it says the function of its figure increases (decreases) where it
+        does not, or when it reads an instruction aloud: the faulty beats asked again once
+        (`last` false); then (`last`) the faulty sentences are cut by the code, never the
+        question, and the step validated again. `played`: the first beat was already sent
+        (C4), never checked nor cut. The report, and the sentences cut (for the journal)."""
+        raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        found = await asyncio.to_thread(controls.problems, raw, played)
+        if not found:
+            return report, []
+        if last:
+            done = controls.cut(raw, found)
+            if done is not None:
+                step, lines, whole = done
+                if whole:
+                    leave_out(step, whole)
+                again = await asyncio.to_thread(validate_step, step, header, session.steps)
+                if again.ok and not controls.problems(
+                    again.step.model_dump(mode="json", by_alias=True, exclude_none=True), played
+                ):
+                    if short_step_error(again.step) == "" and (
+                        session.mode != "interactif"
+                        or not question_error(
+                            header.plan, session.steps, again.step, every=session.mock
+                        )
+                    ):
+                        kinds = "/".join(sorted({p.type for p in found}))
+                        return again, [f"sentence cut ({kinds}): {t!r}" for t in lines]
+        report.errors += found
+        report.ok = False
+        return report, []
 
     async def _redraw(
         self, session: FilSession, expect: str, header: Header, kept: Kept
@@ -2418,11 +2473,34 @@ def _without_praise(step: Step) -> Step:
         return out
 
     update: dict = {"beats": clean(step.beats)}
+    # R25: nor a farewell written on the board (« Bon sport ! »)
+    update["beats"] = [_board_without_farewell(beat) for beat in update["beats"]]
     if step.question is not None:
         update["question"] = step.question.model_copy(
             update={"solution": clean(step.question.solution)}
         )
     return step.model_copy(update=update)
+
+
+def _board_without_farewell(beat):
+    """R25: the texts and list items a mini-step writes, without a farewell sentence (a text
+    made only of one is kept as it is: never an empty block)."""
+    from app.generation.judge import no_praise
+
+    acts, changed = [], False
+    for act in beat.do or []:
+        el = getattr(act, "el", None)
+        kind = getattr(el, "type", "")
+        if kind == "text" and (fixed := no_praise(el.text)) and fixed != el.text:
+            act = act.model_copy(update={"el": el.model_copy(update={"text": fixed})})
+            changed = True
+        elif kind == "list":
+            items = [no_praise(i) or i for i in el.items]
+            if items != el.items:
+                act = act.model_copy(update={"el": el.model_copy(update={"items": items})})
+                changed = True
+        acts.append(act)
+    return beat.model_copy(update={"do": acts}) if changed else beat
 
 
 RESULT_SAY = "C'est bien ça : j'écris le résultat."

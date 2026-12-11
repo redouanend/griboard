@@ -593,10 +593,25 @@ _PRAISE_HEAD = (
 )
 
 
+# R25 (test of 11/12: « Ok, on reprend, je te réécris la vallée. Bon sport ! »): a farewell or a
+# wish (« Bon sport ! », « Bonne journée ! », « Bon courage ! ») has nothing to do in a lesson that
+# goes on: a sentence made of it alone goes, whatever the model wrote (none of our cached phrases
+# says one: tests/test_r25_recommence.py)
+_FAREWELL = (
+    r"(?:^|(?<=[.!?…]))\s*(?:(?:et|allez|alors)[\s,]+)?"
+    r"(?:bon(?:ne)?\s+(?:sport|courage|chance|journée|soirée|nuit|continuation|appétit|"
+    r"week-end|weekend|vacances|révisions?|travail)|à\s+(?:plus|bientôt|tout\s+à\s+l'heure|"
+    r"la\s+prochaine|demain)|salut|ciao|bye)"
+    r"\s*(?:à\s+toi|à\s+vous)?\s*(?:[!.…]+\s*|$)"
+)
+
+
 def no_praise(text: str) -> str:
-    """The text without « bonne question » and its kind; the next word gets its capital back."""
+    """The text without « bonne question » and its kind, nor a farewell sentence (R25); the next
+    word gets its capital back."""
     flat = re.sub(r"\s+", " ", text).strip()
     out = re.sub(_PRAISE_HEAD, " \x00", flat, flags=re.IGNORECASE)
+    out = re.sub(_FAREWELL, " \x00", out, flags=re.IGNORECASE)
     if out == flat:
         return flat
     out = re.sub(r"\x00\s*(\S)", lambda m: m.group(1).upper(), out).replace("\x00", "")

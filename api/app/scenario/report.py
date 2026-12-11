@@ -19,6 +19,9 @@ TYPES = (
     "length",  # au fil (S08o): a plan or a step too short
     "annex",  # S13k2: a mini-step (annex page) aims at an element of the notebook
     "question",  # R7: a step of « Je participe » without its short question, or a genre repeated
+    "given",  # P3: the answer of the question written or said earlier in its step
+    "claim",  # P3: « f augmente » where the function of the figure does not
+    "said",  # P3: an instruction read aloud (« je ne trace aucune droite »)
     "circuit",  # D1: a dipole not joined to the wire by both terminals, a misplaced arrow
 )
 
