@@ -55,7 +55,7 @@ export function micKind(w: MicWindow = globalThis as unknown as MicWindow): MicK
 }
 
 export interface ListenOptions {
-  onText: (text: string) => void; // what was heard so far (shown in the bar)
+  onText: (text: string, provisional?: boolean) => void; // what was heard so far (shown in the bar); Q1: words still provisional
   onDone: (text: string, auto: boolean) => void; // the student stopped (`auto`: silence)
   onError: (message: string) => void;
   /** The fallback: a recording sent to the API, its text back. */
@@ -177,7 +177,7 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
       if (r.isFinal) finals.push(r[0].transcript);
       else interim += r[0].transcript;
     }
-    opts.onText(join([...finals, interim]));
+    opts.onText(join([...finals, interim]), !!interim.trim());
     clearTimeout(silence);
     if (opts.autoSend !== false)
       silence = setTimeout(() => {

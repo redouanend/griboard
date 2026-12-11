@@ -56,7 +56,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.accounts import garde
 from app.accounts.garde import limit
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, production
 from app.entree import kept
 from app.entree import store as entree_store
 from app.entree.exam import (
@@ -75,7 +75,7 @@ from app.entree.reading import (
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
 from app.generation import orders as direct
-from app.generation import referent
+from app.generation import referent, traces
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -1570,6 +1570,42 @@ async def fil_intervention_times(session_id: str, body: OralTimesBody) -> None:
     log.info("intervention %s times (tour %s): %s", session.id, body.tour, shown or "-")
 
 
+@router.post("/fil/{session_id}/intervention/trace", status_code=204)
+async def fil_intervention_trace(session_id: str, body: traces.TraceBody) -> None:
+    """Q1: the trace of an oral intervention, sent by the browser at its end (what it heard,
+    the board before and after, the sentence said, the times), joined to what the API knows of
+    the same turn (the path, the decision, its checks). Kept in memory (`/cout` →
+    `interventions[].trace`, `/generation/fil/{id}/traces`); one journal line without the
+    student's words."""
+    session, _ = _fil(session_id)
+    joined = None
+    if body.tour is not None:
+        joined = next((e for e in reversed(session.orders) if e.get("tour") == body.tour), None)
+        joined = joined or next(
+            (e for e in reversed(session.interventions) if e.get("tour") == body.tour), None
+        )
+    trace = traces.build(body, joined, received_ms=int(time.time() * 1000), plan=_plan_ids(session))
+    if joined is not None:
+        joined["trace"] = trace
+        if body.temps and "ordre" not in joined:
+            joined["temps"] = dict(body.temps)  # O1: the times, as …/temps keeps them
+    session.traces.append(trace)
+    del session.traces[:-200]
+    stages = traces.classify(session.traces)[-1]["categories"]
+    log.info("intervention %s trace: %s", session.id, traces.journal_line(trace, stages))
+
+
+@router.get("/fil/{session_id}/traces")
+async def fil_traces(session_id: str) -> dict:
+    """Q1 (`/dev/traces`): the traces of a lesson, each with its stages; never in
+    production (the student's words are in them)."""
+    if production(get_settings()):
+        raise HTTPException(404, "Introuvable.")
+    session, _ = _fil(session_id)
+    done = traces.classify(session.traces)
+    return {"id": session.id, "traces": done, **traces.summary(session.traces)}
+
+
 @router.post("/fil/{session_id}/incident", status_code=204)
 async def fil_incident(session_id: str, body: IncidentBody) -> None:
     """S13n: the browser reports a stop (`echec`, `preparation`, `delai`); logged, nothing else.
@@ -1651,6 +1687,7 @@ async def _log_exchange(
     )
     cause = getattr(found, "cause", "")
     if cause and not ok:  # S13ze: why it failed (error, timeout, format), never a text said
+        cause = traces.redacted(cause)  # Q1: never the student's words in a journal
         record.escalation_reason = cause
         record.error_messages = [cause]
         log.warning("exchange failed (%s, %s, %s): %s", label, step, session.id, cause)
@@ -2043,6 +2080,10 @@ async def _answered(
             "tour": body.tour,  # O1: the browser's times of this turn come later (…/temps)
             "debut_s": found.first_s,  # O1: the first sentence of `dit` streamed (0: none)
             "repris": bool(found.failed),  # O1: asked a second time (refused by the contract)
+            # Q1: the path, the decision carried out and the checks that refused it (trace)
+            "chemin": traces.path_of(found),
+            "decision": traces.decision_of(found),
+            "controles": traces.checks_of(found),
         }
     )
     events = [event_of(e.model_dump()) for e in body.events]
@@ -2470,6 +2511,7 @@ async def fil_order(session_id: str, body: OrderBody) -> dict:
             "delai_ms": body.delai_ms,
             "remis_apres_ordre": body.remis_apres_ordre,
             **({"impossible": True} if "impossible" in out else {}),
+            **({"revenir": out["revenir"]} if "revenir" in out else {}),  # Q1: the trace
         }
     )
     log.info(
@@ -2704,6 +2746,7 @@ async def fil_cost(session_id: str) -> dict:
     # R19: the direct orders (no model), the interventions sent to the model, the times
     out |= direct.summary(session.orders, len(session.interventions))
     out["ordres"] = list(session.orders)
+    out["traces"] = traces.summary(session.traces)  # Q1: the misses by stage (no words)
     out["start_times"] = dict(session.start_times)  # R8: first step from click / generation
     out["start_times"]["etapes"] = start_stages(session)  # C4: every stage of the start
     out["stt_seconds"] = round(session.stt_seconds, 1)

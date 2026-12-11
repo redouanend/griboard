@@ -25,7 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence, referent
+from app.generation import coherence, referent, traces
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.journal import NOTE_PREFIX
@@ -644,7 +644,7 @@ async def judge(
         notes += found
         if out is not None or not why.startswith("format"):
             break
-        log.warning("judgement refused by the contract (%s): asked again", why)
+        log.warning("judgement refused by the contract (%s): asked again", traces.redacted(why))
     if notes:
         log.warning("judgement: outside the contract: %s", "; ".join(notes))
     if out is None:
@@ -1282,7 +1282,10 @@ async def _again(
         second = _decision(response.text, response.usage, spec, t0, state, heard, soft_ok=True)
     second.failed = first
     if not second.ok and first.fallback is not None:
-        log.warning("intervention: second attempt failed (%s), the first one kept", second.cause)
+        log.warning(
+            "intervention: second attempt failed (%s), the first one kept",
+            traces.redacted(second.cause),
+        )
         kept = first.fallback
         kept.failed = first
         return kept
@@ -1355,7 +1358,10 @@ def _decision(
         if wrong and coherence.soft(wrong):
             if soft_ok:  # a heuristic: kept at the 2nd attempt
                 if not quiet:
-                    log.warning("intervention kept at the second attempt despite: %s", wrong)
+                    log.warning(
+                        "intervention kept at the second attempt despite: %s",
+                        traces.redacted(wrong),
+                    )
                 wrong = ""
             else:  # asked again; kept if the second attempt fails (never a lesson stopped)
                 fallback = _decision(text, usage, spec, t0, state, heard, soft_ok=True, quiet=True)

@@ -34,6 +34,54 @@ def _flat(text: str) -> str:
     return " ".join(re.sub(r"[^\w']+", " ", flat).split())
 
 
+# --- Q1: a question or a sentence taken back is never an order ---------------------------------
+
+# a polite request (« tu peux effacer le tableau ? ») is an order, not a question
+_REQUEST = (
+    r"^(?:est ce que |est-ce que )?(?:tu peux|tu pourrais|peux tu|pourrais tu|tu veux bien)\b"
+)
+_ASKING = (
+    r"^(?:comment|combien|quand|quel|quelle|quels|quelles|qu'est|c'est quoi|ca veut|a quoi|"
+    r"d'ou|quoi|est ce|est-ce)\b|\bpourquoi\b"
+)
+# « efface le tableau… non, laisse », « pause… non, en fait, c'est bon »
+_TAKEN_BACK = (
+    r"\bnon\b(?:\s+\w+){0,3}?\s+(laisse|c'est bon|reste|rien|en fait|pas ca)\b"
+    r"|\blaisse[sz]? (le|la|les|tomber)\b"
+)
+
+
+# « attends, j'ai pas compris… »: something not understood, answered (never a pause)
+_LOST = r"\b(pas compris|comprends pas|comprend pas|pige pas|pas suivi|perdu)\b"
+
+
+# the wait asked first (« non, attends, … »), not a word of a question (« pourquoi la pause ? »)
+_LEAD_WAIT = (
+    r"^(?:(?:euh|hum|hmm|non|oui|ok|bon|ah|oh)\s+){0,3}"
+    r"(?:attends?|attendez|pause|stop|une seconde|deux secondes)\b"
+)
+
+
+def asking(heard: str) -> bool:
+    """Q1 (corpus oral): the words ask something (« pourquoi tu as effacé ? », « est-ce que tu
+    vas effacer ? », « on recommence à zéro à chaque exercice ? »), never an order of the code's
+    rules; a polite request (« tu peux effacer le tableau ? ») is an order."""
+    said = _flat(heard)
+    if _find(_REQUEST, said) and not _find(r"\bpourquoi\b", said):
+        return False
+    return heard.rstrip().endswith("?") or _find(_ASKING, said) is not None
+
+
+def taken_back(heard: str) -> bool:
+    """Q1: the order said, then taken back (« efface… non, laisse »)."""
+    return _find(_TAKEN_BACK, _flat(heard)) is not None
+
+
+def ordered(heard: str) -> bool:
+    """Q1: the code's rules on the student's words apply (not a question, nothing taken back)."""
+    return bool(heard.strip()) and not asking(heard) and not taken_back(heard)
+
+
 # --- 65: the resume ----------------------------------------------------------------------------
 
 _WAIT = (
@@ -56,7 +104,18 @@ def settle_resume(out: _Decided, heard: str) -> _Decided:
     if out.reprise == "replanifier":
         return out
     question = out.reponse != "taire" and asks(out)
-    waits = wait_asked(heard)
+    # Q1: « attends, j'ai pas compris », « attends… 4 ? », « pourquoi tu parles de pause ? »: a
+    # question, an answer or something not understood is answered; the lesson waits only when
+    # the student asked to wait
+    # (« attends, pourquoi le moins ? »: asked to wait first, then a question: it waits, I2)
+    said = _flat(heard)
+    waits = (
+        wait_asked(heard)
+        and not taken_back(heard)
+        and not _find(_LOST, said)
+        and "reponse_eleve" not in out.intentions
+        and (not asking(heard) or _find(_LEAD_WAIT, said) is not None)
+    )
     if out.reprise in ("hold",) or "pause" in out.actions:
         if waits:
             return out
@@ -342,12 +401,13 @@ def settle(out: _Decided, heard: str, state: Any) -> tuple[_Decided, int, bool]:
     are carried out as well as what the code finds in the student's words."""
     current = state.etape if state is not None else 0
     steps = state.etapes if state is not None else 0
-    back = step_asked(heard, current, steps) if heard.strip() else None
+    back = step_asked(heard, current, steps) if ordered(heard) else None
     if not back and 1 <= out.revenir <= steps and current:
         back = out.revenir
     if back:
         return back_decision(out, back), back, False
-    if (out.effacer_tout or wipe_all_asked(heard)) and out.forme in ("orale", "recentrer"):
+    wipe = out.effacer_tout or (ordered(heard) and wipe_all_asked(heard))
+    if wipe and out.forme in ("orale", "recentrer"):
         board = [(v.id, v.sens, v.type) for v in state.tableau] if state is not None else []
         out = wipe_decision(out, wipe_ids(board))
         return settle_resume(out, heard), 0, True
