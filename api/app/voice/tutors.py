@@ -152,7 +152,9 @@ class Tutors:
         return self.tutors.get(tutor_id or self.default)
 
 
-def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tutors:
+def parse(
+    data: dict, voices: set[str] | None = None, default: str = "", forced_voice: str = ""
+) -> Tutors:
     tutors: dict[str, Tutor] = {}
     for tid, raw in data.get("tuteur", {}).items():
         relances = raw.get("relances", {})
@@ -162,12 +164,13 @@ def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tuto
         unknown = sorted(set(relances) - set(SITUATIONS))
         if unknown:
             raise ValueError(f"tutor {tid!r}: unknown situations {', '.join(unknown)}")
-        if voices is not None and raw["voix"] not in voices:
-            raise ValueError(f"tutor {tid!r}: voice {raw['voix']!r} not in voix.toml")
+        voice = forced_voice or raw["voix"]
+        if voices is not None and voice not in voices:
+            raise ValueError(f"tutor {tid!r}: voice {voice!r} not in voix.toml")
         tutors[tid] = Tutor(
             id=tid,
             name=raw["nom"],
-            voice=raw["voix"],
+            voice=voice,
             gender=raw.get("genre", ""),
             color=raw.get("couleur", "#3B5B8C"),
             summary=raw.get("resume", ""),
@@ -184,21 +187,28 @@ def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tuto
     return Tutors(chosen, tutors)
 
 
-def load(path: Path | None = None, voices: set[str] | None = None, default: str = "") -> Tutors:
+def load(
+    path: Path | None = None,
+    voices: set[str] | None = None,
+    default: str = "",
+    forced_voice: str = "",
+) -> Tutors:
     with (path or DEFAULT_FILE).open("rb") as f:
-        return parse(tomllib.load(f), voices, default)
+        return parse(tomllib.load(f), voices, default, forced_voice)
 
 
 @lru_cache
-def _cached(path: str, default: str) -> Tutors:
+def _cached(path: str, default: str, forced_voice: str = "") -> Tutors:
     from app.providers.voices import get_voices
 
-    return load(Path(path), set(get_voices()), default)
+    return load(Path(path), set(get_voices()), default, forced_voice)
 
 
 def get_tutors(settings: Settings | None = None) -> Tutors:
     settings = settings or get_settings()
-    return _cached(settings.tuteurs_file or str(DEFAULT_FILE), settings.tuteur_defaut)
+    return _cached(
+        settings.tuteurs_file or str(DEFAULT_FILE), settings.tuteur_defaut, settings.voix_tuteurs
+    )
 
 
 def pick(variants: int, last: int | None, rng: random.Random | None = None) -> int:
