@@ -43,10 +43,10 @@ import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { afterHand, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
+import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
 import { stepToggleShown } from "./step-toggle";
-import { ASK_AGAIN_MS, askAgain, atQuestion, type GribouAsked, type GribouTurn } from "./gribou-turn";
+import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralTimes } from "./oral";
@@ -1034,6 +1034,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return atQuestion(stepId, { ...a, decided: a.decided.has(stepId), answered: a.answered[stepId] !== undefined });
   };
   const askTries = useRef(new Map<string, number>());
+  const writtenAsk = useRef(""); // D3: the step whose question stays written in the bubble
   const [askNext, setAskNext] = useState(0); // a question cut: asked again
   useEffect(() => {
     if (!gribouStep || gribouAsked.current.has(gribouStep)) return;
@@ -1050,7 +1051,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     askTries.current.set(asked, tries);
     const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" };
     void Promise.resolve(hooks.current?.onGribouAsk?.(asked, setGribouLine, turn)).catch(() => undefined).then((how) => {
-      setGribouLine(null);
+      // D3: written (no sound): kept in the bubble until the answer (see `writtenAsk`)
+      if (keepsWritten(how, stillAt(asked), false)) writtenAsk.current = asked;
+      else setGribouLine(null);
       setMood((m) => (m === "ask" ? "" : m));
       const a = askAt.current;
       const pending = !a.decided.has(asked) && a.answered[asked] === undefined && (a.segStep === asked || a.busy);
@@ -1101,6 +1104,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const tries = useRef<Record<string, Tries>>({});
   const attempts = useRef<Record<string, number>>({});
   const [judging, setJudging] = useState(false);
+  // D3: the written question goes once answered (being judged) or once the lesson left it;
+  // checked at every render (where the lesson is: `askAt`), set once
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const w = writtenAsk.current;
+    if (!w || keepsWritten("ecrit", stillAt(w), judging)) return;
+    writtenAsk.current = "";
+    setGribouLine(null);
+  });
   const [verdicts, setVerdicts] = useState<Record<string, VerdictPlan>>({});
   // R12 (point 78): a question typed in the answer box goes the way of any intervention
   const askTyped = useRef<(text: string) => boolean>(() => false);
@@ -2022,7 +2034,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           handNow.current = "answering";
         }
         pointStop.current(); // S13v: back on the lesson before « je reprends »
-        if (r.hold) {
+        if (holdsAfterCheck(next, r)) {
           // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
           setHandReply("");
           handNow.current = "open";

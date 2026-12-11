@@ -520,7 +520,8 @@ class FilGenerator:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
         repairs it needed (S08o). `partial` (C5, the start): gestures toward an absent element
-        left out, and a repair asks for the faulty beats (or the question) only. `first_beat`
+        left out. A repair asks for the faulty beats (or the question) only, for every step
+        (C5 at the start, D3 everywhere). `first_beat`
         (R11): the first beat already sent alone: every answer starts with it, word for word."""
         last_errors: list[Problem] = []
         first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
@@ -677,11 +678,11 @@ class FilGenerator:
                 if isinstance(raw, dict) and raw.get("id") == expect:
                     last_raw = raw
                 asked = None
-                # R13: a question that names letters not on the board: that question only
-                lettered = bool(errors) and all(
-                    e.msg.startswith("question_letters") for e in errors
-                )
-                if (partial or lettered) and spec is self.spec and last_raw is not None:
+                # C5, D3 (DECISIONS 11/12 02 h 15): for every step, the faulty beats (or the
+                # question: R13, letters not on the board) only, before the whole step or the
+                # escalation; the whole step when every part is at fault or the error is not in
+                # one (its kind, its length, the plan)
+                if spec is self.spec and last_raw is not None:
                     asked = faulty_parts(errors, last_raw)
                 if asked is not None:  # C5: the faulty part only, the rest kept
                     message = fil_part_repair_message(errors, expect, *asked)

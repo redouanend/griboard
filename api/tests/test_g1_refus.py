@@ -103,7 +103,8 @@ async def test_a_refused_answer_keeps_its_errors_and_fixes_in_the_journal() -> N
     assert refused.fixes == 0  # the structure error stops before the fixes are kept
     msg = refused.error_messages[0]
     assert "fantome" in msg and ".do[" in msg and len(msg) <= 300  # field and message
-    assert g.records[2].outcome == "valide" and g.records[2].attempt == "s2:reprise_1"
+    # D3: the faulty beat only is asked again (C5 for every step)
+    assert g.records[2].outcome == "valide" and g.records[2].attempt == "s2:reprise_1_partielle"
     assert "fantome" in main.requests[2].messages[-1].content
 
 
@@ -126,9 +127,9 @@ async def test_three_haiku_repairs_then_one_escalation_without_cache_write() -> 
     labels = [(r.model, r.attempt) for r in g.records[1:]]
     assert labels == [
         ("haiku", "suite"),
-        ("haiku", "s2:reprise_1"),
-        ("haiku", "s2:reprise_2"),
-        ("haiku", "s2:reprise_3"),
+        ("haiku", "s2:reprise_1_partielle"),  # D3: the faulty beat only
+        ("haiku", "s2:reprise_2_partielle"),
+        ("haiku", "s2:reprise_3_partielle"),
         ("sonnet", "s2:escalade"),
         ("sonnet", "s2:reprise_1"),
     ]

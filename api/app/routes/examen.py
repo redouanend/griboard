@@ -36,7 +36,7 @@ from app.entree.exam import (
     prepare,
 )
 from app.entree.reading import document_title
-from app.routes.comptes import account_required, check_owner
+from app.routes.comptes import account_required, check_owner, terms_required
 from app.routes.entree import UNKNOWN, WAIT_MAX_S, notions_reader
 
 log = logging.getLogger(__name__)
@@ -111,7 +111,7 @@ async def _read_title(up: store.Upload) -> str:
     return document_title(result.reading)
 
 
-@router.post("", dependencies=[limit("lecture")])
+@router.post("", dependencies=[limit("lecture"), Depends(terms_required)])
 async def exam_page(body: ExamBody, request: Request) -> dict:
     settings = get_settings()
     demande = body.demande.strip()
@@ -152,7 +152,7 @@ async def exam_page(body: ExamBody, request: Request) -> dict:
     }
 
 
-@router.post("/preparer")
+@router.post("/preparer", dependencies=[Depends(terms_required)])
 async def prepare_page(body: PrepareBody, request: Request) -> dict:
     """E2 (feedback 63): a page kept in « Mes tableaux » opened again: the text of its notions
     prepared in the background (no model, nothing billed); 404 when the course is no longer

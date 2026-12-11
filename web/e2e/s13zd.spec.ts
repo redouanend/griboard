@@ -28,7 +28,9 @@ test("« À toi »: « 20 » said in the silence is the answer, sent as it is", 
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   // Gribou asked its question; then nothing of the application plays for 1.5 s
-  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0, { timeout: 15_000 });
+  // D3: written (no sound here), it stays in the bubble until the answer: the time it is read
+  await expect(page.getByTestId("gribou-subtitle")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(4500);
   await page.waitForTimeout(1800);
   expect(await answers(page)).toEqual([]);
   // the recognition already listens (no voice had to be detected first): one word is enough
