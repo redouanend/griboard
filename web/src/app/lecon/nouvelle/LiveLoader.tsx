@@ -37,7 +37,7 @@ import { EndScreen } from "@/components/fin/EndScreen";
 import { CONTINUE_ASK } from "@/lib/fin/fin";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
@@ -81,6 +81,7 @@ import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
 import { withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
+import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
@@ -1293,6 +1294,7 @@ export function LiveLoader() {
     );
   }
   if (reread && resumed) return <Reread id={resumed} lesson={reread} />;
+  const goneId = error === EXPIRED && typeof window !== "undefined" ? fil.id || resumed || "" : null;
   if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
@@ -1300,10 +1302,12 @@ export function LiveLoader() {
         {error === START_FAILED && (
           <> <button type="button" className="text-btn" data-action="retry-start" onClick={() => window.location.reload()}>Réessayer</button></>
         )}
-        {error === EXPIRED && (
-          // a full load: this loader keeps the lesson gone in its state
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          <> <button type="button" className="text-btn" data-action="new-lesson" onClick={() => window.location.assign("/lecon/nouvelle")}>Nouvelle leçon</button></>
+        {error === EXPIRED && goneId !== null && (
+          // a full load: this loader keeps the lesson gone in its state. R20: the board kept in
+          // this browser is replayed without any call (« Reprendre ce tableau »)
+          goneChoices(goneId, !!loadLesson(window.localStorage, goneId), window.location.href).map((c) => (
+            <Fragment key={c.action}> <button type="button" className="text-btn" data-action={c.action} onClick={() => window.location.assign(c.href)}>{c.label}</button></Fragment>
+          ))
         )}
       </p>
     );

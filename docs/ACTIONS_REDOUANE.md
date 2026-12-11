@@ -910,6 +910,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
 
+## Après R20 — Une leçon survit à un redémarrage de l'API (aucun coût)
+- [ ] **Migration `0018`** (table `lesson_states`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **Ne jamais mettre `ESSAI_REDEMARRAGE=true`** dans le `.env` du VPS (route d'essai des e2e seulement).
+- [ ] **Essai** (Chrome) : lancer une leçon, attendre l'étape 2, relancer l'API (`docker compose restart api`) : la leçon continue sans « elle a expiré » ; recharger la page : elle reprend où elle en était ; poser une question juste après le redémarrage.
+
 ## Après B1 — Écriture du tableau, tableau téléchargeable (aucun coût : tout se fait dans le navigateur)
 - [ ] **Migration `0017`** (colonne `students.board_writing`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
 - [ ] **Essai** (Chrome) : Réglages → « Imprimée » : le tableau se réécrit en Lexend, les formules restent ; « Manuscrite » : retour à l'écriture d'avant ; sur un autre appareil connecté au même compte, la leçon s'ouvre avec le même choix. Menu « ⋯ » → « Télécharger » : PNG, PDF A4, PDF une page ; puis sur la fin de leçon. Vérifier qu'aucune figure n'est coupée entre deux pages et que les fichiers s'ouvrent sur téléphone.

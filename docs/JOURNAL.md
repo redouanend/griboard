@@ -1237,3 +1237,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Main levée : menu « J'ai pas compris / Va plus loin / Un exemple ? » envoyé tout de suite, sur ce qui vient d'être dit (référent R16).
 - Tests : pytest `test_a1_modes_clic.py` (21), Vitest `a1.test.ts` (13), e2e `a1-clic` (6, nouveau) ; `lecon-nouvelle`, `reponses`, `r10-reprise`, `r17-pas-a-pas` (réécrit) verts.
 - Reste : voir « Reste de A1 » dans ETAT.
+
+## R20 — Une leçon survit à un redémarrage de l'API (11/12/2026, branche `r20-lecon-durable`)
+- Retour 91 : l'état utile d'une leçon au fil est gardé en base (`lesson_states`, migration `0018`, `api/app/generation/durable.py`), écrit en tâche de fond après chaque étape envoyée et chaque intervention décidée ; effacé avec le compte, purgé 24 h après la dernière activité.
+- Une requête sur une leçon inconnue en mémoire la recharge (`revive`, dans la dépendance `fil_owner` et le récap A3), puis continue : étapes envoyées jamais réécrites, étape pas encore envoyée réécrite.
+- Site : « elle a expiré » seulement pour une leçon vraiment introuvable, avec « Reprendre ce tableau » (copie du navigateur, sans appel) à côté de « Nouvelle leçon » (`lib/lesson/gone.ts`).
+- Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
+- Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
+- Reste : voir « Reste de R20 » dans ETAT.
