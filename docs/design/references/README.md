@@ -2,6 +2,8 @@
 
 Captures d'une vidéo de référence (tuteur au tableau, réseaux sociaux) envoyées par Redouane le 29/11/2026. Elles fixent le **niveau visé** pour les scènes : le cône et le pont de Griboard doivent être au moins aussi réussis. On s'en inspire (niveau de détail, impression de « fait main », composition) sans copier.
 
+**R24 (11/12/2026)** : les deux captures (`reference-cone.png`, `reference-pont.png`) sont l'œuvre d'un autre créateur : elles ne sont plus dans le dépôt (retirées de l'historique avant de le rendre public, ignorées par git). Redouane les garde chez lui ; seules les descriptions ci-dessous restent.
+
 ## `reference-cone.png` — « How fast does the water rise? »
 - Titre manuscrit penché, sans cadre.
 - **Robinet** dessiné (bras gris, poignée rouge) d'où tombe un **filet d'eau** bleu jusqu'à la surface.

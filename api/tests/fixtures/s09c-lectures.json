@@ -1,52 +1,43 @@
 {
- "_doc": "S09c: the answers of the real readings of 02/12/2026 (branch lectures-s09b, Haiku), reproduced with the kind of each block: pages transcribed, markers = first / last words of each block.",
- "td1-exercice-6": {
+ "_doc": "R24: the readings the simulated model gives for the TD extracts made by tests/fixtures/documents/fabriquer.py (original content): pages transcribed, markers = first / last words of each block, the kind of each block.",
+ "td-un-exercice-4-pages": {
   "expected": 1,
   "pages": [
    {
     "page": 1,
-    "text": "Exercise 6\nSuppose we will minimize the least-squares cost function using gradient descent:\n$\\theta_j[t + 1] = \\theta_j[t] - \\eta \\Delta\\theta_j[t]$\nwhere $\\eta$ is the learning rate (or step size) and $\\Delta\\theta_j = \\frac{\\partial J}{\\partial\\theta_j}$.\nShow that the parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$\n5"
+    "text": "Exercice 3\nOn cherche les poids $w_0, w_1, \\dots, w_d$ d'un modèle linéaire qui minimisent\nle coût quadratique $J(w) = \\frac{1}{2} \\sum_{i=1}^{n} (w^T x_i - y_i)^2$ sur n exemples.\nOn utilise la descente de gradient : $w_k \\leftarrow w_k - \\alpha \\, g_k$,\noù $\\alpha$ est le pas d'apprentissage et $g_k = \\frac{\\partial J}{\\partial w_k}$.\n1) Calcule $g_k$ pour un seul exemple $(x_i, y_i)$ et montre qu'il s'écrit\n$g_k = e_i \\, x_{i,k}$ avec $e_i = w^T x_i - y_i$ l'erreur sur cet exemple.\n2) Que devient la mise à jour quand l'erreur $e_i$ est nulle ? Interprète.\n3"
    },
    {
     "page": 2,
-    "text": "Binary classification with MLE\nBinary logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+    "text": "Rappel de cours : classifieur logistique\nUn classifieur binaire doit renvoyer une probabilité entre 0 et 1.\nOn part d'un score linéaire $s = w^T x + b$, qui peut prendre n'importe quelle\nvaleur réelle, et on le fait passer dans une fonction qui écrase les valeurs.\nIllustration : un dé à deux faces, pile ou face, dont on estime la chance.\n4"
    },
    {
     "page": 3,
-    "text": "Binary classification with logistic regression\nThe hypothesis function is:\n$h_\\theta(\\boldsymbol{x}) = \\sigma\\left(\\sum_{j=0}^{d}\\theta_j x^j\\right) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$\n$\\boldsymbol{\\theta}^T: [\\theta_1 \\cdots \\theta_j \\ldots \\theta_d]$\nWhere $\\sigma(a)$ is the logistic function:\n$\\sigma(a) = \\frac{1}{1 + e^{-a}}$\n$\\boldsymbol{x}: [x^1, \\vdots, x^j, \\vdots, x^d]$\nThis hypothesis predicts values of\n$h_\\theta(\\boldsymbol{x}) \\in [0,1]$\n8\nCS229 course notes 1 – Supervised learning"
+    "text": "Rappel de cours : classifieur logistique\nLa fonction logistique : $\\sigma(s) = \\frac{1}{1 + e^{-s}}$, toujours dans ]0, 1[.\nElle vaut 1/2 en $s = 0$, tend vers 1 quand s grandit et vers 0 quand s diminue.\nLe modèle : $P(y = 1 \\mid x) = \\sigma(w^T x + b)$ et $P(y = 0 \\mid x) = 1 - \\sigma(w^T x + b)$.\nOn classe dans la classe 1 quand la probabilité dépasse un seuil, souvent 1/2.\n5"
    },
    {
     "page": 4,
-    "text": "Binary classification with logistic regression\n$p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T x + b))$\n$a = w^T x + b$\n$p(y = 1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1 + e^{-a}}$\n$p = \\text{logistic}(a) = \\boldsymbol{\\sigma}(a) \\triangleq \\frac{1}{1 + e^{-a}} = \\frac{e^a}{1 + e^a}$\n$a = \\text{logit}(p) = \\boldsymbol{\\sigma}^{-1}(p) \\triangleq \\log\\left(\\frac{p}{1-p}\\right)$\nProbML Section 10.2\nProbML Fig 10.1\n9"
+    "text": "Rappel de cours : classifieur logistique\nLa réciproque de $\\sigma$ est le logit : $s = \\log \\frac{p}{1 - p}$, le log des chances.\nLe score linéaire mesure donc les chances de la classe 1 sur une échelle log.\nLa frontière de décision $w^T x + b = 0$ est un hyperplan de l'espace des x.\nFigure : la courbe de $\\sigma$ en fonction du score s, de -6 à 6.\n6"
    }
   ],
   "blocks": [
    {
     "kind": "exercice",
-    "title": "Descente de gradient, moindres carrés",
-    "start": "Exercise 6 Suppose we will minimize the least-squares",
-    "end": "parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$",
-    "data": [
-     "$\\theta_j[t + 1] = \\theta_j[t] - \\eta \\Delta\\theta_j[t]$",
-     "$\\eta$ : learning rate (or step size)",
-     "$\\Delta\\theta_j = \\frac{\\partial J}{\\partial\\theta_j}$"
-    ],
+    "title": "Descente de gradient, coût quadratique",
+    "start": "Exercice 3 On cherche les poids $w_0, w_1,",
+    "end": "quand l'erreur $e_i$ est nulle ? Interprète. 3",
+    "data": [],
     "figures": [],
     "correction": null
    },
    {
     "kind": "cours",
-    "title": "Classification binaire par régression logistique",
-    "start": "Binary classification with MLE Binary logistic regression This",
-    "end": "\\log\\left(\\frac{p}{1-p}\\right)$ ProbML Section 10.2 ProbML Fig 10.1 9",
-    "data": [
-     "$\\sigma(a) = \\frac{1}{1 + e^{-a}}$",
-     "$a = w^T x + b$",
-     "$h_\\theta(\\boldsymbol{x}) \\in [0,1]$"
-    ],
+    "title": "Classifieur logistique",
+    "start": "Rappel de cours : classifieur logistique Un classifieur",
+    "end": "du score s, de -6 à 6. 6",
+    "data": [],
     "figures": [
-     "Page 4 : figure 3D (ProbML Fig 10.1) montrant un plan gris sur des axes x, y, z. Un vecteur normal w = [w1, w2, w3] part d'un point (x0, y0, z0) situé sur le plan, perpendiculairement à celui-ci. Un point générique (x, y, z) est marqué sur le plan.",
-     "Page 2 : photographie d'une pièce de monnaie en l'air, licence CC BY (non mathématique)."
+     "Courbe en S de la fonction logistique, de 0 à 1, qui vaut 1/2 au centre."
     ],
     "correction": null
    }
@@ -56,41 +47,39 @@
    "reason": ""
   }
  },
- "td1-exercice-7": {
+ "td-un-exercice-3-pages": {
   "expected": 1,
   "pages": [
    {
     "page": 1,
-    "text": "Exercise 7\nBased on the NLL loss function derived in exercise 4,\n$\\mathrm{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_{\\theta}(\\boldsymbol{x}_i) + (1 - y_i) \\log(1 - h_{\\theta}(\\boldsymbol{x}_i))$\nuse the logistic hypothesis\n$p(y = 1 \\mid \\boldsymbol{x}; \\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1 + e^{-a}}$\nto write the cost function for logistic regression.\n10"
+    "text": "Exercice 4\nOn reprend le classifieur logistique et un jeu de n exemples $(x_i, y_i)$, $y_i \\in \\{0, 1\\}$.\nLa vraisemblance des données s'écrit $L(w) = \\prod_{i=1}^{n} p_i^{y_i} (1 - p_i)^{1 - y_i}$\navec $p_i = \\sigma(w^T x_i)$ la probabilité prédite pour l'exemple i.\n1) Écris la perte $C(w) = -\\log L(w)$ comme une somme sur les exemples.\n2) Pourquoi minimiser $C(w)$ revient-il à maximiser la vraisemblance ?\n3) Calcule la perte d'un exemple bien classé avec $p_i = 0.9$ et $y_i = 1$.\n7"
    },
    {
     "page": 2,
-    "text": "Binary classification with MLE\nGD update for logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+    "text": "Rappel de cours : classifieur logistique\nEntraîner le modèle, c'est choisir w pour que les données observées soient\nles plus probables possible : c'est le principe du maximum de vraisemblance.\nIllustration : une pièce lancée dix fois, dont on cherche la probabilité de pile.\n8"
    },
    {
     "page": 3,
-    "text": "Binary classification with MLE\nGradient descent update\nNLL cost function:\n$J(\\theta) = NLL(\\theta) = -\\log \\mathcal{L}(\\theta)$\n$= -\\sum_{i=1}^{N} \\boldsymbol{y_i} \\log h_\\theta(\\boldsymbol{x_i}) + (1 - y_i) \\log(1 - h_\\theta(\\boldsymbol{x_i}))$\n$\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j} J(\\theta)?$\nProbML Section 10.2.3\n12"
+    "text": "Rappel de cours : classifieur logistique\nMise à jour par descente de gradient sur la perte logistique :\n$C(w) = -\\sum_{i} \\left[ y_i \\log p_i + (1 - y_i) \\log (1 - p_i) \\right]$\nLe gradient garde une forme simple : $\\nabla C(w) = \\sum_{i} (p_i - y_i) \\, x_i$.\nOn l'obtient avec la dérivée $\\sigma'(s) = \\sigma(s)(1 - \\sigma(s))$.\n9"
    }
   ],
   "blocks": [
    {
     "kind": "exercice",
-    "title": "Régression logistique, fonction de coût NLL",
-    "start": "Based on the NLL loss function derived in",
-    "end": "to write the cost function for logistic regression.",
+    "title": "Perte logistique",
+    "start": "Exercice 4 On reprend le classifieur logistique et",
+    "end": "$p_i = 0.9$ et $y_i = 1$. 7",
     "data": [],
     "figures": [],
     "correction": null
    },
    {
     "kind": "cours",
-    "title": "Descente de gradient pour MLE binaire",
-    "start": "Binary classification with MLE Gradient descent update NLL",
-    "end": "y_i) \\log(1 - h_\\theta(\\boldsymbol{x_i}))$ $\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j} J(\\theta)?$",
+    "title": "Maximum de vraisemblance",
+    "start": "Rappel de cours : classifieur logistique Entraîner le",
+    "end": "la dérivée $\\sigma'(s) = \\sigma(s)(1 - \\sigma(s))$. 9",
     "data": [],
-    "figures": [
-     "Photo d'une pièce de monnaie en train de tomber, tenue entre les doigts d'une main, sur fond gris. Photo sous licence CC BY (Jase Curtis)."
-    ],
+    "figures": [],
     "correction": null
    }
   ],
@@ -99,90 +88,82 @@
    "reason": ""
   }
  },
- "td1-exercices-6-et-7": {
+ "td-deux-exercices-7-pages": {
   "expected": 2,
   "pages": [
    {
     "page": 1,
-    "text": "Exercise 6\nSuppose we will minimize the least-squares cost function using gradient descent:\n$\\theta_j[t+1] = \\theta_j[t] - \\eta\\,\\Delta\\theta_j[t]$\nwhere $\\eta$ is the learning rate (or step size) and $\\Delta\\theta_j = \\frac{\\partial J}{\\partial \\theta_j}$.\nShow that the parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$\n5"
+    "text": "Exercice 3\nOn cherche les poids $w_0, w_1, \\dots, w_d$ d'un modèle linéaire qui minimisent\nle coût quadratique $J(w) = \\frac{1}{2} \\sum_{i=1}^{n} (w^T x_i - y_i)^2$ sur n exemples.\nOn utilise la descente de gradient : $w_k \\leftarrow w_k - \\alpha \\, g_k$,\noù $\\alpha$ est le pas d'apprentissage et $g_k = \\frac{\\partial J}{\\partial w_k}$.\n1) Calcule $g_k$ pour un seul exemple $(x_i, y_i)$ et montre qu'il s'écrit\n$g_k = e_i \\, x_{i,k}$ avec $e_i = w^T x_i - y_i$ l'erreur sur cet exemple.\n2) Que devient la mise à jour quand l'erreur $e_i$ est nulle ? Interprète.\n3"
    },
    {
     "page": 2,
-    "text": "Binary classification with MLE\nBinary logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+    "text": "Rappel de cours : classifieur logistique\nUn classifieur binaire doit renvoyer une probabilité entre 0 et 1.\nOn part d'un score linéaire $s = w^T x + b$, qui peut prendre n'importe quelle\nvaleur réelle, et on le fait passer dans une fonction qui écrase les valeurs.\nIllustration : un dé à deux faces, pile ou face, dont on estime la chance.\n4"
    },
    {
     "page": 3,
-    "text": "Binary classification with logistic regression\nThe hypothesis function is:\n$h_\\theta(\\boldsymbol{x}) = \\sigma\\left(\\sum_{j=0}^{d}\\theta_j x^j\\right) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$\n$\\boldsymbol{\\theta}^T: [\\theta_1 \\cdots \\theta_j \\ldots \\theta_d]$\nWhere $\\sigma(a)$ is the logistic function:\n$\\sigma(a) = \\frac{1}{1 + e^{-a}}$\n$\\boldsymbol{x}: [x^1, \\vdots, x^j, \\vdots, x^d]$\nThis hypothesis predicts values of\n$h_\\theta(\\boldsymbol{x}) \\in [0,1]$\nCS229 course notes 1 – Supervised learning\n8"
+    "text": "Rappel de cours : classifieur logistique\nLa fonction logistique : $\\sigma(s) = \\frac{1}{1 + e^{-s}}$, toujours dans ]0, 1[.\nElle vaut 1/2 en $s = 0$, tend vers 1 quand s grandit et vers 0 quand s diminue.\nLe modèle : $P(y = 1 \\mid x) = \\sigma(w^T x + b)$ et $P(y = 0 \\mid x) = 1 - \\sigma(w^T x + b)$.\nOn classe dans la classe 1 quand la probabilité dépasse un seuil, souvent 1/2.\n5"
    },
    {
     "page": 4,
-    "text": "Binary classification with logistic regression\n$p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T x + b))$\n$a = \\boldsymbol{w}^T\\boldsymbol{x} + b$\n$p = \\text{logistic}(a) = \\boldsymbol{\\sigma}(a) \\triangleq \\frac{1}{1+e^{-a}} = \\frac{e^a}{1+e^a}$\n$a = \\text{logit}(p) = \\boldsymbol{\\sigma}^{-1}(p) \\triangleq \\log\\left(\\frac{p}{1-p}\\right)$\n$p(y = 1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$\n$\\boldsymbol{w} = [w_1, w_2, w_3]^T$\n(x, y, z), (x_0, y_0, z_0)\nProbML Fig 10.1\nProbML Section 10.2\n9"
+    "text": "Rappel de cours : classifieur logistique\nLa réciproque de $\\sigma$ est le logit : $s = \\log \\frac{p}{1 - p}$, le log des chances.\nLe score linéaire mesure donc les chances de la classe 1 sur une échelle log.\nLa frontière de décision $w^T x + b = 0$ est un hyperplan de l'espace des x.\nFigure : la courbe de $\\sigma$ en fonction du score s, de -6 à 6.\n6"
    },
    {
     "page": 5,
-    "text": "Exercise 7\nBased on the NLL loss function derived in exercise 4,\n$\\text{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_\\theta(\\boldsymbol{x}_i) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x}_i))$\nuse the logistic hypothesis\n$p(y=1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$\nto write the cost function for logistic regression.\n10"
+    "text": "Exercice 4\nOn reprend le classifieur logistique et un jeu de n exemples $(x_i, y_i)$, $y_i \\in \\{0, 1\\}$.\nLa vraisemblance des données s'écrit $L(w) = \\prod_{i=1}^{n} p_i^{y_i} (1 - p_i)^{1 - y_i}$\navec $p_i = \\sigma(w^T x_i)$ la probabilité prédite pour l'exemple i.\n1) Écris la perte $C(w) = -\\log L(w)$ comme une somme sur les exemples.\n2) Pourquoi minimiser $C(w)$ revient-il à maximiser la vraisemblance ?\n3) Calcule la perte d'un exemple bien classé avec $p_i = 0.9$ et $y_i = 1$.\n7"
    },
    {
     "page": 6,
-    "text": "Binary classification with MLE\nGD update for logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+    "text": "Rappel de cours : classifieur logistique\nEntraîner le modèle, c'est choisir w pour que les données observées soient\nles plus probables possible : c'est le principe du maximum de vraisemblance.\nIllustration : une pièce lancée dix fois, dont on cherche la probabilité de pile.\n8"
    },
    {
     "page": 7,
-    "text": "Binary classification with MLE\nGradient descent update\nNLL cost function:\n$J(\\theta) = NLL(\\theta) = -\\log \\mathcal{L}(\\theta)$\n$= -\\sum_{i=1}^{N} \\boldsymbol{y_i}\\log h_\\theta(\\boldsymbol{x_i}) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x_i}))$\n$\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j}J(\\theta)$?\nProbML Section 10.2.3\n12"
+    "text": "Rappel de cours : classifieur logistique\nMise à jour par descente de gradient sur la perte logistique :\n$C(w) = -\\sum_{i} \\left[ y_i \\log p_i + (1 - y_i) \\log (1 - p_i) \\right]$\nLe gradient garde une forme simple : $\\nabla C(w) = \\sum_{i} (p_i - y_i) \\, x_i$.\nOn l'obtient avec la dérivée $\\sigma'(s) = \\sigma(s)(1 - \\sigma(s))$.\n9"
    }
   ],
   "blocks": [
    {
     "kind": "exercice",
-    "title": "Descente de gradient, moindres carrés",
-    "start": "Suppose we will minimize the least-squares cost function",
-    "end": "parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$",
-    "data": [
-     "$\\theta_j[t+1] = \\theta_j[t] - \\eta\\,\\Delta\\theta_j[t]$",
-     "$\\Delta\\theta_j = \\frac{\\partial J}{\\partial \\theta_j}$"
-    ],
+    "title": "Descente de gradient, coût quadratique",
+    "start": "Exercice 3 On cherche les poids $w_0, w_1,",
+    "end": "quand l'erreur $e_i$ est nulle ? Interprète. 3",
+    "data": [],
     "figures": [],
     "correction": null
    },
    {
     "kind": "cours",
-    "title": "Régression logistique binaire (notes)",
-    "start": "Binary classification with MLE Binary logistic regression This",
-    "end": "This hypothesis predicts values of $h_\\theta(\\boldsymbol{x}) \\in [0,1]$",
+    "title": "Classifieur logistique",
+    "start": "Rappel de cours : classifieur logistique Un classifieur",
+    "end": "ou face, dont on estime la chance. 4",
     "data": [],
-    "figures": [
-     "Diapositive avec la fonction d'hypothèse logistique $h_\\theta(\\boldsymbol{x}) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$ et la fonction logistique $\\sigma(a)=\\frac{1}{1+e^{-a}}$ ; vecteurs $\\boldsymbol{x}$ et $\\boldsymbol{\\theta}^T$ présentés en colonnes/lignes avec des composantes $x^1,\\dots,x^d$ et $\\theta_1,\\dots,\\theta_d$."
-    ],
+    "figures": [],
     "correction": null
    },
    {
     "kind": "cours",
-    "title": "Hypothèse logistique et probabilité",
-    "start": "Binary classification with logistic regression $p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T",
-    "end": "y, z), (x_0, y_0, z_0) ProbML Fig 10.1",
+    "title": "Fonction logistique et logit",
+    "start": "Rappel de cours : classifieur logistique La fonction",
+    "end": "du score s, de -6 à 6. 6",
     "data": [],
     "figures": [
-     "Schéma 3D : un plan contenant un point (x, y, z) et un point (x_0, y_0, z_0), avec un vecteur normal $w = [w_1, w_2, w_3]^T$ perpendiculaire au plan ; axes x, y, z."
+     "Courbe en S de la fonction logistique, de 0 à 1, qui vaut 1/2 au centre."
     ],
     "correction": null
    },
    {
     "kind": "exercice",
-    "title": "Fonction de coût NLL, régression logistique",
-    "start": "Based on the NLL loss function derived in",
-    "end": "to write the cost function for logistic regression.",
-    "data": [
-     "$\\text{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_\\theta(\\boldsymbol{x}_i) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x}_i))$",
-     "$p(y=1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$"
-    ],
+    "title": "Perte logistique",
+    "start": "Exercice 4 On reprend le classifieur logistique et",
+    "end": "$p_i = 0.9$ et $y_i = 1$. 7",
+    "data": [],
     "figures": [],
     "correction": null
    },
    {
     "kind": "cours",
-    "title": "Mise à jour par descente de gradient (notes)",
-    "start": "Binary classification with MLE GD update for logistic",
-    "end": "-\\sum_{i=1}^{N} \\boldsymbol{y_i}\\log h_\\theta(\\boldsymbol{x_i}) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x_i}))$ $\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j}J(\\theta)$?",
+    "title": "Maximum de vraisemblance",
+    "start": "Rappel de cours : classifieur logistique Entraîner le",
+    "end": "la dérivée $\\sigma'(s) = \\sigma(s)(1 - \\sigma(s))$. 9",
     "data": [],
     "figures": [],
     "correction": null

@@ -59,3 +59,12 @@ docs/recette/micro-locales/
 # Q1: voice recordings (never committed)
 docs/recette/audio/**/*.wav
 docs/recette/audio/**/*.m4a
+
+# R24: third-party files removed from the whole history before going public (school course
+# material, another school's exam, a ChatGPT export, captures of another creator's video):
+# they stay on Redouane's machine, in docs/recette/entrees-locales/, never committed again
+docs/recette/entrees/*.pdf
+docs/recette/entrees/*.jpg
+docs/recette/entrees/examen/
+docs/recherche/interruption-architecture-chatgpt-0912.pdf
+docs/design/references/*.png
