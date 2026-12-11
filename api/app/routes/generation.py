@@ -96,7 +96,7 @@ from app.generation.judge import (
     typed_question,
     unsaid,
 )
-from app.generation.presented import PresentationState, Shown, present
+from app.generation.presented import RESUME_QUESTION, PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
@@ -375,6 +375,7 @@ class QuestionBody(BaseModel):
     after: str = Field(max_length=40)
     text: str = Field(min_length=1, max_length=1000)
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
+    page: str = Field(default="", max_length=40)  # R18: the annex page open, if any
 
 
 class AnswerBody(BaseModel):
@@ -1406,6 +1407,7 @@ async def fil_state(session_id: str) -> dict:
         "header": dump_model(session.header) if session.header else None,
         "steps": steps,
         "revision": session.plan_rev,  # C3: the active plan revision
+        "pages": dict(session.pages),  # R18: mini-steps written on the page of another one
         "started": bool(feed and feed.over),
         "events": len(feed.events) if feed else 0,
         "voice": hello.get("voice"),
@@ -1593,7 +1595,8 @@ async def fil_question(session_id: str, body: QuestionBody) -> dict:
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
     try:
-        return _say(session_id, await generator.ask(session, body.after, body.text, events))
+        out = await generator.ask(session, body.after, body.text, events, page=body.page or None)
+        return _say(session_id, out)
     except FilRequestError as err:
         raise HTTPException(422, str(err)) from err
 
@@ -2078,6 +2081,11 @@ async def _answered(
         # played stops at the end of the sentence said, the plan stays (sent like a change of
         # plan: the browser cuts the voice and asks the next step at once)
         replanned = await generator.skip_rest(session, body.after, body.beat)
+    # R18 (DECISIONS 10/12 23 h 15): an annex page open: an answer on the board is written on
+    # it (never a second page); a change of the main board's subject follows its own rules
+    page = body.etat.page if body.etat else ""
+    root = generator.open_page(session, page) if page else None
+    on_page = root is not None and replanned is None and found.ok
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,
@@ -2094,7 +2102,7 @@ async def _answered(
         found.forme = "orale"
         voice = await _spoken(session_id, f"int{session.exchanges}", said)
         found.reprise = ""
-    elif found.forme == "tableau" and playing:
+    elif found.forme == "tableau" and (playing or on_page):
         _MINIS[session_id] = _replace_task(
             session_id,
             generator.ask(
@@ -2102,7 +2110,7 @@ async def _answered(
                 body.after,
                 body.text,
                 events,
-                keep=found.suite == "garder",
+                keep=found.suite == "garder" or on_page,
                 # I3: what the decision said it writes, carried to the mini-step; R16: the
                 # explanation just given, when the request is about it
                 hint=" ".join(
@@ -2111,8 +2119,9 @@ async def _answered(
                         referent.hint(found, last) if found.about == "reponse" else "",
                     ]
                 ).strip(),
-                cut=body.beat,  # S13j: answered at once, after the beat being played
-                waiting=_awaiting(session, body),  # R11: asked while « À toi » awaits
+                cut=None if on_page else body.beat,  # S13j: at once, after the beat played
+                waiting=not on_page and _awaiting(session, body),  # R11: while « À toi » awaits
+                page=root if on_page else None,  # R18: on the page open
             ),
         )
         voice = None
@@ -2136,7 +2145,10 @@ async def _answered(
     return {
         "type": "intervention",
         "refus": found.refused,
-        "forme": found.forme if playing or found.forme != "tableau" else "orale",
+        "forme": found.forme if playing or on_page or found.forme != "tableau" else "orale",
+        "page": root if on_page and found.forme == "tableau" else None,  # R18: written on it
+        # R18: the answer to « On reprend ? » (page open), read from the decision
+        "reprendre": resume_choice(body, found, replanned) if root is not None else "",
         "dit": said,
         "voice": voice,
         "debut": said_first,  # S13r: said already (streamed): `voice` is the rest
@@ -2163,6 +2175,21 @@ async def _answered(
         "tour": body.tour,  # C3: the turn it answers
         "revision": session.plan_rev,  # C3: the plan revision after it
     }
+
+
+def resume_choice(body: HandBody, found: Decision, replanned: dict | None) -> str:
+    """R18: what the decision says of the student's words to « On reprend ? » (the question
+    awaited of `etat`): "oui" (the page closes, the lesson goes on), "non" (the page stays
+    open), "question" (a new question: answered as any intervention, on the same page when
+    on the board); "" when « On reprend ? » was not the question awaited."""
+    asked = " ".join((body.etat.question if body.etat else "").split())
+    if asked != RESUME_QUESTION:
+        return ""
+    if not found.ok:
+        return ""  # the browser falls back on its keywords
+    if found.forme in ("tableau", "autrement") or replanned is not None or found.target.strip():
+        return "question"
+    return "oui" if found.resume == "auto" else "non"
 
 
 def _step_ahead(session: FilSession, found: Decision) -> list[str] | None:

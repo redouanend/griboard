@@ -17,3 +17,33 @@ export function resumeAnswer(text: string): "go" | "hold" | null {
   if (GO.some((w) => t.includes(` ${norm(w).replace(/-/g, " ")} `))) return "go";
   return null;
 }
+
+// R18 (DECISIONS 10/12 23 h 15): the student's words to « On reprend ? » go through the
+// tutor's decision (the same short call as an intervention, `etat.question` = this question and
+// the page open); the keywords above are only the fallback, when the call fails or is late.
+export const RESUME_QUESTION = "On reprend ?";
+export const RESUME_DECIDE_MS = 4000;
+
+/** What the student wants after « On reprend ? »: go on (the page closes), keep the page open,
+ * or a new question (answered like any intervention, on the same page when on the board). */
+export type ResumeChoice = "go" | "hold" | "ask";
+
+/** The API's `reprendre` ("oui", "non", "question") as a choice; null: no decision. */
+export function resumeOfDecision(reprendre: unknown): ResumeChoice | null {
+  if (reprendre === "oui") return "go";
+  if (reprendre === "non") return "hold";
+  if (reprendre === "question") return "ask";
+  return null;
+}
+
+/** The choice: the decision when it came in time and worked, else the keywords (a sentence
+ * they do not know is a question, as before). */
+export function resumeChoice(decided: ResumeChoice | null | undefined, text: string): ResumeChoice {
+  if (decided) return decided;
+  return resumeAnswer(text) ?? "ask";
+}
+
+/** The decision raced against `ms` (4 s): null when it is late or fails. */
+export function inTime<T>(decision: Promise<T>, ms = RESUME_DECIDE_MS, wait = (n: number) => new Promise<void>((r) => setTimeout(r, n))): Promise<T | null> {
+  return Promise.race([decision.catch(() => null), wait(ms).then(() => null)]);
+}

@@ -178,6 +178,8 @@ INTERVENE_SYSTEM = (
     '"doute", `reponse` "preciser", forme "orale", `reprise` "attendre", rien '
     "d'autre (ni écriture, ni action). Sa réponse est une nouvelle intervention. Ne repose "
     'jamais une question de précision : sans réponse claire, `porte` "reponse".\n'
+    'PAGE ouverte : forme "tableau" s\'y écrit. « On reprend ? » : oui → "taire", "auto" ; '
+    'non → "taire", "attendre".\n'
     "COMPRÉHENSION\n"
     "- Cherche le besoin réel, pas les mots employés. Une intervention peut porter plusieurs "
     "intentions (une question, une demande d'attendre et une de ralentir dans la même phrase) : "
@@ -1577,6 +1579,17 @@ def simulated_decision(message: str) -> str:
         out = _head(["hors_sujet"], forme="refus", dit=REFUSAL_HAND, raison=checked["raison"])
         return json.dumps(out, ensure_ascii=False)
     slower = re.search(r"lentement|moins vite|trop vite", said)
+    resume = "Question en attente d'une réponse de l'élève : On reprend ?" in message
+    if resume and not re.search(r"\?|:|calcul|formule|montre|schéma|pourquoi|comment", said):
+        # R18: the answer to « On reprend ? » at the end of an annex page
+        if re.search(r"\bnon\b|revoir|attends?\b|pas encore|minute", said):
+            out = _head(["demande_action"], "taire", "attendre", forme="orale", dit="")
+            return json.dumps(out, ensure_ascii=False)
+        if re.search(r"\boui\b|vas[- ]y|c'est bon|\bok\b|d'accord|on reprend|continue", said):
+            out = _head(["acquiescement"], "taire", "auto", forme="orale", dit="")
+            return json.dumps(out, ensure_ascii=False)
+    if resume and ":" in said:  # « attends, encore une chose : … »: the question after it
+        said = said.split(":", 1)[1].strip() or said
     known = re.search(r"Verdict de sa réponse, déjà établi par le code : (\w+)", message)
     left = re.search(r"Étapes restantes après celle-ci : (\d+|aucune)", message)
     if known:  # I3: the verdict of the code, said first

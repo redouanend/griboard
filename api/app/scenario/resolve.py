@@ -295,6 +295,8 @@ class _Resolver:
                         "step": a["step"],
                         "title": titles.get(a["step"], "Ta question"),
                         "box": _rect(Rect(0, a["y"], CAHIER_W, max(a["h"], VIEW_H))),
+                        # R18: every mini-step written on this page (the first one included)
+                        "steps": list(a.get("steps") or [a["step"]]),
                     }
                     for a in self.p.annexes
                 ]
@@ -406,16 +408,26 @@ class _Resolver:
         last = -1  # order of the last element drawn so far
         section: Rect | None = None  # what the current section shows so far
         pages = {a["step"]: a["y"] for a in p.annexes}
+        # R18: a mini-step written on the page of another one: that page (where it was left)
+        on_page = {s: a["step"] for a in p.annexes for s in a.get("steps") or [a["step"]]}
+        left: dict[str, tuple] = {}  # R18: each page's views when it closed
         page: str | None = None  # S13m: the annex page being shown
         saved: tuple | None = None  # the notebook's views when the annex page opened
         for k, (i, label, actions) in enumerate(labels):
             sid = self.s.steps[i].id
-            if sid in pages and sid != page:  # an annex page opens: its top first
+            root = on_page.get(sid)
+            if root is not None and root != page:  # an annex page opens: its top first
                 if saved is None:
                     saved = (view, base, section)
-                page, section = sid, None
-                view = base = Rect(0, pages[sid], CAHIER_W, VIEW_H)
-            elif sid not in pages and saved is not None:  # back exactly where it was
+                elif page is not None:
+                    left[page] = (view, base, section)
+                page, section = root, None
+                view = base = Rect(0, pages[root], CAHIER_W, VIEW_H)
+                if root in left:  # R18: written on again: where it was left
+                    view, base, section = left[root]
+            elif root is None and saved is not None:  # back exactly where it was
+                if page is not None:
+                    left[page] = (view, base, section)
                 (view, base, section), saved, page = saved, None, None
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order

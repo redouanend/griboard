@@ -13,8 +13,8 @@ import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
   cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
-import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
-import { annexJump } from "@/lib/lesson/annex-hold";
+import { annexAnim, keptAnnexes, mainViewAt, pageOfSteps } from "@/lib/lesson/annex";
+import { annexJump, miniRank, newestMini } from "@/lib/lesson/annex-hold";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
@@ -49,7 +49,7 @@ import { afterHand, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answ
 import { floor } from "./floor";
 import { stepToggleShown } from "./step-toggle";
 import { ASK_AGAIN_MS, askAgain, atQuestion, type GribouAsked, type GribouTurn } from "./gribou-turn";
-import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
+import { inTime, resumeAnswer, RESUME_ASK_S, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralTimes } from "./oral";
 import { revisitNote } from "./revisit";
@@ -219,6 +219,7 @@ export interface HandReply {
   acts?: BoardAct[]; // C2: the board actions of the register, carried out at the end of the sentence said
   impossible?: { text: string; voiceUrl: string | null }; // C2: an action that cannot be done, said after
   jump?: { from: string; before: string[] }; // C3: a jump forward (« annule » brings back where we were)
+  resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -400,9 +401,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11f: the passages through the plan play while the camera follows the lesson
   const [following, setFollowing] = useState(true);
   // S13u: the end of an annex page waits for « On reprend ? » (see `resumeAsk`)
-  const annexIds = useMemo(() => new Set(cahier?.annexes?.map((a) => a.step) ?? []), [cahier]);
+  // R18: a question answered on the page: its mini-step (rank > `pageWait`) is awaited there
+  const [pageWait, setPageWait] = useState<number | null>(null);
+  // R18: a page holds every mini-step written on it (a question asked while it was open)
+  const pageOf = useMemo(() => pageOfSteps(cahier?.annexes), [cahier]);
+  const annexIds = useMemo(() => new Set(pageOf.keys()), [pageOf]);
   const closedRef = useRef<ReadonlySet<string>>(new Set()); // pages closed by the student: no question
-  const atAnnexEnd = useCallback((stepId: string) => annexIds.has(stepId) && !closedRef.current.has(stepId), [annexIds]);
+  /** R18: the steps of the page `stepId` is written on (itself alone when it has none). */
+  const pageMates = useCallback((stepId: string) => {
+    const root = pageOf.get(stepId);
+    return root ? [...pageOf].filter(([, r]) => r === root).map(([s]) => s) : [stepId];
+  }, [pageOf]);
+  const lastOfPage = useCallback((stepId: string) => {
+    const mates = new Set(pageMates(stepId));
+    let last = stepId;
+    for (const st of scenario.steps) if (mates.has(st.id)) last = st.id;
+    return last === stepId;
+  }, [pageMates, scenario]);
+  // R18: « On reprend ? » at the end of the page only (its last mini-step written so far)
+  const atAnnexEnd = useCallback((stepId: string) => annexIds.has(stepId) && lastOfPage(stepId) && !closedRef.current.has(stepId), [annexIds, lastOfPage]);
   // S13ze: the sentence cut is said again after an answer on the board (lib/lesson/detour.ts)
   const detour = useRef<Detour | null>(null);
   const [haltAt, setHaltAt] = useState<number | null>(null);
@@ -637,8 +654,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (annexPending) setAnnexUsed(wait?.n ?? 0);
     if (onAnnex && seg) {
       const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
-      setClosedAnnex((c) => new Set(c).add(seg.stepId));
-      closedRef.current = new Set(closedRef.current).add(seg.stepId);
+      const mates = pageMates(seg.stepId); // R18: the whole page
+      setClosedAnnex((c) => new Set([...c, ...mates]));
+      closedRef.current = new Set([...closedRef.current, ...mates]);
       if (!backRef.current(seg.stepId)) p.leave(pages);
     }
     live?.closeAnnex?.();
@@ -943,6 +961,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [cue]);
   // R11 (feedback 72): the page « Ta question » opens at once and the board waits behind it;
   // once its mini-step is prepared, the lesson goes to it (never after the student's answer)
+  // R18: a question answered on the page open: once its mini-step comes, the lesson (paused at
+  // the end of the page) goes on to it, on the same page; it plays in its turn otherwise
+  useEffect(() => {
+    if (pageWait === null || hand) return;
+    const segments = control.current?.segments() ?? [];
+    const to = newestMini(segments);
+    if (to < 0 || miniRank(segments[to].step) <= pageWait) return;
+    setPageWait(null);
+    if (to <= pos.seg || !p.stepPause) return;
+    control.current?.seekTime(segments[to].start);
+    window.setTimeout(() => setPlaying(true), 0);
+  }, [pageWait, hand, lesson, p.stepPause]); // eslint-disable-line react-hooks/exhaustive-deps -- pos read when these change
+  if (pageWait !== null && !onAnnex && !hand) setPageWait(null); // the page closed meanwhile
   const annexHeld = useRef(false);
   const annexJumped = useRef("");
   useEffect(() => {
@@ -1749,12 +1780,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       // C2: the history of the board says what can be undone / redone (the actions offered)
       annulable: boardHist.current.past.length > 0,
       retablissable: boardHist.current.future.length > 0,
+      // R18: the answer page open: a new answer on the board is written on it
+      ...(onAnnex && pageOf.get(lesson[at]?.stepId ?? "") ? { page: lesson[at]?.stepId } : {}),
     });
   // I2: `back`, the transition of the answer whose check this replies to: said when the model
   // decides a silence that resumes (« oui » to « C'est plus clair ? »)
   // R12: `typedAsk`: a question typed in the answer box of « À toi » (pinned « Ta question »)
   const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false) => {
     const h = handPlan.current;
+    const resuming = checkAsked.current === RESUME_QUESTION; // R18: the answer to « On reprend ? »
     const presented = presentedAt(h?.seg ?? pos.seg);
     checkAsked.current = "";
     const text = composed(heard);
@@ -1788,10 +1822,28 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setHandReply(LISTENING);
     // I2: a failure is a fault, said as such; the lesson waits, never resumes by itself
     const failed: HandReply = { text: HAND_FAULT, voiceUrl: null, hold: true };
-    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed)
-      .catch(() => failed)
+    const answer = Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed).catch(() => failed);
+    // R18: « On reprend ? »: the tutor's decision, in 4 s; failed or late: the keywords decide
+    // (a sentence they do not know waits for the decision: a question)
+    const decided: Promise<HandReply> = !resuming ? answer : inTime(answer).then((r) => {
+      if (r && r.text !== HAND_FAULT) return r;
+      const k = resumeAnswer(text);
+      if (k === "go") hooks.current?.closeAnnex?.(); // nothing more written for this page
+      return k ? { text: "", voiceUrl: null, said: true, resume: k, ask: false } : (r ?? answer);
+    });
+    void decided
       .then(async (r) => {
         if (cut()) return;
+        if (resuming && (r.resume === "go" || r.resume === "hold")) {
+          // R18: « oui » closes the page and the lesson goes on; « non » keeps it open, quiet
+          if (ask) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
+          setHandReply("");
+          handNow.current = "open";
+          if (r.resume === "hold") resumeKept.current = true;
+          closeHand(false);
+          if (r.resume === "go") resumeRef.current();
+          return;
+        }
         // R2: the tutor's decision says it was not a question (an action, an answer): unpinned
         if (ask && r.ask === false) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
         // S13v: an oral answer about what is on the board: shown while it is said
@@ -1867,6 +1919,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (cut()) return;
         setHandReply("");
         handNow.current = "open";
+        // R18: answered on the page open: its next mini-step is written there, played once it comes
+        if (board && onAnnex) setPageWait(miniRank(seg?.stepId ?? ""));
         closeHand(true, false, board);
       });
   };
@@ -2174,14 +2228,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13u: « On reprend ? » at the end of an annex page: a 5 s countdown; « Attends » (button,
   // said or typed), or the student speaking or typing, keeps the page open (no countdown); « On
   // reprend », « oui »… or the end of the countdown close it and the lesson goes on
-  const resumeAsk = p.stepPause && onAnnex && !hand;
+  const resumeAsk = p.stepPause && onAnnex && !hand && pageWait === null;
+  const resumeKept = useRef(false); // R18: « non » to « On reprend ? »: the page stays, quiet
   const [resumeLeft, setResumeLeft] = useState(RESUME_ASK_S);
   const [resumeHeld, setResumeHeld] = useState(false);
   /** S13ze: the annex page is over (or closed): the sentence cut is said again, to the end of
    * its segment (the player halts there, see the effect below). False: no sentence waits. */
   const backFromAnnex = (stepId: string | undefined): boolean => {
     const d = detour.current;
-    if (!d || d.phase !== "annex" || d.mini !== stepId) return false;
+    if (!d || d.phase !== "annex" || !stepId || !pageMates(d.mini).includes(stepId)) return false;
     d.phase = "back";
     setHaltAt(d.seg);
     control.current?.seekTime(d.at);
@@ -2191,7 +2246,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the student went elsewhere meanwhile (progress bar, restart): no sentence waits any more
   useEffect(() => {
     const d = detour.current;
-    if (!d || pos.seg === d.seg || (d.phase === "annex" && seg?.stepId === d.mini)) return;
+    if (!d || pos.seg === d.seg || (d.phase === "annex" && !!seg && pageMates(d.mini).includes(seg.stepId))) return;
     detour.current = null;
     setHaltAt(null);
   }, [pos.seg]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the segment changes
@@ -2214,8 +2269,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // S13zc: the page is over: the camera goes back to the notebook even when the lesson waits
     // for what follows, or ends again (a question after the end); never asked twice
     if (seg) {
-      setClosedAnnex((c) => new Set(c).add(seg.stepId));
-      closedRef.current = new Set(closedRef.current).add(seg.stepId);
+      const mates = pageMates(seg.stepId); // R18: the whole page
+      setClosedAnnex((c) => new Set([...c, ...mates]));
+      closedRef.current = new Set([...closedRef.current, ...mates]);
     }
     if (backFromAnnex(seg?.stepId)) return;
     p.resume();
@@ -2227,8 +2283,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   });
   useEffect(() => {
     if (!resumeAsk) {
-      setResumeHeld(false); // eslint-disable-line react-hooks/set-state-in-effect -- a new question next time
+      if (resumeKept.current) return; // R18: « non »: still held when the bar closes
+      setResumeHeld(false); // a new question next time
       setResumeLeft(RESUME_ASK_S);
+      return;
+    }
+    if (resumeKept.current) {
+      resumeKept.current = false;
+      setResumeHeld(true); // R18: the page stays open, no countdown, nothing said again
       return;
     }
     void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
@@ -2294,6 +2356,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
     // it goes to the model with the scale's question awaited (state presented)
     if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
+    if (resumeAsk && !hand && live?.onHand && started) {
+      // R18: the answer to « On reprend ? » goes to the tutor's decision (the keywords are only
+      // its fallback): « oui » resumes, « non » keeps the page open, a question is answered
+      setDraft("");
+      setVoiced("");
+      stopMic();
+      setResumeHeld(true);
+      checkAsked.current = RESUME_QUESTION;
+      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+      setHand("open");
+      handNow.current = "open";
+      return sendHand(text);
+    }
     if (resumeAsk && !hand) {
       // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
       const r = resumeAnswer(text);

@@ -813,6 +813,15 @@ def _fil_next(session, after: str, expect: str) -> str:
     )
 
 
+# R18 (DECISIONS 10/12 23 h 15): a new question while the annex page is open: written on it
+FIL_PAGE_NOTE = (
+    "**Même page** : la page annexe de `{page}` est encore ouverte ; cette mini-étape s'écrit "
+    "**sur cette page**, à la suite de ce qui y est déjà écrit (comme sur un brouillon), sans "
+    "nouveau titre. Tu peux t'appuyer sur les éléments déjà écrits sur cette page (ids : "
+    "{ids}) ; crée les nouveaux avec des ids neufs.\n"
+)
+
+
 def fil_ask_message(session, after: str, expect: str, text: str, hint: str = "") -> str:
     # R16: the hint may carry the explanation just given orally (to write it): longer
     said = f"Tu viens de lui dire : « {hint.strip()[:900]} »\n" if hint.strip() else ""

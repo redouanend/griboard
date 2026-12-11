@@ -13,6 +13,7 @@ export interface Presented {
   question: string;
   annulable?: boolean; // C2: the board's history has something to undo
   retablissable?: boolean; // C2: ... to redo
+  page?: string; // R18: the answer page open on the screen (its first mini-step), if any
 }
 
 export const SAID_MAX = 4;

@@ -88,6 +88,7 @@ import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
 import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
+import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
@@ -399,7 +400,7 @@ export function LiveLoader() {
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
           for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
-          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st) });
+          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}) });
           if (st.started) return;
           since = Number(st.events) || 0;
         }
@@ -997,6 +998,13 @@ export function LiveLoader() {
       return ignored;
     }
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
+    // R18: the answer to « On reprend ? » read by the tutor: « oui » / « non » (a question goes on)
+    const resume = out.type === "intervention" ? resumeOfDecision(out.reprendre) : null;
+    if (resume === "go" || resume === "hold") {
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
+      keep();
+      return { text: "", voiceUrl: null, said: true, resume, ask: false };
+    }
     // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
     // R2: `ask` false: the decision says it was no question (never pinned « Ta question »)

@@ -13,7 +13,7 @@ from . import colors as co
 from .answers import answers_in
 from .checks import check_problems
 from .expr import PLACEHOLDER
-from .layout import is_annex
+from .layout import annex_root, is_annex
 from .report import Fix, Problem
 from .tex import inline_formulas, tex_errors
 from .timeline import Timeline
@@ -210,7 +210,14 @@ def annex_problems(scenario, timeline: Timeline, scope: int) -> list[Problem]:
     for i, step in enumerate(scenario.steps):
         if i < scope or not is_annex(step.id):
             continue
-        own = {d.id for d in timeline.drawn.values() if d.step == i}
+        # R18: the mini-steps written on the same page see what is written there
+        page = annex_root(step.id)
+        mates = {
+            j
+            for j, other in enumerate(scenario.steps)
+            if is_annex(other.id) and annex_root(other.id) == page
+        }
+        own = {d.id for d in timeline.drawn.values() if d.step == i or d.step in mates}
         beats = [(f"beats[{b}]", beat.do) for b, beat in enumerate(step.beats)]
         if step.question is not None:
             solution = step.question.solution
