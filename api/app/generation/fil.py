@@ -46,6 +46,7 @@ from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
+    FIL_PAGE_NOTE,
     REST_TAG,
     LessonRequest,
     figure_error,
@@ -76,6 +77,7 @@ from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
 from app.scenario.drop import Kept, keep_without, with_first_beat, without_ghosts
 from app.scenario.greeting import strip_greeting
+from app.scenario.layout import is_annex, on_pages
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
@@ -240,6 +242,9 @@ class FilSession:
     # R16 (feedback 88): the tutor's last answer to an intervention, the clarifying question
     # pending and the student's turns (`referent.py`)
     referent: dict = field(default_factory=dict)
+    # R18 (DECISIONS 10/12 23 h 15): a mini-step written on the annex page still open when it
+    # was asked: mini-step -> the first step of that page (the layout writes it there)
+    pages: dict[str, str] = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -482,7 +487,12 @@ class FilGenerator:
             return session.header, f"a mock exam has {MOCK_MAX} questions at most"
         return session.header.model_copy(update={"plan": items}), ""
 
-    async def _write(
+    async def _write(self, session: FilSession, *args, **kwargs) -> tuple[Step, Header, str]:
+        """R18: every step is validated with the mini-steps written on the page still open."""
+        with on_pages(session.pages):
+            return await self._write_step(session, *args, **kwargs)
+
+    async def _write_step(
         self,
         session: FilSession,
         messages: list[LLMMessage],
@@ -1403,8 +1413,11 @@ class FilGenerator:
         block: str = "",
         cut: int | None = None,
         waiting: bool = False,
+        page: str | None = None,
     ) -> dict:
-        """A mini-step answering the student on the board, inserted after `after`. S13: `keep`:
+        """A mini-step answering the student on the board, inserted after `after`. R18:
+        `page`: the annex page open in the browser: the answer is written on it (see
+        `_ask_on_page`), never on a second page. S13: `keep`:
         the step prepared after `after` is kept (played after the mini-step); `hint`: the
         sentence the tutor said to announce it. S13b: `purpose`: `question`, `autrement` (the
         step `after` explained with another approach than those already taken) or an action on
@@ -1418,6 +1431,9 @@ class FilGenerator:
             raise FilRequestError("lesson not started")
         self._commit(session, after)
         asked = after
+        root = self.open_page(session, page) if page else None
+        if root is not None and purpose == "question":
+            return await self._ask_on_page(session, asked, root, text, events, hint)
         after = chained(session, after)  # R11: a question answered meanwhile
         if after != asked:
             cut, waiting = None, False  # the step cut is not the one played any more
@@ -1525,6 +1541,104 @@ class FilGenerator:
         out["revision"] = session.plan_rev  # C3
         out.update(_after(asked, after))
         return out
+
+    def open_page(self, session: FilSession, page: str | None) -> str | None:
+        """R18: the first step of the annex page `page` (a mini-step committed, or one written
+        on its page) when it is the last page of the lesson, else None (a page of its own)."""
+        if not page or not is_annex(page) or page not in session.ids():
+            return None
+        root = session.pages.get(page, page)
+        pages = [session.pages.get(i, i) for i in session.ids() if is_annex(i)]
+        return root if pages and pages[-1] == root else None
+
+    async def _ask_on_page(
+        self,
+        session: FilSession,
+        asked: str,
+        root: str,
+        text: str,
+        events: list[Event],
+        hint: str,
+    ) -> dict:
+        """R18 (DECISIONS 10/12 23 h 15): a question asked while the annex page `root` is open:
+        its mini-step is written on that page, under what is already there (like on a rough
+        sheet), right after the last mini-step of the page: the rest of the lesson (the rest
+        of a step cut `qNt`, the step prepared) comes after it, unchanged."""
+        assert session.header is not None
+        ids = session.ids()
+        on = [i for i in ids if is_annex(i) and session.pages.get(i, i) == root]
+        after = on[-1]
+        session.events = [*events, Event(after, "question", text)]
+        old = session.written.pop(after, None)  # prepared after the page: after the mini-step
+        session.minis += 1
+        mini = f"q{session.minis}"
+        while any(p.id in (mini, f"{mini}t") for p in session.header.plan):
+            session.minis += 1
+            mini = f"q{session.minis}"
+        plan = list(session.header.plan)
+        item = PlanItem(id=mini, title=MINI_TITLES["question"], kind="explain", dur=MINI_DUR)
+        # checked after every step committed (the rest of a step cut `qNt` included), then put
+        # right after the page's last mini-step (an annex page: the notebook does not move)
+        planned = [p.id for p in plan]
+        at = planned.index(ids[-1]) + 1 if ids[-1] in planned else len(plan)
+        plan.insert(at, item)
+        before = session.header
+        session.header = before.model_copy(update={"plan": plan})
+        written = [p for p in session.steps if session.pages.get(p.id, p.id) == root]
+        drawn = sorted(
+            {
+                a.el.id
+                for st in written
+                for b in st.beats
+                for a in b.do
+                if getattr(a, "el", None) is not None
+            }
+        )
+        message = (
+            fil_ask_message(session, after, mini, text, hint)
+            + "\n"
+            + FIL_PAGE_NOTE.format(
+                page=root, ids=", ".join(f"`{d}`" for d in drawn[:30]) or "aucun"
+            )
+        )
+        user = LLMMessage("user", message)
+        session.pages[mini] = root
+        try:
+            step, header, answer = await self._write(
+                session, [*session.turns, user], mini, "question", check=board_error
+            )
+        except (FilError, asyncio.CancelledError) as err:
+            session.header = before
+            session.pages.pop(mini, None)
+            if old is not None:
+                session.written[after] = old
+            if isinstance(err, asyncio.CancelledError):
+                raise
+            return {"type": "error", "reason": str(err)}
+        step = _without_praise(step)  # R2: never « bonne question » in an answer
+        order = [p for p in header.plan if p.id != mini]
+        where = next((k + 1 for k, p in enumerate(order) if p.id == after), len(order))
+        order.insert(where, next(p for p in header.plan if p.id == mini))
+        header = header.model_copy(update={"plan": order})
+        session.header = header
+        session.steps.insert(ids.index(after) + 1, step)
+        session.turns += [user, LLMMessage("assistant", answer)]
+        if old is not None:  # played after the page: its plan keeps the mini-step
+            session.written[mini] = Written(old.signature, _with_minis(old.task, session), old.rev)
+        last = session.steps[-1].id
+        later = session.written.get(last)
+        if later is not None and last != mini:  # the step prepared after the rest: the plan too
+            session.written[last] = Written(
+                later.signature, _with_minis(later.task, session), later.rev
+            )
+        return {
+            "type": "step",
+            "step": _dump(step),
+            "plan": [_dump(p) for p in header.plan],
+            "page": root,  # R18: written on this page, under what is there
+            "revision": session.plan_rev,
+            **_after(asked, after),
+        }
 
     async def replan(
         self,

@@ -17,6 +17,8 @@ import re
 import unicodedata
 from typing import TYPE_CHECKING, Any
 
+from app.generation.presented import RESUME_QUESTION
+
 if TYPE_CHECKING:  # pragma: no cover
     from app.generation.judge import _Decided
 
@@ -349,6 +351,11 @@ def settle(out: _Decided, heard: str, state: Any) -> tuple[_Decided, int, bool]:
         board = [(v.id, v.sens, v.type) for v in state.tableau] if state is not None else []
         out = wipe_decision(out, wipe_ids(board))
         return settle_resume(out, heard), 0, True
+    # R18: the student answers « On reprend ? » (the end of an answer page): « non » keeps the
+    # page open (`attendre`), « oui » closes it (`auto`): the tutor's reading, as it is
+    asked = " ".join((getattr(state, "question", "") or "").split())
+    if asked == RESUME_QUESTION and out.reponse == "taire" and out.reprise in ("auto", "attendre"):
+        return out, 0, False
     return settle_resume(out, heard), 0, False
 
 

@@ -4,6 +4,9 @@ Virtual board: 1600 x 900 virtual pixels, origin top-left, y pointing down.
 """
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 BOARD_W = 1600
@@ -251,6 +254,38 @@ ANNEX_GAP = 2 * 900.0  # between two annex pages
 
 def is_annex(step_id: str) -> bool:
     return re.fullmatch(ANNEX_RE, step_id) is not None
+
+
+# R18 (DECISIONS 10/12 23 h 15): a question asked while an annex page is open is answered on
+# that page, like on a rough sheet: its mini-step (`q2`) goes on the page of `q1`. The lesson
+# « au fil » says which page each such mini-step is written on (mini-step -> first step of the
+# page); without it every mini-step has a page of its own, as before.
+_PAGES: ContextVar[dict[str, str] | None] = ContextVar("annex_pages", default=None)
+
+
+def annex_root(step_id: str) -> str:
+    """The first step of the annex page `step_id` is written on (itself when it opens one)."""
+    pages = _PAGES.get() or {}
+    return pages.get(step_id, step_id)
+
+
+def annex_pages() -> dict[str, str]:
+    return dict(_PAGES.get() or {})
+
+
+@contextmanager
+def on_pages(pages: dict[str, str] | None) -> Iterator[None]:
+    """Lay out inside this block with these mini-steps written on the page of another one."""
+    clean = {
+        str(k)[:40]: str(v)[:40]
+        for k, v in (pages or {}).items()
+        if is_annex(str(k)) and is_annex(str(v)) and k != v
+    }
+    token = _PAGES.set(clean or None)
+    try:
+        yield
+    finally:
+        _PAGES.reset(token)
 
 
 class CahierFlow:

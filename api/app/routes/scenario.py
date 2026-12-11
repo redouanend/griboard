@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
+from app.scenario.layout import on_pages
 from app.scenario.library import catalogue
 from app.scenario.metrics import DEFAULT_FONT, FONT_KEYS
 from app.scenario.prepare import prepare_scenario
@@ -99,6 +100,11 @@ def _played(raw: dict[str, Any]) -> Played | None:
     fil = raw.pop("fil", None) if isinstance(raw, dict) else None
     if not isinstance(fil, dict):
         return None
+    pages = fil.get("pages")  # R18: mini-step -> the annex page it is written on
+    if pages is not None and not isinstance(pages, dict):
+        raise _BadRequest(422, "'fil.pages' maps a mini-step to the page it is written on")
+    if pages:
+        raw["__pages"] = dict(list(pages.items())[:200])
     hidden = fil.get("sans_solution") or []
     if not isinstance(hidden, list):
         raise _BadRequest(422, "'fil.sans_solution' is a list of step ids")
@@ -110,7 +116,10 @@ def _prepare(
 ) -> dict[str, Any]:
     if font not in FONT_KEYS:
         raise _BadRequest(422, f"'police' is one of {', '.join(FONT_KEYS)}")
-    return prepare_scenario(raw, partial, font, _played(raw))  # S13o: also run by the fil
+    played = _played(raw)
+    pages = raw.pop("__pages", None) if isinstance(raw, dict) else None
+    with on_pages(pages):  # R18: mini-steps written on the page still open
+        return prepare_scenario(raw, partial, font, played)  # S13o: also run by the fil
 
 
 @router.post("/preparer")

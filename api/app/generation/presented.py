@@ -19,6 +19,9 @@ def _clip(value: object, limit: int) -> str:
     return " ".join(value.split())[:limit] if isinstance(value, str) else ""
 
 
+RESUME_QUESTION = "On reprend ?"  # R18: asked by the player at the end of an annex page
+
+
 class Shown(BaseModel):
     """What only the browser knows: sent with the intervention (field `etat`). Lenient: an
     unreadable value is dropped, never a refused intervention."""
@@ -30,6 +33,8 @@ class Shown(BaseModel):
     # C2: the board's history of the student's actions has something to undo / to redo
     annulable: bool = False
     retablissable: bool = False
+    # R18: the annex page open on the screen (the id of its first mini-step), "" if none
+    page: str = ""
 
     @field_validator("dites", mode="before")
     @classmethod
@@ -37,7 +42,7 @@ class Shown(BaseModel):
         items = value if isinstance(value, list) else []
         return [s for s in (_clip(v, 400) for v in items[-SAID_MAX:]) if s]
 
-    @field_validator("en_cours", "fini", mode="before")
+    @field_validator("en_cours", "fini", "page", mode="before")
     @classmethod
     def _id(cls, value):
         return _clip(value, 60)
@@ -98,6 +103,7 @@ class PresentationState(BaseModel):
     # R16: the last exchange (given first) and the clarifying question pending, if any
     dernier: LastExchange | None = None
     precision: str = Field(default="", max_length=300)
+    page: str = Field(default="", max_length=200)  # R18: title of the annex page open, if any
 
     def board(self) -> list[tuple[str, str, str]]:
         """The board as `intervene_message` lists it between <tableau> tags."""
@@ -162,7 +168,15 @@ def present(
         ][-4:],
         dernier=last,
         precision=_clip(clarify, 300),
+        page=_page_title(plan, shown.page if shown else ""),
     )
+
+
+def _page_title(plan: list[tuple[str, str]], page: str) -> str:
+    """R18: the title of the annex page open (its first mini-step's plan title)."""
+    if not page:
+        return ""
+    return next((t for sid, t in plan if sid == page), "") or "Ta question"
 
 
 def _data(text: str) -> str:
@@ -212,6 +226,11 @@ def render(state: PresentationState) -> str:
     if state.tentatives:
         tried = " ; ".join(ATTEMPT_WORDS[t] for t in state.tentatives)
         lines.append(f"Explications déjà tentées sur cette étape : {tried}")
+    if state.page:
+        lines.append(
+            f"Page de réponse ouverte : « {_data(state.page[:80])} » (une réponse au tableau "
+            "s'écrit dessus, à la suite)"
+        )
     if state.question:
         lines.append(f"Question en attente d'une réponse de l'élève : {_data(state.question)}")
     if state.reponses:

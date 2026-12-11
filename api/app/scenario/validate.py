@@ -53,6 +53,7 @@ from .layout import (
     TITLE_TILT,
     CahierFlow,
     Rect,
+    annex_root,
     content_size,
     default_zones,
     figure_zone,
@@ -255,7 +256,7 @@ class _Pass:
         self.section_needs: dict[str, tuple[str, float]] = {}  # S08n, see _section_needs
         self.height = BOARD.h  # notebook height
         self.extent = BOARD.h  # S13m: the notebook and its annex pages below it
-        self.annexes: list[dict[str, Any]] = []  # S13m: {"step", "y", "h"}: one page each
+        self.annexes: list[dict[str, Any]] = []  # S13m: {"step", "y", "h", "steps"} (R18)
         # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
         self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
         self.about: list[list[str]] = []  # per beat (follow.beat_labels): figures it is about
@@ -592,6 +593,8 @@ class _Pass:
         kept: CahierFlow | None = None  # the flow before a hidden solution
         main: CahierFlow | None = None  # S13m: the notebook's flow while an annex page is laid out
         page_y = ANNEX_Y0  # S13m: top of the next annex page
+        page: str | None = None  # R18: the annex page being laid out (its first step)
+        page_flows: dict[str, CahierFlow] = {}  # R18: each page's flow, to write on it again
         for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
             self.beat_k = k
             ds = by_beat.get((i, label), []) if i >= 0 else sorted(left, key=lambda d: d.order)
@@ -605,15 +608,30 @@ class _Pass:
                     flow.text_y, flow.last_text = ask[1].y, ask[3]
                 ask = None
             # S13m: a mini-step of an intervention on an annex page of its own; the notebook
-            # goes on after it as if it were not there
+            # goes on after it as if it were not there. R18: a mini-step written on the page
+            # of another one (the page still open when it was asked) goes on that page, under
+            # what is already written there (the page grows: the camera scrolls it)
             sid = self.step_id(i) if i >= 0 else ""
-            if main is not None and sid != self.annexes[-1]["step"]:
-                self.annexes[-1]["h"] = flow.bottom - page_y
-                page_y = flow.bottom + ANNEX_GAP
-                flow, main = main, None
-            if main is None and i >= 0 and is_annex(sid):
-                main, flow = flow, CahierFlow(top=page_y + ANNEX_TITLE_H)
-                self.annexes.append({"step": sid, "y": page_y, "h": 0.0})
+            root = annex_root(sid) if i >= 0 and is_annex(sid) else None
+            if main is not None and root != page:
+                last = self.annexes[-1]
+                last["h"] = max(last["h"], flow.bottom - last["y"])
+                page_flows[str(page)] = flow
+                page_y = max(page_y, flow.bottom + ANNEX_GAP)
+                flow, main, page = main, None, None
+            if main is not None and root is not None and sid not in self.annexes[-1]["steps"]:
+                self.annexes[-1]["steps"].append(sid)  # R18: the next mini-step of the page
+            if main is None and root is not None:
+                again = root != sid and root in page_flows and self.annexes[-1]["step"] == root
+                if again:  # R18: the same page, written on again
+                    main, flow = flow, page_flows[root]
+                    if sid not in self.annexes[-1]["steps"]:
+                        self.annexes[-1]["steps"].append(sid)
+                    page = root
+                else:
+                    main, flow = flow, CahierFlow(top=page_y + ANNEX_TITLE_H)
+                    self.annexes.append({"step": sid, "y": page_y, "h": 0.0, "steps": [sid]})
+                    page = sid
             before = [f for f in flow.placed if f in self.figures]
             for d in ds:
                 self._figure_of(d)
@@ -642,7 +660,7 @@ class _Pass:
                     for fid, box in flow.follow(evolve, anchor).items():
                         self.glides.setdefault(fid, []).append((k, box, flow.scale[fid]))
         if main is not None:  # (the sentinel closes the last page; kept for safety)
-            self.annexes[-1]["h"] = flow.bottom - page_y
+            self.annexes[-1]["h"] = max(self.annexes[-1]["h"], flow.bottom - self.annexes[-1]["y"])
             flow = main
         self.height = flow.bottom
         self.extent = max([self.height] + [a["y"] + a["h"] for a in self.annexes])
