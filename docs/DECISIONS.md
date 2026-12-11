@@ -686,3 +686,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - Figure pleine largeur sous « Au programme » : réduite pour tenir dans la largeur libre à gauche du post-it (plus de vide).
 - Menu du clic : un déplacement ou un zoom du tableau le ferme ; un nouveau clic le rouvre au bon endroit.
+
+## 11/12, 23 h 15 — départ
+
+- Le départ refusé pour des broutilles de schéma (unité vide, `f(…)` dans `defs`) est réparé par le code : session F2. Carte « Tu travailles avec … » gardée à 5 s.
+- P3 vérifié en réel : réponse dite avant la question refusée et réécrite (étape 2, leçon dérivée).
