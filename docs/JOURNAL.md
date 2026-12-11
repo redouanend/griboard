@@ -1272,6 +1272,7 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Plein écran » dit au micro : phrase en cache « Clique ici pour le plein écran. » (situation `plein_ecran`) et bouton qui clignote 3 s ; tapé puis Entrée : comme avant.
 - Leçon arrêtée pour les CGU après un départ lent : fenêtre « Les CGU ont changé », puis la leçon est redemandée après « J'accepte ».
 - `ALERTE_ESCALADE_POURCENT=12` (réglage) remplace `ESCALATION_ALERT`.
+- `voix relances` : arrêt immédiat au crédit épuisé (HTTP 402 / `payment_required`), « Crédit épuisé chez <fournisseur> : arrêt », code de sortie 4 ; autres erreurs inchangées.
 - Seuils de temps élargis : `test_r6_coupure_depart`, `test_r4_retours_nuit` (épingle), `test_r11_essai_1828`, `test_r14_depart_robuste` (préchauffage).
-- Tests : pytest 2522 + 3 sautés (`test_d4_reglages.py` 3), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
+- Tests : pytest 2525 + 3 sautés (`test_d4_reglages.py` 6), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
 - Reste : voir « Reste de D4 » dans ETAT.

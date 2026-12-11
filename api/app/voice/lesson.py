@@ -298,6 +298,8 @@ class LessonVoice:
     groups: bool = False
     # P1: the sentences (fingerprints) of this lesson already said or served from the cache
     served: set[str] = field(default_factory=set)
+    # D4: the last failure of a synthesis (None: none yet), read by `voix relances`
+    last_error: Exception | None = None
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -476,6 +478,7 @@ class LessonVoice:
             said = await self.cache.put(self.spec, text, digest, result)
             self.served.add(digest)  # P1: said for this lesson (not a sentence of the cache)
         except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson
+            self.last_error = err  # D4: read by `voix relances` (out of credit: it stops)
             record.outcome, record.error = "erreur", str(err)[:300]
             record.total_s = round(time.monotonic() - t0, 3)
             log.warning("voice of lesson %s: synthesis failed: %s", self.lesson, err)
