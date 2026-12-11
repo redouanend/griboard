@@ -653,3 +653,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Leçon arrêtée pour CGU non acceptées (base lente) : ouvrir aussi la fenêtre des CGU, puis la leçon repart.
 - Seuil d'alerte des escalades réglable dans `.env` (`ALERTE_ESCALADE_POURCENT=12`).
 - `test_r6_coupure_depart` : seuil élargi à 1,5 s.
+
+## 11/12 03 h 45 — Identité et limites (demande de Redouane : « nos différences, notre DA, éviter un procès »)
+- `docs/recherche/identite-et-limites.md` fait foi pour toutes les sessions. On reprend les idées utiles, jamais leurs textes, leurs libellés, leurs personnages, leurs illustrations, ni leur mise en page à l'identique.
+- Les modes gardent **nos noms** : « Je participe » / « J'écoute » (le contenu suit la décision de 03 h 05). À confirmer avec Redouane au réveil.
