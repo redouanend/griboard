@@ -639,3 +639,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Réponses rapides en boutons** sous chaque question du tuteur (choix, « Je ne sais pas », et deux réponses proposées pour une question ouverte).
 - **Fin de leçon** : note en étoiles du tableau (visible dans l'admin) ; gros boutons en bas sur le tableau dézoomé (Quitter, Revoir la leçon, Récap, Partager) et « Continuer la leçon » en bouton principal ; **récap** : l'essentiel en 4 points, quiz de 3 questions corrigées, cartes mémoire, en 10 s environ.
 - Fluidité : viser leurs temps de réaction (2 à 3 s pour une intervention, tableau qui ne gèle jamais).
+
+## 11/12 03 h 10 — Suites tirées des nouveautés d'ahaboard (oui à tout)
+- **B1** : écriture du tableau « Manuscrite » / « Imprimée » dans les réglages ; télécharger le tableau en image (PNG) ou en PDF.
+- **B2** : partager le replay **avec la voix** (lien, rejoué sans appel, voix déjà en cache) ; l'export vidéo vient après, fait dans le navigateur si c'est possible sans coût serveur.
+- **B3** : « Mon examen » devient un espace de cours : plan en chapitres et notions modifiable, progression, reprise là où on s'était arrêté.
+- **B4** : bibliothèque de cours et d'annales, d'abord une **étude** (sources libres de droits, licences, ce qu'on peut montrer et faire lire au modèle), puis une décision de Redouane avant tout code.
+- Ordre : B4 (étude) tout de suite ; B1 après A3 ; B2 après A2 et A3 ; B3 après A1.
