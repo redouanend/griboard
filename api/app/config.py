@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     # a said beat (s, at 1x, sent to the player)
     voix_lecon: str = "speechify-romain"
     voix_cache_dir: str = ""
+    # P2 (feedback 92): every sentence cached at this integrated loudness (LUFS, true peak
+    # -1.5 dBTP, ffmpeg loudnorm in two passes); 0: kept as the provider said it
+    voix_sonie_lufs: float = -16.0
     voix_pause_s: float = 0.6  # S11f: pause after a said beat (was 0.3)
     voix_pause_etape_s: float = 1.2  # S11f: longer pause at the end of a step
     # SN1: the pause after a beat follows the meaning: short between two linked ideas, longer

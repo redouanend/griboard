@@ -44,6 +44,7 @@ from app.providers.tts import LimitedTTS, TTSResult, WordTiming
 from app.providers.voices import VoiceSpec, cost
 from app.scenario.models import Step
 from app.voice.journal import TtsCallRecord
+from app.voice.loudness import normalize
 from app.voice.speech import align_words, normalized, spoken_text
 
 log = logging.getLogger(__name__)
@@ -216,6 +217,16 @@ class VoiceCache:
     folder: Path
     index: CacheIndex | None = None
     inflight: dict[str, asyncio.Future] = field(default_factory=dict)
+    # P2 (feedback 92): the loudness of every sentence cached (LUFS); None: VOIX_SONIE_LUFS;
+    # 0 or more: kept as said
+    lufs: float | None = None
+
+    def target_lufs(self) -> float | None:
+        if self.lufs is None:
+            from app.config import get_settings
+
+            self.lufs = get_settings().voix_sonie_lufs
+        return self.lufs if self.lufs < 0 else None
 
     def get(self, digest: str) -> Said | None:
         meta = self.folder / f"{digest}.json"
@@ -239,8 +250,13 @@ class VoiceCache:
         ]
         said = Said(digest, ext, round(result.duration_s, 3), words)
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.path(digest, ext).write_bytes(result.audio)
+        audio, target = result.audio, self.target_lufs()
+        if target is not None:  # P2: same loudness for every voice (tutors, Gribou, phrases)
+            audio = await normalize(audio, result.mime_type, target)
+        self.path(digest, ext).write_bytes(audio)
         meta = {"ext": ext, "duration_s": said.duration_s, "words": words, "voice": spec.name}
+        if target is not None:
+            meta["sonie"] = target
         # the metadata last: a cache entry exists only once its audio is written
         self.path(digest, "json").write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
         if self.index is not None:

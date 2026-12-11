@@ -156,7 +156,9 @@ def question_problems(q: Question, before: str | None) -> list[str]:
 FIL_QUESTIONS_PLAN = (
     "Mode « Je participe » : **une question courte à chaque étape** du plan, sauf la 1re "
     "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan (ta règle "
-    "« 2 ou 3 questions » ne vaut pas ici)."
+    "« 2 ou 3 questions » ne vaut pas ici). La 1re question d'une notion (étape 2) est une "
+    "**prédiction** (`predire`) ; dans un exercice, chaque pas commence par une question de "
+    "méthode."
 )
 FIL_MOCK_PLAN = (
     "Examen blanc : **chaque étape du plan est une question type examen** (`kind` `question`, "
@@ -170,8 +172,40 @@ FIL_QUESTION_GENRE = (
     "`choice` à 2 ou 3 choix, ou un nombre), `calcul` (petit calcul ou application sur "
     "l'exemple ; `number` ou `expr`), `qcm` (QCM rapide : `choice` à **3** choix courts), "
     "`completer` (compléter le tableau : un mot ou un nombre manquant, écrit « … » au tableau ; "
-    "`number`, ou `text` avec ce seul mot comme critère).{previous}"
+    "`number`, ou `text` avec ce seul mot comme critère). La solution part de l'**erreur la "
+    "plus tentante** (« On pourrait penser à … parce que … », entourée en rouge "
+    "`#C0392B`).{previous}"
 )
+# P2 (feedback 93): the first question of the lesson is a prediction (guessed before shown)
+FIRST_GENRE = "C'est la 1re question de la leçon : une prédiction (`predire`)."
+
+
+# P2 (method of the exercises, chat 11/12): an exercise asks the method before each step
+# of the resolution, then the student computes, and checks the result at the end
+METHOD_NOTE = (
+    "Mon exercice : **avant chaque pas, demande d'abord ce qu'on fait** (question de méthode, "
+    "souvent `qcm` : « Pour enlever le −7, quelle opération fais-tu des deux côtés ? »), jamais "
+    "la réponse en premier ; une fois la méthode trouvée, c'est l'élève qui fait le calcul "
+    "(`calcul`) ; une erreur : corrige en disant pourquoi, puis il recalcule ; la dernière "
+    "question lui fait **vérifier** le résultat. Entoure ou surligne au "
+    "tableau l'élément sur lequel on agit (le −7), et coche (`tick`) la grande étape finie."
+)
+
+
+METHOD_AGAIN = "Mon exercice : la méthode demandée d'abord, puis le calcul fait par l'élève."
+
+
+def first_question_note(previous: list[Step], exam: bool = False, exercise: bool = False) -> str:
+    """P2: the rule told with a question step: in an exercise, the method asked before each
+    step (`METHOD_NOTE`, every question); otherwise the first question of a lesson is a
+    prediction (guessed before the board shows it). '' in the mock exam (`exam`: exam
+    questions only) and for the next questions of a notion."""
+    if exam:
+        return ""
+    first = last_genre(previous) is None
+    if exercise:  # the whole rule once, then a reminder (the conversation keeps every message)
+        return METHOD_NOTE if first else METHOD_AGAIN
+    return FIRST_GENRE if first else ""
 
 
 def genre_note(previous: list[Step]) -> str:
