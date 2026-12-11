@@ -667,3 +667,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - B2 : vidéo du replay en attente ; le lien suffit.
 - Illustrations, si on les fait (question « en a-t-on besoin ? » posée par Redouane, en cours) : trait + aplats pâles ; FLUX.2 klein dans le quota gratuit de Cloudflare (compte créé par Redouane) ; 0 € seulement ; Claude trie, Redouane valide les douteuses ; Open Peeps (CC0) oui ; génération en direct plus tard ; animation de quelques scènes clés.
 - 11 h 14 : illustrations reportées (priorité à F1, T4, B3 puis essai côte à côte ; essai sur 10 scènes avec nos symboles seulement si les accroches restent sèches). Phrases de confirmation R19 validées telles quelles ; Redouane lance le cache.
+- 12 h 20 : crédit Speechify épuisé. En attendant le lancement, voix gratuite pour tous : `VOIX_TUTEURS=pocket-estelle` et `GRIBOU_VOIX=pocket-estelle` (nouveau réglage `VOIX_TUTEURS`, vide = la voix de chaque tuteur). Au lancement, on remet les voix payantes (ACTIONS, « Avant la mise en ligne »).
+
+## 11/12, 12 h 45 — T4, R21, B3
+
+- T4 : le `fil` garde 39 % de largeur. Si `duplicate` ou `axes` reviennent après la nouvelle demande, le code retire l'élément fautif (comme R5), la leçon continue.
+- R21 : tuile « crédit épuisé » sur `/admin` ; pause de 10 min fixe.
+- B3 : section 6 des CGU reformulée (plan du cours gardé, 30 jours depuis le dernier usage) avec nouvelle version (réacceptation D3) ; `b3-espace` reste dans le jeu du dimanche ; un fichier de cours de plusieurs pages ouvre « Un cours », un court reste « Une notion ».

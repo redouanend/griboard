@@ -18,6 +18,16 @@ describe("the legal texts (B0e)", () => {
     }
   });
 
+  it("R22: §6 says « Un cours » (text and plan, 30 days after its last use, with the account)", () => {
+    const cgu = text("cgu");
+    expect(cgu).toContain("Quand tu choisis « Un cours »");
+    expect(cgu).toContain("le plan de ce cours");
+    expect(cgu).toContain("30 jours après la dernière fois que tu utilises ce cours");
+    expect(cgu).toContain("quand tu effaces ton compte");
+    expect(cgu).not.toContain("Mon examen");
+    expect(text("confidentialite")).toContain("30 jours après ta dernière utilisation de ce cours");
+  });
+
   it("say what the law asks", () => {
     const m = text("mentions-legales");
     expect(m).toContain("SIREN 131 805 814");

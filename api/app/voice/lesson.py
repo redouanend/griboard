@@ -38,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.providers.errors import ProviderConfigError, ProviderError
+from app.providers.errors import ProviderConfigError, ProviderCreditError, ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.tts import LimitedTTS, TTSResult, WordTiming
 from app.providers.voices import VoiceSpec, cost
@@ -304,6 +304,8 @@ class LessonVoice:
     # F1: the steps said beat by beat as their beats came (never by groups: each beat said
     # alone is found in the cache when the whole step comes)
     alone: set[str] = field(default_factory=set)
+    # D4: the last failure of a synthesis (None: none yet), read by `voix relances`
+    last_error: Exception | None = None
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -499,6 +501,11 @@ class LessonVoice:
             said = await self.cache.put(self.spec, text, digest, result)
             self.served.add(digest)  # P1: said for this lesson (not a sentence of the cache)
         except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson
+            self.last_error = err  # D4: read by `voix relances` (out of credit: it stops)
+            if isinstance(err, ProviderCreditError) and err.skipped:
+                # R21: the provider is known out of credit (alert already logged once): no
+                # call, no line per sentence; the backup voice if there is one, else no sound
+                return await self._backup(text, phrase, err)
             record.outcome, record.error = "erreur", str(err)[:300]
             record.total_s = round(time.monotonic() - t0, 3)
             log.warning("voice of lesson %s: synthesis failed: %s", self.lesson, err)
@@ -555,6 +562,8 @@ class LessonVoice:
             said = await self.cache.put(spec, text, digest, result)
             self.served.add(digest)
         except Exception as err:  # noqa: BLE001 - the beat stays without sound, as before
+            if isinstance(err, ProviderCreditError) and err.skipped:
+                return None  # R21: the backup provider out of credit too (already logged once)
             record.outcome, record.error = "erreur", f"{why} : {err}"[:300]
             record.total_s = round(time.monotonic() - t0, 3)
             log.warning("voice of lesson %s: %s failed: %s", self.lesson, why, err)

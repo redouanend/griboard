@@ -2,12 +2,29 @@
 server-sent events, and translation of HTTP failures into provider errors."""
 
 import json
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx2 as httpx
 
-from app.providers.errors import ProviderHTTPError, ProviderTimeoutError
+from app.providers.errors import ProviderCreditError, ProviderHTTPError, ProviderTimeoutError
+
+# R21: what a provider says when the account has no credit left (never a 429: a rate limit or a
+# quota per minute keeps its new attempts)
+_NO_CREDIT = (
+    r"payment[_ ]required|insufficient[_ ](?:credits?|balance|funds)|out of credits?"
+    r"|credits? (?:exhausted|depleted)|billing[_ ]disabled"
+)
+
+
+def is_credit_error(status: int, body: str = "") -> bool:
+    """R21: HTTP 402, or another 4xx (not 429) whose body says the credit is gone."""
+    if status == 402:
+        return True
+    return (
+        400 <= status < 500 and status != 429 and bool(re.search(_NO_CREDIT, body, re.IGNORECASE))
+    )
 
 
 def _retry_after(response: httpx.Response) -> float | None:
@@ -22,6 +39,8 @@ async def _raise_for(response: httpx.Response, provider: str) -> None:
     if response.status_code < 400:
         return
     body = (await response.aread()).decode("utf-8", "replace")
+    if is_credit_error(response.status_code, body):
+        raise ProviderCreditError(response.status_code, f"{provider}: {body[:300]}")
     raise ProviderHTTPError(
         response.status_code, f"{provider}: {body[:300]}", _retry_after(response)
     )

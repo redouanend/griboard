@@ -27,6 +27,38 @@ const SUBTITLE_Y = 828;
 export interface ChoiceResult {
   index: number;
   correct: boolean;
+  right?: number; // T4: the right choice (circled in green, always)
+}
+
+// T4: the verdict on a choice question, in the red and green already used by the board
+export const WRONG_INK = "#D2553F";
+export const RIGHT_INK = "#2E9E5B";
+
+/** T4: the loops drawn round the choices once answered: the wrong one picked in red, the right
+ * one in green, always (even when the student found it). */
+export function choiceLoops(result: ChoiceResult | undefined): { index: number; verdict: "faux" | "juste" }[] {
+  if (!result) return [];
+  const right = result.right ?? (result.correct ? result.index : undefined);
+  const out: { index: number; verdict: "faux" | "juste" }[] = [];
+  if (!result.correct) out.push({ index: result.index, verdict: "faux" });
+  if (right !== undefined) out.push({ index: right, verdict: "juste" });
+  return out;
+}
+
+/** T4: a loop drawn by hand round a chip (a slightly tilted ellipse, not closed exactly). */
+export function loopPath(x: number, y: number, w: number, h: number): string {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const rx = w / 2 + 12;
+  const ry = h / 2 + 9;
+  const a0 = -2.6;
+  const pts: string[] = [];
+  for (let k = 0; k <= 28; k++) {
+    const a = a0 + (k / 28) * (Math.PI * 2 + 0.35);
+    const r = 1 + 0.03 * Math.sin(3 * a);
+    pts.push(`${(cx + Math.cos(a) * rx * r).toFixed(1)} ${(cy + Math.sin(a) * ry * r - 2 * Math.cos(a)).toFixed(1)}`);
+  }
+  return `M${pts.join(" L")}`;
 }
 
 export type BlockActionName = "expliquer" | "simple" | "exemple";
@@ -675,7 +707,7 @@ function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState
         <Rows id={`${e.id}-ask`} rows={linesRows(lay.ask.lines, x + lay.ask.x, y + lay.ask.y, lay.px)} p={1} c={c} color={color} tip={false} />
         {lay.chips.map((chip) => {
           const picked = result?.index === chip.index;
-          const fill = picked ? (result!.correct ? "#2E9E5B" : "#D2553F") : dark ? "#22302F" : "#FFFFFF";
+          const fill = picked ? (result!.correct ? RIGHT_INK : WRONG_INK) : dark ? "#22302F" : "#FFFFFF";
           return (
             <g key={chip.index} data-choice={chip.index} style={{ cursor: onChoice ? "pointer" : undefined }}
               onClick={() => onChoice?.(stepId, chip.index)}>
@@ -683,6 +715,14 @@ function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState
                 fill={fill} stroke={picked ? fill : BRAND} strokeWidth={2} />
               <Rows id={`${e.id}-c${chip.index}`} rows={linesRows(chip.lines, x + chip.x + 12, y + chip.y, lay.px)} p={1} c={c} color={picked ? "#FFFFFF" : color} tip={false} />
             </g>
+          );
+        })}
+        {choiceLoops(result).map(({ index, verdict }) => {
+          const chip = lay.chips.find((c) => c.index === index);
+          if (!chip) return null;
+          return (
+            <path key={`loop-${verdict}`} data-verdict={verdict} data-verdict-choice={index} d={loopPath(x + chip.x, y + chip.y, chip.w, chip.h)}
+              fill="none" stroke={verdict === "juste" ? RIGHT_INK : WRONG_INK} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />
           );
         })}
       </g>

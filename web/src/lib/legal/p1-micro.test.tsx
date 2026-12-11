@@ -19,9 +19,9 @@ describe("P1: the microphone in the privacy policy", () => {
   });
 
   it("is a new version of the policy, the CGU unchanged (nothing accepted again)", () => {
-    expect(versionLine("confidentialite")).toBe("Version 4 du 11 décembre 2026");
-    expect(versionLine("cgu")).toBe(`Version ${LEGAL_NUMBER} du 10 décembre 2026`);
-    expect(LEGAL_VERSION).toBe("2026-12-10-v3");
+    expect(versionLine("confidentialite")).toBe("Version 5 du 11 décembre 2026");
+    expect(versionLine("cgu")).toBe(`Version ${LEGAL_NUMBER} du 11 décembre 2026`);
+    expect(LEGAL_VERSION).toBe("2026-12-11-v4");
   });
 
   it("is linked from the lesson, in another tab", () => {

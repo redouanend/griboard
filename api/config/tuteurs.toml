@@ -79,6 +79,7 @@ fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 accuse_question = ["Bonne question."]
 accuse_demande = ["D'accord."]
 accuse_incompris = ["Pas de souci, je reprends autrement."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -128,6 +129,7 @@ fait = ["C'est fait !", "Et voilà !", "Hop, c'est fait !"]
 accuse_question = ["Bonne question."]
 accuse_demande = ["D'accord."]
 accuse_incompris = ["Pas de souci, je reprends autrement."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.ines]
 nom = "Inès"
@@ -177,6 +179,7 @@ fait = ["C'est fait.", "Voilà.", "Fait."]
 accuse_question = ["Bonne question."]
 accuse_demande = ["D'accord."]
 accuse_incompris = ["Pas de souci, je reprends autrement."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -226,6 +229,7 @@ fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 accuse_question = ["Bonne question."]
 accuse_demande = ["D'accord."]
 accuse_incompris = ["Pas de souci, je reprends autrement."]
+plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

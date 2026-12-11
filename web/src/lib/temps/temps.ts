@@ -208,18 +208,20 @@ export const LATE_POLL_MS = 700;
 export const LATE_POLL_TRIES = 45;
 
 /** Asks the API until the check after the start is done: the refusal (the lesson stops with
- * the usual card), or null (it goes on). Never throws. */
+ * the usual card), `cgu` (D4: the CGU of this version not accepted: « Les CGU ont changé »,
+ * then the lesson starts again), or null (it goes on). Never throws. */
 export async function lateCheck(
   lessonId: string,
   fetcher: typeof fetch = fetch,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   tries = LATE_POLL_TRIES,
-): Promise<Refusal | null> {
+): Promise<Refusal | "cgu" | null> {
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetcher(apiPath(`temps/lecon/${encodeURIComponent(lessonId)}/controle`), { cache: "no-store" });
       if (res.ok) {
         const body = (await res.json()) as { pret?: unknown; arret?: { code?: unknown } | null };
+        if (body.arret && body.arret.code === "cgu") return "cgu"; // D4
         if (body.arret && typeof body.arret.code === "string") return refusalOf(`garde-${body.arret.code}`);
         if (body.pret === true) return null;
       }

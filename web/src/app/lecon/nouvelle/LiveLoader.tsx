@@ -79,7 +79,7 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
-import { withTerms } from "@/lib/compte/terms";
+import { lateTerms, lessonAgainUrl, withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
@@ -490,7 +490,11 @@ export function LiveLoader() {
             // B0e: a slow database at the start: the balance is checked just after it; no
             // minutes left: the lesson stops with the usual card
             if ((ev as { controle?: unknown }).controle === "differe" && id) {
-              void lateCheck(id).then((code) => code && setGuard(code));
+              // D4: stopped for the CGU: their window, then the lesson asked anew
+              void lateCheck(id).then(async (code) => {
+                if (code !== "cgu") return code && setGuard(code);
+                if (!(await lateTerms(() => window.location.assign(lessonAgainUrl(window.location.href))))) setError(START_FAILED);
+              });
             }
           }
           if (type === "temps") partialId = String((ev as { step?: { id?: unknown } }).step?.id ?? "");
@@ -807,7 +811,7 @@ export function LiveLoader() {
     acks.current = new Map();
     if (!tutor || !voiceOn) return;
     for (const situation of ACK_SITUATIONS) {
-      if (!tutor.relances[situation]) continue;
+      if (!tutor.relances?.[situation]) continue;
       void fetchPhrase(tutor.id, `${situation}.0`).then((b: { url?: unknown; text?: unknown } | null) => {
         if (typeof b?.url !== "string" || typeof b.text !== "string") return;
         acks.current.set(situation, { text: b.text, url: b.url });
@@ -1070,11 +1074,11 @@ export function LiveLoader() {
     const gen = handGen.current;
     const sayUrl = (url: string, said = "") => (gen === handGen.current ? sayTutor(url, said) : Promise.resolve());
     if (!at) {
-      // S11h: said during the opening (no step begun yet): sent with step 1, nothing said now
-      // (I2: no cached phrase; the listening sign shows it was heard). Technical: nothing has
-      // been presented that the model could answer from.
-      pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
-      return { text: "", voiceUrl: null, said: true };
+      // S11h: said during the opening (no step begun yet): nothing said now (I2: no cached
+      // phrase; the listening sign shows it was heard). Technical: nothing has been presented
+      // that the model could answer from. R21: kept by the lesson screen, which asks it again
+      // the usual way when step 1 starts (before: sent here, its answer never shown)
+      return { text: "", voiceUrl: null, said: true, kept: true };
     }
     // C3: a new turn; an answer to it that comes after a later turn began is ignored
     const turn = turns.current.begin();

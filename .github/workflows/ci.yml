@@ -112,4 +112,6 @@ jobs:
         with:
           name: e2e-results-${{ strategy.job-index }}
           path: web/e2e/.results
+          # R21: `.results` starts with a dot: without this, nothing was uploaded (run 48761389204)
+          include-hidden-files: true
           retention-days: 7

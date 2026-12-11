@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     # (empty: `defaut` of the registry)
     tuteurs_file: str = ""
     tuteur_defaut: str = ""
+    # 11/12: one voice (registry name) for every tutor, replacing their own while the paid
+    # provider has no credit (e.g. `pocket-estelle`, free). Empty: each tutor's voice
+    voix_tuteurs: str = ""
     # S12b: Gribou's voice (a name of config/voix.toml; empty: `[gribou] voix` of tuteurs.toml)
     gribou_voix: str = ""
     # Default budget of `cli voix echantillons`, in dollars
@@ -242,6 +245,8 @@ class Settings(BaseSettings):
     admin_cotisations: float = 0.278
     admin_stripe_pourcent: float = 1.5
     admin_stripe_fixe_cents: int = 25
+    # P1/D4: the share of the steps escalated (percent) above which /admin warns
+    alerte_escalade_pourcent: float = 12
     # Limits per hour, per account (its session) and per IP address
     limite_demarrages_compte: int = 12
     limite_demarrages_ip: int = 30

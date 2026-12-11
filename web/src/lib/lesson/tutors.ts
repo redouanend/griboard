@@ -12,6 +12,8 @@ export const SITUATIONS = [
   "efface", "remets", "accelere", "pause", "continue", "retour", "suivante", "fait",
   // F1: the immediate acknowledgement of an intervention, by its kind
   "accuse_question", "accuse_demande", "accuse_incompris",
+  // D4: « plein écran » said at the microphone (the browser needs a click)
+  "plein_ecran",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

@@ -1252,6 +1252,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
 
+## T4 — Le tableau en quatre zones, la vie de l'animation (11/12/2026, branche `t4-zones-animation`)
+- Quatre zones nommées `fil`, `visuel`, `programme`, `aparte` (`layout.ZONE_NAMES`), réservées dès l'en-tête (`Header.quatre_zones`, mis par le code pour toute nouvelle leçon cahier ; anciennes leçons inchangées) ; `zone` sur `text`, `list`, `figure` ; `cahier.zones` et `cahier.vierges` dans la mise en page.
+- Une étape qui ne tient plus dans son écran ouvre une zone vierge sous tout ce qui est écrit ; la caméra glisse vers son haut.
+- Animation : crayon vérifié, karaoké sur papier crème (dits en noir, le reste en gris), choix faux entouré en rouge et bon en vert toujours, l'horloge attend la fin du glissement de la caméra avant d'écrire (`settleTimes`).
+- Refus par le code : `duplicate` (même contenu dans deux zones d'une étape), `axes` (repère sans graduations ni noms d'axes) ; changement de notion : l'ancien « Au programme » est effacé, le nouveau écrit sous « Au programme ».
+- Tests : pytest `test_t4_zones.py` (9), Vitest `t4.test.ts` (6), e2e `t4-zones` (2, nouveau, captures de chaque zone, plus long écart entre images 50 ms) ; `a2-sans-fin`, `lecon-nouvelle`, `reponses`, `s13zc`, `r10-reprise` verts.
+- Reste : voir « Reste de T4 » dans ETAT.
+
 ## Q1 — Savoir où ça rate à l'oral : traces, corpus, critères (11/12/2026, branche `q1-qualite-oral`)
 - Traces : une par intervention orale (`POST …/intervention/trace`, `api/app/generation/traces.py`, `web/src/lib/lesson/oral.ts`) : transcriptions définitive et provisoire, texte nettoyé, écho, ordre, annonce, tableau avant / après, temps ; l'API y joint chemin, décision et contrôles. `/cout` → `interventions[].trace`, `traces` ; journal sans les mots de l'élève (`traces.redacted` sur les causes) ; page `/dev/traces` (404 en production) qui range chaque raté en entendre / comprendre / exécuter / annoncer et compte les signaux de bêta.
 - Corpus : `corpus_oral.json` (180 phrases dont 55 pièges) et `app.generation.corpus_oral [--reel] [--fois 3]` ; simulé dans pytest. Corrections trouvées par lui dans `settle.py` (une question ou une phrase reprise ne déclenche plus retour d'étape ni effacement ; « attends, j'ai pas compris » n'est plus une pause) et `coherence.py` (« j'écris plus gros »).
@@ -1268,6 +1276,28 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Accueil : « Un cours » avec « Reprendre un cours » ; « Mes tableaux » : les cours d'abord, filtre « Cours ».
 - Tests : pytest `test_b3_espace_cours.py` (24), Vitest `exam.test.ts` (13, réécrit), e2e `b3-espace` (2, nouveau), `e1-examen`, `e2-examen` adaptés.
 - Reste : voir « Reste de B3 » dans ETAT.
+## D4 — Petits réglages (11/12/2026, branche `d4-petits-reglages`)
+- « Plein écran » dit au micro : phrase en cache « Clique ici pour le plein écran. » (situation `plein_ecran`) et bouton qui clignote 3 s ; tapé puis Entrée : comme avant.
+- Leçon arrêtée pour les CGU après un départ lent : fenêtre « Les CGU ont changé », puis la leçon est redemandée après « J'accepte ».
+- `ALERTE_ESCALADE_POURCENT=12` (réglage) remplace `ESCALATION_ALERT`.
+- `voix relances` : arrêt immédiat au crédit épuisé (HTTP 402 / `payment_required`), « Crédit épuisé chez <fournisseur> : arrêt », code de sortie 4 ; autres erreurs inchangées.
+- Seuils de temps élargis : `test_r6_coupure_depart`, `test_r4_retours_nuit` (épingle), `test_r11_essai_1828`, `test_r14_depart_robuste` (préchauffage).
+- Tests : pytest 2525 + 3 sautés (`test_d4_reglages.py` 6), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
+- Reste : voir « Reste de D4 » dans ETAT.
+
+## R21 — Jeu complet e2e réparé, crédit épuisé d'une voix (11/12/2026, branche `r21-e2e-credit`)
+- `lecon-cahier` (zoom minimal 0,3 d'A2) et `lecon-cone` (case renommée par A1) : tests périmés, mis à jour.
+- `micro` : vrai bogue : la réponse à une question dite pendant l'ouverture n'était jamais montrée ; la question est gardée et posée par le chemin habituel au début de l'étape 1 (`kept`, `LiveLoader.tsx`, `LessonScreen.tsx`).
+- `sg2-visite` : non reproduit ; étape et élément lus ensemble ; artefacts e2e enfin envoyés (`include-hidden-files`).
+- Voix : `ProviderCreditError` (402 / `payment_required`), une alerte au journal, plus d'appel au fournisseur pendant 10 min, leçon sans voix ou voix de secours ; 429/5xx inchangés.
+- Tests : pytest 2592 + 3 sautés (`test_r21_credit_voix.py` 14), Vitest 1145, e2e touchés verts.
+
+## R22 — Suivis de T4, R21 et B3 (11/12/2026, branche `r22-suivis`)
+- T4 : `duplicate` et `axes` redemandés une fois, puis retirés par le code (2e occurrence, repère nu), journalisés « (duplicate) » / « (axes) » (`drop.py`, `fil.py`).
+- R21 : `credit_epuise` dans `GET /admin/tableau`, tuile « Crédit épuisé chez … · refus à HH:MM » sur `/admin` pendant la pause.
+- B3 : CGU version 4 (`2026-12-11-v4`, section 6 « Un cours », réacceptation D3), confidentialité version 5 ; nom de cours + plusieurs pages (diaporama, PDF ≥ 4 pages comptées dans le navigateur) → « Un cours ».
+- Tests : pytest 2608 + 3 sautés (`test_r22_suivis.py` 7), Vitest 1158, e2e `s14-accueil`, `b0h-admin`, `d3-cgu`, `b0e-legal` verts.
+
 ## F1 — Fluidité : temps par temps, en flux (11/12/2026, branche `f1-fluidite`)
 - Chaque étape et chaque mini-étape lue en flux : chaque temps validé seul (validateur, préparation), envoyé au site et à la voix (`LIVE`, temps par temps), l'étape entière suit avec les mêmes temps mot pour mot (`api/app/generation/flux.py`, routes `…/suite/flux` et `…/intervention/etape/flux`, `TEMPS_EN_FLUX`).
 - Site : temps joués dès que leur voix est là, jamais l'étape suivante avant l'étape entière (`fil.ts` : `filTemps`, `partial` généralisé ; `LiveLoader`).
@@ -1275,4 +1305,5 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesures : attentes du lecteur et gels envoyés par le navigateur (`fluidite.ts`, `POST …/fluidite`), `/cout` → `fluidite` (p50, p95, cibles) ; banc simulé `app.generation.banc_fluidite` (1er mot d'une étape attendue p95 13,1 → 5,9 s ; 1re réaction p95 3,9 → 1,25 s ; 1er mot de la réponse inchangé, 3,9 s ; 0 temps mort > 1 s ; gels : 0 à 1 image ≥ 200 ms au chargement).
 - Étude `docs/recherche/stt-flux.md` : Soniox recommandé pour un essai, Voxtral Realtime en second.
 - Tests : pytest 2585 + 3 sautés, Vitest 1147, e2e `f1-fluidite` 3/3 (nouveau) et 10 fichiers de la leçon au fil verts.
+- Reprise : origin/main (T4, R21, R22) fusionnée (situations `accuse_*` et `plein_ecran` gardées ensemble) ; CI rouge corrigée : page de leçon plantée par un tuteur sans `relances` (`LiveLoader.tsx`, `?.`), formatage ruff. Après fusion : pytest 2625 + 3 sautés, Vitest 1167, e2e touchés verts (dont `s14-accueil`, `b0e-legal`, `t4-zones`).
 - Reste : voir « Reste de F1 » dans ETAT.

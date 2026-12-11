@@ -36,6 +36,7 @@ from app.accounts.models import (
 )
 from app.config import Settings, get_settings
 from app.db import flush_ledgers
+from app.providers.tts import credit_alerts
 from app.routes.comptes import Db, Who, need
 from app.routes.temps import admins
 
@@ -119,8 +120,11 @@ async def _last_visits(db: Db) -> dict[str, datetime]:
     return seen
 
 
-# P1: the share of the steps escalated above which the admin page warns
-ESCALATION_ALERT = 0.12
+def escalation_alert(settings: Settings | None = None) -> float:
+    """P1/D4: the share of the steps escalated above which the admin page warns."""
+    return (settings or get_settings()).alerte_escalade_pourcent / 100
+
+
 FOLLOW = ("jour", "semaine")  # today (Paris) and the last 7 days, today included
 STEP_ROLES = ("scenario", "escalade")
 
@@ -131,6 +135,7 @@ def _share(part: int, whole: int) -> float | None:
 
 async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
     """P1: the costs followed, per window (see the module docstring)."""
+    alert = escalation_alert()
     from app.generation.journal import NOTE_PREFIX, LlmCall
     from app.voice.journal import TtsCall
 
@@ -214,7 +219,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             "etapes": len(steps[w]),
             "etapes_escaladees": len(escalated[w]),
             "part_escalade": share,
-            "alerte_escalade": share is not None and share > ESCALATION_ALERT,
+            "alerte_escalade": share is not None and share > alert,
             "phrases_voix": voice[w]["phrases"],
             "phrases_cache": voice[w]["cache"],
             "part_cache_voix": _share(voice[w]["cache"], voice[w]["phrases"]),
@@ -352,7 +357,9 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
             "marge_eur": round(
                 margin_eur(revenue["net"]["total"], fees_all, cost_all["total"], settings), 2
             ),
-            "suivi": {**await _follow(db, moment), "seuil_escalade": ESCALATION_ALERT},
+            "suivi": {**await _follow(db, moment), "seuil_escalade": escalation_alert(settings)},
+            # R22: a voice provider out of credit, while its pause runs (empty: all is well)
+            "credit_epuise": credit_alerts(),
             "reglages": {
                 "eur_par_usd": settings.admin_eur_par_usd,
                 "cotisations": settings.admin_cotisations,

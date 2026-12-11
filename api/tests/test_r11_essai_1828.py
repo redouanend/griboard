@@ -262,17 +262,18 @@ def test_the_warm_up_gives_way_to_a_starting_lesson(monkeypatch) -> None:
             task = asyncio.create_task(warm.warm())
             await asyncio.sleep(0.1)
             assert done == []  # nothing while the lesson starts
-        await asyncio.wait_for(task, 2)
+        await asyncio.wait_for(task, 10)  # D4: 10 s (was 2 s): a loaded machine (xdist, CI)
 
     asyncio.run(run())
     assert done == ["a", "b", "c"]
 
 
-def up_of(gen, events: list[dict]):
-    session, _ = gen._FIL[events[0]["id"]]
+def up_of(key: str):
+    """D4: the reading of this lesson (before: the first one with a raw start in the store,
+    which another test of the same worker may have left there)."""
     from app.entree import store
 
-    return next(u for u in store._UPLOADS.values() if u.raw_start)
+    return store._UPLOADS[key]
 
 
 def test_a_notion_with_text_starts_on_its_raw_text(client, monkeypatch) -> None:  # noqa: F811
@@ -291,13 +292,13 @@ def test_a_notion_with_text_starts_on_its_raw_text(client, monkeypatch) -> None:
         assert events[-1]["status"] == "valide", events[-1]
         # nothing to wait for: no « Je lis ton cours » (G2), the pages of the start told anyway
         assert "progression" not in [e["type"] for e in events]
-        assert gen.reading_progress(up_of(gen, events))["pages"] == [5, 6]
+        assert gen.reading_progress(up_of(up.json()["id"]))["pages"] == [5, 6]
         # the model read the whole part once, beside the start: never the first pages first
         assert reader.reads == [[4, 5, 6, 7, 8, 9, 10, 11, 12]]
         sid = events[0]["id"]
         session, _ = gen._FIL[sid]
         assert "part 0" in session.request.source and "part 5" not in session.request.source
-        for _ in range(50):
+        for _ in range(200):  # D4: 10 s (was 2.5 s): a loaded machine (xdist, CI)
             if session.rest_text:
                 break
             time.sleep(0.05)

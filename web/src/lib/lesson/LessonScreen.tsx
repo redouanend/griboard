@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  boardHeight, boardWidth, cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, zoomOf, type Insets,
+  boardHeight, boardWidth, cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, settleTimes, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, zoomOf, type Insets,
 } from "@/lib/board/camera";
 import { endsOnQuestion, mainViewAt, overviewBox, pageOfSteps, ZONE_CHECK, zoomStepped } from "@/lib/lesson/annex";
 import { annexJump, miniRank, newestMini } from "@/lib/lesson/annex-hold";
@@ -87,7 +87,7 @@ import { FluidityMeter, postFluidity } from "./fluidite";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
-import { CONFIRM, CONFIRM_TEXT, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
+import { CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -238,6 +238,7 @@ export interface HandReply {
   resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
   unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
   quick?: string[]; // A1: the decision's short answers to its question (buttons, 2 at most)
+  kept?: boolean; // R21: said during the opening (nothing presented yet): asked again when step 1 starts
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -464,7 +465,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const confSeenRef = useRef<ReadonlySet<string>>(new Set());
   const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
   const atStepEnd = useCallback((stepId: string) => atAnnexEnd(stepId) || (keyIds.has(stepId) && !confSeenRef.current.has(stepId)), [atAnnexEnd, keyIds]);
+  // T4: the clock waits for the camera's glide at the start of a beat (set once shots exist)
+  const settles = useRef<number[]>([]);
+  const settle = useCallback((i: number) => settles.current[i] ?? 0, []);
   const p = usePlayer(scenario, {
+    settle,
     haltAt,
     pauseAtStepEnd: atStepEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
@@ -484,6 +489,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       full: (on: boolean) => setFullNotebook(on), // tests: the whole notebook, full height
       camera: () => prepared.layout?.cahier?.camera ?? [], // tests: views, blocks and figures
       blocks: () => prepared.layout?.cahier?.blocks ?? [], // tests: where each block was laid out
+      zones: () => prepared.layout?.cahier?.zones ?? null, // tests (T4): the four named zones
+      vierges: () => prepared.layout?.cahier?.vierges ?? [], // tests (T4): the blank zones opened
     };
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
@@ -614,6 +621,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     () => (cahier ? cameraShots(lesson, cahier, { view: planView, back: TRANSITION_TAIL }) : []),
     [cahier, lesson, planView],
   );
+  const settleList = useMemo(() => (cahier && !reduced ? settleTimes(lesson, shots) : []), [cahier, reduced, lesson, shots]);
+  useEffect(() => {
+    settles.current = settleList;
+  }, [settleList]);
   const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
   const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
   const moves = useMemo(() => figureMoves(glides, place), [glides, place]);
@@ -913,6 +924,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (document.fullscreenElement) void document.exitFullscreen();
     else void rootRef.current?.requestFullscreen?.().catch(() => undefined);
   }, []);
+  // D4: « plein écran » said at the microphone: the button blinks FULLSCREEN_BLINK_MS (a click
+  // is needed); `typedOrder`: the order comes from the text typed then sent (Entrée, a gesture)
+  const [fsBlink, setFsBlink] = useState(false);
+  const fsBlinkTimer = useRef(0);
+  const typedOrder = useRef(false);
+  const blinkFullscreen = () => {
+    window.clearTimeout(fsBlinkTimer.current);
+    setFsBlink(true);
+    fsBlinkTimer.current = window.setTimeout(() => setFsBlink(false), FULLSCREEN_BLINK_MS);
+  };
+  useEffect(() => () => window.clearTimeout(fsBlinkTimer.current), []);
 
   // Panels and answer bar.
   const [panel, setPanel] = useState<"" | "settings" | "report" | "history">("");
@@ -1382,6 +1404,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // at the next sentence, or at the start of the sentence cut. S13d: a voice heard stops the
   // tutor at once (fade); the raised hand no longer interrupts (see `handUp`).
   const handNow = useRef<typeof hand>("");
+
+  // R21: a question said during the opening is asked once the lesson is in its steps
+  const keptAsk = useRef("");
+  const keptSend = useRef<(text: string) => void>(() => undefined);
+  useEffect(() => {
+    if (!contentNow || !keptAsk.current || handNow.current) return;
+    const text = keptAsk.current;
+    keptAsk.current = "";
+    keptSend.current(text);
+  }, [contentNow, hand]); // the steps begun, the hand free
   const handTimer = useRef(0);
   const draftNow = useRef("");
   useEffect(() => {
@@ -1800,6 +1832,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
    * tutor's voice (a cached phrase); the API is told (no model); the action joins the history
    * (« remets » undoes it). The API cannot do it (a step not begun…): the tutor decides. */
   const runOrder = async (o: Order, text: string) => {
+    const typed = typedOrder.current; // D4
+    typedOrder.current = false;
     const h = handPlan.current;
     const t0 = orderClock();
     const delai = () => oralTimes.elapsed() ?? Math.round(orderClock() - t0);
@@ -1831,6 +1865,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const undone = o.ordre === "remettre" && lastOrder.current > 0 && orderClock() - lastOrder.current < UNDO_WINDOW_MS;
     // the action, now
     let impossible = answer?.impossible ?? "";
+    let confirmKey = CONFIRM[o.ordre];
+    let confirmText = CONFIRM_TEXT[o.ordre];
     let acts: BoardAct[] = [];
     let hold = false;
     let repeat = false;
@@ -1861,7 +1897,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       const want = o.valeur !== "non";
       const isOn = !!document.fullscreenElement;
       if (!fsOk) impossible = "Le plein écran n'est pas disponible ici.";
-      else if (want !== isOn) {
+      else if (fullscreenNeedsClick(want, isOn, typed)) {
+        // D4: refused by the browser without a gesture: « Clique ici » and the button blinks
+        confirmKey = FULLSCREEN_CLICK.key;
+        confirmText = FULLSCREEN_CLICK.text;
+        blinkFullscreen();
+      } else if (want !== isOn) {
         toggleFullscreen();
         boardHist.current = withUi(boardHist.current, editsNow.current, { name: "plein_ecran", before: isOn, after: want });
       }
@@ -1877,9 +1918,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     heardGone(!impossible);
     if (cut()) return;
     // the confirmation, in the tutor's voice (cached), or the sentence of what could not be done
-    const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(CONFIRM[o.ordre])).catch(() => null);
+    const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(confirmKey)).catch(() => null);
     if (cut()) return;
-    const said = impossible || phrase?.text || CONFIRM_TEXT[o.ordre];
+    const said = impossible || phrase?.text || confirmText;
     oralTimes.note({ annonce: said }); // Q1: what the tutor said
     hooks.current?.onOrderDone?.(text, said);
     setHandReply(said);
@@ -2071,6 +2112,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         // done or the tutor did not understand
         heardGone(!r.unclear && r.text !== HAND_FAULT && !!(r.text || r.acts?.length || r.erase?.length || r.slower || r.faster || r.stepBack || r.jump || r.hold || r.resume));
         if (cut()) return;
+        if (r.kept) {
+          // R21: said during the opening: kept, then asked the usual way when step 1 starts (a
+          // pause, the answer shown and said, then the lesson goes on); before, its answer was
+          // dropped (only a voice said over the lesson)
+          keptAsk.current = keptAsk.current ? `${keptAsk.current} ${text}` : text;
+          if (ask) setLog((l) => l.filter((e) => e !== entry)); // pinned again when it is asked
+          setHandReply("");
+          handNow.current = "open";
+          return closeHand(true, true);
+        }
         if (resuming && (r.resume === "go" || r.resume === "hold")) {
           // R18: « oui » closes the page and the lesson goes on; « non » keeps it open, quiet
           if (ask) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
@@ -2166,7 +2217,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       });
   };
   useEffect(() => {
-    sendHandRef.current = (heard) => sendHand(heard);
+    sendHandRef.current = (heard) => {
+      typedOrder.current = false; // D4: said at the microphone
+      return sendHand(heard);
+    };
   });
 
   // S13b: « Explique-moi autrement » and the actions on a block: the tutor ends its sentence
@@ -2590,6 +2644,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    typedOrder.current = spoken === undefined; // D4: typed then sent (a gesture), or said
     // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
     // it goes to the model with the scale's question awaited (state presented)
     if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
@@ -2683,6 +2738,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     sendHand(text, false, undefined, false, undefined, false, false); // never a direct order
   };
   useEffect(() => {
+    keptSend.current = handSend; // R21
     sendRef.current = send;
     // R12: the question asked while the question of the step stays awaited (R11: the board
     // paused, a short answer, then the question of the step again, its choices still there)
@@ -3145,7 +3201,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             )}
             {/* R6 (test of 10/12, point 53): full screen in the top bar, never hidden in « … » */}
             {fsOk && (
-              <button className="icon-btn fullscreen-btn" data-action="fullscreen" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+              <button className="icon-btn fullscreen-btn" data-action="fullscreen" data-blink={fsBlink ? "1" : undefined} onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                 title={fs ? "Quitter le plein écran (F)" : "Plein écran (F)"} aria-pressed={fs}><span aria-hidden="true">{fs ? "⤡" : "⤢"}</span></button>
             )}
             <div className="more" ref={moreRef} data-open={moreOpen ? "1" : "0"}>
@@ -3184,7 +3240,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
               aria-expanded={panel === "report"} title="Signaler un problème">⚑<span className="label"> Signaler un problème</span></button>
             {fsOk && (
-              <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+              <button className="icon-btn" data-blink={fsBlink ? "1" : undefined} onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                 title="Plein écran (F)" aria-pressed={fs}>⛶</button>
             )}
           </>

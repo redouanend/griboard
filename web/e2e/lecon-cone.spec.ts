@@ -133,9 +133,10 @@ test.describe("computer", () => {
     await expect(page.locator(".history li.eleve")).toContainText("plus lentement");
     await page.getByRole("button", { name: "Historique" }).click();
 
-    // settings panel, step-by-step mode: the beat waits for "Suivant"
+    // settings panel, step-by-step mode (A1: « Chaque phrase attend « Suivant » »): the beat waits
+    // for "Suivant"
     await page.getByRole("button", { name: "Réglages" }).click();
-    await page.getByLabel(/Pas à pas/).check();
+    await page.getByLabel(/Chaque phrase attend/).check();
     await page.getByRole("button", { name: "Réglages" }).click();
     await expect(frame(page)).toHaveAttribute("data-status", "beat-end", { timeout: 30_000 });
     const seg = Number(await frame(page).getAttribute("data-seg"));
@@ -143,7 +144,7 @@ test.describe("computer", () => {
     await page.keyboard.press(" ");
     await expect(frame(page)).toHaveAttribute("data-seg", String(seg + 1));
     await page.getByRole("button", { name: "Réglages" }).click();
-    await page.getByLabel(/Pas à pas/).uncheck();
+    await page.getByLabel(/Chaque phrase attend/).uncheck();
     await page.getByRole("button", { name: "Réglages" }).click();
     // the setting is kept in the browser
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("griboard.reglages") ?? "{}"));

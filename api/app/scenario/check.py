@@ -656,6 +656,11 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
                 _element(ctx, f"{apath}.el{{{act.el.id}}}", act.el)
             elif isinstance(act, Erase):
                 for i, ref in enumerate(act.ids):
+                    if (
+                        ref in (PLAYER_PROGRAMME, f"{PLAYER_PROGRAMME}_t")
+                        and ref not in ctx.elements
+                    ):
+                        continue  # T4: the player's « Au programme » wiped (another notion)
                     _ref(ctx, f"{apath}.ids[{i}]", ref)
                     if ref in ctx.elements and ctx.elements[ref].board == ctx.board:
                         ctx.elements[ref].alive = False

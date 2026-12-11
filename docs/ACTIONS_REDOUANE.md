@@ -303,6 +303,8 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 
 ## Avant la mise en ligne — bloc L (S33–S35)
 
+- [ ] **Voix payantes remises** : vider `VOIX_TUTEURS` (et `GRIBOU_VOIX`) dans le `.env` du VPS, recharger le crédit Speechify, puis `uv run python -m app.scenario.cli voix relances --budget 0.30` et `voix normaliser`. (Le 11/12, crédit Speechify épuisé : voix gratuite `pocket-estelle` en attendant.)
+
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).
 - [ ] **Nom de domaine** acheté (griboard.ai, et si possible .fr / .app en redirection).
