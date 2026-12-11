@@ -159,9 +159,30 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             LlmCall.cost_usd,
             LlmCall.error_messages,
             LlmCall.created_at,
-        ).where(LlmCall.created_at >= first)
+            LlmCall.attempt,
+            LlmCall.outcome,
+            LlmCall.total_s,
+        )
+        .where(LlmCall.created_at >= first)
+        .order_by(LlmCall.created_at, LlmCall.id)
     )
-    for role, lesson, step, inp, read, write, outp, usd, messages, at in rows.all():
+    starts_of: dict[str, dict] = {}  # F2: the start of each lesson, from its calls
+    for (
+        role,
+        lesson,
+        step,
+        inp,
+        read,
+        write,
+        outp,
+        usd,
+        messages,
+        at,
+        attempt,
+        outcome,
+        secs,
+    ) in rows.all():
+        _start_call(starts_of, lesson, step, attempt or "", outcome or "", secs or 0.0, at)
         for w in (x for x in FOLLOW if aware(at) >= starts[x]):
             row = tokens[w].setdefault(
                 role or "?", {"entree": 0, "cache": 0, "sortie": 0, "total": 0, "cout_usd": 0.0}
@@ -228,8 +249,56 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             "cout_lecons_usd": round(spent, 4),
             "cout_minute_usd": round(spent / minutes, 4) if minutes > 0 else None,
             "hors_contrat": notes[w],
+            **_start_counts(starts_of, starts[w]),  # F2
         }
     return out
+
+
+def _start_call(
+    starts_of: dict[str, dict],
+    lesson: str,
+    step: str,
+    attempt: str,
+    outcome: str,
+    secs: float,
+    at: datetime,
+) -> None:
+    """F2: one call of the journal added to the start of its lesson: the first call `debut`
+    (its moment, step 1's id), the answers refused by the code, the calls that followed a
+    refusal (`debut:…` again, the repairs of step 1) and their duration."""
+    from app.generation.fil import start_refused
+
+    head = attempt.split(":")[0]
+    first_step = starts_of.get(lesson or "", {}).get("step")
+    again = head == "debut" and ":" in attempt
+    repair = bool(first_step) and step == first_step and "reprise" in attempt
+    if head != "debut" and not repair:
+        return
+    entry = starts_of.setdefault(
+        lesson or "", {"at": aware(at), "step": "", "refus": 0, "perdu_s": 0.0}
+    )
+    entry["at"] = min(entry["at"], aware(at))
+    if attempt == "debut" and step:
+        entry["step"] = step
+    entry["refus"] += start_refused(attempt, outcome)
+    if again or repair:
+        entry["perdu_s"] += secs
+
+
+def _start_counts(starts_of: dict[str, dict], since: datetime) -> dict:
+    """F2: the starts of a window, the starts refused (an answer of the start refused by the
+    code) and the time lost (the calls that followed, summed: an estimate from the journal,
+    the exact time of each lesson is in its `/cout` → `depart`)."""
+    mine = [e for e in starts_of.values() if e["at"] >= since]
+    refused = [e for e in mine if e["refus"]]
+    lost = sum(e["perdu_s"] for e in refused)
+    return {
+        "departs": len(mine),
+        "departs_refuses": len(refused),
+        "part_departs_refuses": _share(len(refused), len(mine)),
+        "temps_perdu_departs_s": round(lost, 1),
+        "temps_perdu_par_refus_s": round(lost / len(refused), 1) if refused else None,
+    }
 
 
 def _iso(value: datetime | None) -> str | None:
