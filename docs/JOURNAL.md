@@ -1191,3 +1191,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Réparation partielle pour toute étape (`fil.py`) ; banc simulé `test_d3_reparation.py` : part des étapes passées à Sonnet 17,2 % → 4,4 % (p = 0,26), 5,6 % → 1,4 % (p = 0,15).
 - Tests : pytest 2343 + 3 sautés, Vitest 972, e2e `s13p`, `s13y`, `d3-cgu` (nouveau), `r17-gribou`, `reponses`, `s13zd`, `sg1-gribou`, `r10-reprise`, `s13w`, `s13u`, `lecon-nouvelle`, `e1-examen`, `e2-examen`, `b0e-legal`, `s14-accueil`, `sn4-eleve` verts.
 - Reste : voir « Reste de D3 » dans ETAT.
+
+## B4 — Étude : bibliothèque de cours et d'annales (11/12/2026, branche `b4-etude-bibliotheque`)
+- Rapport : `docs/recherche/bibliotheque.md` (sources libres et licences, annales et droits, ahaboard, 3 options, recommandation, 9 questions).
+- Aucun code, aucun test touché.
+- Reste : décision de Redouane avant toute session de code.
