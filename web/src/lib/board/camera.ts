@@ -164,6 +164,42 @@ export function cameraAt(lesson: Segment[], shots: Shot[], seg: number, t: numbe
   return shots[placeOf(lesson, shots, seg, t)].view;
 }
 
+/** T4 (tableau-design.md, section 4): the camera never moves while something is written. For
+ * each segment, how long (s) its clock waits at its start for the camera's glide to end before
+ * its first writing: the glide that starts with it (a blank zone, a step after a question) or
+ * the end of the one started in the pause before it (LEAD). 0 when nothing moves or nothing is
+ * written before the camera is there. */
+export function settleTimes(lesson: Segment[], shots: Shot[]): number[] {
+  return lesson.map((seg, i) => {
+    if (i === 0 || !shots[i] || !shots[i - 1]) return 0;
+    const to = cameraAt(lesson, shots, i, 0);
+    const before = cameraAt(lesson, shots, i - 1, lesson[i - 1].dur);
+    const left = nearBox(before, to)
+      ? Math.max(0, moveDuration(shots[i - 1].overview ?? shots[i - 1].view, to) - LEAD) // led in
+      : moveDuration(before, to);
+    if (left <= 0.05) return 0;
+    const write = firstWrite(seg);
+    return write < left ? Math.round((left - write) * 100) / 100 : 0;
+  });
+}
+
+const nearBox = (a: Box, b: Box) => a.every((v, k) => Math.abs(v - b[k]) < 0.5);
+
+/** T4: whether the camera moves at lesson position (seg, t) while a writing is under way: the
+ * test of « never during a writing », given the settle times the player waits. */
+export function movesWhileWriting(lesson: Segment[], shots: Shot[], settle: number[]): string[] {
+  const out: string[] = [];
+  lesson.forEach((seg, i) => {
+    if (i === 0) return;
+    const write = firstWrite(seg) + (settle[i] ?? 0);
+    const to = cameraAt(lesson, shots, i, 0);
+    const before = cameraAt(lesson, shots, i - 1, lesson[i - 1].dur);
+    const left = nearBox(before, to) ? Math.max(0, moveDuration(shots[i - 1].overview ?? shots[i - 1].view, to) - LEAD) : moveDuration(before, to);
+    if (firstWrite(seg) < seg.dur && write < left - 0.05) out.push(`${seg.stepId}|${beatLabel(seg)}`);
+  });
+  return out;
+}
+
 /** Moves of the figures (S08f glides, S08f2 rows): for each figure that moves, its first box
  * and, by segment, where it is from then on (x, y, reduction). */
 export interface FigureMove {

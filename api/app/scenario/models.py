@@ -39,6 +39,10 @@ EXPANDED_MAX = 400  # actions per beat once the engines are expanded into pieces
 PATH_PATTERN = r"^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\-]+$"
 
 
+# T4: the zones a written block may name (`programme` is the code's: the « Au programme »)
+WrittenZone = Literal["fil", "visuel", "aparte"]
+
+
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -150,6 +154,8 @@ class Text(_Written):
     # cahier (S08i): in the right-hand column, like a sticky note, top-aligned with the text
     # being written ("Au programme", a reminder); asides written in a row share one card
     aside: bool = False
+    # T4: the zone of the board it is written in (none: `fil`); `aparte` = `aside`
+    zone: WrittenZone | None = None
     # set by the code (SN3): this text is the annotation of that element (`annotate`); placed
     # ANNOTATE_GAP away from it, the player draws a small arrow from it to the element
     points_to: Id | None = None
@@ -176,6 +182,7 @@ class ListEl(_Written):
     # cahier (S08i): in the right-hand column; an aside list whose items match the sections
     # (same rank) shows the item in progress highlighted and ticks the finished ones
     aside: bool = False
+    zone: WrittenZone | None = None  # T4: none: `fil`; `aparte` = `aside`
     # R9 (feedback 60): the number of the first item of an ordered list, written by the code
     # only (the « Nouveau programme » goes on with the board's numbering): outside the schema
     start: SkipJsonSchema[int] = Field(default=1, ge=1, le=99)
@@ -777,6 +784,8 @@ class Figure(_Model):
     h: float = Field(gt=0, json_schema_extra={"maximum": FIGURE_MAX_H})
     with_: Id | None = Field(None, alias="with")
     large: bool | Literal["plein"] = False
+    # T4: none: `visuel` (centre); `fil`: in the left column, reduced to its width
+    zone: Literal["visuel", "fil"] | None = None
     items: list[FigureItem] = Field(default_factory=list, max_length=FIGURE_ITEMS_MAX)
     # set by the code (S08l): the figure is shown reduced by this factor, its local frame
     # (w, h) unchanged, when its drawings do not fit the largest figure
@@ -1225,6 +1234,10 @@ class Header(_Model):
     # S13z2: a science exercise whose situation can be drawn (a ski jump, a circuit): its
     # first step draws the schema, the resolution goes on over it (check.py)
     schema_situation: bool = False
+    # T4 (set by the code, never by the model): the board is laid out in four named zones
+    # (`fil`, `visuel`, `programme`, `aparte`, layout.ZONE_NAMES); a step that no longer fits
+    # the screen opens a blank zone under the others. Absent (old lessons): the S08n layout.
+    quatre_zones: SkipJsonSchema[bool] = False
     # S13q: room for the 2 opening steps of the player and the mini-steps of the questions
     # (the model writes 4 to 10 steps, prompt rule); 20 stopped a long lesson with questions
     plan: list[PlanItem] = Field(min_length=1, max_length=STEPS_MAX)

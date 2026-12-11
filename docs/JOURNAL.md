@@ -1251,3 +1251,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
+
+## T4 — Le tableau en quatre zones, la vie de l'animation (11/12/2026, branche `t4-zones-animation`)
+- Quatre zones nommées `fil`, `visuel`, `programme`, `aparte` (`layout.ZONE_NAMES`), réservées dès l'en-tête (`Header.quatre_zones`, mis par le code pour toute nouvelle leçon cahier ; anciennes leçons inchangées) ; `zone` sur `text`, `list`, `figure` ; `cahier.zones` et `cahier.vierges` dans la mise en page.
+- Une étape qui ne tient plus dans son écran ouvre une zone vierge sous tout ce qui est écrit ; la caméra glisse vers son haut.
+- Animation : crayon vérifié, karaoké sur papier crème (dits en noir, le reste en gris), choix faux entouré en rouge et bon en vert toujours, l'horloge attend la fin du glissement de la caméra avant d'écrire (`settleTimes`).
+- Refus par le code : `duplicate` (même contenu dans deux zones d'une étape), `axes` (repère sans graduations ni noms d'axes) ; changement de notion : l'ancien « Au programme » est effacé, le nouveau écrit sous « Au programme ».
+- Tests : pytest `test_t4_zones.py` (9), Vitest `t4.test.ts` (6), e2e `t4-zones` (2, nouveau, captures de chaque zone, plus long écart entre images 50 ms) ; `a2-sans-fin`, `lecon-nouvelle`, `reponses`, `s13zc`, `r10-reprise` verts.
+- Reste : voir « Reste de T4 » dans ETAT.

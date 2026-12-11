@@ -53,12 +53,21 @@ export interface PlayerOptions {
   voiceClock?: VoiceClock | null;
   /** S13ze: stop at the end of this segment (lib/lesson/detour.ts). */
   haltAt?: number | null;
+  /** T4: seconds the clock waits at the start of a segment for the camera's glide to end
+   * (camera.settleTimes): the camera never moves while something is written. */
+  settle?: (seg: number) => number;
 }
 
 export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "loading" | "playing" | "paused";
 
 export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voicePauses, voiceStepPause, voiceClock, haltAt } = opts;
+  const settleRef = useRef(opts.settle);
+  useLayoutEffect(() => {
+    settleRef.current = opts.settle;
+  });
+  // T4: the segment whose start waited for the camera (once per entry), and how long is left
+  const held = useRef<{ seg: number; left: number }>({ seg: -1, left: 0 });
   const transitions = opts.transitions ?? true;
   const lesson = useMemo(
     () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause, voicePauses), scenario, transitions, voices),
@@ -138,8 +147,23 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
         onPerf?.({ fps: (pf.n * 1000) / (now - pf.since), frameMs: pf.work / pf.n, worstMs: pf.worst });
         perf.current = { n: 0, work: 0, worst: 0, since: now };
       }
+      const real = (now - last) / 1000;
       last = now;
       frameStart.current = performance.now();
+      {
+        // T4: entering a segment, the clock waits for the camera's glide (no writing meanwhile)
+        const at = posRef.current;
+        const h = held.current;
+        if (h.seg !== at.seg) {
+          h.seg = at.seg;
+          h.left = at.t < 0.25 ? (settleRef.current?.(at.seg) ?? 0) : 0;
+        }
+        if (h.left > 0) {
+          h.left -= real;
+          again();
+          return;
+        }
+      }
       const rules = { shown, decided, pauseAtStepEnd, pauseAtBeatEnd: stepMode, overtime, ready, haltAt };
       let step = dt;
       if (voiceClock) {
@@ -345,7 +369,9 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   const onChoice = (stepId: string, index: number) => {
     const step = scenario.steps.find((s) => s.id === stepId);
     if (!step?.question || !waiting || seg.stepId !== stepId) return;
-    setChoices({ ...choices, [stepId]: { index, correct: checkChoice(step.question, index) === true } });
+    const answer = step.question.answer as { type: string; index?: number };
+    const right = answer.type === "choice" && typeof answer.index === "number" ? answer.index : undefined;
+    setChoices({ ...choices, [stepId]: { index, correct: checkChoice(step.question, index) === true, right } });
   };
   const onShift = useCallback((id: string, d: [number, number]) => setShifts((s) => ({ ...s, [id]: d })), []);
   const status: PlayerStatus = ended

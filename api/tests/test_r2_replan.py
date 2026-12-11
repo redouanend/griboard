@@ -66,12 +66,15 @@ def test_never_a_step_of_the_old_plan_after_another_notion(client, old_plan_sent
     state = client.get(f"/generation/fil/{sid}").json()
     assert state["header"]["title"] == "Le boosting"
     assert [(p["id"], p["title"]) for p in state["header"]["plan"][1:]] == wanted
-    # the old « Au programme » struck, the new one written under its own heading
+    # T4: the old « Au programme » wiped off (never left struck), the new one written instead
     beat = steps[0]["step"]["beats"][0]
-    strike = next(a for a in beat["do"] if a["do"] == "strike")
-    assert strike["ids"] == ["g_prog"] and strike["items"] == list(range(1, len(old)))
-    drawn = [a["el"]["id"] for a in beat["do"] if a["do"] == "draw"]
-    assert drawn == ["g_prog2_n", "g_prog2"]  # R4: `_n`, another notion
+    erase = next(a for a in beat["do"] if a["do"] == "erase")
+    assert erase["ids"] == ["g_prog_t", "g_prog"]
+    assert not any(a["do"] == "strike" for a in beat["do"])
+    drawn = [a for a in beat["do"] if a["do"] == "draw"]
+    assert [a["el"]["id"] for a in drawn] == ["g_prog2_n", "g_prog2"]  # R4: `_n`, another notion
+    assert drawn[0]["el"]["text"] == "**Au programme**"
+    assert out["plan"]["efface"] == ["g_prog_t", "g_prog"]
 
 
 def test_the_model_is_told_the_new_plan_with_every_step(client) -> None:  # noqa: F811

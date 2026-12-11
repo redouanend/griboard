@@ -50,7 +50,7 @@ Trois zones côte à côte, **remplies à la même hauteur** (l'écran se lit en
 |---|---|---|
 | calculs (gauche) | 624 | `text`, `math`, `list`, l'encadré « À toi », les textes de la solution |
 | figures (centre) | 560 | les figures (`figure`), alignées sur le texte qu'elles accompagnent |
-| marge (droite) | 320 | `"aside": true` (rappel, propriété comme « Similitude : … », résultat à garder sous les yeux), fiches collées (`note`) |
+| marge (droite) | 320 | `aside` (rappel, jamais un texte du fil), `note` |
 
 - Un bloc de texte se pose **sous le précédent** dans les calculs. Une ligne `m` tient 35 à 55 caractères selon la police de l'élève ; **hauteur d'un texte d'une ligne** (marge comprise) : au plus `s` 50 px, `m` 64, `l` 85, + 41 / 56 / 77 par ligne en plus ; une formule haute (fraction) ≈ 2 lignes ; 16 px entre deux blocs. Une formule plus large que 624 est refusée : coupe-la en deux `math`.
 - Une **figure** se pose au centre, alignée en haut sur le texte qu'elle accompagne (`"with": "<id du texte>"`), sinon sur le dernier texte écrit ; jamais par-dessus la figure précédente (elle passe dessous). Une figure **`"large": true`** prend figures + marge (**904** de large) à côté du texte ; `"large": "plein"` (rare : une frise, un grand schéma) prend toute la largeur (1552) sous ce qui est écrit, et la suite repart dessous.
@@ -150,9 +150,9 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 
 <!-- index:debut (généré : python -m app.scenario.cli index --write) -->
 ### Éléments (`?` = facultatif, `n|expr` = nombre ou expression liée)
-- `text` {checks?: [check…], text: str, at?: place, size?: s|m|l|xl, bold?: bool, aside?: bool}
+- `text` {checks?: [check…], text: str, at?: place, size?: s|m|l|xl, bold?: bool, aside?: bool, zone?: fil|visuel|aparte}
 - `math` {checks?: [check…], tex: str, at?: place, size?: s|m|l|xl}
-- `list` {checks?: [check…], items: [str…], at?: place, ordered?: bool, size?: s|m|l|xl, bold?: bool, aside?: bool}
+- `list` {checks?: [check…], items: [str…], at?: place, ordered?: bool, size?: s|m|l|xl, bold?: bool, aside?: bool, zone?: fil|visuel|aparte}
 - `note` {checks?: [check…], title?: str, lines?: [str…], sketch?: [dessin…], open?: bool}
 - `line` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, on?: str}
 - `arrow` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, head?: end|both, style?: plain|force, on?: str}
@@ -176,7 +176,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `timeline` {x: n, y: n, size?: s|m, w?: n, start: n, end: n, step: n, unit?: year|century|step, registers?: [{label: str, color?: str}…], events?: [{id: str, date: n, label: str, lane?: int, symbol?: str, params?: {nom: valeur}}…], periods?: [{id: str, start: n, end: n, label: str, lane?: int}…], spans?: [{id: str, start: n, end: n, label: str}…], breaks?: [[n, n]…]}
 - `crowd` {x: n, y: n, size?: s|m, n: int, seed?: int, per_row?: int, scale?: n}
 - `icon_array` {x: n, y: n, size?: s|m, n: int, cols?: int, groups: [{label: str, count: int, color?: str, age?: enfant|jeune|adulte|age}…], style?: silhouette|bonhomme, legend?: bool}
-- `figure` {w: n, h: n, with?: str, large?: bool|plein, items?: [dessin…]}
+- `figure` {w: n, h: n, with?: str, large?: bool|plein, zone?: visuel|fil, items?: [dessin…]}
 - `group` {items: [dessin…], dx?: n|expr, dy?: n|expr, rotate?: n|expr, scale?: n|expr, ox?: n, oy?: n}
 
 ### Actions (`do`)

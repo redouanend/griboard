@@ -1749,6 +1749,14 @@ class FilGenerator:
         gone = {p.id for p in old}
         acts: list[dict] = []
         struck: list[dict] = []
+        erased: list[str] = []
+        if notion and new:
+            # T4 (tableau-design.md, section 5): another notion: the old « Au programme » is
+            # wiped off the board, never left there struck; the new one is written instead
+            erased = _programme_ids(session)
+            if erased:
+                acts.append({"do": "erase", "ids": erased})
+            session.programme = [(li, ["" for _ in items]) for li, items in session.programme]
         for li, (list_id, items) in enumerate(session.programme):
             ranks = [k for k, i in enumerate(items) if i in gone]
             if ranks:
@@ -1761,13 +1769,16 @@ class FilGenerator:
         # R2: the new list under its own heading (the camera shows the old one struck first)
         # R4: `_n`: the programme of another notion (the player counts its steps from 1)
         head_id = f"{list_id}_n" if notion else f"{list_id}_t"
-        head = {"type": "text", "id": head_id, "text": "**Nouveau programme**"}
+        label = "**Au programme**" if erased else "**Nouveau programme**"
+        head = {"type": "text", "id": head_id, "text": label}
         acts.append({"do": "draw", "el": head | {"aside": True}})
         el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
         if start > 1:
             el["start"] = start
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
+        if erased:
+            say = "J'efface l'ancien programme et j'écris le nouveau."
         session.replan = {"before": new[0].id, "beat": {"say": say, "do": acts}}
         # C3: the new plan revision (`lessonRevision`): the browser plays nothing older
         out = {
@@ -1777,6 +1788,8 @@ class FilGenerator:
         }
         if "title" in update:
             out["titre"] = session.header.title
+        if erased:
+            out["efface"] = erased
         current = session.steps[-1] if session.steps else None
         if (notion or skip) and current is not None and current.id == after:
             # R4 (night test, point 38): the step of the old notion stops after the sentence
@@ -2435,3 +2448,17 @@ def describe(events: list[Event]) -> str:
             line = f"question posée : {said}"
         by_step.setdefault(e.step, []).append(line)
     return "\n".join(f"- {s} : " + " ; ".join(ls) for s, ls in by_step.items())
+
+
+def _programme_ids(session: FilSession) -> list[str]:
+    """T4: the elements of every « Au programme » on the board (lists and their titles): the
+    player's `g_prog` and its title, then each new list and the title the code wrote for it."""
+    out: list[str] = []
+    written = json.dumps([_dump(st) for st in session.steps], ensure_ascii=False)
+    for list_id, _ in session.programme:
+        if list_id == "g_prog":
+            out += ["g_prog_t", "g_prog"]
+            continue
+        heads = [h for h in (f"{list_id}_t", f"{list_id}_n") if f'"{h}"' in written]
+        out += [*heads, list_id]
+    return out

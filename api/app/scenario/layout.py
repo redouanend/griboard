@@ -232,6 +232,35 @@ ROW_GAP = 32.0
 ROW_SCALE_MIN = 0.75
 
 
+# T4 (docs/recherche/tableau-design.md, section 2): the four named zones of the board, reserved
+# from the header (`Header.quatre_zones`): `fil` (left column: title, key idea, lines,
+# question), `visuel` (centre: figures, a text the model puts there), `programme` (top right:
+# the « Au programme » post-it, written by the code only) and `aparte` (right, under the
+# programme: answers and remarks, the aside cards). (x, w) of each column; `programme` also has
+# its height, from the plan of the header (`programme_box`).
+ZONE_NAMES = ("fil", "visuel", "programme", "aparte")
+ZONE_COLS: dict[str, tuple[float, float]] = {
+    "fil": TEXT_COL,
+    "visuel": FIGURE_COL,
+    "programme": MARGE_COL,
+    "aparte": MARGE_COL,
+}
+PROGRAMME_ID = "g_prog"  # the player's « Au programme » list (web/src/lib/lesson/opening.ts)
+# T4: a step that does not fit what is left of the screen it would start on opens a blank zone
+# under everything written (the camera glides there): at most this much of a screen is used
+PAGE_ROOM = FOLLOW_ROOM
+
+
+def written_zone(el) -> str:
+    """T4: the zone a written block goes in: `aparte` for an aside, else its `zone`, else
+    `fil` (a figure: `visuel`)."""
+    if getattr(el, "type", "") == "figure":
+        return getattr(el, "zone", None) or "visuel"
+    if getattr(el, "aside", False):
+        return "aparte"
+    return getattr(el, "zone", None) or "fil"
+
+
 def figure_zone(w: float, fit: float, large: bool | str) -> tuple[str, float]:
     """Zone of a figure (S08n) and the factor it is shown reduced by: "figures" (a column
     figure wider than the zone is reduced to it), "wide" (figures + marge) for a large figure
@@ -334,6 +363,8 @@ class CahierFlow:
         self.scale: dict[str, float] = {}  # figure -> its reduction now (S08f2: in a row)
         self.fit: dict[str, float] = {}  # figure -> its own reduction (S08l `fit`, S08n zone)
         self.open_aside: str | None = None  # aside card that the next aside block joins (S08i)
+        self.page_top = top  # T4: top of the blank zone being filled (a screen from there)
+        self.blanks: list[float] = []  # T4: the tops of the blank zones opened
 
     @property
     def bottom(self) -> float:
@@ -351,6 +382,33 @@ class CahierFlow:
         self.started = True
         return box
 
+    def visual_text(self, size: tuple[float, float]) -> Rect:
+        """T4: a text the model puts in `visuel`: under the lowest block of that zone, not above
+        the text being written."""
+        top = self.last_text.y if self.last_text is not None else self.fig_y
+        box = Rect(self.left + FIGURE_COL[0], max(self.fig_y, top), size[0], size[1])
+        self.fig_y = box.bottom + BLOCK_GAP
+        self.started = True
+        return box
+
+    def fits_page(self, h: float) -> bool:
+        """T4: a step `h` tall (its title and its `fil`) still fits the screen it starts on."""
+        if not self.started:
+            return True
+        y = max(self.text_y, self.page_top)
+        return y + SECTION_GAP + h <= self.page_top + PAGE_ROOM
+
+    def blank(self) -> float:
+        """T4: open a blank zone under everything written: the three columns start level there
+        (`fil`, `visuel`, `aparte`); returns its top."""
+        y = self.lowest + SECTION_GAP - BLOCK_GAP
+        self.text_y = self.fig_y = self.side_y = y
+        self.page_top = y
+        self.last_text = None
+        self.open_aside = None
+        self.blanks.append(y)
+        return y
+
     def section(self, size: tuple[float, float], need: tuple[str, float] | None = None) -> Rect:
         """A section title (full width allowed): under the last block of `calculs` and of the
         zones its line reaches; under the lowest of the three zones only when its first figure
@@ -365,6 +423,8 @@ class CahierFlow:
             self.side_y if on_side else 0.0,
         )
         gap = SECTION_GAP - BLOCK_GAP if self.started else 0.0
+        if self.blanks and abs(y - self.page_top) < 0.5:
+            gap = 0.0  # T4: the first line of a blank zone
         if need is not None:
             cursors = {
                 "figures": [self.fig_y],
@@ -392,14 +452,20 @@ class CahierFlow:
         with_box: Rect | None,
         fid: str = "",
         fit: float = 1.0,
+        column: str = "visuel",
     ) -> Rect:
         """Place a figure; `w`, `h` its local frame, shown reduced by `fit` (S08l) or to its
         zone (S08n, `figure_zone`). Returns the box where it is shown."""
         self.open_aside = None
         zone, shown = figure_zone(w, fit, large)
+        if column == "fil" and not large:  # T4: a small figure in the left column
+            zone, shown = "fil", min(fit, TEXT_COL[1] / w)
         w, h = w * shown, h * shown
         top = with_box if with_box is not None else self.last_text
-        if zone == "full":
+        if zone == "fil":
+            box = Rect(self.left + TEXT_COL[0], self.text_y, w, h)
+            self.text_y = box.bottom + BLOCK_GAP
+        elif zone == "full":
             box = Rect(self.left + FULL_COL[0], self.lowest, w, h)
             self.text_y = self.fig_y = self.side_y = box.bottom + BLOCK_GAP
             self.last_text = None

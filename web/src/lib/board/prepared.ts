@@ -133,6 +133,10 @@ export interface Cahier {
   camera: CameraBeat[];
   annexes?: Annex[]; // S13m: the annex pages (a mini-step of an intervention on a page of its own)
   blocks: Block[];
+  // T4: the four named zones ([x, y, w, h]: `fil`, `visuel`, `programme`, `aparte`) of a new
+  // lesson, and the blank zones opened when a step no longer fitted its screen
+  zones?: Record<"fil" | "visuel" | "programme" | "aparte", Box>;
+  vierges?: { step: string; y: number }[];
 }
 
 /** A felt-pen mark (S08g), keyed by `"<do>|<id>|<text>|<nth>"`: one piece per written line of a

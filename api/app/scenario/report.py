@@ -4,6 +4,8 @@ from dataclasses import asdict, dataclass
 
 TYPES = (
     "schema",  # structure and context (S02)
+    "duplicate",  # T4: the same content written twice on the board (an aside, then the column)
+    "axes",  # T4: a graph without ticks and without any axis name
     "expr",  # an expression fails at some moment
     "out_of_board",
     "reserved",

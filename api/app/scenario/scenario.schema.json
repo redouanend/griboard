@@ -2147,6 +2147,21 @@
           ],
           "default": false
         },
+        "zone": {
+          "anyOf": [
+            {
+              "enum": [
+                "visuel",
+                "fil"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "items": {
           "items": {
             "discriminator": {
@@ -3633,6 +3648,22 @@
         "aside": {
           "default": false,
           "type": "boolean"
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "enum": [
+                "fil",
+                "visuel",
+                "aparte"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -5403,6 +5434,22 @@
         "aside": {
           "default": false,
           "type": "boolean"
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "enum": [
+                "fil",
+                "visuel",
+                "aparte"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "points_to": {
           "anyOf": [

@@ -47,6 +47,7 @@ from .layout import (
     MARGE_COL,
     MARGIN,
     NOTE_COL_W,
+    PROGRAMME_ID,
     TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
@@ -65,6 +66,7 @@ from .layout import (
     place_in_zone,
     place_near,
     reserved_areas,
+    written_zone,
 )
 from .marks import LOOP_ROOM, MARK_ROOM, extent, loop_extent, occurrences, prefix_width, spans
 from .metrics import (
@@ -574,6 +576,7 @@ class _Pass:
         place (S08f2: the camera goes to see them), except those that evolve with a text at a
         beat: they come next to it when the two do not fit one view (CahierFlow.follow)."""
         flow = CahierFlow()
+        self.blanks: dict[str, float] = {}  # T4: step -> top of the blank zone it opened
         self._section_needs()
         # S13g: the texts circled somewhere in the lesson (a loop round the whole block)
         self.circled = {
@@ -694,12 +697,22 @@ class _Pass:
         below the title the text it goes with starts (the blocks of `calculs` written before
         it, up to its `with`): the title goes under the lowest zone only if it does not fit."""
         self.section_needs = {}
+        self.section_h = {}  # T4: height of the `fil` blocks of each section (blank zones)
         sec: str | None = None
         before: list[Drawn] = []
         for d in sorted(self.drawn.values(), key=lambda d: d.order):
             if d.id in self.tl.sections:
                 sec, before = d.id, []
                 continue
+            if (
+                sec is not None
+                and self._is_text(d)
+                and getattr(d.el, "at", None) is None
+                and not getattr(d.el, "in_", None)
+                and written_zone(d.el) == "fil"
+            ):
+                h = self._size(d, TEXT_COL[1])[1] + BLOCK_GAP
+                self.section_h[sec] = self.section_h.get(sec, 0.0) + h
             if sec is None or sec in self.section_needs:
                 continue
             el = d.el
@@ -709,7 +722,7 @@ class _Pass:
                 zone = figure_zone(el.w, el.fit, el.large)[0]
                 if el.with_ is not None and any(b.id == el.with_ for b in before):
                     before = before[: [b.id for b in before].index(el.with_)]
-            elif kind == "note" or getattr(el, "aside", False):
+            elif kind == "note" or written_zone(el) == "aparte":
                 zone = "marge"
             elif (
                 self._is_text(d)
@@ -751,7 +764,7 @@ class _Pass:
         el = d.el
         if getattr(el, "type", "") == "figure":
             with_box = self.boxes.get(el.with_) if el.with_ else None
-            box = flow.figure(el.w, el.h, el.large, with_box, d.id, el.fit)
+            box = flow.figure(el.w, el.h, el.large, with_box, d.id, el.fit, written_zone(el))
             # its local frame on the notebook; shown reduced by `fit` from its first beat (S08l)
             self.figures[d.id] = Rect(box.x, box.y, el.w, el.h)
             self.shown[d.id] = flow.fit[d.id]  # S08n: or reduced to its zone
@@ -779,10 +792,15 @@ class _Pass:
         self.flow_ids.add(d.id)
         if d.id in self.tl.sections:
             size = self._size(d, FULL_COL[1])
+            if getattr(self.header, "quatre_zones", False) and not flow.fits_page(
+                size[1] + self.section_h.get(d.id, 0.0)
+            ):  # T4: the step no longer fits this screen: a blank zone under everything
+                self.blanks[self.step_id(d.step)] = flow.blank()
             box = self.boxes[d.id] = flow.section(size, self.section_needs.get(d.id))
             return "section", box
-        aside = getattr(el, "aside", False)
-        col_w = ASIDE_TEXT_W if aside else TEXT_COL[1]
+        zone = written_zone(el)
+        aside = zone == "aparte"
+        col_w = ASIDE_TEXT_W if aside else FIGURE_COL[1] if zone == "visuel" else TEXT_COL[1]
         size = self._size(d, col_w)
         # S08n: wrapped with the student's font; the width is checked with the widest one (a
         # formula too wide for the zone is refused whatever the font)
@@ -791,6 +809,8 @@ class _Pass:
             box, owner = flow.aside(size, d.id)
             self.boxes[d.id] = box
             self.aside_cards[owner] = flow.placed[owner]
+        elif zone == "visuel":
+            box = self.boxes[d.id] = flow.visual_text(size)
         else:
             self._room_for_loops(flow, d.id, size)
             box = self.boxes[d.id] = flow.text(size)
@@ -1109,7 +1129,58 @@ class _Pass:
                     if memo[pk]:
                         self._overlap(a, b, ia, ib, fr, inks)
         self._check_marks()
+        self._check_t4()
         return list(self.problems.values())
+
+    def _check_t4(self) -> None:
+        """T4 (tableau-design.md, section 5): what the code refuses on the board:
+        - `duplicate`: the same content written twice in a step, in two zones (an aside, then
+          the column: a block of one zone may come back in it, a step may recall a formula);
+        - `axes`: a graph without ticks and without any axis name (a qualitative sketch
+          names its axes).
+        Only on a board in four zones (`Header.quatre_zones`): old lessons stay readable."""
+        if not getattr(self.header, "quatre_zones", False):
+            return
+        seen: dict[tuple[int, str], str] = {}  # (step, content) -> the first element writing it
+        for d in sorted(self.drawn.values(), key=lambda d: d.order):
+            el = d.el
+            kind = getattr(el, "type", "")
+            if kind == "axes":
+                # a sketch may go without numbers when its axes are named (« coût », « temps »)
+                bare = not el.ticks and not (el.xlabel or el.ylabel)
+                if bare:
+                    self.report(
+                        Problem(
+                            "axes",
+                            self.step_id(d.step),
+                            d.beat,
+                            (d.id,),
+                            f"the graph {d.id!r} has no ticks and no axis name",
+                            "keep `ticks` and name the axes (`xlabel`, `ylabel`)",
+                        ),
+                        d.step,
+                    )
+                continue
+            if kind not in ("text", "math", "list") or d.id.startswith(PROGRAMME_ID):
+                continue
+            if getattr(el, "at", None) is not None or getattr(el, "in_", None):
+                continue  # a label of a figure names what it points at: not a block
+            key = _content_key(el)
+            if len(key) < DUPLICATE_MIN:
+                continue
+            first = seen.setdefault((d.step, key), d.id)
+            if first != d.id and written_zone(self.drawn[first].el) != written_zone(el):
+                self.report(
+                    Problem(
+                        "duplicate",
+                        self.step_id(d.step),
+                        d.beat,
+                        (d.id, first),
+                        f"{d.id!r} writes again what {first!r} already wrote",
+                        f"write it once: drop `{d.id}` or say it instead",
+                    ),
+                    d.step,
+                )
 
     def _apart(self, a: str, b: str) -> bool:
         """Cahier: two elements the layout keeps apart (blocks, different figures)."""
@@ -1824,6 +1895,20 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
 def _static(v: object) -> float:
     """A Num of a library drawing (a number; an expression counts 0)."""
     return float(v) if isinstance(v, int | float) else 0.0
+
+
+# T4: a block shorter than this (once normalized) may come back (« Donc », « $x = 2$ »)
+DUPLICATE_MIN = 12
+
+
+def _content_key(el) -> str:
+    """T4: the content of a written block, compared without case, accents, marks or spaces."""
+    import unicodedata
+
+    raw = getattr(el, "text", None) or getattr(el, "tex", None)
+    raw = raw or " ".join(getattr(el, "items", []))
+    flat = unicodedata.normalize("NFKD", str(raw)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9=+\-]+", "", flat)
 
 
 def _no_axes(name: str) -> AxesMap:
