@@ -1183,3 +1183,22 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : `POST /generation/fil/{id}/ordre` (`OrderBody`, `_main_step`), `FilSession.orders`, `/cout` (mesures R19) ; `config/tuteurs.toml` et `voice/tutors.py` (8 situations de confirmation).
 - Tests : pytest 2422 + 3 sautés (`test_r19_ordres.py`), Vitest 1049 (`r19.test.ts`), e2e `r19-ordres` 1/1 (nouveau), `c2-actions` 2/2 (adapté), `r10-reprise` 11/11, `reponses` 13/13, `lecon-nouvelle` 21/21.
 - Reste : voir « Reste de R19 » dans ETAT.
+## D3 — Décisions du 11/12 02 h 15 (11/12/2026, branche `d3-decisions`)
+- e2e de la semaine : `.github/workflows/e2e-semaine.yml` (`npm run e2e:tout`, dimanche 3 h heure de Paris, 4 morceaux, `workflow_dispatch`, traces gardées en cas d'échec) ; `docs/recette/TESTS.md`, `CLAUDE.md`.
+- e2e rouges : `s13p` (test : la page annexe visible est la copie dans la fenêtre) ; `s13y` (bogue : « C'est plus clair ? » puis 4 s de silence laissait la leçon en pause ; `holdsAfterCheck`, `answer-flow.ts`, `LessonScreen.tsx`).
+- Question de Gribou écrite gardée dans la bulle jusqu'à la réponse (`keepsWritten`, `gribou-turn.ts` ; `writtenAsk`, `LessonScreen.tsx`) ; e2e `r17-gribou`, `reponses`, `s13zd` adaptés.
+- CGU v3 partout : 409 `cgu` au départ d'une leçon (`_who_may_start`, `temps.py`) et pour « Mon examen » (`terms_required`, `comptes.py`, `examen.py`) ; site : `lib/compte/terms.ts` (`withTerms`), `TermsGate` (ouvert sur demande, monté dans `app/lecon/layout.tsx`), `LiveLoader.tsx`, `exam.ts`.
+- Réparation partielle pour toute étape (`fil.py`) ; banc simulé `test_d3_reparation.py` : part des étapes passées à Sonnet 17,2 % → 4,4 % (p = 0,26), 5,6 % → 1,4 % (p = 0,15).
+- Tests : pytest 2343 + 3 sautés, Vitest 972, e2e `s13p`, `s13y`, `d3-cgu` (nouveau), `r17-gribou`, `reponses`, `s13zd`, `sg1-gribou`, `r10-reprise`, `s13w`, `s13u`, `lecon-nouvelle`, `e1-examen`, `e2-examen`, `b0e-legal`, `s14-accueil`, `sn4-eleve` verts.
+- Reste : voir « Reste de D3 » dans ETAT.
+
+## B4 — Étude : bibliothèque de cours et d'annales (11/12/2026, branche `b4-etude-bibliotheque`)
+- Rapport : `docs/recherche/bibliotheque.md` (sources libres et licences, annales et droits, ahaboard, 3 options, recommandation, 9 questions).
+- Aucun code, aucun test touché.
+- Reste : décision de Redouane avant toute session de code.
+
+## I1 (illustrations) — Étude : illustrations au trait pour les accroches (11/12/2026, branche `i1-etude-illustrations`)
+- Rapport : `docs/recherche/illustrations.md` (150 scènes par matière, 4 pistes chiffrées avec licences et style, format SVG avec ancres et mots-clés, génération en direct, tableau coût / qualité / risque, 8 questions).
+- Recherches web : prix Cloudflare Workers AI, Black Forest Labs, fal.ai, Google, OpenAI, Recraft ; délais Artificial Analysis ; licences des banques ; US Copyright Office.
+- Aucun code, aucun test touché, aucune image générée.
+- Reste : décision de Redouane, puis l'essai sur 10 scènes.
