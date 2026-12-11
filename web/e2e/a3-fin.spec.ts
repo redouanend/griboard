@@ -116,6 +116,37 @@ test("the end: confirmation, the board whole, the big buttons, the stars once, �
   await expect(page.getByTestId("end-stars")).toHaveCount(0);
 });
 
+// R23: the post-it of the stars and every button seen whole inside the card, without scrolling,
+// on a 1280 × 800 and a 1280 × 720 screen
+for (const height of [800, 720]) {
+  test(`R23: the whole end card fits a 1280 × ${height} screen, the stars' post-it included`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await open(page);
+    await finish(page);
+    const end = page.getByTestId("end-card");
+    await expect(end.getByTestId("end-stars")).toBeVisible();
+    await page.waitForTimeout(600);
+    const card = (await end.boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(0);
+    expect(card.y + card.height).toBeLessThanOrEqual(height);
+    const inside = async (sel: string) => {
+      for (const one of await end.locator(sel).all()) {
+        const r = (await one.boundingBox())!;
+        expect(r.y, `${sel} cut at the top`).toBeGreaterThanOrEqual(card.y);
+        expect(r.y + r.height, `${sel} cut at the bottom`).toBeLessThanOrEqual(card.y + card.height);
+        expect(r.x + r.width).toBeLessThanOrEqual(card.x + card.width);
+      }
+    };
+    await inside("[data-testid='end-stars']");
+    await inside("[data-star]");
+    await inside("[data-testid='end-big'] [data-action]");
+    await inside("[data-testid='visite-offer']");
+    await inside("[data-action='end-boards']");
+    expect(await end.evaluate((el) => el.scrollHeight - el.clientHeight), "the card scrolls").toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `e2e/captures/r23-3-fin-${height}-apres.png` });
+  });
+}
+
 test("« On continue » asks the tutor to go further", async ({ page }) => {
   await open(page);
   await finish(page);

@@ -22,10 +22,14 @@
 }
 .end-screen-head {
   display: flex;
+  flex-wrap: wrap; /* R23: the stars' post-it goes under the title on a narrow screen */
   align-items: center;
   gap: 12px;
   padding-right: 40px;
 }
+/* R23: the stars' post-it at the right of the title (the card fits 1280 × 720 whole) */
+.end-screen-head .end-stars { margin: 0 0 0 auto; }
+.end-screen-head .end-stars-thanks { margin: 0 0 0 auto; }
 .end-screen-head .end-card-gribou svg { width: 56px; height: auto; }
 .end-screen h2 {
   display: inline-block;
@@ -50,9 +54,9 @@
 .end-screen .end-card-lesson { margin: 2px 0 0; font-size: 13px; opacity: 0.75; }
 .end-big {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); /* R23: five buttons on one row */
   gap: 10px;
-  margin: 14px 0 6px;
+  margin: 12px 0 6px;
 }
 .end-big-btn {
   display: flex;
@@ -60,8 +64,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 72px;
-  padding: 10px 12px;
+  min-height: 64px;
+  padding: 8px 10px;
   border: 2px solid #0e8c96;
   border-radius: 14px 10px 16px 12px; /* a little uneven: drawn by hand */
   background: #fffdf7;
@@ -130,9 +134,15 @@
 .end-more .end-card-ask { margin: 6px 0; font-size: 13px; font-weight: 600; }
 .end-more .end-card-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .end-more .end-card-boards { margin-top: 6px; }
+/* R23: the guided tour offer on one row (its question, then its two answers) */
+.end-screen .end-card-visite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 2px; padding: 8px 12px; }
+.end-screen .end-card-visite p { margin: 0; flex: 1 1 240px; }
+.end-screen .end-card-visite div { flex: 0 1 auto; }
+.end-screen .end-card-visite .end-choice { min-height: 40px; padding: 0 14px; }
 .finish-confirm { z-index: 45; }
 @media (max-width: 560px) {
   .end-screen { padding: 14px; max-height: 66vh; }
+  .end-screen-head .end-stars { margin: 4px 0 0 6px; }
   .end-screen h2 { font-size: 28px; }
   .end-big { grid-template-columns: repeat(2, 1fr); }
   .end-big-btn { min-height: 60px; font-size: 15px; }

@@ -1305,3 +1305,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Vérifié fichiers de l'école sortis : pytest 2608 + 3 sautés (Postgres) ; aucun e2e ni script ne les lit. Fichiers remis, pas supprimés.
 - À regarder avant le public : export ChatGPT `.txt` dans `docs/recherche/`, `comparaison/journal.jsonl` suivi, mentions personnelles dans les docs.
 - CI GitHub bloquée par la facturation : vérifications locales seulement.
+## R23 — Défauts d'affichage des captures du 11/12 (11/12/2026, branche `r23-affichage`)
+- Menu du clic : jamais sur l'élément cliqué ni sur un autre élément écrit ni sous une commande quand une place libre existe (au-dessus, en dessous, à droite, à gauche ; `menu-place.ts`) ; l'élément cliqué est ramené en entier hors des commandes (`revealShift`, `camera.look`) ; commandes marquées `data-cover`.
+- « À toi » : la bulle de Gribou ne chevauche plus la boîte ni la barre (place de la bulle gardée pendant une question, `bar-room.ts` ; bulle cachée pendant un glissement de caméra, `data-gliding`).
+- Carte de fin : post-it des étoiles à droite du titre, cinq boutons sur une ligne, offre de visite sur une ligne : tout tient en 1280 × 720 et 1280 × 800.
+- Grand vide au début : le post-it « Au programme » poussait le titre de l'étape 1 sous lui (règle S08n de la figure pleine largeur) ; réservé sur un tableau en quatre zones (`CahierFlow.programme_y`) ; anciennes leçons inchangées.
+- Tests : pytest 2610 + 3 sautés (`test_r23_affichage.py` 2), Vitest 1167 (`r23.test.ts` 9), e2e touchés verts ; CI bloquée par la facturation GitHub.

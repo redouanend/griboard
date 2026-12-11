@@ -365,6 +365,9 @@ class CahierFlow:
         self.open_aside: str | None = None  # aside card that the next aside block joins (S08i)
         self.page_top = top  # T4: top of the blank zone being filled (a screen from there)
         self.blanks: list[float] = []  # T4: the tops of the blank zones opened
+        # R23: under the « Au programme » post-it (a board in four zones only: 0 otherwise); a
+        # section title does not wait under it for a figure or an aside of its step
+        self.programme_y = 0.0
 
     @property
     def bottom(self) -> float:
@@ -426,11 +429,18 @@ class CahierFlow:
         if self.blanks and abs(y - self.page_top) < 0.5:
             gap = 0.0  # T4: the first line of a blank zone
         if need is not None:
+            # R23: the programme's post-it is reserved (`programme`, top right): the title and its
+            # text go on under the board's title; the figure (or the aside) goes under the post-it
+            side = (
+                0.0
+                if self.programme_y and abs(self.side_y - self.programme_y) < 0.5
+                else self.side_y
+            )
             cursors = {
                 "figures": [self.fig_y],
-                "wide": [self.fig_y, self.side_y],
-                "marge": [self.side_y],
-                "full": [self.fig_y, self.side_y],
+                "wide": [self.fig_y, side],
+                "marge": [side],
+                "full": [self.fig_y, side],
             }[need[0]]
             start = y + gap + size[1] + BLOCK_GAP + need[1]  # the text it goes with
             if max(cursors) > start + 0.5:

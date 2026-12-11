@@ -70,6 +70,7 @@ import { RECORD_MS } from "./micReplay";
 import { CutFlow } from "./cutflow";
 import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
+import { barRoom } from "./bar-room";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { MicPrivacy } from "./mic-privacy";
 import { listen, micKind, type Listening } from "./speech";
@@ -941,7 +942,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return () => ro.disconnect();
   }, [barEl]);
   // S11h: in full screen the bar floats over the paper: the camera keeps the text above it
-  const extra = cahier && barShown ? Math.max(0, barH - (compact ? 40 : 56)) : 0;
+  // R23: and, while a question of the step waits for its answer, Gribou's bubble just above the
+  // bar (« Hop ! Une question pour toi. »): the « À toi » box ends above it
+  const bubblePx = settings.subtitles && question ? subtitlePx(Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE)) : 0;
+  const extra = cahier && barShown ? barRoom(barH, compact, bubblePx) : 0;
   if (extra !== barExtra) setBarExtra(extra);
 
   // S08k2, lesson « au fil »: each step that starts playing asks for the next one; what the
@@ -3105,7 +3109,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       }}
       onPointerMove={cahier ? (e) => e.pointerType === "mouse" && wake() : undefined}>
       <header ref={topRef} className="lesson-top" aria-label="Barre du haut">
-        <div className="chrome-pill top-left">
+        <div className="chrome-pill top-left" data-cover="">
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
         {cahier ? (
@@ -3137,7 +3141,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
         </div>
         <span className="spacer" />
-        <div className="chrome-pill top-right">
+        <div className="chrome-pill top-right" data-cover="">
         {live && !cahier && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
@@ -3259,14 +3263,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
           {cahier && (
             // A2: zoom of the board (40 to 100 %) and the whole board; the student's own view
-            <div className="zoom-ctl" role="group" aria-label="Zoom du tableau" data-no-pan="">
+            <div className="zoom-ctl" data-cover="" role="group" aria-label="Zoom du tableau" data-no-pan="">
               <button type="button" data-action="zoom-out" aria-label="Dézoomer" title="Dézoomer" onClick={() => zoomStep(-1)}>−</button>
               <button type="button" data-action="zoom-in" aria-label="Zoomer" title="Zoomer" onClick={() => zoomStep(1)}>+</button>
               <button type="button" data-action="overview" onClick={showOverview}>Vue d&apos;ensemble</button>
             </div>
           )}
           {cahier && !camera.follow && (
-            <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir à la leçon">
+            <button className="follow-btn" data-cover="" data-action="follow" onClick={camera.backToLive} aria-label="Revenir à la leçon">
               ⤓ Revenir à la leçon
             </button>
           )}
@@ -3406,7 +3410,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
         </div>
         {barShown && (
-          <div ref={setBarEl} className="answer-bar" data-testid="answer-bar" data-visite="question">
+          <div ref={setBarEl} className="answer-bar" data-cover="" data-testid="answer-bar" data-visite="question">
             {question && result && (
               <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
@@ -3519,7 +3523,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </button>
       )}
       <footer className="lesson-controls" aria-label="Commandes">
-        <div className="chrome-pill bottom-right">
+        <div className="chrome-pill bottom-right" data-cover="">
         <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
         {status === "beat-end" ? (
           <button className="icon-btn play" data-action="resume" onClick={() => { unlockSound(); p.resume(); }} aria-label="Suivant" title="Suivant (espace)">⏭</button>
@@ -3555,7 +3559,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </nav>}
         </div>
         {!cahier && <>{speedSelect}{subtitlesButton}</>}
-        <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} hidden={!!cahier && (barShown || (compact && !canHand))}>
+        <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} data-cover="" hidden={!!cahier && (barShown || (compact && !canHand))}>
         {cahier ? (
           // C1: one field (mock-up); a click or a typed character opens the bar, as a typed key did
           <button className="ask-input" data-action="ask" data-visite="question" disabled={!started || !!hand || p.waiting}

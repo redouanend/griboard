@@ -21,7 +21,7 @@ export function GribouSubtitle({ line, px }: { line: GribouLine; px: number }) {
   const said = saidWords(line.words, t, line.text);
   return (
     <div className="subtitle gribou-subtitle" aria-live="polite" data-testid="gribou-subtitle" style={{ fontSize: `${px}px` }}>
-      <span className="pill">
+      <span className="pill" data-cover="">
         <span className="who">Gribou</span>{" "}
         {words.map((w, i) => (
           <span key={i} className={i < said ? "w said" : "w"}><Notation text={w} />{i < words.length - 1 ? " " : ""}</span>
