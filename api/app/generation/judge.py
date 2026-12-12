@@ -25,7 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence, referent, traces
+from app.generation import coherence, demandes, referent, sais_pas, traces
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.journal import NOTE_PREFIX
@@ -202,9 +202,17 @@ INTERVENE_SYSTEM = (
     "- Toute parole n'appelle pas une réponse : un acquiescement (« ok », « oui oui », « je "
     "vois »), une hésitation, une réflexion à voix haute ou une demande d'attendre n'en "
     'demandent aucune : `reponse` "taire", `dit` vide ; la leçon reprend ("auto"), ou '
-    "attend s'il l'a demandé.\n"
+    "attend s'il l'a demandé. `taire` seulement pour cela : une vraie phrase (une question, "
+    "« j'ai pas compris », une objection, une réponse) a toujours une réponse, avant toute "
+    "reprise (le système refuse `taire` pour elle).\n"
     "- Une question en attente dans <etat> (« À toi », une vérification) : ce qu'il dit est "
-    "d'abord sa réponse à cette question.\n"
+    "d'abord sa réponse à cette question. « Je sais pas » est sa réponse (jamais hors sujet, "
+    "jamais « ce n'est pas la question ») : la 1re fois un indice **nouveau** (aucun de ceux "
+    "déjà dits dans les échanges) ; s'il l'a déjà dit, la réponse expliquée, puis la suite.\n"
+    "- Une demande qui peut se lire de deux façons (« la dérivée double » : la dérivée "
+    "seconde, ou la dérivée de la fonction double ?) : ne devine pas, demande-lui : `reponse` "
+    '"preciser", `dit` nomme les deux sens, `reponses_rapides` les deux (courts), `reprise` '
+    '"attendre", sans `plan` ; tu replanifies après sa réponse.\n'
     "PÉDAGOGIE\n"
     "- Réponds directement au besoin exprimé ; ne récite pas la leçon pour une information "
     "ponctuelle (une question sur l'avancement se répond avec l'étape réellement commencée).\n"
@@ -283,6 +291,9 @@ INTERVENE_SYSTEM = (
     "- `inutile` vrai seulement si sa demande rend inutile la fin de l'étape en cours (« j'ai "
     "compris, passe », « on avance », « saute ça ») : elle s'arrête à la fin de la phrase "
     "dite. Faux pour refaire, ralentir, un exemple ou une question.\n"
+    '- « Un exemple », « montre un exemple » : forme "tableau", `ecrire` = un exemple '
+    "**chiffré complet** (les données, le calcul écrit pas à pas, le résultat, le lien avec "
+    "l'étape), jamais seulement dit.\n"
     "DÉCISION (d'abord) :\n"
     "- `intentions` (1 à 3) parmi " + ", ".join(f'"{i}"' for i in INTENTS) + " ;\n"
     '- `reponse`, exactement une de ces quatre valeurs : "repondre" ; "preciser" (`dit` : '
@@ -324,7 +335,7 @@ INTERVENE_SYSTEM = (
     '- `transition` : pour "auto", 2 à 10 mots vers la leçon (« On reprend. »), dits avant de '
     "redire la phrase coupée ; vide sinon ;\n"
     '- `plan` : pour "replanifier", les titres des étapes qui restent (2 à 8, 60 caractères '
-    "au plus) ; sinon [] ;\n"
+    "au plus ; une autre notion : 3 au moins, l'idée, un exemple, « à toi ») ; sinon [] ;\n"
     '- `titre` : pour "replanifier" vers une autre notion, le nouveau titre du tableau '
     '(60 caractères au plus) ; sinon "" ;\n'
     "- `geste`, `effacer`, `ecrire` : l'action au tableau que `dit` annonce (voir ACTIONS) ;\n"
@@ -376,15 +387,21 @@ class Judgement:
     # P1: what the model wrote outside the contract (logged, counted); why a judgement failed
     notes: list[str] = field(default_factory=list)
     cause: str = ""
+    # R28: the answer explained now (« je sais pas » a second time, or no new hint left): the
+    # browser shows the solution and goes on, whatever the wrong answers counted
+    fin: bool = False
 
     def public(self) -> dict[str, Any]:
-        return {
+        out = {
             "verdict": self.verdict,
             "by": self.by,
             "missing": self.missing,
             "relance": self.relance,
             "latency_s": round(self.latency_s, 3),
         }
+        if self.fin:
+            out["fin"] = True
+        return out
 
 
 def _tag(text: str, name: str) -> str:
@@ -632,10 +649,28 @@ async def judge(
     tone: str = "",
     gribou: bool = False,
     wrong: int = 0,
+    unknown_before: int = 0,
+    hints_given: list[str] | None = None,
 ) -> Judgement:
     """Code first; then one short call to the exchange model (priority LIVE). `gribou` (S13h):
     Gribou asked and reacts first: the relance has no reaction of its own. `wrong` (SN4): the
-    wrong answers already given at this question (the help of the relance grows with them)."""
+    wrong answers already given at this question (the help of the relance grows with them).
+    R28: « je sais pas » (`sais_pas.dont_know`) is always an answer: the first time a new hint
+    (never one of `hints_given`, the relances already said), from the second time
+    (`unknown_before`) the answer explained (`fin`: the solution is shown, the lesson goes on)."""
+    if sais_pas.dont_know(given):
+        return await _dont_know(
+            question,
+            given,
+            statement=statement,
+            spec=spec,
+            llm=llm,
+            tone=tone,
+            gribou=gribou,
+            wrong=wrong,
+            before=unknown_before,
+            given_hints=list(hints_given or []),
+        )
     found = by_code(question, given)
     if found is not None:
         return found
@@ -685,6 +720,86 @@ async def judge(
         usage,
         notes=notes[:MAX_NOTES],
     )
+
+
+async def _dont_know(
+    question,
+    given: str,
+    *,
+    statement: str,
+    spec: ModelSpec,
+    llm,
+    tone: str,
+    gribou: bool,
+    wrong: int,
+    before: int,
+    given_hints: list[str],
+) -> Judgement:
+    """R28: « je sais pas ». From the second time: the answer explained by the solution of the
+    step (no call). The first time: a new hint from the model, checked by the code (never
+    « hors sujet », never a hint already said); asked once more if it says one again, then the
+    first hint of the question not yet said, else the answer explained."""
+    explained = Judgement("faux", "code", relance=sais_pas.EXPLAINED, fin=True)
+    if before >= 1:
+        return explained
+    # the hints of the question are shown on the board one by one: never said as a new one
+    known = [*given_hints, *[str(h) for h in question.hints]]
+    base = judge_message(statement, question, given, wrong)
+    system = JUDGE_SYSTEM + ("\n" + JUDGE_GRIBOU if gribou else "")
+    paid, usage, notes = 0.0, Usage(), []
+    t0 = time.monotonic()
+    refused: list[str] = []
+    for _ in range(2):
+        lines = "\n".join(f"- {h}" for h in [*known, *refused][-6:])
+        note = sais_pas.NOTE_FIRST + (
+            "\n" + sais_pas.NOTE_GIVEN.format(lines=lines) if lines else ""
+        )
+        request = _short(request_for(spec, system, [LLMMessage("user", f"{base}\n\n{note}")]), tone)
+        try:
+            with call_context(priority=Priority.LIVE):
+                response = await llm.complete(request)
+        except Exception as err:  # noqa: BLE001 - the lesson never stops on a judgement
+            log.warning("judgement of « je sais pas » failed (%s)", _why(err))
+            break
+        out, _, found = read_judged_full(response.text)
+        paid += round(cost(spec, response.usage), 6)
+        usage = _added(usage, response.usage)
+        notes += found
+        relance = _spoken(out.relance) if out is not None else ""
+        if gribou:
+            relance = without_reaction(relance)
+        if not relance or sais_pas.off_topic(relance):
+            refused.append(relance)
+            continue
+        if again := sais_pas.same_advice(relance, known):
+            log.info("« je sais pas »: hint already given, asked again (%s)", again[:60])
+            refused.append(relance)
+            continue
+        missing = _spoken(out.ce_qui_manque) if out is not None else ""
+        return Judgement(
+            "faux",
+            "modele",
+            missing,
+            relance,
+            round(paid, 6),
+            time.monotonic() - t0,
+            usage,
+            notes=notes[:MAX_NOTES],
+        )
+    hint = sais_pas.unused_hint(list(question.hints), given_hints)
+    if hint:  # a hint of the question itself, never said
+        return Judgement(
+            "faux",
+            "code",
+            relance=_spoken(hint),
+            cost_usd=round(paid, 6),
+            latency_s=time.monotonic() - t0,
+            usage=usage,
+            notes=notes[:MAX_NOTES],
+        )
+    explained.cost_usd, explained.usage = round(paid, 6), usage
+    explained.latency_s = time.monotonic() - t0
+    return explained
 
 
 def _added(a: Usage, b: Usage) -> Usage:
@@ -865,6 +980,25 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
             return f"taire avec le geste {out.geste}"
     elif not _spoken(out.dit) and out.forme != "autrement":  # autrement: the mini-step speaks
         return "dit vide"
+    asked = " ".join((state.question if state is not None else "").split())
+    # R28 (retours 2, 10): a real sentence always has an answer before anything resumes
+    if heard and (silent := demandes.silence_error(out, heard, asked)):
+        return silent
+    # R28 (retours 3, 4): « je sais pas » is the answer to the question awaited, never off topic
+    if heard and asked and sais_pas.dont_know(heard):
+        if "hors_sujet" in out.intentions or out.forme == "recentrer":
+            return "« je sais pas » est sa réponse à la question en attente, jamais hors sujet"
+        if sais_pas.off_topic(" ".join([out.dit, out.verifie])):
+            return (
+                "« je sais pas » est sa réponse à la question : ne dis pas que ce n'est pas "
+                "la question"
+            )
+    # R28 (retour 9): a clarifying question never rewrites the plan on a meaning guessed
+    if out.reponse == "preciser" and out.porte != "doute" and out.reprise == "replanifier":
+        return (
+            "question de précision avec un nouveau plan : demande d'abord, replanifie après "
+            "sa réponse"
+        )
     if (
         out.geste == "effacer"
         and not out.effacer
@@ -973,6 +1107,8 @@ class Decision:
     about: str = ""
     # P1: what the model wrote outside the contract (unknown fields...): logged and counted
     notes: list[str] = field(default_factory=list)
+    # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the lesson ends
+    end: bool = False
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -1250,6 +1386,24 @@ def unsaid(said: str, already: list[str]) -> str:
     return " ".join(out)
 
 
+def end_decision(text: str, state: PresentationState | None) -> Decision | None:
+    """R28 (retour 12): the answer to « Tu as besoin d'autre chose ? » when it says no (or
+    nothing): the end, decided by the code without a call; None otherwise (anything else is
+    an intervention, answered as such)."""
+    asked = " ".join((state.question if state is not None else "").split())
+    if asked != demandes.END_QUESTION or demandes.end_answer(text) != "fin":
+        return None
+    return Decision(
+        "orale",
+        "",
+        intentions=["acquiescement"],
+        reponse="taire",
+        pedagogie="aucune",
+        resume="auto",
+        end=True,
+    )
+
+
 async def decide(
     text: str,
     *,
@@ -1268,6 +1422,8 @@ async def decide(
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE). I2: the decision (intents,
     answer, pedagogy, resume, actions) then the answer; checked by the code."""
+    if (ended := end_decision(text, state)) is not None:
+        return ended
     message = intervene_message(
         text,
         statement=statement,
@@ -1390,6 +1546,11 @@ def _decision(
             out = out.model_copy(update={"dit": fixed})
         # O1: what is announced is done, the resume point right, the question answered
         wrong = coherence.check(out, state, heard, back=back, forward=forward, acts=acts, wipe=wipe)
+        # R28 (retour 9): two meanings asked back with their 2 quick answers (SOFT: an open
+        # question of precision may have none; kept at the second attempt)
+        wrong = wrong or demandes.quick_ask_error(out)
+        # R28 (retour 1): an example asked is written, worked with numbers (SOFT)
+        wrong = wrong or demandes.example_form_error(out, heard)
         # R16: a request without an object refers to the tutor's last answer when it is recent
         last = state.dernier if state is not None else None
         about = referent.about(heard, out.porte, last)
@@ -1459,7 +1620,11 @@ def _decision(
         verifie=_spoken(out.verifie) if out.forme == "orale" and not silent else "",
         reprise=_spoken(out.transition) if out.reprise == "auto" and not silent else "",
         montrer=[str(i)[:40] for i in out.montrer] if out.forme == "orale" else [],
-        plan=[t for t in (_spoken(str(x))[:80] for x in out.plan) if t][:8]
+        # R28 (retour 11): another notion: 3 steps at least (the idea, an example, « à toi »)
+        plan=demandes.full_plan(
+            [t for t in (_spoken(str(x))[:80] for x in out.plan) if t][:8],
+            new_notion=bool(_spoken(out.titre)),
+        )
         if out.reprise == "replanifier"
         else [],
         title=_spoken(out.titre)[:80] if out.reprise == "replanifier" else "",
@@ -1605,6 +1770,9 @@ async def decide_stream(
     page opens), ("debut", sentence) the first sentence of an oral answer as soon as it is
     written (I2: only when the decision says to answer and asks no pause), then ("decision",
     Decision). Never raises: a failure is a Decision not ok (nothing done, no resume)."""
+    if (ended := end_decision(text, state)) is not None:
+        yield "decision", ended
+        return
     message = intervene_message(
         text,
         statement=statement,

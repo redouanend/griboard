@@ -51,7 +51,7 @@ export type Verdict = "juste" | "presque" | "faux" | "hors_sujet";
 
 /** What the API said about an answer (`plafond`: ECHANGES_MAX reached, the lesson goes on). */
 export type Judged =
-  | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null }
+  | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null; fin?: boolean }
   | { type: "plafond"; message: string }
   // R12 (point 78): the text is a question of the student: never judged, asked as an intervention
   | { type: "question" };
@@ -108,6 +108,8 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES, hints = 1): Verd
     }
     case "faux": {
       const t = { ...tries, faux: tries.faux + 1 };
+      // R28: « je sais pas » a second time: the answer explained (the solution), then the rest
+      if (j.fin) return { ...base, say: voiceUrl ? null : "solution", tries: t, ok: false, message: told || "Je te montre la réponse.", next: "solution" };
       const first = t.faux === 1;
       // SN4: a lead, then a reminder (the 2nd hint, or the model's relance), then the solution;
       // the 3rd wrong answer always ends (its relance gave a part of the solution)

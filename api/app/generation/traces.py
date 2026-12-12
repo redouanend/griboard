@@ -142,10 +142,55 @@ def checks_of(found: Any) -> list[str]:
     return out
 
 
+# R28 (essai du 12/12: `trace.ms` empty for the 7 interventions): the times of one oral
+# intervention, in ms after the end of the speech, in the order they come
+MS_KEYS = (
+    ("texte_final", "texte_final"),
+    ("decision", "decision"),
+    ("premier_mot", "premiere_phrase"),
+)
+
+
+def ms_of(entry: dict) -> dict[str, Any]:
+    """The times of an intervention (`/cout` → `interventions[].ms`): fin de parole (0) →
+    texte final → décision → premier mot, from the browser (`temps`), with the API's own part
+    (`api_decision_ms`: the decision call, `api_premier_mot_ms`: its first sentence streamed)
+    and `manque`, the browser's times not received (a turn never traced, a typed one)."""
+    times = entry.get("temps") or {}
+    out: dict[str, Any] = {"fin_parole": 0} if times else {}
+    for name, key in MS_KEYS:
+        if isinstance(times.get(key), int | float):
+            out[name] = int(times[key])
+    if isinstance(times.get("accuse"), int | float):
+        out["accuse"] = int(times["accuse"])
+    if entry.get("latency_s"):
+        out["api_decision_ms"] = int(round(float(entry["latency_s"]) * 1000))
+    if entry.get("debut_s"):
+        out["api_premier_mot_ms"] = int(round(float(entry["debut_s"]) * 1000))
+    missing = [name for name, _ in MS_KEYS if name not in out]
+    if missing:
+        out["manque"] = missing
+    return out
+
+
+def unjoined(interventions: list[dict], tour: int | None) -> dict | None:
+    """R28: the intervention a trace belongs to: the one of its turn; without a turn that
+    matches (the browser's turn counted apart), the last one that has no times yet. No turn
+    at all: an answer to the step's question, not an intervention (None)."""
+    if tour is None:
+        return None
+    found = next((e for e in reversed(interventions) if e.get("tour") == tour), None)
+    if found is not None:
+        return found
+    last = interventions[-1] if interventions else None
+    return last if last is not None and not last.get("temps") else None
+
+
 def build(body: TraceBody, joined: dict | None, *, received_ms: int, plan: list[str]) -> dict:
     """The whole trace: the browser's part and what the API knows of the same turn (`joined`,
     an intervention or a direct order); `plan`, the ids of the plan (« revenir » N → its id)."""
     trace: dict[str, Any] = body.model_dump()
+    trace["ms"] = ms_of({"temps": body.temps}) if body.temps else {}  # R28
     trace["recu"] = received_ms
     trace["moment"] = body.debut or received_ms
     if joined is not None and "ordre" in joined:  # a direct order

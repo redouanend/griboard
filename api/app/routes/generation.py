@@ -76,7 +76,7 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
-from app.generation import durable, fluidite, referent, traces
+from app.generation import durable, fluidite, referent, sais_pas, traces
 from app.generation import orders as direct
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
@@ -1829,9 +1829,9 @@ async def fil_intervention_trace(session_id: str, body: traces.TraceBody) -> Non
     joined = None
     if body.tour is not None:
         joined = next((e for e in reversed(session.orders) if e.get("tour") == body.tour), None)
-        joined = joined or next(
-            (e for e in reversed(session.interventions) if e.get("tour") == body.tour), None
-        )
+    if joined is None and not body.ordre:
+        # R28: the turn's intervention, else the last one without times (never lost)
+        joined = traces.unjoined(session.interventions, body.tour)
     trace = traces.build(body, joined, received_ms=int(time.time() * 1000), plan=_plan_ids(session))
     if joined is not None:
         joined["trace"] = trace
@@ -2084,6 +2084,9 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
         tone=generator.tone,
         gribou=body.gribou,
         wrong=body.faux,
+        # R28: « je sais pas » again at this question: the answer explained; a hint is new
+        unknown_before=sais_pas.count_before(session.answers, body.step),
+        hints_given=sais_pas.hints_given(session.answers, body.step),
     )
     if found.by == "modele":
         await _log_exchange(session, generator, spec, body.step, "jugement", found)
@@ -2095,6 +2098,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
             "step": body.step,
             "text": body.text[:200],
             "verdict": found.public().get("verdict") or "",
+            "relance": found.relance[:300],  # R28: never the same advice twice
         },
     ]
     voice = None
@@ -2513,6 +2517,8 @@ async def _answered(
         "latency_s": round(found.latency_s, 3),
         "tour": body.tour,  # C3: the turn it answers
         "revision": session.plan_rev,  # C3: the plan revision after it
+        # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the board closes
+        "fin": found.ok and found.end,
     }
 
 
@@ -3092,7 +3098,8 @@ async def fil_cost(session_id: str) -> dict:
     out["text_cost_usd"] = out["cost_usd"]
     # S12: the exchanges (judgements, raised hands) and the microphone fallback
     out["exchanges"] = session.exchanges
-    out["interventions"] = list(session.interventions)  # S13
+    # S13; R28: each with its times (fin de parole → texte final → décision → premier mot)
+    out["interventions"] = [e | {"ms": traces.ms_of(e)} for e in session.interventions]
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
     # R19: the direct orders (no model), the interventions sent to the model, the times

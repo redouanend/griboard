@@ -97,6 +97,36 @@ def with_genre(step: Step) -> Step:
     return step.model_copy(update={"question": q.model_copy(update={"genre": genre})})
 
 
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_SPLIT = _rx(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«])")
+_NUMBERS = _rx(r"\d+(?:[.,]\d+)?")
+
+
+def shorter_ask(step: Step) -> tuple[Step, str]:
+    """R28 (essai du 12/12: an `ask` of more than 200 characters refused, a new call): a
+    question too long, made of several sentences, is cut by the code to its last sentence,
+    the question itself, when that one fits and every number of the sentences left out is
+    already said or written in the step (nothing of the data lost). Else unchanged (the model
+    rewrites it, as before). Returns the step and the fix made ("" when none)."""
+    q = step.question
+    if q is None or (len(q.ask) <= ASK_MAX and _sentences(q.ask) <= 1):
+        return step, ""
+    parts = [p.strip() for p in _SPLIT.split(q.ask.strip()) if p.strip()]
+    last = parts[-1] if parts else ""
+    if len(parts) < 2 or not last.endswith("?") or len(last) > ASK_MAX or len(last.split()) < 3:
+        return step, ""
+    if _sentences(last) > 1:
+        return step, ""
+    dropped = " ".join(parts[:-1])
+    dumped = step.model_dump(mode="json", exclude_none=True)
+    dumped.pop("question", None)
+    elsewhere = set(_NUMBERS.findall(str(dumped)))
+    if not set(_NUMBERS.findall(dropped)) <= elsewhere | set(_NUMBERS.findall(last)):
+        return step, ""
+    fixed = step.model_copy(update={"question": q.model_copy(update={"ask": last})})
+    return fixed, f"ask cut to its question ({len(q.ask)} → {len(last)} characters)"
+
+
 def _sentences(text: str) -> int:
     """Sentences of a question (a decimal comma or « 0.5 » is not an end)."""
     ends = re.findall(r"[.!?…](?=\s+[A-ZÀ-Ý«]|\s*$)", text.strip())

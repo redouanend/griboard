@@ -1348,3 +1348,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Menu du clic fermé par un geste de l'élève sur le tableau (glisser, molette, « − / + », « Vue d'ensemble », flèches) : `Camera.onStudentMove` ; un nouveau clic le rouvre au bon endroit.
 - Temps perdu exact des départs refusés : table `start_delays` (migration `0021`), écrite quand l'étape 1 est prête, effacée avec le compte ; `/admin` l'affiche au lieu de l'estimation tirée de `llm_calls`.
 - Tests : pytest 2726 + 3 sautés (`test_r26_suivis.py` 7), Vitest 1200, e2e `a1-clic` 9/9 (2 nouveaux) et fichiers touchés verts. Captures `r26-*`.
+
+## R28 — Ce que le tuteur décide après une intervention (12/12/2026, branche `r28-decisions`)
+- « Je sais pas » : toujours une réponse ; 1re fois un indice nouveau comparé par le code aux relances déjà dites ; 2e fois la réponse expliquée sans appel (`fin`), le navigateur montre la solution (`sais_pas.py`, `judge`, `answer-flow.ts`).
+- `taire` refusé pour une vraie phrase ; précision à deux sens avec 2 réponses rapides ; autre notion : 3 étapes au moins, numérotées à la suite ; exemple demandé : au tableau, avec au moins un calcul écrit (`demandes.py`).
+- Fin de leçon : « Tu as besoin d'autre chose ? » (phrase en cache par tuteur), « non » ou 5 s de silence → fin (`fin.ts`, `end_decision`).
+- Petites fautes réparées par le code : unité vide d'une réponse d'étape, `ask` trop long coupé à sa question si rien n'est perdu.
+- Mesure : `/cout` → `interventions[].ms` (fin de parole → texte final → décision → premier mot) ; fin de parole = dernière parole provisoire.
+- Tests : pytest 2749 + 3 sautés (`test_r28_decisions.py` 23), banc simulé 72/72, Vitest 1203, e2e `a3-fin` 5/5, `lecon-nouvelle` 21/21, `reponses` 13/13.

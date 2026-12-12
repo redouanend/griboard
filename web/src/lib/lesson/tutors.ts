@@ -16,6 +16,8 @@ export const SITUATIONS = [
   "plein_ecran",
   // R25: « recommence la vallée »: the element named played again in place
   "recommence",
+  // R28: « Tu as besoin d'autre chose ? » before the board closes
+  "autre_chose",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

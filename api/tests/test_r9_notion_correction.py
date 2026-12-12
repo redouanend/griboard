@@ -306,9 +306,9 @@ def test_the_list_marks_start_at_the_given_number() -> None:
     assert "start" not in _fields(ListEl)
 
 
-def test_another_notion_goes_on_with_the_numbering(client) -> None:  # noqa: F811
-    """R27 (DECISIONS 12/12, 1 h 15): another notion is numbered after the steps before it
-    (R4 started it at 1 again: two « 1. » on the same board)."""
+def test_another_notion_goes_on_with_the_numbers(client) -> None:  # noqa: F811
+    """R28 (retour 11): another notion is numbered after the steps already on the board (before
+    R28: from 1 again, two sections « 1. » on the same board)."""
     from app.routes.generation import _fil
 
     sid = start(client)
