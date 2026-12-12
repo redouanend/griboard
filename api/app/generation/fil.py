@@ -30,6 +30,7 @@ import contextlib
 import copy
 import json
 import logging
+import math
 import re
 import time
 import uuid
@@ -38,7 +39,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import controls, demandes
+from app.generation import controls, demandes, montrer
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -320,7 +321,13 @@ class FilSession:
                 kind = "explain" if mode == "expose" else self.kinds.get(p.id, p.kind)
             plan.append(p.model_copy(update={"kind": kind}))
         if mode == "interactif":  # R7: a question on every step but the intro, « À retenir »
-            plan = with_questions(plan, done, self.openers, every=self.mock)
+            plan = with_questions(
+                plan,
+                done,
+                self.openers,
+                every=self.mock,
+                example_first=self.header.mode == "notion",
+            )
         self.header = self.header.model_copy(update={"plan": plan})
 
 
@@ -541,7 +548,13 @@ class FilGenerator:
         if session.mode == "expose":
             items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
         else:  # R7: the kinds of the « Je participe » mode, set by the code
-            items = with_questions(items, set(done), session.openers, every=session.mock)
+            items = with_questions(
+                items,
+                set(done),
+                session.openers,
+                every=session.mock,
+                example_first=session.header.mode == "notion",  # Q3
+            )
         if session.mock and plan_count(items) > MOCK_MAX:  # E2: 3 to 5 questions
             return session.header, f"a mock exam has {MOCK_MAX} questions at most"
         return session.header.model_copy(update={"plan": items}), ""
@@ -586,6 +599,7 @@ class FilGenerator:
                 convo.append(LLMMessage("user", fil_repair_message(errors, expect)))
             repairs = self.max_repairs if spec is self.spec else self.fallback_repairs
             last_raw: dict | None = None  # C5: the step the faulty parts are put back into
+            unreadable = ""  # Q3: the last JSON error (the same twice: written again)
             asked: tuple[list[int], bool] | None = None  # C5: the parts asked for
             for attempt in range(repairs + 1):
                 name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
@@ -620,11 +634,22 @@ class FilGenerator:
                             raw, plan, repaired = self._parse(text, spec.forced)
                     except (ExtractError, ValueError) as err:
                         why = err if text.strip() else "empty answer"  # S08p
-                        last_errors = [Problem("schema", expect, "", (), f"unreadable: {why}")]
+                        # Q3: where it breaks, shown (the same char twice in the bench of 12/12)
+                        last_errors = [
+                            Problem(
+                                "schema", expect, "", (), f"unreadable: {why}{json_context(text)}"
+                            )
+                        ]
                         await self._log(
                             session, spec, name, expect, response, "illisible", last_errors
                         )
                         asked = None
+                        same, unreadable = str(why) == unreadable, str(why)
+                        if same and messages and messages[-1].role == "user":
+                            # Q3: unreadable twice the same way: written again from the request
+                            # (the faulty answers out of the conversation), never mended again
+                            convo = list(messages)
+                            continue
                         convo += [
                             LLMMessage("assistant", text or "{}"),
                             LLMMessage("user", fil_repair_message(last_errors, expect)),
@@ -683,7 +708,7 @@ class FilGenerator:
                     short = short_step_error(report.step) if report.ok else ""
                     if report.ok and not short and check is not None and not lost_figure:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
-                    if report.ok and not short and not lost_figure:  # S13z2: 2 figures at least
+                    if report.ok and not short and not lost_figure:  # S13z2 (Q3: no count)
                         short = figure_error(header, session.steps, report.step)
                     if report.ok and not short and session.mode == "interactif":  # R7
                         report.step = with_genre(report.step)
@@ -727,7 +752,8 @@ class FilGenerator:
                         report.errors += refused
                         report.ok = not refused
                     if report.ok:
-                        for warning in report.warnings:  # R3: a symbol used by image
+                        # R3: a symbol used by image; Q3: the use of the board, signalled
+                        for warning in [*report.warnings, *montrer.step_warnings(report.step)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
                         dropped = ghosts + (kept.lines() if kept is not None else []) + p3_lines
                         for line in dropped:  # R5: never a silent removal
@@ -2592,6 +2618,27 @@ def _board_without_farewell(beat):
     return beat.model_copy(update={"do": acts}) if changed else beat
 
 
+def json_context(text: str, around: int = 80) -> str:
+    """Q3: the place of a JSON error (« … at char 1141 ») shown in the answer, `⟦ici⟧` at it,
+    for the repair to see what to mend; '' when the error has no place."""
+    import json as _json
+
+    first = max(0, text.find("{"))  # a code fence or a word before the object is skipped
+    try:
+        _json.loads(text[first:])
+    except _json.JSONDecodeError as err:
+        pos = first + err.pos
+    except Exception:  # noqa: BLE001 - not a JSON error: nothing to show
+        return ""
+    else:
+        return ""
+    start, end = max(0, pos - around), min(len(text), pos + around)
+    snippet = (text[start:pos] + "⟦ici⟧" + text[pos:end]).replace("\n", " ")
+    return (
+        f" ; around char {pos}: «{'…' if start else ''}{snippet}{'…' if end < len(text) else ''}»"
+    )
+
+
 RESULT_SAY = "C'est bien ça : j'écris le résultat."
 
 
@@ -2601,21 +2648,116 @@ def _number_fr(value: float) -> str:
     return text.replace(",", "\u202f").replace(".", ",")
 
 
-def result_line(question: Any) -> str:
-    """R2: the line written under the calculation: the solution's last text that shows the
-    value (« $I = 2\\,A$ »), else « Résultat : 2 A »."""
-    answer = question.answer
-    value = _number_fr(answer.value)
-    digits = re.sub(r"\D", "", value)
+# Q3 (bench of 12/12): the echo wrote the error of the solution, the raw value (« 5 m/s^2 »)
+# or more decimals than asked (« 1 591,5 Hz » for « arrondi à l'unité »)
+_ERROR_START = _rx(r"^\W*(?:on pourrait|erreur|pi[eè]ge|faux|attention|non\b|pas\b)", re.I)
+_PLACES = {"l'unité": 0, "l’unité": 0, "dixième": 1, "centième": 2, "millième": 3}
+
+
+def _rounding(question: Any) -> tuple[int | None, int | None]:
+    """The rounding the question asks (decimals, or significant figures), else from its
+    tolerance (tol 0.5: the unit, 0.05: the tenth)."""
+    ask = question.ask.casefold()
+    for word, places in _PLACES.items():
+        if re.search(rf"\b(?:arrondie?s?|à|au)\s+(?:l[’']unité|{word})", ask) or (
+            word in ask and "arrondi" in ask
+        ):
+            return places, None
+    m = re.search(r"(\d)\s*chiffres?\s*significatifs?", ask)
+    if m:
+        return None, int(m.group(1))
+    tol = question.answer.tol or 0
+    if tol > 0:
+        return max(0, math.ceil(-math.log10(2 * tol) - 1e-9)), None
+    return None, None
+
+
+def _rounded(question: Any) -> float:
+    value = float(question.answer.value)
+    places, figures = _rounding(question)
+    if figures and value:
+        places = max(0, figures - 1 - math.floor(math.log10(abs(value))))
+    return round(value, places) if places is not None else value
+
+
+def unit_text(unit: str | None) -> str:
+    """« m/s^2 » → « m/s² », « kg*m » → « kg·m » (the unit as written by hand)."""
+    if not unit:
+        return ""
+    sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    unit = re.sub(r"\^\{?(-?\d+)\}?", lambda m: m.group(1).translate(sup), unit)
+    return unit.replace("*", "·")
+
+
+def _errors_of(question: Any) -> set[str]:
+    """The elements of a solution that show the error (struck, crossed, circled, in red)."""
+    out: set[str] = set()
+    for beat in question.solution:
+        for act in beat.do:
+            kind = getattr(act, "do", "")
+            if kind in ("strike", "erase"):
+                out |= set(getattr(act, "ids", None) or [])
+            elif kind in ("cross", "circle"):
+                out.add(str(getattr(act, "id", "")).split(".")[0])
+            el = getattr(act, "el", None)
+            if kind == "draw" and str(getattr(el, "color", "") or "").upper() == "#C0392B":
+                out.add(el.id)
+    return out
+
+
+def _solution_result(question: Any, wants: set[str]) -> dict | None:
+    """The last line of the solution (a formula first, else a text) whose last number is the
+    value (`wants`: its digits), never a line that shows the error."""
+    errors = _errors_of(question)
+    found: dict | None = None
     for beat in reversed(question.solution):
         for act in reversed(beat.do):
+            if getattr(act, "do", "") != "draw":
+                continue
             el = getattr(act, "el", None)
-            text = getattr(el, "text", None) if getattr(act, "do", "") == "draw" else None
-            numbers = re.findall(r"\d[\d\s\u202f{},.~\\]*", text) if isinstance(text, str) else []
-            if numbers and digits and re.sub(r"\D", "", numbers[-1]) == digits:
-                return text[:200]  # its last number is the value: the result line
-    unit = f" {answer.unit}" if answer.unit else ""
-    return f"**Résultat :** {value}{unit}"
+            kind = getattr(el, "type", "")
+            if kind not in ("text", "math") or getattr(el, "id", "") in errors:
+                continue
+            text = getattr(el, "text", None) if kind == "text" else getattr(el, "tex", None)
+            if not isinstance(text, str) or _digits(text) not in wants:
+                continue
+            if kind == "text" and (_ERROR_START.search(text) or "≠" in text):
+                continue
+            if kind == "math":
+                return {"type": "math", "tex": text[:400]}
+            found = found or {"type": "text", "text": text[:200]}
+    return found
+
+
+def _number_tex(value: float) -> str:
+    return _number_fr(value).replace(",", "{,}").replace("\u202f", "\\,")
+
+
+def result_line(question: Any) -> str:
+    """R2: the line written under the calculation: the solution's last text that shows the
+    value (« $I = 2\\,A$ »), else « Résultat : 2 A ». Q3: never a line of the error, the
+    value rounded as asked, the unit written by hand (« m/s² »), the symbol asked when the
+    question names one (« $u_1 = 4$ »)."""
+    found = _number_result(question)
+    return found["text"] if found["type"] == "text" else f"${found['tex']}$"
+
+
+def _number_result(question: Any) -> dict:
+    answer = question.answer
+    value = _rounded(question)
+    wants = {re.sub(r"\D", "", _number_fr(v)) for v in (value, float(answer.value))} - {""}
+    found = _solution_result(question, wants)
+    if found is not None:
+        return found
+    unit = f" {unit_text(answer.unit)}" if answer.unit else ""
+    symbols = [c.strip() for c in re.findall(r"\$([^$]{1,16})\$", question.ask)]
+    symbols = [c for c in symbols if re.fullmatch(r"[A-Za-z\\][\w\\{}^()',]*", c)]
+    if len(symbols) == 1:
+        return {
+            "type": "text",
+            "text": f"**Résultat :** ${symbols[0]} = {_number_tex(value)}${unit}",
+        }
+    return {"type": "text", "text": f"**Résultat :** {_number_fr(value)}{unit}"}
 
 
 CHOICE_SAY = "C'est bien ça : j'écris la réponse."
@@ -2627,25 +2769,26 @@ def _digits(text: str) -> str:
 
 
 def result_element(question: Any, el_id: str) -> dict:
-    """R2: the text written under the calculation (`result_line`). R4: a right choice: the
-    solution's last line (text or formula) that ends on the number of the choice
-    (« ŷ = 7 + 0,5 × 3 = 8,5 »), else « Réponse : <the choice> »."""
+    """R2: the text written under the calculation (`result_line`, Q3: a formula of the
+    solution when there is one). R4: a right choice: the solution's last line (text or
+    formula) that ends on the number of the choice (« ŷ = 7 + 0,5 × 3 = 8,5 »), else
+    « Réponse : <the choice> ». Q3: never a line that shows the error."""
     if question.answer.type != "choice":
-        return {"type": "text", "id": el_id, "text": result_line(question)}
+        return {"id": el_id, **_number_result(question)}
     choice = (question.choices or [""])[question.answer.index]
     want = _digits(choice)
     if want:
-        for beat in reversed(question.solution):
-            for act in reversed(beat.do):
-                if getattr(act, "do", "") != "draw":
-                    continue
-                el = getattr(act, "el", None)
-                kind = getattr(el, "type", "")
-                text = getattr(el, "text", None) if kind == "text" else getattr(el, "tex", None)
-                if kind in ("text", "math") and isinstance(text, str) and _digits(text) == want:
-                    if kind == "math":
-                        return {"type": "math", "id": el_id, "tex": text[:400]}
-                    return {"type": "text", "id": el_id, "text": text[:200]}
+        found = _solution_result(question, {want})
+        if found is not None:
+            return (
+                {"id": el_id, **found}
+                if found["type"] == "math"
+                else {
+                    "type": "text",
+                    "id": el_id,
+                    "text": found["text"],
+                }
+            )
     shown = re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice).strip() or choice
     return {"type": "text", "id": el_id, "text": f"**Réponse :** {shown}"[:200]}
 

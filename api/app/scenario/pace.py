@@ -170,7 +170,15 @@ def pace_warnings(
     if not smin <= len(plan) <= smax:
         out.append(f"{len(plan)} steps in the plan (target {smin} to {smax})")
     ids = {p.id for p in plan}
-    odd = [s.id for s in steps if s.id in ids and not BEATS[0] <= len(s.beats) <= BEATS[1]]
+    first = plan[0].id if plan else None  # Q3: the first step may have 2 beats (the prompt)
+    odd = [
+        s.id
+        for s in steps
+        if s.id in ids and not BEATS[0] - (s.id == first) <= len(s.beats) <= BEATS[1]
+    ]
     if odd:
-        out.append(f"steps with fewer than {BEATS[0]} or more than {BEATS[1]} beats: {odd}")
+        out.append(
+            f"steps with fewer than {BEATS[0]} (2 for the first) or more than {BEATS[1]}"
+            f" beats: {odd}"
+        )
     return out

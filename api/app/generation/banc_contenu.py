@@ -19,7 +19,9 @@ once the budget would be exceeded (cost spent + the estimate of one lesson).
 
 Without `--reel` the models are simulated (tests, CI): no call, no cost.
 `uv run python -m app.scenario.cli contenu --enonces docs/recette/contenu/ENONCES-Q2.md
-[--reel] [--budget 2] [--seulement maths-lycee,svt]`
+[--reel] [--budget 2] [--seulement maths-lycee,svt] [--dossier q3-2026-12-13]`
+(Q3: `--dossier`, the name of the folder under `docs/recette/contenu/`, to keep two runs side by
+side; each lesson also lists the use of the board signalled by `montrer.py`.)
 """
 
 from __future__ import annotations
@@ -72,6 +74,7 @@ class ContentFigures:
     dropped: int = 0  # elements or sentences left out by the code
     cost_usd: float = 0.0
     problems: list[str] = field(default_factory=list)
+    signals: list[str] = field(default_factory=list)  # Q3: the use of the board (montrer.py)
 
 
 def resolve(path: Path) -> Path:
@@ -312,6 +315,8 @@ def lesson_markdown(
     ]
     if figures.problems:
         out += ["- Rythme et étiquettes : " + " ; ".join(figures.problems)]
+    if figures.signals:  # Q3: signalled by the code, never refused
+        out += ["- Usage du tableau (signalé) : " + " ; ".join(figures.signals)]
     return "\n".join(out) + "\n"
 
 
@@ -322,20 +327,20 @@ def summary_markdown(statements: list[ContentStatement], state: dict[str, dict])
         "_Écrit par `cli contenu`. Une ligne par leçon ; lire chaque `<id>.md` pour noter._",
         "",
         "| id | domaine | niveau | statut | étapes | questions | durée (min) | refus | "
-        "escalades | coût ($) |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "escalades | signaux | coût ($) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     total = 0.0
     for s in statements:
         f = state.get(s.id)
         if f is None:
-            out.append(f"| {s.id} | {s.domain} | {s.level} | à faire | | | | | | |")
+            out.append(f"| {s.id} | {s.domain} | {s.level} | à faire | | | | | | | |")
             continue
         total += f["cost_usd"]
         out.append(
             f"| [{s.id}]({s.id}.md) | {s.domain} | {s.level} | {f['status']} | {f['steps']} | "
             f"{f['questions']} | {f['minutes_plan']:.1f} | {f['refusals']} | "
-            f"{f['escalations']} | {f['cost_usd']:.4f} |"
+            f"{f['escalations']} | {len(f.get('signals', []))} | {f['cost_usd']:.4f} |"
         )
     out += ["", f"Total : {total:.4f} $"]
     return "\n".join(out) + "\n"
@@ -350,6 +355,7 @@ async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any
     from app.generation.fil import Event, FilGenerator, FilSession
     from app.generation.journal import MemoryJournal
     from app.generation.judge import expected_text
+    from app.generation.montrer import usage_warnings
     from app.generation.prompts import LessonRequest
     from app.providers.registry import get_registry
     from app.scenario.models import Question
@@ -418,6 +424,9 @@ async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any
     if session.header is not None and status == "valide":
         problems = pace_warnings(session.header, session.steps)
     problems += [w for st in session.steps for w in label_warnings(st)]
+    signals: list[str] = []
+    if session.header is not None:  # Q3: the use of the board, signalled (never refused)
+        signals = usage_warnings(session.header, session.steps, statement.text)
     figures = ContentFigures(
         id=statement.id,
         status=status,
@@ -435,6 +444,7 @@ async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any
         dropped=sum(len(r.dropped) for r in records),
         cost_usd=round(sum(r.cost_usd for r in records), 6),
         problems=[_short(p, 200) for p in problems[:8]],
+        signals=[_short(p, 200) for p in signals],
     )
     return lesson, figures, records
 
@@ -486,3 +496,12 @@ async def run(
 
 def default_out() -> Path:
     return OUT_ROOT / f"q2-{date.today().isoformat()}"
+
+
+def folder(name: str) -> Path:
+    """Q3 (`--dossier`): a folder of docs/recette/contenu/ by its name only (never a path out
+    of it: « ../x » or « a/b » refused)."""
+    name = name.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", name) or ".." in name:
+        raise ValueError(f"nom de dossier invalide : {name!r} (lettres, chiffres, . _ -)")
+    return OUT_ROOT / name

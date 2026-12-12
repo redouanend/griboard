@@ -91,11 +91,13 @@ class Piece:
     clauses: bool = True  # cut at « : » and « ; » (a whole sentence otherwise)
 
 
-def _written(el: Any, beat: int, out: list[Piece]) -> None:
+def _written(el: Any, beat: int, out: list[Piece], maths: bool = False) -> None:
     if not isinstance(el, dict):
         return
     kind, el_id = el.get("type"), str(el.get("id") or "")
-    if kind == "text" and isinstance(el.get("text"), str):
+    if kind == "math" and maths and isinstance(el.get("tex"), str):  # Q3: the number check
+        out.append(Piece(beat, el["tex"], "math", el_id))
+    elif kind == "text" and isinstance(el.get("text"), str):
         out += [Piece(beat, s, "text", el_id) for s in sentences(el["text"])]
     elif kind == "list":
         for i, item in enumerate(el.get("items") or []):
@@ -106,13 +108,18 @@ def _written(el: Any, beat: int, out: list[Piece]) -> None:
             if isinstance(line, str):
                 out.append(Piece(beat, line, "line", el_id, i))
     for child in el.get("items") or [] if kind in ("figure", "group") else []:
-        _written(child, beat, out)
+        _written(child, beat, out, maths)
 
 
 def pieces(
-    step: dict, said: bool = True, written: bool = True, clauses: bool = True
+    step: dict,
+    said: bool = True,
+    written: bool = True,
+    clauses: bool = True,
+    maths: bool = False,
 ) -> list[Piece]:
-    """The sentences said and written by the beats of a raw step, in order."""
+    """The sentences said and written by the beats of a raw step, in order (`maths`: the
+    formulas too, a piece each)."""
     out: list[Piece] = []
     for b, beat in enumerate(step.get("beats") or []):
         if not isinstance(beat, dict):
@@ -125,7 +132,7 @@ def pieces(
             if not isinstance(act, dict):
                 continue
             if act.get("do") == "draw":
-                _written(act.get("el"), b, out)
+                _written(act.get("el"), b, out, maths)
             elif act.get("do") == "annotate" and isinstance(act.get("text"), str):
                 out.append(Piece(b, act["text"], "annotate", str(act.get("id") or ""), a))
     return out
@@ -201,6 +208,137 @@ def given_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
                     f" is already {how} before it: {_quote(p.text)}. Make the student search"
                     " first: this beat prepares the question without its answer; the answer"
                     " comes in the solution, after the student's try",
+                )
+            )
+    return out
+
+
+# --- 1 bis. Q3: the value of a number answer given before its question ---------------------
+
+# a number as written on the board or said (« 0,5 », « 0{,}5 », « 18 000 », « 2.5 »)
+_NUMBER = r"[-−]?\d+(?:[.,]\d+)?"
+_OPS = r"[-+*/^]"
+# a calculation with numbers only (two numbers at least): « 0.5 * 2 + 3 », « (12 - 2) / 4 »
+_ARITH = _rx(rf"[(\s]*{_NUMBER}[)\s]*(?:{_OPS}[(\s]*{_NUMBER}[)\s]*)+")
+# « = 4 », « vaut 4 », « on trouve 4 »: the value stated
+_STATED = _rx(
+    rf"(?:=|\bvaut\b|\begale?\b|\begal a\b|\bdonne\b|\bon trouve\b|\bon obtient\b|"
+    rf"\bsoit\b|\bresultat\s*:?)(?:\s+(?:donc|alors|bien|ici|exactement|environ))?"
+    rf"\s*({_NUMBER})"
+)
+# words of a question that say nothing of what it asks about
+_ASKING = frozenset({"vaut", "valeu", "calcu", "trouv", "donne", "obtie", "resul", "egal"})
+_FRAC = _rx(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+
+
+def _plain_numbers(text: str) -> str:
+    """A text or a formula with its numbers and operators in the restricted grammar's terms:
+    « $u_1 = 0{,}5 \\times 2 + 3$ » → « u_1 = 0.5 * 2 + 3 » (letters kept, never run)."""
+    text = text.replace("{,}", ",").replace("\\,", "").replace("\u202f", "").replace("~", " ")
+    text = re.sub(r"(?<=\d) (?=\d{3}\b)", "", text)  # « 18 000 »
+    for _ in range(3):
+        text = _FRAC.sub(r"((\1)/(\2))", text)
+    text = re.sub(r"\\(?:times|cdot)|[×·]", "*", text)
+    text = re.sub(r"\\div|÷", "/", text)
+    text = re.sub(r"\\left|\\right", "", text)
+    text = text.replace("−", "-").replace("{", "(").replace("}", ")")
+    return re.sub(r"(?<=\d),(?=\d)", ".", text)
+
+
+def _close(a: float, b: float, tol: float) -> bool:
+    return abs(a - b) <= max(tol, 1e-9 * max(1.0, abs(b)))
+
+
+def _computed(chunk: str) -> float | None:
+    """The value of a calculation with numbers only, by the restricted evaluator (never
+    Python's), None when it cannot be read."""
+    chunk = chunk.strip()
+    if chunk.count("(") != chunk.count(")"):
+        chunk = chunk.strip("()").strip()
+    if not re.search(rf"\d\s*\)?\s*{_OPS}", chunk):
+        return None
+    try:
+        value = ex.evaluate(chunk.replace("^", "^"), {})
+    except Exception:  # noqa: BLE001 - not a calculation the parser reads: no claim
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _symbols(ask: str) -> set[str]:
+    """The symbols a question asks about (« $u_1$ », « $f(-2)$ », « R_{eq} »), flattened."""
+    out = set()
+    for chunk in re.findall(r"\$([^$]+)\$", ask):
+        out.add(_flat_symbol(chunk))
+    return {s for s in out if s and not re.fullmatch(r"[\d.,-]+", s)}
+
+
+def _flat_symbol(text: str) -> str:
+    text = _plain_numbers(text)
+    return re.sub(r"[\s(){}\\]", "", text).replace("mathrm", "").replace("text", "")
+
+
+def value_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """Q3 (DECISIONS 12/12 20 h 30): the value of a `number` answer written or said before its
+    question in the step: stated (« $u_1 = 4$ », « u un vaut quatre » with its symbol), or one
+    operation away (a calculation with numbers only whose value is the answer: « $u_1 = 0{,}5
+    \\times 2 + 3$ » then « Combien vaut $u_1$ ? »: the student only does the last operation).
+    A value stated about another symbol (« f(2) = 4 » before « Que vaut f(−2) ? ») is not one."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    answer = q.get("answer")
+    if not isinstance(answer, dict) or answer.get("type") != "number":
+        return []
+    value = answer.get("value")
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return []
+    tol = answer.get("tol") if isinstance(answer.get("tol"), int | float) else 0.0
+    symbols = _symbols(q["ask"])
+    ask_words = keywords(q["ask"])
+    out = []
+    for p in pieces(step, maths=True):
+        if p.beat < int(skip_first) or p.text.rstrip().endswith("?"):
+            continue
+        plain = _plain_numbers(p.text if p.where == "say" else p.text)
+        why = ""
+        if p.where != "say":
+            for m in _ARITH.finditer(plain):
+                got = _computed(m.group(0))
+                if got is not None and _close(got, float(value), tol):
+                    why = "one operation away (a calculation with numbers only)"
+                    break
+        if not why:
+            low = flat(plain) if p.where == "say" else plain
+            for m in _STATED.finditer(low):
+                try:
+                    got = float(m.group(1).replace(",", ".").replace("−", "-"))
+                except ValueError:
+                    continue
+                if not _close(got, float(value), tol):
+                    continue
+                before = low[: m.start()]
+                left = before.split("=")[-1] if "=" in before else before
+                tail = _flat_symbol(left)
+                named = bool(symbols) and any(sym in tail[-len(sym) - 2 :] for sym in symbols)
+                if p.where == "say":
+                    shared = {w for w in ask_words & keywords(p.text) if not w.isdigit()}
+                    named = named or bool(shared - _ASKING)
+                if named:
+                    why = "stated"
+                if why:
+                    break
+        if why:
+            how = "said" if p.where == "say" else f"written (`{p.el}`)"
+            out.append(
+                Problem(
+                    "given",
+                    str(step.get("id") or ""),
+                    f"beats[{p.beat}]",
+                    (p.el,) if p.el else (),
+                    f"answer_given: the value of the « À toi » question ({_fmt(float(value))})"
+                    f" is already {how} before it, {why}: {_quote(p.text)}. Give the premises"
+                    " (data, rule), never their application to the case asked: the student"
+                    " does the step that resists; the value comes in the solution",
                 )
             )
     return out
@@ -464,6 +602,7 @@ def problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
     (C4, R11: never written again), its sentences are not checked."""
     return [
         *given_problems(step, skip_first),
+        *value_problems(step, skip_first),
         *claim_problems(step, skip_first),
         *said_problems(step, skip_first),
     ]
@@ -476,7 +615,7 @@ def _faulty(step: dict, found: list[Problem]) -> list[Piece]:
     """The pieces at fault (found again from the problems' beats and quotes)."""
     beats = {int(m.group(1)) for p in found if (m := re.match(r"beats\[(\d+)\]", p.beat))}
     out = []
-    for piece in [*pieces(step), *pieces(step, written=False, clauses=False)]:
+    for piece in [*pieces(step, maths=True), *pieces(step, written=False, clauses=False)]:
         if piece.beat not in beats:
             continue
         if any(_quote(piece.text) in p.msg for p in found) and piece not in out:
@@ -552,7 +691,9 @@ def cut(step: dict, found: list[Problem]) -> tuple[dict, list[str], set[str]] | 
         el = _find_el(out, piece.el)
         if el is None:
             continue
-        if piece.where == "text":
+        if piece.where == "math":  # Q3: a formula is never cut in half
+            whole.add(piece.el)
+        elif piece.where == "text":
             keep = [s for s in sentences(el.get("text") or "") if s != piece.text]
             if keep:
                 el["text"] = " ".join(keep)

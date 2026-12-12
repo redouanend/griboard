@@ -1,10 +1,8 @@
 """S13z2: formulas said and written (minus signs, subscripts, k·m), no « etc. », figures."""
 
-import copy
-
 import pytest
 
-from app.generation.prompts import figure_error, figures_needed
+from app.generation.prompts import figure_error
 from app.scenario import ScenarioInvalid
 from app.scenario import validate_scenario as check_scenario
 from app.scenario.models import Header, Step
@@ -130,29 +128,23 @@ def test_situation_schema_is_asked_in_the_first_step():
     header = _header(5, schema_situation=True)
     assert "situation_schema" in figure_error(header, [], _step("s1", False))
     assert figure_error(header, [], _step("s1", True)) == ""
-    # nothing to draw (unit conversion): no schema forced
+    # Q3: any other exercise is asked to draw it by the prompt, signalled, never refused
     assert figure_error(_header(5), [], _step("s1", False)) == ""
 
 
-def test_a_lesson_draws_at_least_two_figures():
+def test_q3_no_more_count_of_two_figures():
+    """Q3: `too_few_figures` is gone (it made decorative figures); nothing asked later."""
     header = _header(4)
     none = [_step("s1", False), _step("s2", False)]
-    assert not figures_needed(header, none[:1], "s2")  # s3 and s4 can still draw them
-    assert figures_needed(header, none, "s3")
-    assert "too_few_figures" in figure_error(header, none, _step("s3", False))
-    assert figure_error(header, none, _step("s3", True)) == ""
-    one = [_step("s1", True), _step("s2", False), _step("s3", False)]
-    assert "too_few_figures" in figure_error(header, one, _step("s4", False))
+    assert figure_error(header, none, _step("s3", False)) == ""
+    assert figure_error(header, none, _step("s4", False)) == ""
 
 
-def test_the_next_step_is_asked_a_figure():
+def test_the_next_step_is_never_asked_a_figure_by_count():
     from app.generation.fil import FilSession
     from app.generation.prompts import LessonRequest, fil_next_message
 
     session = FilSession(LessonRequest("Résoudre 3x + 5 = 20.", "exercise", "", "explique"))
     session.header = _header(3)
     session.steps = [_step("s1", False), _step("s2", False)]
-    assert "cette étape en dessine une" in fil_next_message(session, "s2", "s3")
-    session.steps = [_step("s1", True), copy.deepcopy(_step("s2", True))]
-    session.steps[1].id = "s2"
     assert "cette étape en dessine une" not in fil_next_message(session, "s2", "s3")

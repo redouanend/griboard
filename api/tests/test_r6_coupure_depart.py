@@ -236,11 +236,11 @@ def test_the_fonts_are_loaded_at_startup_never_by_the_first_lesson() -> None:
 
 def test_diagrams_show_the_real_order_outside_the_base_prompt() -> None:
     from app.generation import prompts
-    from app.generation.prompts import FIL_DIAGRAM, LessonRequest, fil_start_message, system_prompt
+    from app.generation.prompts import FIL_SHOW, LessonRequest, fil_start_message, system_prompt
 
-    assert "chaîne" in FIL_DIAGRAM and "parallèles" in FIL_DIAGRAM and "boosting" in FIL_DIAGRAM
-    assert FIL_DIAGRAM not in system_prompt()  # the base prompt is unchanged
+    # Q3: FIL_DIAGRAM merged into FIL_SHOW (told once with the start)
+    assert "chaîne" in FIL_SHOW and "parallèles" in FIL_SHOW and "boosting" in FIL_SHOW
+    assert FIL_SHOW not in system_prompt()  # the base prompt is unchanged
     req = LessonRequest("C'est quoi le boosting ?", "notion")
-    assert FIL_DIAGRAM in fil_start_message(req, "interactif")
-    assert len(FIL_DIAGRAM) < 500  # a short rule (≈ 90 tokens)
+    assert FIL_SHOW in fil_start_message(req, "interactif")
     assert callable(prompts.fil_next_message)

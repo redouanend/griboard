@@ -30,16 +30,22 @@ def _mini(step_id: str) -> bool:
     return re.fullmatch(_MINI, step_id) is not None
 
 
-def exempt(plan: list[PlanItem], step_id: str, every: bool = False) -> bool:
+def exempt(
+    plan: list[PlanItem], step_id: str, every: bool = False, example_first: bool = False
+) -> bool:
     """The introduction (first step of the plan) and « À retenir » (the last step, or a step
     titled so) never get a question; mini-steps neither (answers to the student). E2: `every`
-    (the mock exam): a question on every step of the plan."""
+    (the mock exam): a question on every step of the plan. Q3 (DECISIONS 12/12 20 h 30):
+    `example_first` (a notion): the student is made to search only once an example was done,
+    so the step after the introduction (the example) asks nothing either."""
     ids = [p.id for p in plan if not _mini(p.id)]
     if step_id not in ids:
         return True
     if every:
         return False
     if step_id in (ids[0], ids[-1]):
+        return True
+    if example_first and len(ids) > 3 and step_id == ids[1]:
         return True
     item = next(p for p in plan if p.id == step_id)
     return "retenir" in item.title.casefold()
@@ -50,15 +56,16 @@ def with_questions(
     done: set[str],
     openers: set[str] | frozenset[str] = frozenset(),
     every: bool = False,
+    example_first: bool = False,
 ) -> list[PlanItem]:
     """The plan of the « Je participe » mode: a question on every step but the exempt ones
     (steps already written kept as they are). R8 (point 6): `openers`, the first step of
     another notion taken during the lesson, is an explanation too (the questions start again
-    at the step after it)."""
+    at the step after it). Q3: `example_first` (a notion): the example step explains too."""
     out = []
     for p in plan:
         if p.id not in done and not _mini(p.id):
-            explain = exempt(plan, p.id, every) or (p.id in openers and not every)
+            explain = exempt(plan, p.id, every, example_first) or (p.id in openers and not every)
             kind = "explain" if explain else "question"
             p = p.model_copy(update={"kind": kind}) if p.kind != kind else p
         out.append(p)
@@ -180,15 +187,32 @@ def question_problems(q: Question, before: str | None) -> list[str]:
         errors.append(f"`ask` is one short sentence ({ASK_MAX} characters at most)")
     if len(q.solution) > SOLUTION_MAX:
         errors.append(f"the solution is short: {SOLUTION_MAX} beats at most")
+    if q.answer.type == "choice" and numeric_choices(q.choices or []):
+        errors.append(  # Q3: a calculation is never an MCQ (the bench of 12/12)
+            "every choice is a number: a calculation is never an MCQ, ask it as a `calcul`"
+            " with a `number` answer (its `expr` checked)"
+        )
     return errors
+
+
+_NUMERIC_CHOICE = _rx(
+    r"^\s*(?:[A-Fa-f]\s*[.)]\s*)?[-−+]?\$?\s*\d[\d\s\u202f.,{}]*\$?\s*[^\s\d]{0,6}\s*$"
+)
+
+
+def numeric_choices(choices: list[str]) -> bool:
+    """Q3: every choice of a question is a number (with a short unit at most): a calculation
+    put as an MCQ (« 2 m/s », « 4 m/s », « 8 m/s »)."""
+    return len(choices) >= 2 and all(_NUMERIC_CHOICE.match(c) for c in choices)
 
 
 FIL_QUESTIONS_PLAN = (
     "Mode « Je participe » : **une question courte à chaque étape** du plan, sauf la 1re "
     "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan (ta règle "
-    "« 2 ou 3 questions » ne vaut pas ici). La 1re question d'une notion (étape 2) est une "
-    "**prédiction** (`predire`) ; dans un exercice, chaque pas commence par une question de "
-    "méthode."
+    "« 2 ou 3 questions » ne vaut pas ici). On fait chercher l'élève **sur le pas qui "
+    "résiste** : dans un exercice, « À ton avis, on fait quoi ? » avant la méthode, puis le "
+    "calcul ; dans une notion, **jamais avant un exemple** : l'étape 2 fait un exemple au "
+    "tableau (le code la met en `explain`), les questions viennent après."
 )
 FIL_MOCK_PLAN = (
     "Examen blanc : **chaque étape du plan est une question type examen** (`kind` `question`, "
@@ -203,22 +227,27 @@ FIL_QUESTION_GENRE = (
     "l'exemple ; `number` ou `expr`), `qcm` (QCM rapide : `choice` à **3** choix courts), "
     "`completer` (compléter le tableau : un mot ou un nombre manquant, écrit « … » au tableau ; "
     "`number`, ou `text` avec ce seul mot comme critère). La solution part de l'**erreur la "
-    "plus tentante** (« On pourrait penser à … parce que … », entourée en rouge "
-    "`#C0392B`).{previous}"
+    "plus fréquente** à ce niveau (« On pourrait penser à … ») : écrite, barrée (`strike`), "
+    "réfutée par une vraie raison (unité, ordre de grandeur, contre-exemple), puis la bonne "
+    "réponse encadrée.{previous}"
 )
-# P2 (feedback 93): the first question of the lesson is a prediction (guessed before shown)
-FIRST_GENRE = "C'est la 1re question de la leçon : une prédiction (`predire`)."
+# P2 (feedback 93): the first question of a notion; Q3: after the example, never before it
+FIRST_GENRE = (
+    "C'est la 1re question de la leçon, après l'exemple : l'élève refait ce que l'exemple "
+    "vient de montrer sur un autre cas, ou prédit la suite d'un mécanisme déjà vu."
+)
 
 
 # P2 (method of the exercises, chat 11/12): an exercise asks the method before each step
 # of the resolution, then the student computes, and checks the result at the end
 METHOD_NOTE = (
-    "Mon exercice : **avant chaque pas, demande d'abord ce qu'on fait** (question de méthode, "
-    "souvent `qcm` : « Pour enlever le −7, quelle opération fais-tu des deux côtés ? »), jamais "
-    "la réponse en premier ; une fois la méthode trouvée, c'est l'élève qui fait le calcul "
-    "(`calcul`) ; une erreur : corrige en disant pourquoi, puis il recalcule ; la dernière "
-    "question lui fait **vérifier** le résultat. Entoure ou surligne au "
-    "tableau l'élément sur lequel on agit (le −7), et coche (`tick`) la grande étape finie."
+    "Mon exercice : **sur le pas qui résiste, demande d'abord ce qu'on fait** (« À ton avis, "
+    "on fait quoi ? », question de méthode, souvent `qcm` : « Pour enlever le −7, quelle "
+    "opération fais-tu des deux côtés ? »), jamais la réponse en premier ; une fois la "
+    "méthode trouvée, c'est l'élève qui fait le calcul (`calcul`) ; une erreur : corrige en "
+    "disant pourquoi, puis il recalcule ; la dernière question lui fait **vérifier** le "
+    "résultat. Entoure ou surligne au tableau l'élément déjà écrit sur lequel on agit (le "
+    "−7), et coche (`tick`) la grande étape finie."
 )
 
 

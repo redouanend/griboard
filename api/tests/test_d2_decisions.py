@@ -116,7 +116,8 @@ async def test_a_failed_redraw_leaves_the_figure_out_as_before(answer) -> None:
     g, main, _ = _generator(answer)
     step = await _s2(g)
     assert "f_schema" not in definitions(step)
-    assert WITHOUT_FIGURE in json.dumps(step, ensure_ascii=False)
+    # Q3: the beat about it goes with it (never « sans dessin » said alone)
+    assert WITHOUT_FIGURE not in json.dumps(step, ensure_ascii=False)
     figure = [r for r in g.records if r.role == "figure"]
     assert [r.outcome for r in figure] == ["illisible"]
 

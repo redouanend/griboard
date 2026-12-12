@@ -65,10 +65,12 @@ BUDGET_USD = 1.5
 OUT_DIR = recette.REPO / "docs" / "retours" / "P2"
 
 # the rules the prompts must carry (checked in what is sent to the model)
-RULE_SYSTEM = ("situation concrète", "prédiction tôt", "erreur la plus tentante", "Autrement dit")
-RULE_FIRST = "une prédiction (`predire`)"
+# Q3 (DECISIONS 12/12 20 h 30): the search on the step that resists, after an example in a
+# notion; the most frequent error written, struck out and refuted
+RULE_SYSTEM = ("situation concrète", "pas qui résiste", "erreur la plus fréquente", "Autrement dit")
+RULE_FIRST = "après l'exemple"
 RULE_TRAP = "On pourrait penser à"
-RULE_METHOD = "avant chaque pas, demande d'abord ce qu'on fait"
+RULE_METHOD = "sur le pas qui résiste, demande d'abord ce qu'on fait"
 
 _SITUATION = (
     "imagine",

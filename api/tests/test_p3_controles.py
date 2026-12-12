@@ -11,7 +11,8 @@ from app.generation.controls import claim_of, cut, monotone, problems, said_rule
 from app.generation.fil import FilGenerator, FilSession
 from app.generation.prompts import (
     FIL_QUESTION_RULE,
-    FIL_RIGOR,
+    FIL_SHOW,
+    FIL_SHOW_AGAIN,
     LessonRequest,
     fil_start_message,
     system_prompt,
@@ -369,11 +370,13 @@ def test_every_recorded_scenario_passes_the_controls():
 
 
 def test_the_rules_are_told_au_fil_not_in_the_base_prompt():
-    assert "avant" in FIL_QUESTION_RULE and "plus tôt dans l'étape" in FIL_QUESTION_RULE
-    assert "pour x positif" in FIL_RIGOR and "je ne trace aucune droite" in FIL_RIGOR
-    assert FIL_RIGOR in fil_start_message(LessonRequest("La dérivée."), "interactif")
-    assert FIL_RIGOR not in system_prompt()
-    assert len(FIL_RIGOR) < 400
+    # Q3: « jamais la réponse avant la question », the code checks it
+    assert "Jamais la réponse avant la question" in FIL_QUESTION_RULE
+    # Q3: FIL_RIGOR merged into FIL_SHOW (told with the start), one line with each step
+    assert "pour x positif" in FIL_SHOW and "je ne trace aucune droite" in FIL_SHOW
+    assert FIL_SHOW in fil_start_message(LessonRequest("La dérivée."), "interactif")
+    assert FIL_SHOW not in system_prompt()
+    assert len(FIL_SHOW_AGAIN) < 300
 
 
 def test_f1_beats_already_sent_are_never_checked() -> None:
