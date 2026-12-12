@@ -365,9 +365,9 @@ def test_forbidden_content_is_refused_without_action() -> None:
 def test_the_bench_in_speech_mode_holds_every_case_without_asking_again() -> None:
     out = io.StringIO()
     results = run(banc.run_parole(out=out))
-    assert len(results) == 77
+    assert len(results) == 78  # R32: one more case (r32-plutot-derivee-double)
     assert [c.name for c, bad, _ in results if bad] == []
-    assert "77/77 cas tenus, 0 redemandé" in out.getvalue()
+    assert "78/78 cas tenus, 0 redemandé" in out.getvalue()
     assert all(o.acted is None or o.acted.calls <= 2 for _, _, o in results)
     assert banc.main(["--mode", "parole", "--cas", "r28-derivee"]) == 0
 
