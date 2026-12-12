@@ -4,7 +4,7 @@
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 // S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
 // over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
-import { pauseCardShown } from "./pause";
+import { holdOnlyAsked, pauseCardShown } from "./pause";
 import { actionRequest, faster, slower } from "./chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactElement } from "react";
@@ -89,7 +89,7 @@ import { FluidityMeter, postFluidity } from "./fluidite";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
-import { CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, redrawTarget, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
+import { completeOrder, CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, orderOpen, redrawTarget, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -233,7 +233,8 @@ export interface HandReply {
   said?: boolean; // already said aloud, or nothing to say (I2: a silence): no wait
   slower?: boolean; // I2: the decision's « ralentir »: the lesson one speed lower
   faster?: boolean; // I2: the decision's « accelerer »: one speed higher
-  hold?: boolean; // I2: the decision waits (« attendre », « hold », « pause ») or failed: the lesson stays paused, never resumes by itself
+  hold?: boolean; // I2: the decision waits (« attendre », « hold », « pause ») or failed; R33: kept only when the student asked to wait, or a question asked (`holdOnlyAsked`)
+  leaves?: boolean; // R33: another board opens (« Mon cours »): the lesson stays paused
   show?: string[]; // S13v: the board elements pointed at while it is said (oral first)
   erase?: string[]; // I3: the board elements the decision erases (as it is said)
   ask?: boolean; // R2: false: the decision says it was no question (never pinned « Ta question »)
@@ -2036,6 +2037,41 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     closeHand(!hold);
   };
+  /** R33 (trial of 12/12 17 h 45): an order to move in the lesson cut before what it is about
+   * (« retourne à l'étape »): « Quelle étape ? » (a cached phrase), then the box waits for the
+   * reply, joined to the order (`completeOrder`, in `sendHand`). Never sent to the tutor as it
+   * is, never the « Petite pause » card. */
+  const openOrder = useRef("");
+  const askStep = async (text: string) => {
+    hooks.current?.onForget?.(); // an answer prepared from provisional words: cancelled
+    if (handNow.current === "waiting") {
+      window.clearTimeout(handTimer.current);
+      p.setPlaying(false);
+    }
+    setHand("answering");
+    handNow.current = "answering";
+    const gen = cutFlow.begin();
+    cutFlow.to(gen, "reaction");
+    const cut = () => !cutFlow.live(gen);
+    window.dispatchEvent(new Event(STUDENT_ACTION));
+    showHeard(text);
+    heardGone(false);
+    setHandReply("");
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    const phrase = await Promise.resolve(hooks.current?.onConfirm?.("quelle_etape")).catch(() => null);
+    if (cut()) return;
+    const said = phrase?.text || "Quelle étape ?";
+    oralTimes.note({ annonce: said }); // Q1: what the tutor said
+    setHandReply(said);
+    setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: said }]);
+    if (phrase?.url) await Promise.resolve(hooks.current?.onSayUrl?.(phrase.url, said)).catch(() => undefined);
+    else await new Promise((res) => window.setTimeout(res, 900));
+    if (cut()) return;
+    openOrder.current = text;
+    setHandReply("");
+    handNow.current = "open";
+    awaitReply(); // the box open, listening: his reply completes the order
+  };
   /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
   const falseAlarm = () => {
     if (handNow.current === "answering" || handNow.current === "checking") return;
@@ -2149,7 +2185,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const checking = !!checkAsked.current; // a check, « On reprend ? », the scale: an answer
     const presented = presentedAt(h?.seg ?? pos.seg);
     checkAsked.current = "";
-    const text = composed(heard);
+    // R33: the reply to « Quelle étape ? » completes the order it was asked for
+    const opened = openOrder.current;
+    openOrder.current = "";
+    const text = opened ? completeOrder(opened, composed(heard)) : composed(heard);
     draftPrefix.current = "";
     stopAwaiting();
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
@@ -2162,7 +2201,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // R19: a simple order (the whole sentence), never the answer to a question or a check
     // R32 (trial of 12/12): « retourne à l'étape une » is never an answer: a going back to a
     // step is an order also after a check (« C'est plus clair ? ») or at a question
-    const found = direct && !again && !verify && !typedAsk && live?.onOrder ? matchOrder(text) : null;
+    const direct33 = direct && !again && !verify && !typedAsk && !!live?.onOrder;
+    // R33: an order to move cut before what it is about: « Quelle étape ? » (asked once)
+    if (direct33 && !opened && orderOpen(text)) {
+      oralTimes.note({ ordre: "incomplet" }); // Q1
+      return void askStep(text);
+    }
+    const found = direct33 ? matchOrder(text) : null;
     const goesBack = found?.ordre === "etape" || found?.ordre === "precedente";
     const order = found && (goesBack || (!checking && !(p.waiting && !!question && !asking))) ? found : null;
     if (order) {
@@ -2205,7 +2250,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return k ? { text: "", voiceUrl: null, said: true, resume: k, ask: false } : (r ?? answer);
     });
     void decided
-      .then(async (r) => {
+      .then(async (got) => {
+        // R33 (DECISIONS 12/12 17 h 50): never a pause the student did not ask for
+        const r = holdOnlyAsked(got, text);
         // R19: the sentence said leaves the bar 1.5 s after the action, 6 s when nothing was
         // done or the tutor did not understand
         heardGone(!r.unclear && r.text !== HAND_FAULT && !!(r.text || r.acts?.length || r.erase?.length || r.slower || r.faster || r.stepBack || r.jump || r.hold || r.resume));
@@ -2588,7 +2635,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     probeRef.current = probe;
   });
   // S13u: it also listens while an answer is said (« answering »): a voice then cuts the answer
-  const sentinelOn = listenWanted && micLive && micKind() === "speech" && ((status === "playing" && !hand) || hand === "answering" || answerAwaited) && !judging && !listening;
+  // R33 (trial of 12/12 17 h 45, turn 11): also while the lesson is paused: opened only on a
+  // voice heard, the recognition missed the first word (« retourne à l'étape 3 » came as « à
+  // l'étape 2 ou 3 »)
+  const pausedIdle = status === "paused" && started && !p.waiting && !hand;
+  const sentinelOn = listenWanted && micLive && micKind() === "speech" && ((status === "playing" && !hand) || pausedIdle || hand === "answering" || answerAwaited) && !judging && !listening;
   useEffect(() => {
     if (!sentinelOn) {
       dropSentinel();
@@ -2820,7 +2871,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
     // R13 (point 80): the box kept open after an answer that asked something, while the question
     // of the step is still open: the text is an answer (or a question, R12), sent to `/reponse`
-    if (hand === "open" && awaiting.current && questionOpen.current && live?.onJudge) {
+    if (hand === "open" && awaiting.current && questionOpen.current && live?.onJudge && !openOrder.current) {
       closeHand(false);
       const entry = { seg: pos.seg, who: "eleve" as const, text };
       setLog((l) => [...l, entry]);

@@ -2225,8 +2225,27 @@ def _presented(session: FilSession, body: HandBody) -> PresentationState:
     )
 
 
+PLAN_SAID_CHARS = 120  # R33: the start of what a step said, shown with its title
+
+
+def plan_lines(session: FilSession) -> list[str]:
+    """R33 (trial of 12/12 17 h 45): the plan as the decision sees it: each title and, for a
+    step already written, the start of what it said (an order that describes the step, « là où
+    tu parlais de la pente », finds it). Model text, never the student's."""
+    if session.header is None:
+        return []
+    said = {s.id: " ".join(" ".join(b.say for b in s.beats).split()) for s in session.steps}
+    out = []
+    for p in session.header.plan:
+        text = said.get(p.id, "")
+        if len(text) > PLAN_SAID_CHARS:
+            text = text[:PLAN_SAID_CHARS].rsplit(" ", 1)[0] + "…"
+        out.append(f"{p.title} — « {text} »" if text else p.title)
+    return out
+
+
 def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, spec, llm) -> dict:
-    plan = [p.title for p in session.header.plan] if session.header else []
+    plan = plan_lines(session)
     title = ""
     if session.header is not None:
         title = next((p.title for p in session.header.plan if p.id == body.after), "")

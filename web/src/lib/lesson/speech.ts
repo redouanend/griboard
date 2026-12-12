@@ -7,7 +7,7 @@
 import { speechEnd } from "./endpoint";
 import { timed } from "./freeze";
 import { SPEECH_END_LONG_MS, VOICE_LEVEL } from "./interrupt";
-import { matchOrder } from "./orders";
+import { matchOrder, ORDER_OPEN_MS, orderOpen } from "./orders";
 import { streamOn, withStream } from "../micro/flux";
 import { speechStarted } from "../micro/reveil";
 
@@ -43,16 +43,18 @@ export type DoneHow = "definitif" | "anticipe" | "remplace";
 // a direct order cut by the recognition (« retourne à l'étape », « passe à l'étape »): with
 // one of these words it is an order, so it waits for the stable text too
 const ORDER_TAILS = ["2", "suivante", "precedente", "tableau"];
-/** R19: words that are, or are about to be, a direct order. */
+/** R19: words that are, or are about to be, a direct order. R33: an order to move in the
+ * lesson not finished yet (« retourne à ») too: never sent on the provisional words. */
 export function orderLike(text: string): boolean {
   if (!text.trim()) return false;
-  return !!matchOrder(text) || ORDER_TAILS.some((tail) => !!matchOrder(`${text} ${tail}`));
+  return !!matchOrder(text) || orderOpen(text) || ORDER_TAILS.some((tail) => !!matchOrder(`${text} ${tail}`));
 }
 
 /** STT2: the silence (ms, heard by our detection) after which these words are the final text.
  * `stable`: the recognition made them final already; `waitOpen`: the wait of a sentence that
- * visibly goes on (the lesson's `endMs`). */
+ * visibly goes on (the lesson's `endMs`). R33: an order not finished: ORDER_OPEN_MS at least. */
 export function earlyWait(text: string, stable: boolean, waitOpen: number): number {
+  if (orderOpen(text)) return Math.max(waitOpen, ORDER_OPEN_MS);
   const why = speechEnd(text.trim(), { final: true }).why;
   if (why === "ouverte") return Math.max(waitOpen, EARLY_SILENCE_MS);
   return why === "finie" || stable ? EARLY_SILENCE_MS : EARLY_NEUTRAL_MS;
@@ -337,8 +339,9 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
     if (opts.autoSend !== false)
       silence = setTimeout(() => {
         auto = true;
+        if (orderLike(heard)) wantStable = true; // R33: its final result, once (no second stop)
         rec.stop();
-      }, opts.endMs?.(heard, !interim.trim() && finals.length > 0) ?? opts.silenceMs ?? MIC_SILENCE_MS);
+      }, Math.max(opts.endMs?.(heard, !interim.trim() && finals.length > 0) ?? opts.silenceMs ?? MIC_SILENCE_MS, orderOpen(heard) ? ORDER_OPEN_MS : 0)); // R33
   };
   rec.onerror = (e) => {
     if (e.error === "no-speech" || e.error === "aborted") return; // onend follows

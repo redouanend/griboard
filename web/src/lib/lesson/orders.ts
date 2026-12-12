@@ -97,6 +97,45 @@ export function matchOrder(text: string): Order | null {
   return null;
 }
 
+// R33 (trial of 12/12 17 h 45): « retourne à » then « retourne à l'étape » went to the tutor
+// with no step. A sentence that starts as an order to move in the lesson and has nothing yet
+// after its verb but small words (« à », « l'étape », « là où »…) is an order not finished: the
+// listening waits for its end (ORDER_OPEN_MS of silence), and one still not finished is asked
+// « Quelle étape ? » (never sent to the tutor as it is, never a pause).
+export const ORDER_OPEN_MS = 2000;
+const NAV_OPEN = new RegExp(
+  "^(?:on )?(?:retourne|retourner|retournes|retournons|reviens|revient|revenir|revenons|va|vas|aller|allons|"
+  + "passe|passer|passons|recommence|recommencer|repars|repartir|remonte|recule)(?: (?<rest>.*))?$",
+);
+const LINKS = new Set([
+  "a", "au", "aux", "l", "la", "le", "les", "en", "vers", "jusqu", "jusque", "etape", "numero", "n", "partie",
+  "section", "de", "du", "d", "moi", "nous", "y", "ou",
+]);
+
+/** R33: the words start an order to move in the lesson and wait for what it is about
+ * (« retourne à », « reviens à l'étape », « passe à »); a whole order, or one that names
+ * something (« retourne là où tu parlais de la pente »): false. Pure. */
+export function orderOpen(text: string): boolean {
+  const words = cleanOrder(text);
+  if (!words || matchOrder(text)) return false;
+  const found = NAV_OPEN.exec(words);
+  if (!found) return false;
+  return (found.groups?.rest ?? "").split(" ").filter(Boolean).every((w) => LINKS.has(w));
+}
+
+/** R33: the reply to « Quelle étape ? » joined to the order it completes: the reply when it is
+ * an order itself (« l'étape 3 » is not, « retourne à la 3 » is), else the verb's words with it
+ * (« retourne à l'étape » + « trois », « retourne à » + « la précédente »); the first of them
+ * that is a whole order, else the order and the reply as one sentence (for the tutor). */
+export function completeOrder(open: string, reply: string): string {
+  const said = reply.trim();
+  if (!said || matchOrder(said)) return said;
+  const words = cleanOrder(open);
+  const verb = NAV_OPEN.test(words) ? words.split(" ").slice(0, words.startsWith("on ") ? 2 : 1).join(" ") : "";
+  const tries = [`${open.trim()} ${said}`, ...(verb ? [`${verb} a ${said}`, `${verb} a l etape ${said}`] : [])];
+  return tries.find((t) => !!matchOrder(t)) ?? `${open.trim()} ${said}`;
+}
+
 /** The orders that need the API's answer before they are carried out (the plan, its steps). */
 export const needsApi = (o: Order): boolean => o.ordre === "etape" || o.ordre === "precedente" || o.ordre === "suivante";
 

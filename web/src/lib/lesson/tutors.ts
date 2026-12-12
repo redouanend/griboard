@@ -18,6 +18,8 @@ export const SITUATIONS = [
   "recommence",
   // R28: « Tu as besoin d'autre chose ? » before the board closes
   "autre_chose",
+  // R33: an order to go back cut before its step (« retourne à l'étape »): « Quelle étape ? »
+  "quelle_etape",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

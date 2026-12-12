@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OralTimes, postOralTimes, postOralTrace } from "./oral";
+import { ORDER_OPEN_MS } from "./orders";
 import { EARLY_GRACE_MS, EARLY_NEUTRAL_MS, EARLY_SILENCE_MS, earlyEnd, listen, orderLike, WORDS_LAG_MS, type ListenOptions, type Recognition } from "./speech";
 
 class SlowRecognition implements Recognition {
@@ -174,7 +175,9 @@ describe("STT2: the final text on our silence (Chrome)", () => {
     const rec = SlowRecognition.last;
     speak(rec, "retourne à l'étape");
     vi.advanceTimersByTime(EARLY_SILENCE_MS + EARLY_GRACE_MS + 500);
-    expect(rec.stops).toBe(1); // the final result asked for at once
+    expect(rec.stops).toBe(0); // R33: an order not finished waits for its end (2 s of silence)
+    vi.advanceTimersByTime(ORDER_OPEN_MS);
+    expect(rec.stops).toBe(1); // then the final result asked for at once
     expect(done(log)).toEqual([]); // never « retourne à l'étape » alone
     rec.hear("retourne à l'étape deux", true);
     expect(done(log)).toEqual(["done:retourne à l'étape deux:auto:definitif"]);

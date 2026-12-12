@@ -1438,3 +1438,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure : `fin_texte` (`definitif`, `anticipe`, `remplace`) avec les temps ; `/cout` → `texte_final` (p50, p95, cible 0,8 s).
 - `MISTRAL_FLUX_MODEL` : `voxtral-mini-transcribe-realtime-3` par défaut.
 - Tests : `test_stt2_chrome.py` 4, Vitest `stt2.test.ts` 13 ; e2e `micro`, `s13y`, `r19-ordres`, `stt1-flux`, `lecon-nouvelle`, `reponses` verts.
+
+## R33 — Ordres coupés, jamais de pause seule (12/12/2026, branche `r33-ordres`)
+- Essai 17 h 45 : « retourne à » et « retourne à l'étape » partaient au tuteur sans numéro ; « retourne à l'étape 3 » arrivait comme « à l'étape 2 ou 3 ».
+- Un ordre de navigation pas fini (`orderOpen`) attend 2 s de silence puis le définitif ; toujours pas fini : « Quelle étape ? » (`quelle_etape`), la réponse complète l'ordre (`completeOrder`). Un ordre entier finit plus vite.
+- Un ordre décrit va à la décision, qui voit le plan numéroté avec le début de chaque étape écrite (`plan_lines`) ; elle hésite : « Tu veux dire l'étape N (titre) ? » sans pause.
+- Début perdu (tour 11) : la leçon était en pause, l'écoute ne s'ouvrait que sur la voix ; elle tourne maintenant aussi pendant une pause.
+- Jamais de pause seule : `holdOnlyAsked` (pause seulement si l'élève la demande, ou s'il doit répondre) ; échec, décision absente, `hold` du modèle : la leçon reprend. Inventaire des pauses dans ETAT.
+- Tests : pytest 2862 + 3 sautés (`test_r33_ordres.py` 3), Vitest 1271 (`r33.test.ts` 9) ; e2e `r33-ordres` 4/4 (nouveau), `r19-ordres`, `s13y`, `micro`, `r10-reprise`, `reponses`, `lecon-nouvelle`, `stt1-flux` verts. Aucun appel réel.

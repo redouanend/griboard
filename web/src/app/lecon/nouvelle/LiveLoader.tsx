@@ -1245,7 +1245,7 @@ export function LiveLoader() {
       const url = typeof voice?.url === "string" ? voice.url : null;
       if (url) await sayUrl(url, String(out.dit ?? ""));
       void openExamNotion(req.exam, out.examen_rang, now.current.id);
-      return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, ask: false };
+      return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, leaves: true, ask: false }; // R33: the page is left
     }
     const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || HAND_FAULT;
     const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
