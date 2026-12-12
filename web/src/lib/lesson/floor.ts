@@ -6,6 +6,18 @@
 
 export interface Holder {
   stop: () => void;
+  /** R32: the voice still plays (or is starting). A holder whose sound was paused or ended
+   * without its end being seen (paused by the browser) no longer holds the floor: before, it
+   * held it for ever and every beat of the steps went on without sound. */
+  live?: () => boolean;
+}
+
+/** R32: how long a phrase may take to start playing (loading) before it is taken as gone. */
+export const START_GRACE_MS = 4000;
+
+/** R32: `live` for a phrase played by `audio` since `since` (performance.now()). */
+export function playing(audio: { paused: boolean; ended: boolean }, since: number, now: () => number = () => performance.now()): () => boolean {
+  return () => !audio.ended && (!audio.paused || now() - since < START_GRACE_MS);
 }
 
 export class VoiceFloor {
@@ -63,6 +75,29 @@ export class VoiceFloor {
     return this.student;
   }
 
+  /** R32: the holders whose voice is gone (paused or ended unseen) are let go. */
+  private prune(): void {
+    for (const h of [...this.holders]) {
+      let alive = true;
+      try {
+        alive = h.live ? h.live() : true;
+      } catch {
+        alive = false;
+      }
+      if (alive) continue;
+      this.holders.delete(h);
+      this.dropped += 1;
+      try {
+        h.stop(); // its promise resolves: nothing waits for it any more
+      } catch {
+        /* gone */
+      }
+    }
+  }
+
+  /** R32: how many holders were let go because their voice was gone (journal, tests). */
+  dropped = 0;
+
   /** `holder` starts speaking: every other voice stops. Returns the release. */
   claim(holder: Holder): () => void {
     const card = this.cardHolders.has(holder);
@@ -94,6 +129,7 @@ export class VoiceFloor {
 
   /** Another voice than `holder` holds the floor. */
   busy(holder?: Holder): boolean {
+    this.prune();
     const card = !!holder && this.cardHolders.has(holder);
     if ((this.student || this.cards > 0) && !card) return true;
     for (const h of this.holders) if (h !== holder) return true;
@@ -105,6 +141,7 @@ export class VoiceFloor {
     this.holders.clear();
     this.student = false;
     this.cards = 0;
+    this.dropped = 0;
   }
 
   /** How many voices hold the floor (at most one). */

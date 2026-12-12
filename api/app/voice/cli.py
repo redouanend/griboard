@@ -170,6 +170,7 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     from app.providers.voices import estimate
     from app.voice.gribou import get_gribou
     from app.voice.lesson import DEFAULT_CACHE_DIR, LessonVoice, VoiceCache, fingerprint
+    from app.voice.speech import spoken_text
     from app.voice.tutors import get_tutors
 
     settings = get_settings()
@@ -202,8 +203,13 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
             tts = build_tts(settings, "fake") if args.simule else get_tts(provider=spec.provider)
         voice = LessonVoice(spec, tts, cache, priority=Priority.LIBRARY, series=series)
         for key in keys:
-            text = phrase_of(key) or ""
-            if cache.get(fingerprint(spec, text)) is not None:
+            # R32: cached as the routes say it (`spoken_text`): `?cache=seul` finds it
+            # (a phrase cached as written before R32 is kept: `cached_beat` finds it too)
+            written = phrase_of(key) or ""
+            text = spoken_text(written)
+            if not text:
+                continue
+            if any(cache.get(fingerprint(spec, t)) is not None for t in (text, written)):
                 kept += 1
                 continue
             if spent + estimate(spec, text) > args.budget:

@@ -463,8 +463,18 @@ class LessonVoice:
         text = spoken_text(say)
         if not text:
             return None
-        digest = fingerprint(self.spec, text)
-        said = self.cache.get(digest)
+        said, digest = None, ""
+        # R32: the text said (`spoken_text`, as `beat` says it), then the text as written: before
+        # R32, `voix relances` cached the phrases as written (« Pas grave, on regarde ensemble ! »
+        # with its space before « ! »), so `?cache=seul` never found them; then the backup voice
+        for spec in [self.spec, *([self.backup[0]] if self.backup else [])]:
+            for variant in dict.fromkeys([text, normalized(say)]):
+                digest = fingerprint(spec, variant)
+                said = self.cache.get(digest)
+                if said is not None:
+                    break
+            if said is not None:
+                break
         if said is None:
             return None
         await self._served(text, "", digest, said)

@@ -1,0 +1,125 @@
+"""R32 (trial of 12/12, 5 h 55): the API side of the session's bugs. FakeTTS: no paid call."""
+
+import argparse
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    from fastapi.testclient import TestClient
+
+    from app.config import get_settings
+    from app.main import app
+    from app.routes import generation
+
+    monkeypatch.setenv("LLM_PROVIDER", "simule")
+    monkeypatch.setenv("TTS_PROVIDER", "fake")
+    monkeypatch.setenv("VOIX_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("DATABASE_URL", "")
+    get_settings.cache_clear()
+    generation._CACHES.clear()
+    try:
+        yield TestClient(app)
+    finally:
+        get_settings.cache_clear()
+        generation._CACHES.clear()
+
+
+def _files(folder: Path) -> list[str]:
+    return sorted(p.name for p in folder.iterdir())
+
+
+async def _relances(tmp_path: Path, tuteur: str) -> None:
+    from tests.test_s11d import CountingTTS, limited
+
+    from app.voice.cli import relances
+
+    one = limited(CountingTTS())
+    args = argparse.Namespace(tuteur=tuteur, budget=10.0, sortie=tmp_path, simule=True)
+    assert await relances(args, tts_for=lambda spec: one) == 0
+
+
+async def test_every_gribou_phrase_cached_by_relances_is_found_from_the_cache_only(client, tmp_path):
+    """Point 2: « Pas grave, on regarde ensemble ! » (`faux.2`) was cached as written by
+    `voix relances` and looked up as said (`spoken_text`: no space before « ! »): never found."""
+    from app.voice.gribou import get_gribou
+
+    await _relances(tmp_path, "gribou")
+    files = _files(tmp_path)
+    keys = [k for k in get_gribou().keys() if not k.startswith("visite.")]
+    assert "faux.2" in keys and "entree.5" in keys
+    for key in keys:
+        got = client.get(f"/voix/gribou/dire/{key}?cache=seul").json()
+        assert got["url"], key
+    assert _files(tmp_path) == files  # nothing said now
+
+
+async def test_a_tutor_reaction_cached_by_relances_is_found_from_the_cache_only(client, tmp_path):
+    await _relances(tmp_path, "lea")
+    for key in ("bonne.0", "erreur.0", "erreur.1"):
+        assert client.get(f"/voix/tuteurs/lea/dire/{key}?cache=seul").json()["url"], key
+
+
+async def test_a_phrase_cached_as_written_before_r32_is_still_found(client, tmp_path):
+    """The caches made before R32 (text as written) stay usable, never paid again."""
+    from app.config import get_settings
+    from app.providers.voices import get_voices
+    from app.routes.generation import lesson_voice
+    from app.voice.gribou import get_gribou
+
+    settings = get_settings()
+    gribou = get_gribou(settings)
+    text = gribou.phrase("faux.2")
+    assert text == "Pas grave, on regarde ensemble !"
+    voice = lesson_voice(settings, gribou.voice, "", "", True)
+    assert get_voices(settings)[gribou.voice] == voice.spec
+    said = await voice.say(text)  # as `voix relances` said it before R32
+    assert said is not None
+    got = client.get("/voix/gribou/dire/faux.2?cache=seul").json()
+    assert got["url"] == said.url
+    # and `voix relances` does not say it again
+    from tests.test_s11d import CountingTTS, limited
+
+    from app.voice.cli import relances
+
+    tts = CountingTTS()
+    args = argparse.Namespace(tuteur="gribou", budget=10.0, sortie=tmp_path, simule=True)
+    await relances(args, tts_for=lambda spec: limited(tts))
+    assert tts.calls and not [t for t in tts.calls if "Pas grave" in t]
+
+
+# --- point 7: /admin/tableau without migration 0021 -----------------------------------------
+
+from tests.test_b0b_temps import env, google, run  # noqa: E402, F401 (the fixture)
+from tests.test_b0h import client as admin_client  # noqa: E402, F401
+from tests.test_b0h import paying  # noqa: E402, F401
+
+
+def test_admin_board_says_the_migration_is_missing(admin_client) -> None:  # noqa: F811
+    """The trial's 500: `start_delays` (migration 0021) missing on the PC. Now a 503 that says
+    what to do."""
+    from sqlalchemy import text
+
+    google(admin_client)
+    assert admin_client.get("/admin/tableau").status_code == 200
+
+    async def drop(db):
+        await db.execute(text("DROP TABLE start_delays"))
+        await db.commit()
+
+    run(admin_client, drop)
+    res = admin_client.get("/admin/tableau")
+    assert res.status_code == 503
+    body = res.json()
+    assert body["code"] == "migration"
+    assert "start_delays" in body["detail"] and "alembic upgrade head" in body["detail"]
+
+
+def test_missing_schema_reads_sqlite_and_postgres_errors() -> None:
+    from app.routes.admin import missing_schema
+
+    assert missing_schema(Exception("no such table: start_delays"))
+    assert missing_schema(Exception('relation "start_delays" does not exist'))
+    assert missing_schema(Exception("connection refused")) is None

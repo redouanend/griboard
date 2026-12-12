@@ -1,4 +1,4 @@
-import { floor } from "./floor";
+import { floor, playing } from "./floor";
 // S11d: the four tutors (GET /api/voix/tuteurs), their phrases said in their voice
 // (GET /api/voix/tuteurs/{id}/dire/{key}: the card preview, the relances), and the spoken start
 // of a lesson « au fil » (« Voyons ça… », the statement, the plan) played while step 1 is
@@ -164,6 +164,7 @@ export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () =>
         audio.pause();
         done(false);
       },
+      live: playing(audio, performance.now()), // R32: a phrase gone unseen never holds the floor
     };
     // R15: the preview of the card of the tutors speaks while the lesson is held behind it
     release = floor.claim(opts.card ? floor.markCard(holder) : holder);

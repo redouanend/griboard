@@ -109,6 +109,8 @@ export class VoiceClock {
     if (this.phase === "wait") {
       if (this.heard) this.phase = "play";
       else if (now - this.waitFrom >= VOICE_WAIT_MS) {
+        // R32: said in the console (the next trial names the cause of a step without voice)
+        if (floor.busy(this.holder)) console.warn("[griboard] voix d'une phrase de l'étape sautée : une autre voix garde la parole");
         this.phase = "silent";
         a.pause();
         this.dropFloor();

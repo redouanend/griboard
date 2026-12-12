@@ -58,6 +58,7 @@ export interface Fake {
   verdictDelay?: number; // R27: …/reponse answers this many ms after it is asked
   replanAt?: number; // R27: only the intervention of this rank (from 1) rewrites the plan (default: each one)
   miniDo?: unknown[]; // R25: what the first beat of the mini-step q1 writes (asides, a note…)
+  gribouSound?: number; // R32: Gribou's opening phrase has a sound of this many seconds (else none)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -76,6 +77,21 @@ export async function fakeFil(page: Page, fake: Fake) {
     const onPage: Record<string, string> = {}; // R18: mini-step -> the first step of its page
     let failed = 0;
     const orig = window.fetch.bind(window);
+    /** S11c: `seconds` of silence as a WAV data URL. */
+    function wav(seconds: number): string {
+      const rate = 8000;
+      const n = Math.round(seconds * rate);
+      const buf = new DataView(new ArrayBuffer(44 + n * 2));
+      const put = (o: number, t: string) => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+      put(0, "RIFF"); buf.setUint32(4, 36 + n * 2, true); put(8, "WAVE"); put(12, "fmt ");
+      buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+      buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true);
+      buf.setUint16(34, 16, true); put(36, "data"); buf.setUint32(40, n * 2, true);
+      const bytes = new Uint8Array(buf.buffer);
+      let bin = "";
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return `data:audio/wav;base64,${btoa(bin)}`;
+    }
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       // F1: the step and the mini-step read line by line answer here as one line (the whole step)
@@ -87,6 +103,8 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (phrase) {
         w.__gribouSaid = ((w.__gribouSaid as string[] | undefined) ?? []).concat(phrase[1]);
         const text = phrase[1] === "entree" ? "Hop ! Une question pour toi." : phrase[1] === "juste" ? "Trop fort !" : "Presque !";
+        // R32: a sound for the opening phrase (the reactions « cache seul » stay without one)
+        if (fake.gribouSound && phrase[1] === "entree") return json({ text, url: `${wav(fake.gribouSound)}#gribou`, duration: fake.gribouSound, words: null });
         return json({ text, url: null, duration: 0, words: null });
       }
       if (!url.includes("/api/generation/fil")) return orig(input, init);
@@ -106,18 +124,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         }
         if (!fake.voice) return json({ type: "none", step: said[1] });
         const seconds = fake.voice;
-        const rate = 8000;
-        const n = Math.round(seconds * rate);
-        const buf = new DataView(new ArrayBuffer(44 + n * 2));
-        const put = (o: number, t: string) => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
-        put(0, "RIFF"); buf.setUint32(4, 36 + n * 2, true); put(8, "WAVE"); put(12, "fmt ");
-        buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
-        buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true);
-        buf.setUint16(34, 16, true); put(36, "data"); buf.setUint32(40, n * 2, true);
-        const bytes = new Uint8Array(buf.buffer);
-        let bin = "";
-        bytes.forEach((b) => (bin += String.fromCharCode(b)));
-        const audio = { url: `data:audio/wav;base64,${btoa(bin)}`, duration: seconds, words: null };
+        const audio = { url: wav(seconds), duration: seconds, words: null };
         const step = all.find((x) => x.id === said[1]) ?? Object.values(fake.rewrite ?? {}).find((x) => x.id === said[1]);
         const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
         return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
