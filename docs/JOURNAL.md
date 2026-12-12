@@ -1438,3 +1438,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure : `fin_texte` (`definitif`, `anticipe`, `remplace`) avec les temps ; `/cout` → `texte_final` (p50, p95, cible 0,8 s).
 - `MISTRAL_FLUX_MODEL` : `voxtral-mini-transcribe-realtime-3` par défaut.
 - Tests : `test_stt2_chrome.py` 4, Vitest `stt2.test.ts` 13 ; e2e `micro`, `s13y`, `r19-ordres`, `stt1-flux`, `lecon-nouvelle`, `reponses` verts.
+
+## V3 — Le site parle d'abord (12/12/2026, branche `v3-parole-site`)
+- Correctif API (banc réel 17 h 39, 7/9) : la parole s'arrête sur sa question (phrases suivantes retirées, réparation notée) ; une question ferme toujours la parole, même en 4e phrase ; consigne de (a) « la question est toujours ta dernière phrase ». Fixture `v3_banc_reel.json` : rejeu 9/9 (7/9 avant).
+- L'API dit le chemin dans l'évènement `session` (`intervention`) ; le site appelle `…/intervention/parole` en mode `parole` seulement.
+- `web/src/lib/lesson/parole.ts` (`SpeechTurn`) : phrases dites l'une après l'autre dès leur arrivée (karaoké à la phrase), actions à la fin de la phrase en cours, mini-étape et question arrêtent la parole ; `fin` = réponse de `…/intervention` (même code) ; `fait` dit après la parole ; `solution` montre la solution.
+- `/bloc` « Explique-moi ça » par la parole ; `Situation` + `fait_*`.
+- Tests : pytest 2866 + 3 sautés, bancs 78/78 (décision et parole), Vitest 1271, e2e `v3-parole` 3/3 et 7 fichiers verts ; `r27-retour` « R27 (9) » rouge aussi sur `main` ici (minutage). Aucun appel réel.

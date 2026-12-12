@@ -619,6 +619,7 @@ async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
             settings, None, session.id, str(meta.get("student") or "anonyme"), False
         )
     hello = dict(meta.pop("hello", None) or {"type": "session", "id": session.id})
+    hello["intervention"] = _intervention_path(settings)  # V3: read again (the flag may change)
     if meta.get("tutor"):
         hello["tutor"] = meta["tutor"]
     feed = _Feed()
@@ -1362,6 +1363,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             },
         },
         "tutor": tutor.public(),
+        "intervention": _intervention_path(settings),  # V3: the browser's path of interventions
     }
     if start.deferred:  # B0e: slow database: the balance is checked just after the start
         hello["controle"] = "differe"
@@ -2456,6 +2458,11 @@ async def fil_intervene_speech(session_id: str, body: HandBody) -> StreamingResp
         }
 
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
+
+
+def _intervention_path(settings: Settings) -> str:
+    """V3: « parole » (POST …/intervention/parole) or « decision » (…/intervention/flux)."""
+    return "parole" if settings.intervention_mode.strip().lower() == "parole" else "decision"
 
 
 def _speech_models(settings: Settings):
