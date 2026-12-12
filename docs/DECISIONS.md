@@ -777,3 +777,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 12/12 19 h — Banc de contenu (Q2)
 - 24 leçons : sciences (maths, physique, chimie, SVT) + informatique et supérieur ingé, chacune en 3 niveaux. ≈ 1,5 $, lancé par Redouane.
 - Notation par Claude dans le chat (grille de `ENONCES.md`), puis propositions de changements du prompt et nouveau passage pour comparer.
+
+## 12/12 19 h 40 — R33 et Q2 fusionnées
+- « non » à « On reprend ? » : pause avec la carte (demandée par l'élève).
+- Ordre pas fini (« retourne à », « reviens à ») : 2 s de silence, puis « Quelle étape ? ». À régler à l'essai.
