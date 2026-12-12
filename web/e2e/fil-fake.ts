@@ -55,6 +55,7 @@ export interface Fake {
   miniCheck?: string; // A2: the last beat of the mini-step q1 asks this (« C'est plus clair ? »)
   ancre?: string; // A2: the answer zone of q1 is level with this element (the API's `ancre`)
   handDelay?: number; // F1: …/intervention/flux answers this many ms after it is asked
+  verdictDelay?: number; // R27: …/reponse answers this many ms after it is asked
   replanAt?: number; // R27: only the intervention of this rank (from 1) rewrites the plan (default: each one)
   miniDo?: unknown[]; // R25: what the first beat of the mini-step q1 writes (asides, a note…)
 }
@@ -146,6 +147,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "tutor", tutor: { ...(fake.tutor ?? {}), id: body.tuteur, name: String(body.tuteur) }, voice: "x" });
       }
       if (url.endsWith("/reponse")) {
+        if (fake.verdictDelay) await new Promise((r) => setTimeout(r, fake.verdictDelay));
         const queue = (fake.verdicts ??= []);
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
         return json(out.type === "plafond" ? out : { type: "verdict", voice: null, exchanges: 1, max: 30, ...out });

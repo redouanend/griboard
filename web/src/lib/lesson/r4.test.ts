@@ -25,14 +25,14 @@ describe("R4: another notion in the middle of the lesson", () => {
     expect(st.titles).toEqual(["Le bagging", "Le boosting"]);
   });
 
-  it("counts the new programme from 1, never past its total (point 39)", () => {
+  it("counts the new programme after the steps before it, as the board does (R27), never past its total (point 39)", () => {
     const head = { do: "draw", el: { type: "text", id: "g_prog2_n", text: "**Nouveau programme**" } };
     const steps = [step("accueil"), step("programme"), step("s1"), step("s2"), step("s8", 2, [head]), step("s9"), step("s10")];
     const plan = ["accueil", "programme", "s1", "s2", "s8", "s9", "s10", "s11"];
     expect(restartOf(steps)).toBe(4);
-    expect(planPlace(steps, 4, 2, plan)).toMatchObject({ n: 1, total: 4 });
-    expect(planPlace(steps, 6, 2, plan)).toMatchObject({ n: 3, total: 4 });
-    expect(planPlace(steps, 3, 2, plan)).toMatchObject({ n: 2, total: 2 });
+    expect(planPlace(steps, 4, 2, plan)).toMatchObject({ n: 3, total: 6 });
+    expect(planPlace(steps, 6, 2, plan)).toMatchObject({ n: 5, total: 6 });
+    expect(planPlace(steps, 3, 2, plan)).toMatchObject({ n: 2, total: 6 });
     // the same notion (heading `_t`): one count for the whole plan
     const same = [step("accueil"), step("programme"), step("s1"), step("s8", 2, [{ do: "draw", el: { type: "text", id: "g_prog2_t", text: "x" } }])];
     expect(restartOf(same)).toBe(-1);

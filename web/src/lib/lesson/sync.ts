@@ -21,11 +21,11 @@ export interface PlanPlace {
 export function planPlace(steps: readonly StepLike[], i: number, lead: number, planIds: readonly string[] = []): PlanPlace {
   let owner = Math.min(i, steps.length - 1);
   while (owner > lead && isPiece(steps[owner].id)) owner--;
-  // R4 (night test, point 39): another notion taken: its programme is counted from 1 (« Étape 1
-  // sur 4 »); the steps of the old notion keep their count, never past their own total
-  const restart = restartOf(steps);
-  const from = restart > lead && owner >= restart ? restart : lead;
-  const upto = restart > lead && owner < restart ? restart : Infinity;
+  // R27 (DECISIONS 12/12, 1 h 15; R28 numbers the board so): another notion taken goes on with
+  // the count of the steps before it, as the board's sections do (R4 counted it from 1: « Étape
+  // 1 sur 3 » under a section « 3. »). `restartOf` stays for who needs the notion's first step.
+  const from = lead;
+  const upto = Infinity;
   let n = 0;
   for (let k = from; k <= owner && k < steps.length; k++) if (!isPiece(steps[k].id)) n++;
   const counted = steps.slice(from, Math.min(upto, steps.length)).filter((s) => !isPiece(s.id));

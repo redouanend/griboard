@@ -53,7 +53,7 @@ import { floor } from "./floor";
 import { MODE_HINTS, MODE_NAMES } from "./modes";
 import { Notation, plainNotation } from "./notation";
 import { HAND_SENDS, quickButtons } from "./quick";
-import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
+import { ASK_AGAIN_MS, askAgain, HAND_TAIL_MS, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralBoard, oralTimes } from "./oral";
@@ -1028,6 +1028,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // in which the hand was raised (null: hand down)
   const [hand, setHand] = useState<"" | "waiting" | "open" | "answering" | "checking">("");
   const [handUp, setHandUp] = useState<string | null>(null);
+  const handEnded = useRef(-Infinity); // R27: when the last intervention was closed
+  const handWas = useRef("");
+  useEffect(() => {
+    if (handWas.current && !hand) handEnded.current = performance.now(); // Gribou lets the rest of the answer be said
+    handWas.current = hand;
+  }, [hand]);
   const [handReply, setHandReply] = useState("");
   const [raisedAsk, setRaisedAsk] = useState(false); // S13d: « Tu as une question ? » waits for the student
   const [mood, setMood] = useState<Mood>("");
@@ -1146,7 +1152,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const asked = gribouStep;
     const tries = (askTries.current.get(asked) ?? 0) + 1;
     askTries.current.set(asked, tries);
-    const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" };
+    // R27 (retour 2 of 12/12): just after an intervention, the rest of the tutor's answer may
+    // still be said (its first words were streamed): Gribou waits for it to end (`late`: the
+    // floor), never cuts it to ask its question again
+    const justAnswered = performance.now() - handEnded.current < HAND_TAIL_MS;
+    const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" || justAnswered };
     void Promise.resolve(hooks.current?.onGribouAsk?.(asked, setGribouLine, turn)).catch(() => undefined).then((how) => {
       // D3: written (no sound): kept in the bubble until the answer (see `writtenAsk`)
       if (keepsWritten(how, stillAt(asked), false)) writtenAsk.current = asked;
@@ -2880,6 +2890,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (expose && p.waiting && started && !settings.stepMode && !hand) latest.current.decide(true);
   }, [expose, p.waiting, seg.stepId, started, hand]); // eslint-disable-line react-hooks/exhaustive-deps
   const decide = (withSolution: boolean) => {
+    // R27 (point 7, test of 12/12 2 h 14): the answer being judged, the lesson waits for its
+    // reaction (verdict, Gribou, the tutor's sentence) before ticking the programme and going on
+    if (judging) return;
     if (!withSolution) return decideNow(false);
     // « Voir la solution »: the relance is said, then the solution (one voice at a time)
     const id = ++flow.current;
@@ -3603,7 +3616,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
                 {/* S11e: after an answer the lesson goes on by itself (step-by-step: a click) */}
-                {(settings.stepMode || (!result && answered[step.id] === undefined)) && (
+                {/* R27 (point 7): never while the answer is judged: its reaction comes first */}
+                {!judging && (settings.stepMode || (!result && answered[step.id] === undefined)) && (
                   <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
                 )}
               </>

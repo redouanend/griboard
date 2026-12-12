@@ -14,8 +14,18 @@ const bar = (page: Page) => page.getByTestId("answer-bar");
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
-async function open(page: Page, fake: Partial<Fake>, speed = 10, deroule = "") {
+async function open(page: Page, fake: Partial<Fake>, speed = 10, deroule = "", endAsk = false) {
   const raw = await reservoir(page);
+  if (endAsk) {
+    // R27 (7): a question at the end of a step with beats (Gribou cuts in on its last word)
+    const s2 = raw.steps.find((st) => st.id === "s2") as Step & { kind?: string };
+    const s3 = raw.steps.find((st) => st.id === "s3") as Step;
+    s2.question = s3.question;
+    s2.kind = "question";
+    (raw.header.plan.find((x) => x.id === "s2") as { kind?: string }).kind = "question";
+    raw.steps = raw.steps.filter((st) => st.id !== "s3");
+    raw.header.plan = raw.header.plan.filter((x) => x.id !== "s3");
+  }
   (raw.header as Record<string, unknown>).quatre_zones = true; // T4, as the lessons of 12/12
   await fakeFil(page, { raw, ...fake });
   await page.goto(`/lecon/nouvelle?enonce=x&vitesse=${speed}${deroule ? `&deroule=${deroule}` : ""}`);
@@ -79,6 +89,8 @@ test("R27 (9): a new programme while the question is awaited: no crash, the new 
   await expect(frame(page)).toHaveAttribute("data-step", "s8", { timeout: 60_000 });
   await expect(page.locator('[data-el="s8_t"]').first()).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: "e2e/captures/r27-nouveau-programme.png" });
+  // the header counts the new programme after the steps before it (s1, s2, s3), as the board
+  await expect(page.getByText(/Étape 4 sur 6/).first()).toBeVisible();
   expect(errors).toEqual([]);
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
@@ -195,4 +207,36 @@ test("R27 (6): a page « Ta question » with one card writes it beside its texts
   });
   expect(x).not.toBeNull();
   expect(x!).toBeLessThan(1760 + 1232); // in `visuel`, never in the narrow column far right
+});
+
+for (const gribou of [false, true]) test(`R27 (7): the reaction to the answer comes first, then « Au programme » is ticked and the next step starts (${gribou ? "Gribou asks" : "the tutor asks"})`, async ({ page }) => {
+  if (!gribou) await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ gribou: false })));
+  // the question at the end of a step with beats (Gribou cuts in on its last word), the verdict
+  // of the model slow (3 s), as in the test of 12/12 (2 h 14)
+  await open(page, { voice: 1, verdictDelay: 3000, verdicts: [{ verdict: "juste", by: "modele", missing: "", relance: "Bien vu, elle diminue !" }] as Ev[] }, 10, "", true);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s2");
+  const t0 = Date.now();
+  await answer(page, "elle diminue");
+  // while it is judged: no « Continuer » to go on before the reaction (before R27 it was there:
+  // a key pressed then, Space to talk or Enter, ticked the programme and started the next step
+  // while the reaction was still to come)
+  for (let k = 1; k <= 5; k++) {
+    await page.waitForTimeout(300);
+    expect(await page.locator('[data-action="continue"]').count(), `${k * 300} ms after the answer`).toBe(0);
+  }
+  const steps: { at: number; step: string; verdict: boolean }[] = [];
+  await expect
+    .poll(async () => {
+      const step = (await frame(page).getAttribute("data-step")) ?? "";
+      steps.push({ at: Date.now() - t0, step, verdict: (await page.getByTestId("verdict").count()) > 0 });
+      return step;
+    }, { timeout: 30_000, intervals: [100] })
+    .toBe("s4");
+  const left = steps.find((s) => s.step !== "s2");
+  const judged = steps.find((s) => s.verdict);
+  expect(judged, JSON.stringify(steps)).toBeDefined();
+  expect(left!.at, JSON.stringify(steps)).toBeGreaterThanOrEqual(3000);
+  expect(judged!.at).toBeLessThanOrEqual(left!.at);
+  if (gribou) expect(await page.evaluate(() => (window as unknown as { __gribouSaid?: string[] }).__gribouSaid)).toContain("juste");
 });
