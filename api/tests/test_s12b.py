@@ -91,7 +91,10 @@ async def test_gribou_phrases_are_cached_once(tmp_path: Path) -> None:
     inner = CountingTTS()
     args = argparse.Namespace(tuteur="gribou", budget=0.10, sortie=tmp_path, simule=True)
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
-    assert sorted(inner.calls) == sorted({GRIBOU.phrase(k) for k in GRIBOU.keys()})
+    # R32: said as the routes say them (`spoken_text`)
+    from app.voice.speech import spoken_text
+
+    assert sorted(inner.calls) == sorted({spoken_text(GRIBOU.phrase(k)) for k in GRIBOU.keys()})
     first = len(inner.calls)
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
     assert len(inner.calls) == first

@@ -32,16 +32,17 @@ def _files(folder: Path) -> list[str]:
 
 
 async def _relances(tmp_path: Path, tuteur: str) -> None:
-    from tests.test_s11d import CountingTTS, limited
-
     from app.voice.cli import relances
+    from tests.test_s11d import CountingTTS, limited
 
     one = limited(CountingTTS())
     args = argparse.Namespace(tuteur=tuteur, budget=10.0, sortie=tmp_path, simule=True)
     assert await relances(args, tts_for=lambda spec: one) == 0
 
 
-async def test_every_gribou_phrase_cached_by_relances_is_found_from_the_cache_only(client, tmp_path):
+async def test_every_gribou_phrase_cached_by_relances_is_found_from_the_cache_only(
+    client, tmp_path
+):
     """Point 2: « Pas grave, on regarde ensemble ! » (`faux.2`) was cached as written by
     `voix relances` and looked up as said (`spoken_text`: no space before « ! »): never found."""
     from app.voice.gribou import get_gribou
@@ -80,9 +81,8 @@ async def test_a_phrase_cached_as_written_before_r32_is_still_found(client, tmp_
     got = client.get("/voix/gribou/dire/faux.2?cache=seul").json()
     assert got["url"] == said.url
     # and `voix relances` does not say it again
-    from tests.test_s11d import CountingTTS, limited
-
     from app.voice.cli import relances
+    from tests.test_s11d import CountingTTS, limited
 
     tts = CountingTTS()
     args = argparse.Namespace(tuteur="gribou", budget=10.0, sortie=tmp_path, simule=True)

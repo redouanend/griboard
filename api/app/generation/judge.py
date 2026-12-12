@@ -1136,7 +1136,15 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
     if out.forme == "orale" and out.reponse != "taire" and asks(out):
         if out.reprise in ("auto", "replanifier"):
             return f"question posée avec la reprise {out.reprise}"
-    if heard and other_notion_asked(heard) and out.reprise != "replanifier":
+    # R32 (trial of 12/12, « c'est bon, explique-moi plutôt la double dérivée »: refused twice,
+    # « un souci technique »): a question of precision on a request with two meanings asks
+    # first; the new plan comes with the student's answer
+    if (
+        heard
+        and other_notion_asked(heard)
+        and out.reprise != "replanifier"
+        and not (demandes.asks_back(out) and out.reprise == "attendre")
+    ):
         # R10 (feedback 68): another notion asked is never put off to another board
         return "autre notion demandée : même tableau, reprise replanifier avec plan et titre"
     known = state.verdict if state is not None else ""

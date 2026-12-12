@@ -323,7 +323,13 @@ def missing_schema(err: Exception) -> str | None:
     """R32: what is missing when a query fails because a migration was not applied (a table or
     a column unknown to the database: SQLite and Postgres), else None."""
     text = str(getattr(err, "orig", None) or err)
-    for mark in ("no such table", "no such column", "does not exist", "UndefinedTable", "UndefinedColumn"):
+    for mark in (
+        "no such table",
+        "no such column",
+        "does not exist",
+        "UndefinedTable",
+        "UndefinedColumn",
+    ):
         if mark.lower() in text.lower():
             return text.splitlines()[0][:160]
     return None
@@ -345,7 +351,9 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
         if what is None:
             raise
         log.warning("admin: database not up to date: %s", what)
-        return JSONResponse({"detail": MIGRATION_HINT.format(what=what), "code": "migration"}, status_code=503)
+        return JSONResponse(
+            {"detail": MIGRATION_HINT.format(what=what), "code": "migration"}, status_code=503
+        )
 
 
 async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
