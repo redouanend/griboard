@@ -729,3 +729,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - **R2 (maintenant)** : relecture complète « rien ne joue contre nous » : règles et contrôles qui se contredisent, fonctions qui se marchent dessus (voix, micro, pause, Gribou, tableau), restes de vieux comportements encore actifs, réglages incohérents. Rapport seulement (`docs/revue/R2.md`), pas de changement de code ; les corrections urgentes deviennent des sessions.
 - **N1 (plus tard, quand Redouane est content du produit, après V4)** : grand ménage : supprimer les doublons et le code mort, regrouper ce qui peut l'être, rendre le code lisible et réutilisable (découper `LessonScreen.tsx`, `LiveLoader.tsx`, `fil.py`, `judge.py`), sans changer le comportement (tests et bancs verts avant/après).
+
+## 12/12, 6 h 45 — suites de R2
+
+- Fin de leçon bloquée et fermeture en production des vieilles routes payantes : ajoutées à R32.
+- Les 9 phrases en cache jamais dites : retirées au ménage N1.

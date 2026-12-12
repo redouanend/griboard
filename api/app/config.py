@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     speechify_api_key: str = ""
     inworld_api_key: str = ""
     mistral_api_key: str = ""  # S12: Voxtral, fallback of the microphone (STT_PROVIDER=mistral)
+    soniox_api_key: str = ""  # STT1: Soniox in a stream (STT_PROVIDER=soniox)
 
     # Provider selection: "fake" until the real adapters land (S08, S11)
     llm_provider: str = "fake"
@@ -72,6 +73,17 @@ class Settings(BaseSettings):
     speechify_base_url: str = "https://api.speechify.ai"
     mistral_base_url: str = "https://api.mistral.ai"
     inworld_base_url: str = "https://api.inworld.ai"
+    # STT1: recognition in a stream (STT_PROVIDER=soniox | mistral-flux). The browser opens the
+    # WebSocket itself with a temporary token given by our API (never the key).
+    soniox_base_url: str = "https://api.soniox.com"
+    soniox_ws_url: str = "wss://stt-rt.soniox.com/transcribe-websocket"
+    soniox_model: str = "stt-rt-v6"
+    mistral_flux_model: str = "voxtral-mini-transcribe-realtime-latest"
+    # silence after the speech before the provider says the student stopped (Soniox
+    # `max_endpoint_delay_ms`, 500 to 3000; Voxtral `turn_detection.min_silence_ms`)
+    stt_flux_fin_ms: int = 500
+    # Voxtral Realtime `target_streaming_delay_ms` (80 to 1200, multiple of 80)
+    stt_flux_delai_ms: int = 240
     # SV1: Pocket TTS (Kyutai, open source, on our CPU; `uv sync --extra voix-libres`): the
     # language of the model loaded ("french", or "french_24l": 24 layers, slower preview)
     pocket_tts_langue: str = "french"
@@ -121,6 +133,14 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # V2 (parler d'abord): the path of an intervention. "decision" (default): one JSON
+    # decision (POST …/intervention, …/flux); "parole": the speech (a) and the actions (b) in
+    # parallel (POST …/intervention/parole). Nothing changes until it is switched.
+    intervention_mode: str = "decision"
+    role_parole: str = "haiku"  # V2 (a): the free speech, streamed
+    role_actions: str = "haiku"  # V2 (b): the small JSON of the actions
+    # V2: (b) decided again by this model only for a new programme (`replanifier`); empty: none
+    role_actions_escalade: str = "sonnet"
     # D2: a figure too damaged by the last resort (R11) is drawn again by one short call of
     # this model (1 500 tokens at most); empty: the figure goes whole (« sans dessin »)
     role_figure: str = "haiku"

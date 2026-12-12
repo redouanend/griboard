@@ -150,6 +150,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
     steps: dict[str, set[tuple[str, str]]] = {w: set() for w in FOLLOW}
     escalated: dict[str, set[tuple[str, str]]] = {w: set() for w in FOLLOW}
     notes = dict.fromkeys(FOLLOW, 0)
+    stt_s = dict.fromkeys(FOLLOW, 0.0)
     rows = await db.execute(
         select(
             LlmCall.role,
@@ -164,6 +165,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             LlmCall.created_at,
             LlmCall.attempt,
             LlmCall.outcome,
+            LlmCall.total_s,
         )
         .where(LlmCall.created_at >= first)
         .order_by(LlmCall.created_at, LlmCall.id)
@@ -193,6 +195,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
         at,
         attempt,
         outcome,
+        total_s,
     ) in rows.all():
         _start_call(starts_of, lesson, step, attempt or "", outcome or "", at)
         for w in (x for x in FOLLOW if aware(at) >= starts[x]):
@@ -204,6 +207,8 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             row["sortie"] += outp or 0
             row["total"] += (inp or 0) + (read or 0) + (write or 0) + (outp or 0)
             row["cout_usd"] += usd or 0.0
+            if role == "stt":  # STT1: the seconds of audio sent to the recognition
+                stt_s[w] += total_s or 0.0
             if role in STEP_ROLES and step:
                 steps[w].add((lesson, step))
                 if role == "escalade":
@@ -261,6 +266,7 @@ async def _follow(db: Db, moment: datetime) -> dict[str, dict]:
             "cout_lecons_usd": round(spent, 4),
             "cout_minute_usd": round(spent / minutes, 4) if minutes > 0 else None,
             "hors_contrat": notes[w],
+            "stt_minutes_envoyees": round(stt_s[w] / 60, 2),  # STT1
             **_start_counts(starts_of, starts[w], delays),  # F2, R26
         }
     return out

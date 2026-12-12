@@ -93,6 +93,7 @@ import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, st
 import { LAST_TRACED, oralTimes, postOralTrace } from "@/lib/lesson/oral";
 import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { ACK_SITUATIONS, AckGate, ackDelay, ackKind, ackSituation } from "@/lib/lesson/accuse";
+import { useStreamMicro } from "@/lib/micro/flux";
 import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
@@ -252,6 +253,7 @@ export function LiveLoader() {
   useEffect(() => {
     now.current = fil;
   }, [fil]);
+  useStreamMicro(fil.id); // STT1: the recognition in a stream (when the API has one), the voice woken
   const events = useRef<FilEvent[]>([]);
   const playing = useRef(""); // the step being played (the API writes the one after it)
   const begun = useRef(new Set<string>());

@@ -39,6 +39,9 @@ export interface Follow {
   cout_lecons_usd: number;
   cout_minute_usd: number | null;
   hors_contrat: number;
+  /** STT1: minutes of audio sent to the speech recognition (stream or recording). Absent from
+   * an older API. */
+  stt_minutes_envoyees?: number;
   /** F2: the starts (lessons started), those refused (an answer of the start refused by the
    * code). R26: the exact time lost by the starts refused kept in the database
    * (`temps_perdu_mesures` of them; older ones have none). Absent from an older API. */

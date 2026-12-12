@@ -59,6 +59,8 @@ docs/recette/micro-locales/
 # Q1: voice recordings (never committed)
 docs/recette/audio/**/*.wav
 docs/recette/audio/**/*.m4a
+# STT1: the results of the stream bench (texts recognised, kept local)
+docs/recette/audio/**/banc-stt-*.json
 
 # R24: third-party files removed from the whole history before going public (school course
 # material, another school's exam, a ChatGPT export, captures of another creator's video):

@@ -1349,14 +1349,206 @@ async def run(
     return results
 
 
+# --- V2: the same cases on the speech path (`--mode parole`) ---------------------------------
+
+
+def speech_of(reply: dict) -> str:
+    """The free speech (a) a decision of the former contract stands for: what it said."""
+    if reply.get("reponse") == "taire":
+        return ""
+    parts = [reply.get("dit", "")]
+    if reply.get("forme", "orale") == "orale":
+        parts.append(reply.get("verifie", ""))
+    return " ".join(p for p in parts if p).strip()
+
+
+def _context(case: Case, state: PresentationState) -> Any:
+    from app.generation.parole import Context
+
+    return Context(
+        heard=case.heard,
+        statement=STATEMENT,
+        plan=PLAN,
+        step_title=state.titre,
+        sentence=state.dites[-1] if state.dites else "",
+        board=[(v.id, v.sens, v.type) for v in state.tableau],
+        state=state,
+    )
+
+
+async def play_parole(
+    case: Case, models: Any, before: list[Turn], real: bool, book: dict | None = None
+) -> tuple[Any, PresentationState]:
+    """V2: one case on the speech path. Simulated: (a) says what the case's last decision said,
+    (b) decides what it carried out (the first, often wrong decision of the decision path has
+    no equivalent: nothing is refused, nothing is asked again)."""
+    from app.generation import tour_parole
+
+    state = base_state(**case.state)
+    if before:
+        state = state.model_copy(update={"echanges": list(before)[-4:]})
+    if book is not None and "dernier" not in case.state:
+        state = state.model_copy(
+            update={
+                "dernier": referent.last_exchange(book, _step(state), PLAN_IDS),
+                "precision": referent.pending(book),
+            }
+        )
+    speech, acting, escalade = models
+    if not real:
+        from app.generation.actes import from_legacy
+        from app.providers.simulated import ScriptedLLM
+
+        last = case.replies[-1] if case.replies else {}
+        said = ScriptedLLM(replies=[speech_of(last)])
+        acts = json.dumps(from_legacy(last, case.heard), ensure_ascii=False)
+        does = ScriptedLLM(replies=[acts, acts])  # Haiku, then the escalation if any
+        speech, acting = (speech[0], said), (acting[0], does)
+        escalade = (escalade[0], does) if escalade else None
+    found = None
+    async for kind, value in tour_parole.run(_context(case, state), speech, acting, escalade):
+        if kind == "fin":
+            found = value
+    return found, state
+
+
+_ORAL = {"orale": "oral", "recentrer": "oral", "tableau": "ecrit", "autrement": "ecrit"}
+
+
+def failures_parole(case: Case, outcome: Any, state: PresentationState) -> list[str]:
+    """The properties of the case on the speech path ([]: all hold): the words said, the
+    actions done, and never a decision asked again."""
+    from app.generation import parole
+
+    e = case.expect
+    found: Decision = outcome.decision
+    bad: list[str] = []
+    if found.ok != e.ok:
+        return [f"ok={found.ok} ({found.cause})"]
+    said = _low(found.said())
+    if e.forme and _ORAL.get(found.forme, found.forme) not in {_ORAL.get(f, f) for f in e.forme}:
+        bad.append(f"forme {found.forme}")
+    if e.resume and found.resume not in e.resume:
+        bad.append(f"reprise {found.resume}")
+    if e.mentions and not any(_low(m) in said for m in e.mentions):
+        bad.append(f"ne parle pas de {'/'.join(e.mentions)}")
+    for w in e.never:
+        if _low(w) in said:
+            bad.append(f"dit « {w} »")
+    if e.back_to is not None and found.back_to != e.back_to:
+        bad.append(f"retour {found.back_to}")
+    if e.wipe is not None and found.wipe != e.wipe:
+        bad.append(f"effacer tout {found.wipe}")
+    erased = {a.get("cible") for a in found.acts if a.get("nom") == "effacer"} | set(found.erase)
+    if e.erase and not set(e.erase) <= erased:
+        bad.append(f"efface {sorted(x for x in erased if x)}")
+    if e.acts and not set(e.acts) <= {a.get("nom") for a in found.acts}:
+        bad.append(f"actions {[a.get('nom') for a in found.acts]}")
+    if e.about is not None and e.about != "doute" and found.about != e.about:
+        bad.append(f"porte {found.about or 'rien'} au lieu de {e.about}")
+    if e.writes and not any(_low(w) in _low(found.write) for w in e.writes):
+        bad.append(f"n'écrit pas {'/'.join(e.writes)} ({found.write[:60]!r})")
+    if e.silent is not None and (not found.said()) != e.silent:
+        bad.append("silence attendu" if e.silent else "rien dit")
+    # always: a question waits, no action announced by the speech, a known verdict kept,
+    # never a decision asked again (one call for the speech, one for the actions + escalation)
+    if found.said().rstrip().endswith("?") and found.resume == "auto":
+        bad.append("question posée avec la reprise auto")
+    for sentence in outcome.said:
+        if any(p.search(_low(sentence)) for p in parole._ANNOUNCES):
+            bad.append(f"action annoncée par la parole : « {sentence[:50]} »")
+    if outcome.said and state.verdict and parole.verdict_against(outcome.said[0], state.verdict):
+        bad.append(f"verdict {state.verdict} contredit")
+    if found.reponse == "preciser" and len(found.quick) < 2:  # R2 (revue): by construction
+        bad.append("question « X ou Y ? » sans ses 2 réponses rapides")
+    acted = outcome.acted
+    if acted is not None and acted.calls > (2 if acted.escalated else 1):
+        bad.append(f"redemandée ({acted.calls} appels pour les actions)")
+    return bad
+
+
+async def run_parole(
+    real: bool = False, only: str = "", out=None
+) -> list[tuple[Case, list[str], Any]]:
+    """V2: every case (or those whose name contains `only`) on the speech path."""
+    out = out or sys.stdout
+    from app.config import get_settings
+    from app.providers.llm import get_llm
+    from app.providers.registry import get_registry
+
+    settings = get_settings()
+    registry = get_registry(settings)
+    override = settings.llm_provider.strip().lower()
+
+    def pair(name: str) -> tuple[Any, Any]:
+        spec = registry.get(name)
+        if not real:
+            return spec, None
+        keep = override in ("registre", "simule", "simulated", "")
+        return spec, get_llm(provider=spec.provider if keep else override)
+
+    escalade = settings.role_actions_escalade.strip()
+    models = (
+        pair(settings.role_parole),
+        pair(settings.role_actions),
+        pair(escalade) if escalade else None,
+    )
+    results: list[tuple[Case, list[str], Any]] = []
+    cost = 0.0
+    calls = 0
+    for head in CASES:
+        chain = [head, *head.suite]
+        if only and not any(only in c.name for c in chain):
+            continue
+        before: list[Turn] = []
+        book: dict = {}
+        for case in chain:
+            outcome, state = await play_parole(case, models, before, real, book)
+            found = outcome.decision
+            referent.count(book)
+            referent.record(book, case.heard, found, _step(state), PLAN_IDS)
+            bad = failures_parole(case, outcome, state)
+            cost += found.cost_usd
+            calls += outcome.calls
+            results.append((case, bad, outcome))
+            mark = "OK " if not bad else "ÉCHEC"
+            ms = outcome.ms
+            times = (
+                f"{ms.get('premiere_phrase', 0) / 1000:4.2f}/{ms.get('actions', 0) / 1000:4.2f} s"
+            )
+            more = f" (réparée : {'; '.join(outcome.repairs)})" if outcome.repairs else ""
+            if outcome.acted is not None and outcome.acted.escalated:
+                more += " (escalade)"
+            print(
+                f"{mark} {case.family:13} {case.name:26} {times}{more} | "
+                f"{found.said()[:90]!r}" + (f" | {'; '.join(bad)}" if bad else ""),
+                file=out,
+            )
+            before.append(_turn(case, found))
+    failed = [r for r in results if r[1]]
+    print(
+        f"\n{len(results) - len(failed)}/{len(results)} cas tenus, 0 redemandé, {calls} appels, "
+        f"coût {cost:.4f} $ ({'modèles réels' if real else 'simulé'}, mode parole)",
+        file=out,
+    )
+    return results
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Banc des interventions (cohérence des réponses)")
     parser.add_argument(
         "--reel", action="store_true", help="avec le vrai modèle des échanges (payant)"
     )
     parser.add_argument("--cas", default="", help="seulement les cas dont le nom contient ce texte")
+    parser.add_argument(
+        "--mode",
+        choices=("decision", "parole"),
+        default="decision",
+        help="decision : une décision JSON (défaut) ; parole : la parole et les actions (V2)",
+    )
     args = parser.parse_args(argv)
-    results = asyncio.run(run(real=args.reel, only=args.cas))
+    play_all = run_parole if args.mode == "parole" else run
+    results = asyncio.run(play_all(real=args.reel, only=args.cas))
     return 1 if any(bad for _, bad, _ in results) else 0
 
 

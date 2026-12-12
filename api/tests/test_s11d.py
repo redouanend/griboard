@@ -50,7 +50,7 @@ def test_the_registry_has_the_four_tutors() -> None:
     for t in TUTORS.tutors.values():
         relances = sum(len(v) for v in t.relances.values())
         assert (
-            25 <= relances <= 100
+            25 <= relances <= 115  # V2: + 9 « fait_* » (3 each)
         ), (  # S13r: + small talk; R19: + order confirmations (cached once)
             t.id,
             relances,
