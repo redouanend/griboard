@@ -760,3 +760,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **La leçon ne se met jamais en pause seule** : seulement sur demande de l'élève (« attends », « pause ») ou le bouton.
 - Ordre commencé mais pas fini (« retourne à… ») : on attend la fin de l'ordre (choix par défaut, Redouane n'a pas répondu) → session R33.
 - Voix absente : appel à Speechify (crédit épuisé) malgré la voix Google ; à vérifier dans le `.env` (`TTS_PROVIDER=registre`).
+
+## 12/12 18 h 15 — Glisser un document
+- Comme sur Claude : un document glissé **n'importe où sur l'accueil** est pris (accueil seulement), avec voile + « Dépose ton document ici ». Session A3.
+- Voix absente depuis ce matin : FFmpeg lancé d'une façon que Windows refuse dans l'API → toutes les phrases neuves échouaient. Corrigé sur `main` (ae141907).
