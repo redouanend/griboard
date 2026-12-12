@@ -2361,6 +2361,9 @@ async def _answered(
             "chemin": traces.path_of(found),
             "decision": traces.decision_of(found),
             "controles": traces.checks_of(found),
+            # R29: the control that refused the first decision, the code's repairs
+            "redemande": traces.retry_of(found),
+            "reparations": list(found.repairs),
         }
     )
     events = [event_of(e.model_dump()) for e in body.events]
@@ -3100,6 +3103,7 @@ async def fil_cost(session_id: str) -> dict:
     out["exchanges"] = session.exchanges
     # S13; R28: each with its times (fin de parole → texte final → décision → premier mot)
     out["interventions"] = [e | {"ms": traces.ms_of(e)} for e in session.interventions]
+    out["redemandes"] = traces.retries(session.interventions)  # R29: by control
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
     # R19: the direct orders (no model), the interventions sent to the model, the times

@@ -26,7 +26,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.generation import coherence, referent
+from app.generation import coherence, referent, traces
 from app.generation.judge import Decision, decide
 from app.generation.presented import PresentationState, Turn, Visible
 
@@ -77,6 +77,8 @@ class Expect:
     first_refused: str = ""  # simulated: the first decision refused for this cause (start)
     about: str | None = None  # R16: what the request is about (« reponse », « etape », « doute »)
     writes: tuple[str, ...] = ()  # R16: one of these words at least in what the mini-step writes
+    once: bool = False  # R29: decided at the first call (never asked again: 1 to 2 s saved)
+    repaired: str = ""  # R29 simulated: a repair of the code (start of its name) was made
 
 
 @dataclass
@@ -1064,6 +1066,106 @@ R28_CASES: list[Case] = [
 ]
 CASES += R28_CASES
 
+# R29 (banc réel R28 du 12/12 à 2 h): the decisions the real model gave, refused or asked
+# again for nothing; the replies take up the model's (the first decisions were not logged:
+# rebuilt from the cause and the answer kept)
+DIVIDE = "attends j'ai pas compris pourquoi on divise par h"
+R29_CASES: list[Case] = [
+    Case(
+        "r29-derivee-double-reel",
+        "deux_sens",
+        "explique-moi la dérivée double",
+        Expect(resume=("attendre",), mentions=("seconde",), once=True),
+        [
+            _d(
+                "Tu veux la dérivée seconde, ou la dérivée de la fonction double ?",
+                intentions=["question_cours"],
+                reponse="preciser",
+                reprise="attendre",
+                compris="explique-moi la dérivée seconde",
+                reponses_rapides=["La dérivée seconde", "La fonction double"],
+            ),
+        ],
+    ),
+    Case(
+        "r29-sais-pas-indice-auto",
+        "sais_pas",
+        "je sais pas",
+        Expect(
+            resume=("attendre",),
+            never=("pas la question", "hors sujet"),
+            once=True,
+            repaired="reprise auto",
+        ),
+        [
+            _d(
+                "Pas de souci. Commence par f(3) et f(1) : combien vaut leur écart ?",
+                intentions=["reponse_eleve"],
+                reprise="auto",
+                verdict="faux",
+                pedagogie="piste",
+                transition="On reprend.",
+            ),
+        ],
+        ANSWER,
+    ),
+    Case(
+        "r29-attends-on-attend",
+        "taire",
+        DIVIDE,
+        Expect(silent=False, never=("on attend",), once=True, repaired="« on attend »"),
+        [
+            _d(
+                "On attend. Diviser par h, c'est calculer une pente : on mesure combien f "
+                "change pour un pas de h.",
+                intentions=["incomprehension"],
+                reprise="attendre",
+                cible="Pourquoi on divise par h ?",
+                actions=["pause"],
+            ),
+        ],
+    ),
+    Case(
+        "r29-attends-pause-muette",
+        "taire",
+        DIVIDE,
+        Expect(silent=False, first_refused="taire pour une vraie phrase"),
+        [
+            _d(
+                "",
+                intentions=["incomprehension"],
+                reponse="taire",
+                reprise="hold",
+                actions=["pause"],
+            ),
+            _d(
+                "Diviser par h donne la pente : l'écart des images pour un pas de h.",
+                intentions=["incomprehension"],
+                reprise="attendre",
+                cible="Pourquoi on divise par h ?",
+                verifie="C'est plus clair ?",
+            ),
+        ],
+    ),
+    Case(
+        "r29-compris-reformule",
+        "taire",
+        DIVIDE,
+        Expect(silent=False, mentions=("pente",), once=True),
+        [
+            _d(
+                "Tu n'as pas compris pourquoi on divise par h : c'est pour avoir une pente, "
+                "l'écart des images pour un pas de h.",
+                intentions=["incomprehension"],
+                compris="Pourquoi on divise par h ?",
+                cible="Pourquoi on divise par h ?",
+                transition="On reprend.",
+            ),
+        ],
+    ),
+]
+CASES += R29_CASES
+
 
 def all_cases() -> list[Case]:
     out: list[Case] = []
@@ -1112,6 +1214,10 @@ def failures(case: Case, found: Decision, state: PresentationState, real: bool) 
         bad.append("question posée avec la reprise auto")
     if state.verdict and "reponse_eleve" in found.intentions and found.verdict != state.verdict:
         bad.append(f"verdict {found.verdict} au lieu de {state.verdict}")
+    if e.once and found.failed is not None:
+        bad.append(f"redemandée ({traces.control_of(found.failed.cause)})")
+    if not real and e.repaired and not any(r.startswith(e.repaired) for r in found.repairs):
+        bad.append(f"non réparée ({e.repaired})")
     if not real and e.first_refused:
         cause = found.failed.cause if found.failed is not None else ""
         if e.first_refused not in cause:
@@ -1198,7 +1304,10 @@ async def run(
             cost += found.cost_usd + (found.failed.cost_usd if found.failed else 0.0)
             results.append((case, bad, found))
             mark = "OK " if not bad else "ÉCHEC"
-            redo = " (redemandée)" if found.failed is not None else ""
+            retry = traces.retry_of(found)  # R29: the control that refused the 1st decision
+            redo = f" (redemandée : {retry['controle']})" if retry else ""
+            if found.repairs:
+                redo += f" (réparée : {'; '.join(found.repairs)})"
             print(
                 f"{mark} {case.family:13} {case.name:26} {found.latency_s:5.2f} s{redo} | "
                 f"{found.said()[:90]!r}" + (f" | {'; '.join(bad)}" if bad else ""),
@@ -1207,6 +1316,9 @@ async def run(
             before.append(_turn(case, found))
     failed = [r for r in results if r[1]]
     redone = sum(1 for r in results if r[2].failed is not None)
+    for case, _, found in results:  # R29: the cause of each decision asked again, in full
+        if (retry := traces.retry_of(found)) is not None:
+            print(f"  {case.name} redemandée par {retry['controle']} : {retry['cause']}", file=out)
     print(
         f"\n{len(results) - len(failed)}/{len(results)} cas tenus, {redone} redemandés, "
         f"coût {cost:.4f} $ ({'modèle réel' if real else 'simulé'})",
