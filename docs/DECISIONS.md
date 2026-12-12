@@ -734,3 +734,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - Fin de leçon bloquée et fermeture en production des vieilles routes payantes : ajoutées à R32.
 - Les 9 phrases en cache jamais dites : retirées au ménage N1.
+
+## 12/12, 7 h 10 — Soniox
+
+- Compte Soniox créé par Redouane. Solde 0 $, sans moyen de paiement : le banc STT se fait d'abord avec Voxtral (clé Mistral) ; Soniox plus tard.
+- Région : projet US pour les essais ; **demander l'accès UE (« Request access ») avant le lancement**.
