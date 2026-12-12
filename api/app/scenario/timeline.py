@@ -124,6 +124,7 @@ class Timeline:
     drawn: dict[str, Drawn] = field(default_factory=dict)
     issues: list[ExprIssue] = field(default_factory=list)
     sections: dict[str, str] = field(default_factory=dict)  # section text id -> step id
+    blank_sections: set[str] = field(default_factory=set)  # X1: sections opening a blank zone
 
 
 def section_id(step_id: str, k: int) -> str:
@@ -208,6 +209,8 @@ class _Replay:
                 k = sum(1 for v in self.out.sections.values() if v == step_id)
                 sid = section_id(step_id, k)
                 self.out.sections[sid] = step_id
+                if getattr(act, "blank", False):
+                    self.out.blank_sections.add(sid)
                 self.add(sid, section_text(sid, act.title, act.bold))
             elif isinstance(act, Erase):
                 if self.dirty:

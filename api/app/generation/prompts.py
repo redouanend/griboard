@@ -827,6 +827,7 @@ def fil_next_message(session, after: str, expect: str) -> str:
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
     message += adapt_note(session, after, expect)  # Q4: the plan's structure, the answer
+    message += practice_note(session, expect)  # X1: the practice exercise at the end
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 
@@ -898,6 +899,83 @@ def adapt_note(session, after: str, expect: str) -> str:
             if answers and answers[0].correct and not helped:
                 lines.append(FIL_QUICK.format(step=after))
     return "".join("\n" + line for line in lines)
+
+
+# X1 (DECISIONS 12/12 20 h 30): the practice exercise at the end of the board, a short note
+FIL_PRACTICE = (
+    "**Exercice d'entraînement** demandé par l'élève à la fin du tableau ({label}) : invente "
+    "{what}, au même niveau. {target} Plan de l'exercice : `{first}` l'énoncé, `{method}` la "
+    "question de méthode, `{calc}` l'élève calcule (résultat encadré), `{last}` « À retenir » "
+    "(la méthode en 3 à 5 étapes réutilisables). Cette étape `{first}` commence par une section "
+    "« {label} : … » (le code la place sur une partie vide du tableau, sous tout ce qui est "
+    "écrit), écrit l'énoncé au tableau (court, ses données chiffrées, une seule question à "
+    "résoudre) et dessine la situation si elle se dessine ; elle ne résout rien et ne donne ni "
+    "la méthode ni le résultat. N'entoure, ne barre et n'efface rien de ce qui est déjà au "
+    "tableau."
+)
+FIL_PRACTICE_AGAIN = (
+    "Exercice d'entraînement ({label}) : suis l'énoncé écrit à `{first}` (ses données, sa "
+    "question) ; écris sous lui, jamais sur ce qui est plus haut au tableau."
+)
+FIL_PRACTICE_FINAL = "Le résultat de l'exercice est écrit puis encadré (`box`) dans la solution."
+FIL_PRACTICE_SAME = (
+    "un exercice **du même type** que celui de la leçon (mêmes méthodes, autres données, une "
+    "autre situation)"
+)
+FIL_PRACTICE_SEEN = "un exercice qui fait appliquer **ce qui a été vu** dans la leçon"
+FIL_PRACTICE_MISSED = (
+    "Ce que l'élève a raté ou n'a pas su dans ses réponses : {missed}. L'exercice cible "
+    "d'abord ce point."
+)
+FIL_PRACTICE_ALL = (
+    "L'élève a réussi ses réponses : un exercice un peu plus exigeant sur la même méthode."
+)
+
+
+def practice_note(session, expect: str) -> str:
+    """X1: the note of a step of the practice exercise: the first one gets the context (the
+    lesson already done is in the conversation; its kind, what the student missed in his
+    answers, the plan of the exercise), the next ones a line."""
+    from app.generation.fil import practice_of
+
+    done = practice_of(session, expect)
+    if done is None:
+        return ""
+    first, method, calc, last = (done["ids"] + ["", "", "", ""])[:4]
+    if expect != first:
+        line = FIL_PRACTICE_AGAIN.format(label=done["label"], first=first)
+        if expect == calc:
+            line += " " + FIL_PRACTICE_FINAL
+        return "\n" + line
+    missed = practice_missed(session)
+    target = FIL_PRACTICE_MISSED.format(missed=missed) if missed else FIL_PRACTICE_ALL
+    what = FIL_PRACTICE_SAME if session.header.mode == "exercise" else FIL_PRACTICE_SEEN
+    return "\n" + FIL_PRACTICE.format(
+        label=done["label"],
+        what=what,
+        target=target,
+        first=first,
+        method=method,
+        calc=calc,
+        last=last,
+    )
+
+
+def practice_missed(session) -> str:
+    """X1: the questions of the lesson the student missed (a wrong answer, even corrected,
+    « je ne sais pas », the solution shown), by their step title; '' when none."""
+    from app.generation.fil import wrong
+
+    titles = {p.id: p.title for p in session.header.plan}
+    out: list[str] = []
+    for step in session.steps:
+        if step.question is None:
+            continue
+        here = [e for e in session.events if e.step == step.id]
+        if any(wrong(e) or e.kind in ("ne_sais_pas", "solution") for e in here):
+            title = titles.get(step.id) or step.question.ask
+            out.append(f"« {' '.join(str(title).split())[:80]} »")
+    return " ; ".join(out[-4:])
 
 
 # C3: elements the student erased (the step prepared before relied on them: written again)

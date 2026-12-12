@@ -87,7 +87,7 @@ import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { withoutSteps } from "@/lib/lesson/retour";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
-import { boardUrl, examBody, examHref, examLessonOf, notionsOf, type ExamLesson } from "@/lib/examen/exam";
+import { boardUrl, examBody, examHref, examLessonOf, MOCK, notionsOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
@@ -1240,6 +1240,12 @@ export function LiveLoader() {
       live?.said(fait.text);
       if (fait.url && voiceRef.current) await sayUrl(fait.url, fait.text);
     };
+    // X1: « oui » / « non » to the practice exercise offered, read by the API's code (step 0)
+    if (out.type === "intervention" && (out.entrainement === "oui" || out.entrainement === "non")) {
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
+      keep();
+      return { text: "", voiceUrl: null, said: true, ask: false, practice: out.entrainement };
+    }
     // R18: the answer to « On reprend ? » read by the tutor: « oui » / « non » (a question goes on)
     const resume = out.type === "intervention" ? resumeOfDecision(out.reprendre) : null;
     if (resume === "go" || resume === "hold") {
@@ -1345,6 +1351,19 @@ export function LiveLoader() {
     dispatch({ type: "replan", after: from, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
     begun.current.add(from);
     void call(from, true);
+    return true;
+  };
+  /** X1: « oui » to the practice exercise offered at the end of the board: the API adds its
+   * steps after the last one (a new revision); the statement asked at once (/suite). */
+  const practice = async (): Promise<boolean> => {
+    const at = playing.current;
+    if (!now.current.id || !at) return false;
+    const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at }).catch(() => ({ type: "error" }) as Record<string, unknown>);
+    if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
+    const revision = revisionOf(out);
+    dispatch({ type: "replan", after: at, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
+    setEnded(false);
+    void call(at, true);
     return true;
   };
   const miniNow = async (at: string): Promise<boolean> => {
@@ -1617,6 +1636,8 @@ export function LiveLoader() {
         onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
         onEdits: (ids) => setWiped(ids), // C3: a new board revision
         onPlanBack: planBack, // C3: « annule » after a jump forward
+        // X1: the practice exercise at the end of each board (never in the mock exam)
+        ...(req?.exam?.rank === MOCK ? {} : { onPractice: practice }),
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);

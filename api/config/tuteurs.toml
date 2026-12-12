@@ -90,6 +90,8 @@ fait_retour = ["On revient à cette étape, doucement.", "D'accord, on reprend c
 fait_programme = ["D'accord, je change le programme.", "Je prépare un nouveau programme pour toi.", "On change de programme, tranquillement."]
 # R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
 quelle_etape = ["Quelle étape ?", "Tu veux revenir à quelle étape ?", "À quelle étape ?"]
+# X1: the practice exercise offered at the end of each board (before « autre chose »)
+propose_exo = ["Tu veux faire un exercice d'entraînement pour vérifier que c'est compris ?", "On en fait un petit pour s'entraîner ? Tu veux bien ?", "Tu veux t'entraîner sur un exercice du même genre ?"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -150,6 +152,8 @@ fait_retour = ["Hop, on revient à cette étape !", "On y retourne !", "Retour �
 fait_programme = ["Nouveau programme !", "OK, je change le programme !", "C'est parti pour un nouveau programme !"]
 # R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
 quelle_etape = ["Quelle étape ?", "On retourne où ? Quelle étape ?", "À quelle étape ?"]
+# X1: the practice exercise offered at the end of each board (before « autre chose »)
+propose_exo = ["Un petit exercice d'entraînement pour vérifier ? Tu es partant ?", "On s'entraîne sur un exercice ? Tu veux ?", "Allez, un exercice pour t'entraîner ? Tu veux ?"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -210,6 +214,8 @@ fait_retour = ["On revient à cette étape.", "Je reprends cette étape.", "Reto
 fait_programme = ["Je change le programme.", "Nouveau programme.", "D'accord, on change de programme."]
 # R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
 quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Tu veux quelle étape ?"]
+# X1: the practice exercise offered at the end of each board (before « autre chose »)
+propose_exo = ["Tu veux un exercice d'entraînement ?", "Un exercice pour vérifier ? Tu veux ?", "On fait un exercice d'entraînement ?"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -270,6 +276,8 @@ fait_retour = ["Revenons à cette étape.", "On reprend cette étape.", "Je revi
 fait_programme = ["Je change le programme.", "Établissons un nouveau programme.", "D'accord, nouveau programme."]
 # R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
 quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Quelle étape veux-tu ?"]
+# X1: the practice exercise offered at the end of each board (before « autre chose »)
+propose_exo = ["Veux-tu faire un exercice d'entraînement pour vérifier ta compréhension ?", "Souhaites-tu un exercice d'entraînement ?", "Veux-tu t'exercer sur un exercice du même type ?"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

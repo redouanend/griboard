@@ -1236,6 +1236,9 @@ class Decision:
     notes: list[str] = field(default_factory=list)
     # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the lesson ends
     end: bool = False
+    # X1: the answer to the practice exercise offered, read by the code: "oui" (the exercise
+    # is written), "non" (« Tu as besoin d'autre chose ? »), "" (another answer)
+    practice: str = ""
     # R29: what the code repaired in the decision without asking again (journal, `/cout`)
     repairs: list[str] = field(default_factory=list)
 
@@ -1521,8 +1524,11 @@ def unsaid(said: str, already: list[str]) -> str:
 def end_decision(text: str, state: PresentationState | None) -> Decision | None:
     """R28 (retour 12): the answer to « Tu as besoin d'autre chose ? » when it says no (or
     nothing): the end, decided by the code without a call; None otherwise (anything else is
-    an intervention, answered as such)."""
+    an intervention, answered as such). X1: the answer to the practice exercise offered
+    (« oui », « non », « arrête ») is read by the code too (`practice_decision`)."""
     asked = " ".join((state.question if state is not None else "").split())
+    if asked == demandes.PRACTICE_QUESTION:
+        return practice_decision(text)
     if asked != demandes.END_QUESTION or demandes.end_answer(text) != "fin":
         return None
     return Decision(
@@ -1533,6 +1539,26 @@ def end_decision(text: str, state: PresentationState | None) -> Decision | None:
         pedagogie="aucune",
         resume="auto",
         end=True,
+    )
+
+
+def practice_decision(text: str) -> Decision | None:
+    """X1: the answer to « Tu veux un exercice d'entraînement ? », decided by the code without
+    a call: "oui" (the browser asks the exercise), "non" (it asks « Tu as besoin d'autre
+    chose ? »), « arrête » / « c'est bon » (the end); None for anything else (an
+    intervention)."""
+    found = demandes.practice_answer(text)
+    if found == "autre":
+        return None
+    return Decision(
+        "orale",
+        "",
+        intentions=["acquiescement"],
+        reponse="taire",
+        pedagogie="aucune",
+        resume="auto",
+        end=found == "fin",
+        practice=found if found in ("oui", "non") else "",
     )
 
 

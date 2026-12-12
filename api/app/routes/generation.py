@@ -2871,6 +2871,8 @@ async def _answered(
         "revision": session.plan_rev,  # C3: the plan revision after it
         # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the board closes
         "fin": found.ok and found.end,
+        # X1: « oui » / « non » to the practice exercise offered, read by the code (step 0)
+        "entrainement": found.practice if found.ok else "",
     }
 
 
@@ -3212,6 +3214,29 @@ async def fil_plan_back(session_id: str, body: PlanBackBody) -> dict:
     if replanned is None:
         raise HTTPException(422, f"{body.after!r} is not in the plan")
     return {"type": "plan", **replanned}
+
+
+class PracticeBody(BaseModel):
+    """X1: the practice exercise asked after the board's last step `after`."""
+
+    after: str = Field(max_length=40)
+
+
+@router.post("/fil/{session_id}/entrainement", dependencies=[limit("intervention")])
+async def fil_practice(session_id: str, body: PracticeBody) -> dict:
+    """X1 (DECISIONS 12/12 20 h 30): « oui » to the practice exercise offered at the end of the
+    board: the plan goes on with the steps of the exercise (a new revision; nothing written by
+    a model here: the browser asks the next step with /suite, written au fil like the others).
+    {"type": "plan", "plan", "revision", "entrainement"}; 422 when it cannot (not at the end
+    of the plan, the mock exam)."""
+    session, generator = _fil(session_id)
+    if session.header is None:
+        raise HTTPException(422, "lesson not started")
+    out = await generator.practice(session, body.after)
+    if out is None:
+        raise HTTPException(422, "Pas d'exercice d'entraînement ici.")
+    persist(session_id)  # R20: kept (« Mes tableaux » keeps the exercise)
+    return {"type": "plan", **out}
 
 
 _MINI_FLUXES: dict[str, Flux] = {}

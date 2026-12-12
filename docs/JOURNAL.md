@@ -1482,3 +1482,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Toute réponse fausse, même corrigée, fait réécrire l'étape suivante avec la réponse exacte de l'élève et la bonne : la lacune est nommée et reprise ; juste du 1er coup : la suite va plus vite.
 - Banc : `cli contenu --eleve erreurs` (8 leçons, `ELEVE-ERREURS.md`) ; bancs simulés 24/24 et 8/8 valides.
 - Tests : pytest 2921 + 3 sautés (`test_q4_structure.py` 20), ruff OK. Aucun appel réel ; site non touché (types générés seulement).
+
+## X1 — Exercice d'entraînement en fin de tableau (12/12/2026, branche `x1-entrainement`)
+- Décision de Redouane (20 h 30) : à la fin de chaque tableau, le tuteur propose un exercice d'entraînement (notion → sur ce qui a été vu ; exercice → du même type).
+- Phrase en cache `propose_exo` (3 variantes par tuteur), dite avant « Tu as besoin d'autre chose ? », réponses rapides « Oui » / « Non merci » ; la réponse lue par le code, sur le site et à l'étape 0 de l'API (décision et parole), jamais par un modèle.
+- « Oui » : `POST …/entrainement` ajoute 4 étapes « Entraînement : … » au plan de la même leçon (énoncé, méthode, calcul de l'élève avec résultat encadré, à retenir), écrites au fil avec un prompt court qui cible ce que l'élève a raté ; l'énoncé commence sur une zone vide sous tout ce qui est écrit (`Section.blank`, mis par le code) ; un autre exercice peut suivre, sans limite ; « J'écoute » : sans arrêt.
+- Tests : pytest 2944 + 3 sautés (`test_x1_entrainement.py` 23), Vitest 1281, e2e `x1-entrainement` 3/3 et `lecon-nouvelle`, `reponses`, `r27-retour`, `v3-parole`, `r32-voix`, `a3-fin`, `b0g-retours`, `s14f` verts. Aucun appel réel.

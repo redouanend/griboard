@@ -63,6 +63,9 @@ export interface Fake {
   // intervention in turn, then the last one again); `sound`: a phrase or `fait` with a sound of
   // this many seconds (its `voice` filled in)
   parole?: { at: number; line: Ev; sound?: number }[][];
+  // X1: POST …/entrainement adds these steps after the last one (each « oui », with new ids:
+  // `<id>_<rank>`), as `FilGenerator.practice`; absent: 422 (the offer goes on to « autre chose »)
+  practice?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] };
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -153,6 +156,17 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body, signal: init?.signal ?? undefined }); // S13v: a prepared call may be aborted
+      if (url.endsWith("/entrainement")) {
+        // X1: the practice exercise: its steps after the last one, a new revision
+        if (!fake.practice || ids[ids.length - 1] !== body.after) return new Response(JSON.stringify({ detail: "Pas d'exercice d'entraînement ici." }), { status: 422, headers: { "content-type": "application/json" } });
+        const rank = (w.__practice = ((w.__practice as number | undefined) ?? 0) + 1) as number;
+        const tag = (id: string) => `${id}_${rank}`;
+        const renamed = JSON.parse(JSON.stringify(fake.practice.steps).replace(/"(x1[a-z0-9_]*)"/g, (_m, id: string) => `"${tag(id)}"`)) as Step[];
+        all = [...all, ...renamed];
+        ids = all.map((st) => st.id);
+        plan = [...plan, ...fake.practice.plan.map((p) => ({ ...p, id: tag(p.id), title: rank > 1 ? p.title.replace("Entraînement", `Entraînement ${rank}`) : p.title }))];
+        return json({ type: "plan", plan, revision: rank, entrainement: { rang: rank, etapes: renamed.map((st) => st.id) } });
+      }
       if (url.endsWith("/tuteur")) {
         // S14d: another tutor (the card « Avec qui tu veux travailler ? », the settings)
         return json({ type: "tutor", tutor: { ...(fake.tutor ?? {}), id: body.tuteur, name: String(body.tuteur) }, voice: "x" });

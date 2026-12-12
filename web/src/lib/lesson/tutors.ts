@@ -22,6 +22,8 @@ export const SITUATIONS = [
   "fait_ecrire", "fait_retour", "fait_programme",
   // R33: an order to go back cut before its step (« retourne à l'étape »): « Quelle étape ? »
   "quelle_etape",
+  // X1: a practice exercise offered at the end of each board (before « autre chose »)
+  "propose_exo",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 
