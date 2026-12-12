@@ -750,3 +750,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - « Je sais pas » en mode parole : l'indice est **dit** puis la question est reposée ; rien n'est écrit au tableau.
 - Demande claire d'une autre notion : « D'accord, <notion>. » puis nouveau programme décidé par Sonnet (~1 s de plus accepté).
 - Banc réel parole `--cas r2` (~0,01 $) relancé par Redouane pour confirmer 9/9.
+
+## 12/12 17 h 40 — Banc réel parole 7/9 (V2b)
+- 2 échecs, même cause : une phrase ajoutée après la question → reprise auto. **La parole s'arrête sur la question** et la leçon attend.
+- Correctif fait **dans V3**, lancée tout de suite ; banc réel refait à la fin de V3.
