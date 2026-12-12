@@ -1363,3 +1363,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `quick_ask_error` seulement pour une question à choix ; `taire` avec pause refusé si la phrase pose une question.
 - `/cout` → `interventions[].redemande` (contrôle, cause), `reparations`, `redemandes` par contrôle ; le banc écrit le contrôle et la cause de chaque redemande.
 - Tests : pytest 2760 + 3 sautés (`test_r29_banc.py` 11), banc simulé 77/77. Banc réel à lancer : `--reel --cas r2` (≈ 0,04 à 0,07 $).
+
+## R27 — Revenir à une étape sans rien casser (12/12/2026, branche `r27-retour`)
+- Cause de « l'étape 2 » impossible et de `revenir: 6` : les étapes comptées avec les mini-étapes des interventions ; `present`, `_step_back`, `_step_ahead` comptent comme le tableau.
+- Retour à l'étape N : titre, programme et zones de réponse gardés (`retour.ts`), mini-étapes jamais rejouées, la question rejouée attend une nouvelle réponse ; croix discrète sur chaque zone (retirée du tableau et de la copie gardée).
+- Crash du changement de programme reproduit en simulé (`lesson[pos.seg]` disparu sous une étape coupée) : `keptPosition`.
+- En-tête « Étape N sur M » à la suite après une autre notion (numérotation du tableau : R28) ; un aparté seul d'une page « Ta question » à côté des textes.
+- « Continuer » caché pendant le jugement d'une réponse (sa réaction d'abord) ; Gribou laisse finir la réponse d'une intervention.
+- Tests : pytest 2767 + 3 sautés, Vitest 1215, e2e `r27-retour` 7/7 et pages touchées au vert.
