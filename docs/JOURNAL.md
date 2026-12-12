@@ -1356,3 +1356,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Petites fautes réparées par le code : unité vide d'une réponse d'étape, `ask` trop long coupé à sa question si rien n'est perdu.
 - Mesure : `/cout` → `interventions[].ms` (fin de parole → texte final → décision → premier mot) ; fin de parole = dernière parole provisoire.
 - Tests : pytest 2749 + 3 sautés (`test_r28_decisions.py` 23), banc simulé 72/72, Vitest 1203, e2e `a3-fin` 5/5, `lecon-nouvelle` 21/21, `reponses` 13/13.
+
+## R29 — Banc réel R28 : ambiguïté refusée et décisions redemandées (12/12/2026, branche `r29-banc-r28`)
+- « La dérivée double » : une question de précision peut reprendre les mots de l'élève ; `misheard` exige un mot remplacé dans `compris` et ignore les formes du même mot ; prompt.
+- Réparé par le code sans 2e appel (`judge.mended`) : question + reprise auto → attendre ; « On attend. » retiré d'une vraie réponse (et jamais dit en avance dans le flux).
+- `quick_ask_error` seulement pour une question à choix ; `taire` avec pause refusé si la phrase pose une question.
+- `/cout` → `interventions[].redemande` (contrôle, cause), `reparations`, `redemandes` par contrôle ; le banc écrit le contrôle et la cause de chaque redemande.
+- Tests : pytest 2760 + 3 sautés (`test_r29_banc.py` 11), banc simulé 77/77. Banc réel à lancer : `--reel --cas r2` (≈ 0,04 à 0,07 $).

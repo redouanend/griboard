@@ -142,6 +142,54 @@ def checks_of(found: Any) -> list[str]:
     return out
 
 
+# R29 (banc réel R28): the control that refused a decision, named (the start of its cause)
+CONTROLS = (
+    ("taire pour une vraie phrase", "demandes.silence_error"),
+    ("dit redit le mot mal reconnu", "judge.misheard"),
+    ("question posée avec la reprise", "judge.contradiction (question posée)"),
+    ("question de précision sans ses 2", "demandes.quick_ask_error"),
+    ("question de précision avec", "judge.contradiction (précision)"),
+    ("exemple demandé", "demandes.example_form_error"),
+    ("« … » est sa réponse", "judge.contradiction (je sais pas)"),
+    ("réponse à côté", "coherence.beside"),
+    ("redit une réponse", "coherence.repeated"),
+    ("réponse juste dite", "coherence.verdict_words"),
+    ("réponse fausse dite", "coherence.verdict_words"),
+    ("verdict", "judge.contradiction (verdict)"),
+    ("format", "format"),
+    ("erreur", "erreur"),
+)
+
+
+def control_of(cause: str) -> str:
+    """R29: the control behind a cause (« contrat: taire pour… » → `demandes.silence_error`);
+    a cause not listed: its first words, quotes taken out."""
+    text = redacted(cause or "").removeprefix("contrat: ").strip()
+    for start, name in CONTROLS:
+        if text.startswith(start):
+            return name
+    return text.split(" : ")[0][:80] or "inconnu"
+
+
+def retry_of(found: Any) -> dict[str, str] | None:
+    """R29: why a decision was asked again (`/cout` → `interventions[].redemande`, the
+    bench): the control and its cause (never the student's words); None if not asked again."""
+    first = getattr(found, "failed", None)
+    if first is None:
+        return None
+    return {"controle": control_of(first.cause), "cause": redacted(first.cause)[:200]}
+
+
+def retries(interventions: list[dict]) -> dict[str, int]:
+    """R29: the decisions asked again, counted by control (`/cout` → `redemandes`)."""
+    out: dict[str, int] = {}
+    for e in interventions:
+        name = (e.get("redemande") or {}).get("controle")
+        if name:
+            out[name] = out.get(name, 0) + 1
+    return out
+
+
 # R28 (essai du 12/12: `trace.ms` empty for the 7 interventions): the times of one oral
 # intervention, in ms after the end of the speech, in the order they come
 MS_KEYS = (
