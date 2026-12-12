@@ -1363,3 +1363,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `quick_ask_error` seulement pour une question à choix ; `taire` avec pause refusé si la phrase pose une question.
 - `/cout` → `interventions[].redemande` (contrôle, cause), `reparations`, `redemandes` par contrôle ; le banc écrit le contrôle et la cause de chaque redemande.
 - Tests : pytest 2760 + 3 sautés (`test_r29_banc.py` 11), banc simulé 77/77. Banc réel à lancer : `--reel --cas r2` (≈ 0,04 à 0,07 $).
+
+## R30 — Les redemandes viennent de `porte` : le code répare (12/12/2026, branche `r30-porte`)
+- Banc réel R29 (5/9, 7 redemandés) : `porte` « reponse » / « doute » sans réponse récente → « etape » par le code (`judge.mended`), sans redemande ; sauf tableau après une réponse ancienne.
+- Prompt : `porte` fixé par le système sans réponse récente ; `referent.about` remplit « etape ».
+- Question finale retirée d'un `replanifier` (le nouveau plan commence, rien n'attend).
+- La 2e tentative garde le texte d'une précision (test `decide` et `decide_stream`).
+- Rejeu des 9 cas avec les réponses réelles reconstituées (`tests/fixtures/r30_banc_reel.json`) : 9/9 au 1er appel.
+- Tests : pytest 2779 + 3 sautés (`test_r30_porte.py` 19), banc simulé 77/77. Banc réel : `--reel --cas r2` (≈ 0,004 à 0,01 $).

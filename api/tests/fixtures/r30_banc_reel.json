@@ -1,0 +1,41 @@
+{
+  "_source": "Banc réel de Redouane du 12/12 à 3 h (banc_interventions --reel --cas r2, Haiku, 0,0063 $) : 5/9 tenus, 7 redemandés. Le banc écrit la cause de chaque redemande mais pas la 1re réponse du modèle : chaque réponse est reconstituée d'après la cause écrite (porte « reponse » ou « doute » sans dernière réponse, question finale avec replanifier) et la réponse gardée. Données de test, aucun appel réel.",
+  "cas": {
+    "r28-sais-pas": {
+      "cause": "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur l'étape en cours (`porte` « etape »)",
+      "reponse": {"intentions": ["reponse_eleve"], "reponse": "repondre", "reprise": "attendre", "actions": [], "compris": "", "cible": "", "forme": "orale", "dit": "Pas de souci. Commence par calculer f(3) puis f(1) : quel est leur écart ?", "pedagogie": "piste", "verifie": "", "transition": "", "verdict": "faux", "porte": "reponse", "reponses_rapides": ["8", "Je ne sais pas"]}
+    },
+    "r28-jamais-taire": {
+      "cause": "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur l'étape en cours (`porte` « etape »)",
+      "reponse": {"intentions": ["incomprehension"], "reponse": "repondre", "reprise": "auto", "actions": [], "compris": "", "cible": "Pourquoi on divise par h ?", "forme": "orale", "dit": "On divise par h pour obtenir une pente : l'écart des images pour un pas de h.", "pedagogie": "directe", "verifie": "", "transition": "On reprend.", "verdict": "", "porte": "reponse", "reponses_rapides": []}
+    },
+    "r28-derivee-double": {
+      "cause": "question de précision sans réponse récente : la demande porte sur l'étape (`porte` « etape »)",
+      "reponse": {"intentions": ["question_cours"], "reponse": "preciser", "reprise": "attendre", "actions": [], "compris": "", "cible": "", "forme": "orale", "dit": "Tu veux parler de la dérivée seconde, ou de la dérivée de la fonction double ?", "pedagogie": "directe", "verifie": "", "transition": "", "verdict": "", "porte": "doute", "reponses_rapides": ["La dérivée seconde", "La fonction double"]}
+    },
+    "r28-autre-notion": {
+      "cause": "question posée avec la reprise replanifier",
+      "reponse": {"intentions": ["demande_action"], "reponse": "repondre", "reprise": "replanifier", "actions": [], "compris": "", "cible": "", "forme": "orale", "dit": "D'accord, on passe à la dérivée seconde : c'est la dérivée de la dérivée. Tu es prêt ?", "pedagogie": "directe", "verifie": "", "transition": "", "plan": ["Ce qu'est la dérivée seconde", "Un exemple chiffré", "À toi : un petit exercice"], "titre": "La dérivée seconde", "verdict": "", "porte": "", "reponses_rapides": ["Oui", "Pas encore"]}
+    },
+    "r29-derivee-double-reel": {
+      "cause": "question de précision sans réponse récente : la demande porte sur l'étape (`porte` « etape »)",
+      "reponse": {"intentions": ["question_cours"], "reponse": "preciser", "reprise": "attendre", "actions": [], "compris": "explique-moi la dérivée seconde", "cible": "", "forme": "orale", "dit": "Tu veux la dérivée seconde, ou la dérivée de la fonction double ?", "pedagogie": "directe", "verifie": "", "transition": "", "verdict": "", "porte": "doute", "reponses_rapides": ["La dérivée seconde", "La fonction double"]}
+    },
+    "r29-sais-pas-indice-auto": {
+      "cause": "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur l'étape en cours (`porte` « etape »)",
+      "reponse": {"intentions": ["reponse_eleve"], "reponse": "repondre", "reprise": "auto", "actions": [], "compris": "", "cible": "", "forme": "orale", "dit": "Pas de souci. Commence par f(3) et f(1) : combien vaut leur écart ?", "pedagogie": "piste", "verifie": "", "transition": "On reprend.", "verdict": "faux", "porte": "reponse", "reponses_rapides": []}
+    },
+    "r29-attends-on-attend": {
+      "cause": "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur l'étape en cours (`porte` « etape »)",
+      "reponse": {"intentions": ["incomprehension"], "reponse": "repondre", "reprise": "attendre", "actions": ["pause"], "compris": "", "cible": "Pourquoi on divise par h ?", "forme": "orale", "dit": "On attend. Diviser par h, c'est calculer une pente : on mesure combien f change pour un pas de h.", "pedagogie": "directe", "verifie": "", "transition": "", "verdict": "", "porte": "reponse", "reponses_rapides": []}
+    },
+    "r29-attends-pause-muette": {
+      "cause": "",
+      "reponse": {"intentions": ["incomprehension"], "reponse": "repondre", "reprise": "attendre", "actions": [], "compris": "", "cible": "Pourquoi on divise par h ?", "forme": "orale", "dit": "Diviser par h donne la pente : l'écart des images pour un pas de h.", "pedagogie": "directe", "verifie": "C'est plus clair ?", "transition": "", "verdict": "", "porte": "", "reponses_rapides": ["Oui", "Pas encore"]}
+    },
+    "r29-compris-reformule": {
+      "cause": "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur l'étape en cours (`porte` « etape »)",
+      "reponse": {"intentions": ["incomprehension"], "reponse": "repondre", "reprise": "auto", "actions": [], "compris": "Pourquoi on divise par h ?", "cible": "Pourquoi on divise par h ?", "forme": "orale", "dit": "Tu n'as pas compris pourquoi on divise par h : c'est pour avoir une pente, l'écart des images pour un pas de h.", "pedagogie": "directe", "verifie": "", "transition": "On reprend.", "verdict": "", "porte": "reponse", "reponses_rapides": []}
+    }
+  }
+}

@@ -171,7 +171,7 @@ def test_the_sends_of_the_raised_hand_refer_to_the_last_answer(heard: str) -> No
         eleve="pourquoi ?", tuteur="Parce que…", objet="l'angle", forme="orale", tours=1
     )
     assert about(heard, "", last) == "reponse"
-    assert about(heard, "", None) == ""  # nothing said just before: the step being played
+    assert about(heard, "", None) == "etape"  # nothing said just before: the step (R30)
 
 
 def test_a_question_with_its_own_object_is_not_a_quick_send() -> None:

@@ -997,16 +997,59 @@ def asks(out: _Decided) -> bool:
 # R29 (banc réel R28): repairs that keep the meaning, made by the code instead of a second call
 REPAIR_WAITS = "reprise auto → attendre (question posée à l'élève)"
 REPAIR_WAIT_SAID = "« on attend » retiré du début d'une vraie réponse"
+# R30 (banc réel R29): `porte` is the code's (R16) when no answer of the tutor is recent
+REPAIR_ABOUT = "porte {was} → etape (aucune réponse récente : la demande porte sur l'étape)"
+REPAIR_REPLAN_ASK = "question finale retirée (replanifier : le nouveau plan commence sans attendre)"
 
 
-def mended(out: _Decided, heard: str = "") -> tuple[_Decided, list[str]]:
+def _recent(state: PresentationState | None) -> bool:
+    """R16: the tutor's last answer is still the referent (at most `referent.RECENT` tours)."""
+    last = state.dernier if state is not None else None
+    return last is not None and last.tours <= referent.RECENT
+
+
+def mended(
+    out: _Decided, heard: str = "", state: PresentationState | None = None
+) -> tuple[_Decided, list[str]]:
     """R29: the decision with the faults whose meaning is clear repaired (each ~1 to 2 s of a
     second call saved): a question asked to the student with the resume « auto » waits for his
-    answer; « On attend. » opening a real answer is taken out. The repairs, named."""
+    answer; « On attend. » opening a real answer is taken out. R30: `porte` « reponse » or
+    « doute » with no recent answer of the tutor is the step (« etape »: the rule of R16, which
+    the code applies; a question of precision keeps its text and its quick answers); a question
+    ending an answer that rewrites the plan is taken out (nothing waits for it: the new plan
+    begins). The repairs, named."""
     repairs: list[str] = []
     update: dict[str, Any] = {}
-    if out.reponse in ("repondre", "escalader") and out.forme == "orale":
+    old = state.dernier if state is not None else None
+    # a board written after an old answer may write that answer, not the step: still refused
+    # (R16, asked again); orally, or with no answer at all, `porte` changes nothing said
+    if (
+        out.porte in ("reponse", "doute")
+        and not _recent(state)
+        and (old is None or out.forme == "orale")
+    ):
+        # a doubt asked back without a recent answer is about the meanings of his sentence:
+        # still a question of precision (`preciser`), it waits for his answer
+        if out.porte == "doute" and out.reponse == "repondre":
+            update["reponse"] = "preciser"
+        update["porte"] = "etape"
+        repairs.append(REPAIR_ABOUT.format(was=out.porte))
+    if (
+        out.reprise == "replanifier"
+        and out.forme == "orale"
+        and out.reponse not in ("taire", "preciser")
+        and out.porte != "doute"
+    ):
         said = sentences(_spoken(out.dit))
+        ends = bool(said and said[-1].endswith("?"))
+        # a question alone (no other sentence) is kept: refused, it is asked again
+        if (ends and len(said) >= 2) or (out.verifie.strip() and not ends):
+            if ends:
+                update["dit"] = " ".join(said[:-1])
+            update |= {"verifie": "", "reponses_rapides": []}
+            repairs.append(REPAIR_REPLAN_ASK)
+    if out.reponse in ("repondre", "escalader") and out.forme == "orale":
+        said = sentences(_spoken(update.get("dit", out.dit)))
         if len(said) >= 2 and demandes.wait_said(said[0]):
             update["dit"] = " ".join(said[1:])
             repairs.append(REPAIR_WAIT_SAID)
@@ -1578,7 +1621,7 @@ def _decision(
     paid = round(cost(spec, usage), 6)
     repairs: list[str] = []
     if out is not None and not why:  # R29: what the code repairs without asking again
-        out, repairs = mended(out, heard)
+        out, repairs = mended(out, heard, state)
         if repairs and not quiet:
             log.info("intervention repaired by the code: %s", "; ".join(repairs))
     wrong = why or (contradiction(out, state, heard) if out is not None else "")

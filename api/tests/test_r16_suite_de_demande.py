@@ -76,8 +76,9 @@ def test_a_request_with_its_own_object(heard) -> None:
 def test_the_rule_the_last_answer_if_recent_else_the_step() -> None:
     assert referent.about("ouvre au tableau", "", _last(1)) == "reponse"
     assert referent.about("ouvre au tableau", "", _last(2)) == "reponse"
-    assert referent.about("ouvre au tableau", "", _last(3)) == ""
-    assert referent.about("ouvre au tableau", "", None) == ""
+    # R30: the step, filled by the code (the prompt says `porte` is fixed)
+    assert referent.about("ouvre au tableau", "", _last(3)) == "etape"
+    assert referent.about("ouvre au tableau", "", None) == "etape"
     assert referent.about("écris toute l'étape", "", _last(1)) == ""
     assert referent.about("ouvre au tableau", "etape", _last(1)) == "etape"
 
