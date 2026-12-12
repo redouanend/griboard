@@ -717,3 +717,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Parler d'abord, agir ensuite** : le tuteur répond librement à voix haute tout de suite (en flux, comme un chatbot) ; les actions (tableau, retour d'étape, nouveau programme) sont décidées à part ; le code répare au lieu de refuser. Étude courte d'abord (`V1-etude`), puis 2 ou 3 sessions.
 - **STT1 lancé** : reconnaissance en flux, Soniox et Voxtral Realtime, parole seulement ; banc réel < 0,10 $ lancé par Redouane ; compte Soniox créé par Redouane.
 - **R32** : les bugs précis de l'essai, tout de suite.
+
+## 12/12, 6 h 25 — V1 validée
+
+- Haiku pour la parole (a) et les actions (b) ; Sonnet en escalade pour `replanifier` seulement.
+- Une mini-étape qui commence arrête la parole à la fin de la phrase en cours.
+- Phrases en cache `fait_*` pour annoncer les actions, 3 variantes par tuteur.
+- V2 lancée tout de suite (API seulement, derrière `INTERVENTION_MODE`, défaut `decision`) ; V3 après la fusion de R32 ; V4 après un essai V3 validé.
