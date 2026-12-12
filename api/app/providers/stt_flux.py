@@ -314,7 +314,7 @@ class MistralFluxSTT:
         api_key: str,
         *,
         base_url: str = "https://api.mistral.ai",
-        model: str = "voxtral-mini-transcribe-realtime-latest",
+        model: str = "voxtral-mini-transcribe-realtime-3",
         end_ms: int = 500,
         delay_ms: int = 240,
         transport: httpx.AsyncBaseTransport | None = None,

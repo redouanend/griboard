@@ -1424,3 +1424,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Plutôt la double dérivée » : question de précision acceptée (plus de « souci technique »).
 - `/admin` 503 clair sans migration ; fin de leçon reposée une fois puis carte ; vieilles routes payantes 404 en production.
 - Tests : pytest 2848, Vitest 1249, banc 78/78, e2e `r32-voix` 4/4 et 6 fichiers voisins verts.
+
+## STT2 — Gain gratuit sur la reconnaissance de Chrome (12/12/2026, branche `stt2-chrome`)
+- Notre détection de voix (piste du micro) décide la fin : texte provisoire pris comme final après 0,6 s (phrase finie) ou 1 s (neutre) de silence ; « … et » garde son délai ; définitif dans les 0,2 s : il remplace, plus tard : ignoré.
+- Ordres directs (R19) : toujours sur le définitif (demandé tout de suite), jamais sur un mot coupé (« retourne à l'étape »).
+- Mesure : `fin_texte` (`definitif`, `anticipe`, `remplace`) avec les temps ; `/cout` → `texte_final` (p50, p95, cible 0,8 s).
+- `MISTRAL_FLUX_MODEL` : `voxtral-mini-transcribe-realtime-3` par défaut.
+- Tests : `test_stt2_chrome.py` 4, Vitest `stt2.test.ts` 13 ; e2e `micro`, `s13y`, `r19-ordres`, `stt1-flux`, `lecon-nouvelle`, `reponses` verts.

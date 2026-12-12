@@ -81,7 +81,7 @@ def test_mistral_ticket_and_session() -> None:
     assert public["protocoles"] == ["realtime", "rt_xyz"]
     assert public["url"] == (
         "wss://api.mistral.ai/v1/audio/transcriptions/realtime"
-        "?model=voxtral-mini-transcribe-realtime-latest"
+        "?model=voxtral-mini-transcribe-realtime-3"
     )
     session = public["debut"]["session"]
     assert public["debut"]["type"] == "session.update" and session["language"] == "fr"

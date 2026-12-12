@@ -1598,7 +1598,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     };
     const heard = listen({
       onText,
-      onDone: (t) => {
+      onDone: (t, _auto, how) => {
         over = true;
         const was = probing.current;
         probing.current = false;
@@ -1614,7 +1614,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             bargeLog("answer late", words); // S13zd: the answer, never a question
             sentinelFails.current = 0;
             setVoiced(words);
-            oralTimes.begin(lastWords || performance.now()); // O1: measured from here
+            oralTimes.begin(lastWords || performance.now(), how); // O1: measured from here
             return sendRef.current(words);
           }
           if (meaningful(words).length) {
@@ -1623,7 +1623,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             if (answering || interruptRef.current("voice", "", false)) {
               bargeLog("cut late", words);
               sentinelFails.current = 0;
-              oralTimes.begin(lastWords || performance.now()); // O1
+              oralTimes.begin(lastWords || performance.now(), how); // O1
               return sendHandRef.current(words);
             }
             bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
@@ -1632,7 +1632,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         }
         setVoiced(words);
         if (!words.trim()) return answerWait.current ? undefined : heardNothing.current();
-        oralTimes.begin(lastWords || performance.now()); // O1: the end of the speech, then sent
+        oralTimes.begin(lastWords || performance.now(), how); // O1: the end of the speech, then sent
         sendRef.current(words); // S13w: sent, never left in the bar
       },
       onError: () => {
