@@ -781,3 +781,12 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 12/12 19 h 40 — R33 et Q2 fusionnées
 - « non » à « On reprend ? » : pause avec la carte (demandée par l'élève).
 - Ordre pas fini (« retourne à », « reviens à ») : 2 s de silence, puis « Quelle étape ? ». À régler à l'essai.
+
+## 12/12 20 h 30 — Contenu des cours (banc Q2, 24 leçons, ≈ 3/5)
+- Montrer au lieu de dire : objet visuel central par étape, image fil rouge, gestes qui relient, exercice → schéma de la situation d'abord.
+- Faire chercher l'élève (« À ton avis, on fait quoi ? ») **dans les exercices seulement** (ou une notion après un exemple déjà fait).
+- Intuition avant formule ; une opération par ligne **adaptée au niveau** ; méthode nommée ; erreur classique écrite, rayée, réfutée.
+- Questions : jamais la réponse avant ; sur un pas de raisonnement ; sup plus d'une opération ; calcul jamais en QCM.
+- Exercices complets (toutes les sous-questions), relecture des définitions, chiffres significatifs, attendus par niveau.
+- « Au moins 2 figures » remplacé par un contrôle de bon usage. Durée : on coupe le remplissage, cible gardée.
+- **Exercice d'entraînement en fin de tableau, proposé à chaque fois** (notion → exo sur ce qui a été vu ; exercice → exo du même type), fait sur une partie vide du même tableau avec le même pas à pas ; « non » → « Tu as besoin d'autre chose ? ». Session suivante.
