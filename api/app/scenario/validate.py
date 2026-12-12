@@ -844,7 +844,10 @@ class _Pass:
         self.flow_ids.add(d.id)
         if d.id in self.tl.sections:
             size = self._size(d, FULL_COL[1])
-            if getattr(self.header, "quatre_zones", False) and not flow.fits_page(
+            if d.id in self.tl.blank_sections and flow.started:
+                # X1: the practice exercise: always on a blank zone under everything written
+                self.blanks[self.step_id(d.step)] = flow.blank()
+            elif getattr(self.header, "quatre_zones", False) and not flow.fits_page(
                 size[1] + self.section_h.get(d.id, 0.0)
             ):  # T4: the step no longer fits this screen: a blank zone under everything
                 self.blanks[self.step_id(d.step)] = flow.blank()

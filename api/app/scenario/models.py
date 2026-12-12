@@ -924,6 +924,9 @@ class Section(_Model):
     do: Literal["section"]
     title: _text(80)
     bold: bool = True
+    # X1 (set by the code, never by the model): the section opens a blank zone under everything
+    # written (the practice exercise at the end of a board: never over what is written)
+    blank: SkipJsonSchema[bool] = False
 
 
 class Strike(_Model):

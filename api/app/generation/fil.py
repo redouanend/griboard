@@ -97,7 +97,7 @@ from app.scenario.drop import Kept, keep_without, leave_out, with_first_beat, wi
 from app.scenario.greeting import strip_greeting
 from app.scenario.layout import is_annex, on_pages
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
-from app.scenario.models import Beat, Header, PlanItem, Step
+from app.scenario.models import Beat, Header, PlanItem, Section, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
@@ -284,6 +284,9 @@ class FilSession:
     anchors: dict[str, str] = field(default_factory=dict)
     # F1: the browser's report of the lesson's fluidity (waits of the player, freezes)
     fluidity: dict = field(default_factory=dict)
+    # X1: the practice exercises asked at the end of the board, in order: each {"label",
+    # "ids" (statement, method, calculation, « À retenir »), "title" (its section)}
+    practice: list[dict] = field(default_factory=list)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -1617,6 +1620,7 @@ class FilGenerator:
             session.replan = None
         if expect in session.numbering:  # R4: numbered in the new programme
             step = renumbered(step, session.numbering[expect])
+        step = practice_zone(session, expect, step)  # X1: a blank zone of the board
         return (
             step,
             header,
@@ -1640,7 +1644,7 @@ class FilGenerator:
             step = step.model_copy(update={"beats": [beat, *step.beats]})
         if expect in session.numbering:
             step = renumbered(step, session.numbering[expect])
-        return step
+        return practice_zone(session, expect, step)
 
     async def _next_when_read(
         self, session: FilSession, after: str, expect: str, flux: Flux | None = None
@@ -2179,6 +2183,58 @@ class FilGenerator:
                 out["plan"] = [_dump(p) for p in session.header.plan]
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
+
+    async def practice(self, session: FilSession, after: str) -> dict | None:
+        """X1 (DECISIONS 12/12 20 h 30): the student said yes to the practice exercise offered at
+        the end of the board: the plan goes on after its last step `after` with the steps of the
+        exercise (statement, question of method, the student's calculation, « À retenir »),
+        titled « Entraînement : … » and numbered after the board's steps; written by the same
+        path au fil, one step after the other (`practice_note`), the statement on a blank zone
+        under everything written (`practice_zone`). Another one may follow, without a fixed
+        limit. No call here. Returns {"plan", "revision", "entrainement"} or None (not at the
+        end of the plan, the mock exam, a lesson not started)."""
+        if session.header is None or not session.steps or session.mock:
+            return None
+        plan = list(session.header.plan)
+        ids = [p.id for p in plan]
+        if after not in ids or any(not is_mini(p.id) for p in plan[ids.index(after) + 1 :]):
+            return None
+        if not self.playing(session, after) and after not in session.ids():
+            return None  # never before the board's last step was written and played
+        await self.drop_prepared(session, after)
+        used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
+        used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
+        n = max(used, default=0)
+        rank = len(session.practice) + 1
+        label = PRACTICE_LABEL if rank == 1 else f"{PRACTICE_LABEL} {rank}"
+        new: list[PlanItem] = []
+        for title, kind, genre in PRACTICE_STEPS:
+            n += 1
+            data: dict = {"id": f"s{n}", "title": f"{label} : {title}", "kind": kind, "dur": 45.0}
+            if genre:
+                data["genre"] = genre
+            new.append(PlanItem.model_validate(data))
+        start = board_number(session, plan, after) + 1
+        session.numbering.update({p.id: start + k for k, p in enumerate(new)})
+        session.header = session.header.model_copy(update={"plan": [*plan, *new]})
+        session.plan_rev += 1
+        session.kinds.update({p.id: p.kind for p in new})
+        session.openers.add(new[0].id)  # the statement: an explanation, never a question
+        session.set_mode(session.mode)  # « J'écoute »: the exercise goes on without a stop
+        if session.replanned:  # R2: the plan told to the model is the one played
+            session.replanned = {
+                **session.replanned,
+                "plan": [*session.replanned.get("plan", []), *((p.id, p.title) for p in new)],
+            }
+        session.practice.append(
+            {"label": label, "ids": [p.id for p in new], "title": f"{label} : {PRACTICE_SECTION}"}
+        )
+        log.info("lesson %s: practice exercise %d after %s", session.id, rank, after)
+        return {
+            "plan": [_dump(p) for p in session.header.plan],
+            "revision": session.plan_rev,
+            "entrainement": {"rang": rank, "etapes": [p.id for p in new]},
+        }
 
     def remaining(self, session: FilSession, after: str) -> list[str]:
         """R8: the titles of the steps of the plan after `after` (mini-steps aside)."""
@@ -2949,6 +3005,7 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     request = getattr(session, "request", None)
     final = head is not None and head.mode == "exercise" and request is not None
     final = final and after in structure.final_steps(head.plan, request.statement)
+    final = final or after in practice_finals(session)  # X1: the practice's result boxed
     box = [{"do": "box", "id": el_id}] if final else []
     if wrong_answered(session, after):
         # R9 (feedback 59): a wrong answer is corrected on the board before going on
@@ -3056,3 +3113,53 @@ def _programme_ids(session: FilSession) -> list[str]:
         heads = [h for h in (f"{list_id}_t", f"{list_id}_n") if f'"{h}"' in written]
         out += [*heads, list_id]
     return out
+
+
+# --- X1: the practice exercise at the end of the board -----------------------------------------
+
+PRACTICE_LABEL = "Entraînement"
+PRACTICE_SECTION = "à toi de jouer"
+# (title, kind, genre) of each step of a practice exercise: the structure of Q4 (a question of
+# method, the student computes, the result boxed, « À retenir »)
+PRACTICE_STEPS: tuple[tuple[str, str, str | None], ...] = (
+    ("l'énoncé", "explain", None),
+    ("on fait quoi ?", "question", "methode"),
+    ("à toi le calcul", "question", "calcul"),
+    ("à retenir", "explain", None),
+)
+
+
+def practice_of(session: Any, step_id: str) -> dict | None:
+    """X1: the practice exercise the step `step_id` belongs to, None when it is none."""
+    for done in getattr(session, "practice", None) or []:
+        if step_id in done["ids"]:
+            return done
+    return None
+
+
+def practice_finals(session: Any) -> set[str]:
+    """X1: the step where the student computes the practice's result (boxed when written)."""
+    return {p["ids"][2] for p in getattr(session, "practice", None) or [] if len(p["ids"]) > 2}
+
+
+def practice_zone(session: Any, expect: str, step: Step) -> Step:
+    """X1: the first step of a practice exercise starts on a blank zone of the board, under
+    everything written (never over it): its first section opens it (`Section.blank`); a step
+    that does not start with a section gets one, written by the code. Cahier layout only."""
+    done = practice_of(session, expect)
+    header = getattr(session, "header", None)
+    if done is None or done["ids"][0] != expect or getattr(header, "layout", "") != "cahier":
+        return step
+    first = step.beats[0]
+    acts = list(first.do)
+    if acts and isinstance(acts[0], Section):
+        if acts[0].blank:
+            return step
+        acts[0] = acts[0].model_copy(update={"blank": True})
+    else:
+        title = done["title"]
+        if expect in getattr(session, "numbering", {}):
+            title = f"{session.numbering[expect]}. {title}"
+        acts.insert(0, Section(do="section", title=title[:80], blank=True))
+    beat = first.model_copy(update={"do": acts})
+    return step.model_copy(update={"beats": [beat, *step.beats[1:]]})

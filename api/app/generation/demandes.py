@@ -216,6 +216,43 @@ def end_answer(heard: str) -> str:
     return "autre"
 
 
+# --- X1: the practice exercise offered at the end of each board ---------------------------------
+
+PRACTICE_QUESTION = "Tu veux un exercice d'entraînement ?"
+_PRACTICE_YES = _rx(
+    r"^(?:(?:oui|ouais|ouai|ok|okay|d'accord|vas-y|vas y|allez|allons-y|go|carrement|volontiers|"
+    r"bien sur|avec plaisir|pourquoi pas|je veux bien|oui je veux bien|un autre|encore|"
+    r"encore un|oui encore|on y va|c'est parti|yes|bah oui|ben oui|euh+|oui merci|"
+    r"oui s'il te plait|oui stp|oui vas-y|je suis partant|partant|partante)[\s,.!…]*)+$"
+)
+_PRACTICE_NO = _rx(
+    r"^(?:(?:non|nan|nope|non merci|pas maintenant|pas besoin|pas la peine|merci|ca ira|"
+    r"une autre fois|plus tard|pas cette fois|euh+|bof)[\s,.!…]*)+$"
+)
+_HESITATION = _rx(r"^(?:euh+|hm+|bah|ben)(?:[\s,.!…]+(?:euh+|hm+|bah|ben))*[\s,.!…]*$")
+_PRACTICE_STOP = _rx(
+    r"^(?:(?:arrete|arrete-toi|stop|c'est bon|c'est tout|on arrete|j'arrete|ca suffit|"
+    r"c'est fini|termine|au revoir|bonne journee|merci|j'ai fini|fin)[\s,.!…]*)+$"
+)
+
+
+def practice_answer(heard: str) -> str:
+    """The student's words after the practice exercise offered (« Tu veux un exercice
+    d'entraînement ? »): "oui" (the exercise), "non" (« Tu as besoin d'autre chose ? » then the
+    end; nothing said is a no), "fin" (« arrête », « c'est bon »: the end at once) or "autre"
+    (anything else: answered as an intervention). Read by the code, never by a model."""
+    clean = _clean(heard)
+    if not clean or _HESITATION.match(clean):
+        return "non"
+    if _PRACTICE_YES.match(clean):
+        return "oui"
+    if _PRACTICE_NO.match(clean):
+        return "non"
+    if _PRACTICE_STOP.match(clean):
+        return "fin"
+    return "autre"
+
+
 # --- retour 9: a request with two meanings ----------------------------------------------------
 
 
