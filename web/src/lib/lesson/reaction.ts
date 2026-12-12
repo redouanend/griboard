@@ -2,7 +2,7 @@
 // of the model: before the programme is ticked and the lesson goes on, the tutor (or Gribou, when
 // it asked) says a short cached phrase by verdict, at once. Taken from the cache only (never
 // made now: no wait); not cached, or the voice off, its text is shown all the same.
-import type { Verdict } from "./answer-flow";
+import type { Reaction } from "./answer-flow";
 import type { Situation } from "./tutors";
 
 /** The tutor's situations of a reaction to a clicked choice (tuteurs.toml, 3 variants at least). */
@@ -14,11 +14,12 @@ export const TUTOR_FALLBACK: Record<ReactSituation, string> = {
   presque: "Presque !",
   erreur: "Pas tout à fait…",
 };
-export const GRIBOU_FALLBACK: Record<Verdict, string> = {
+export const GRIBOU_FALLBACK: Record<Reaction, string> = {
   juste: "Bien joué !",
   presque: "Presque !",
   faux: "Pas encore !",
   hors_sujet: "Revenons à la question !",
+  sais_pas: "Pas de souci.", // R33: « je sais pas » is never an error
 };
 
 /** The longest wait for the cached phrase (the API reads a file: a few ms). */

@@ -1446,3 +1446,5 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Début perdu (tour 11) : la leçon était en pause, l'écoute ne s'ouvrait que sur la voix ; elle tourne maintenant aussi pendant une pause.
 - Jamais de pause seule : `holdOnlyAsked` (pause seulement si l'élève la demande, ou s'il doit répondre) ; échec, décision absente, `hold` du modèle : la leçon reprend. Inventaire des pauses dans ETAT.
 - Tests : pytest 2862 + 3 sautés (`test_r33_ordres.py` 3), Vitest 1271 (`r33.test.ts` 9) ; e2e `r33-ordres` 4/4 (nouveau), `r19-ordres`, `s13y`, `micro`, `r10-reprise`, `reponses`, `lecon-nouvelle`, `stt1-flux` verts. Aucun appel réel.
+- Ajout 18 h 24 : « je sais pas » à une question de Gribou : réaction neutre `sais_pas` (jamais presque/faux), puis l'indice ; le bouton « Je ne sais pas » passe par `/reponse` comme la voix. « Où en es-tu ? » retiré (`confidence.ts`, échelle, tests, e2e).
+- Tests finaux : pytest 2863 + 3 sautés, Vitest 1264, e2e `r33-ordres` 5/5, `sn4-eleve`, `a1-clic`, `sg1-gribou`, `r31-choix`, `r32-voix`, `reponses`, `lecon-nouvelle` verts.

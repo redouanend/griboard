@@ -22,6 +22,9 @@ from app.voice.speech import minus_spoken, spoken_text, subscripts_spoken
 from app.voice.tutors import DEFAULT_FILE
 
 VERDICTS = ("juste", "presque", "faux", "hors_sujet")
+# R33 (trial of 12/12 18 h 24): « je sais pas » is never an error: a neutral reaction of its own
+DONT_KNOW = "sais_pas"
+REACTIONS = (*VERDICTS, DONT_KNOW)
 ENTRY = "entree"
 TOUR = "visite"
 # SG2: the steps of the guided tour, in order (the browser has the same ids, `lib/visite`)
@@ -62,7 +65,7 @@ class Gribou:
 
     def keys(self) -> list[str]:
         out = [f"{ENTRY}.{i}" for i in range(len(self.entries))]
-        for verdict in VERDICTS:
+        for verdict in REACTIONS:
             out += [f"{verdict}.{i}" for i in range(len(self.reactions.get(verdict, ())))]
         return out + [f"{TOUR}.{step}" for step in self.tour]
 
@@ -70,7 +73,7 @@ class Gribou:
         return {
             "voice": self.voice,
             "entree": len(self.entries),
-            "reactions": {v: len(self.reactions.get(v, ())) for v in VERDICTS},
+            "reactions": {v: len(self.reactions.get(v, ())) for v in REACTIONS},
         }
 
 
@@ -85,7 +88,7 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     missing = [v for v in VERDICTS if not reactions.get(v)]
     if missing:
         raise ValueError(f"gribou: no reaction for {', '.join(missing)}")
-    unknown = sorted(set(reactions) - set(VERDICTS))
+    unknown = sorted(set(reactions) - set(REACTIONS))
     if unknown:
         raise ValueError(f"gribou: unknown verdicts {', '.join(unknown)}")
     chosen = voice or raw.get("voix", "")
@@ -94,7 +97,7 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     backup = str(raw.get("voix_secours", ""))
     if backup and voices is not None and backup not in voices:
         raise ValueError(f"gribou: backup voice {backup!r} not in voix.toml")
-    said = {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS}
+    said = {v: tuple(str(t) for t in reactions.get(v, ())) for v in REACTIONS}
     return Gribou(chosen, entries, said, backup, _tour(raw.get(TOUR, {})))
 
 

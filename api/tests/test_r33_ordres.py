@@ -67,3 +67,13 @@ def test_quelle_etape_is_a_phrase_of_every_tutor():
     for tutor in config["tuteur"].values():
         phrases = tutor["relances"]["quelle_etape"]
         assert len(phrases) == 3 and all(p.endswith("?") for p in phrases)
+
+
+def test_gribou_has_a_neutral_reaction_to_je_sais_pas():
+    from tests.test_s12b import GRIBOU
+
+    assert GRIBOU.phrase("sais_pas.0") == "Pas de souci."
+    assert "sais_pas.5" in GRIBOU.keys()
+    assert GRIBOU.public()["reactions"]["sais_pas"] == 6
+    said = " ".join(GRIBOU.reactions["sais_pas"]).lower()
+    assert "pas tout à fait" not in said and "presque" not in said

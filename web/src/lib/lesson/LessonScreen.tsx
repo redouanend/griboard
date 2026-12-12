@@ -48,7 +48,7 @@ import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
+import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Reaction, type Tries, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
 import { MODE_HINTS, MODE_NAMES } from "./modes";
 import { Notation, plainNotation } from "./notation";
@@ -59,7 +59,6 @@ import { readEndTuning, speechEnd } from "./endpoint";
 import { oralBoard, oralTimes } from "./oral";
 import { revisitNote } from "./revisit";
 import { currentMe, saveFirstName } from "@/lib/compte/account";
-import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, scaleAfter, scaleAsked, withWrong, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
@@ -205,7 +204,7 @@ export interface LiveHooks {
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void, turn?: GribouTurn) => Promise<GribouAsked | void>;
   /** S13h: Gribou's short reaction to a verdict (cached), before the tutor says the rest. */
-  onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
+  onGribouReact?: (verdict: Reaction, show: (line: GribouLine | null) => void) => Promise<void>;
   /** R31: the tutor's short reaction to a clicked choice (`bonne`, `erreur`), at once from the
    * cache; `show` puts its text under the board (shown even without a sound). */
   onChoiceReact?: (situation: Situation, show: (line: GribouLine | null) => void) => Promise<void>;
@@ -464,18 +463,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // R25: an element played again in place (« recommence la vallée »): its segments, and the
   // lesson time to come back to once the last one is said
   const redrawBack = useRef<{ at: number; from: number; to: number } | null>(null);
-  // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
-  // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
-  // participe »)
-  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only; A1: and in « Je participe »
-  const scaleOn = scaleAsked({ stepMode: settings.stepMode, canAnswer: !!live?.onOther || !!live?.onHand, mode: live?.mode });
-  // R8 (point 5): and only right after a wrong answer to the question of a step
-  const [wrongIds, setWrongIds] = useState<ReadonlySet<string>>(() => new Set());
-  const wrongAnswer = useCallback((stepId: string, correct: boolean | null | undefined) => setWrongIds((w) => withWrong(w, stepId, correct)), []);
-  const keyIds = useMemo(() => scaleAfter(scaleOn, wrongIds), [scaleOn, wrongIds]);
-  const confSeenRef = useRef<ReadonlySet<string>>(new Set());
-  const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
-  const atStepEnd = useCallback((stepId: string) => atAnnexEnd(stepId) || (keyIds.has(stepId) && !confSeenRef.current.has(stepId)), [atAnnexEnd, keyIds]);
+  // R33 (DECISIONS 12/12 18 h 24): « Où en es-tu ? » (SN4, R6, R8) removed: the lesson stops at
+  // the end of a step only for the page of an answer (A2)
+  const atStepEnd = atAnnexEnd;
   // T4: the clock waits for the camera's glide at the start of a beat (set once shots exist)
   const settles = useRef<number[]>([]);
   const settle = useCallback((i: number) => settles.current[i] ?? 0, []);
@@ -1175,7 +1165,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   }, [gribouStep, gribouQuiet, askNext]); // eslint-disable-line react-hooks/exhaustive-deps -- cue read when Gribou starts
   // S13h: Gribou reacts (its face, a cached phrase), then goes back to its corner: the tutor resumes
-  const react = async (v: Verdict): Promise<void> => {
+  const react = async (v: Reaction): Promise<void> => {
     setMood(moodOf(v));
     await Promise.resolve(hooks.current?.onGribouReact?.(v, setGribouLine)).catch(() => undefined);
     setGribouLine(null);
@@ -1213,8 +1203,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const q = scenario.steps.find((s) => s.id === seg.stepId)?.question;
     const text = q?.choices?.[chosen.index] ?? String(chosen.index);
     hooks.current?.onEvent?.({ step: seg.stepId, kind: "reponse", text, correct: chosen.correct });
-    const stepId = seg.stepId;
-    void Promise.resolve().then(() => wrongAnswer(stepId, chosen.correct)); // R8: read at the step's end
     if (!settings.stepMode) return afterAnswer({ kind: "qcm", correct: chosen.correct }, seg.stepId);
     const said = situationOf("qcm", chosen.correct);
     if (said) void tutorReact(said);
@@ -1258,14 +1246,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           return;
         }
         const judged = planVerdict(j, tries.current[stepId] ?? NO_TRIES, hintCount);
-        const plan = asked ? withGribou(judged, j.type === "verdict" ? j.verdict : null) : judged;
+        const plan = asked ? withGribou(judged, j.type === "verdict" ? j.verdict : null, j.type === "verdict" && !!j.sais_pas) : judged;
         if (!plan.gribou) setVisit(null); // not judged: no reaction, the tutor goes on
         tries.current[stepId] = plan.tries;
         setVerdicts((v) => ({ ...v, [stepId]: plan }));
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
         const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
         hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
-        wrongAnswer(stepId, plan.correct);
         if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
         void runVerdict(plan, {
           say,
@@ -2801,58 +2788,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       sendHand(answer, true, answer);
     })();
   }, [zoneEnd]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end of each zone
-  // SN4: the confidence scale: shown while the lesson waits at the end of a key step
-  const [confBusy, setConfBusy] = useState<string | null>(null); // the tutor answers a choice
-  const [confLeft, setConfLeft] = useState(CONFIDENCE_WAIT_S);
-  const confOpen = p.stepPause && !onAnnex && !cutNote && !confBusy && !!seg && keyIds.has(seg.stepId) && !confSeen.has(seg.stepId);
-  const confAsk = confOpen && !hand;
-  const confGo = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    confGo.current = () => p.resume();
-  });
-  const seenConfidence = (stepId: string) => {
-    confSeenRef.current = new Set(confSeenRef.current).add(stepId);
-    setConfSeen(confSeenRef.current);
-    setConfLeft(CONFIDENCE_WAIT_S);
-  };
-  const pickConfidence = (level: Confidence, said?: string) => {
-    if (!seg) return;
-    const stepId = seg.stepId;
-    seenConfidence(stepId);
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: said ?? CONFIDENCE_LABELS[level] }]);
-    if (level === "perdu" && canOther) {
-      setConfBusy(stepId);
-      return explainOther(); // the existing « Explique-moi autrement »
-    }
-    if (level === "refaire" && live?.onHand) {
-      setConfBusy(stepId);
-      return sendHand(REDO_TEXT, false, said ?? CONFIDENCE_LABELS[level], true); // a check question (`verifie`)
-    }
-    p.resume();
-  };
-  // the tutor is done with the choice (the page « Autrement » is asked, the check is over): on
-  useEffect(() => {
-    if (!confBusy || hand || cutNote) return;
-    setConfBusy(null); // eslint-disable-line react-hooks/set-state-in-effect -- the answer is over
-    if (p.stepPause && seg?.stepId === confBusy) confGo.current();
-  }, [confBusy, hand, cutNote]); // eslint-disable-line react-hooks/exhaustive-deps -- when the answer ends
-  const confBusyNow = listening || !!pending;
-  useEffect(() => {
-    if (!confAsk || confBusyNow) return;
-    if (confLeft <= 0) {
-      if (seg) seenConfidence(seg.stepId);
-      return confGo.current(); // nothing chosen: the lesson goes on
-    }
-    const t = window.setTimeout(() => setConfLeft((n) => n - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [confAsk, confBusyNow, confLeft]); // eslint-disable-line react-hooks/exhaustive-deps -- the countdown
   const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
     typedOrder.current = spoken === undefined; // D4: typed then sent (a gesture), or said
-    // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
-    // it goes to the model with the scale's question awaited (state presented)
-    if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
     // S13zd: an answer awaited: the tutor's sentence is long over (« l'hypoténuse » answers a
@@ -2990,7 +2929,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const dontKnow = () => {
     if (!question) return;
     const k = hints[step.id] ?? 0;
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: "Je ne sais pas." }]);
+    const entry = { seg: pos.seg, who: "eleve" as const, text: "Je ne sais pas." };
+    setLog((l) => [...l, entry]);
+    // R33 (R2 G1): a live lesson: the button goes the way of « je sais pas » said or typed
+    // (`/reponse`: one count, a new hint first, the answer the 2nd time; Gribou's neutral
+    // reaction, never « Pas tout à fait »)
+    if (live?.onJudge) return judgeAnswer(step.id, "Je ne sais pas.", entry);
     live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
     if (k === 0 && question.hints.length > 0) {
       void say("ne_sais_pas"); // one phrase: the hint follows quietly
@@ -3482,14 +3426,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           {actNote && <span className="act-note" role="status" data-testid="act-note">{actNote}</span>}
           {heardLine && <span className="heard-line" data-testid="heard">« {heardLine} »</span>}
 
-          {confAsk && (
-              <div className="resume-ask confidence" role="group" aria-label={CONFIDENCE_ASK} data-testid="confidence">
-                <span>{CONFIDENCE_ASK}</span>
-                {CONFIDENCE_LEVELS.map((level) => (
-                  <button type="button" key={level} data-action={`confidence-${level}`} onClick={() => pickConfidence(level)}>{CONFIDENCE_LABELS[level]}</button>
-                ))}
-              </div>
-          )}
           {annexPending && (
             // A2: the answer is being written; the lesson waits (no page over the board)
             <div className="annex-pending" data-testid="annex-pending" role="status">

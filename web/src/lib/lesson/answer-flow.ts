@@ -52,6 +52,9 @@ export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean
 // --- S12: an answer judged by the API (POST /generation/fil/{id}/reponse) -------------------
 
 export type Verdict = "juste" | "presque" | "faux" | "hors_sujet";
+/** R33 (trial of 12/12 18 h 24): Gribou's reaction: a verdict, or « je sais pas » (never an
+ * error: a neutral « Pas de souci. », then the hint). */
+export type Reaction = Verdict | "sais_pas";
 
 /** What the API said about an answer (`plafond`: ECHANGES_MAX reached, the lesson goes on). */
 export type Judged =
@@ -80,7 +83,7 @@ export interface VerdictPlan {
   next: Next;
   tries: Tries;
   correct: boolean | null; // sent with the event (the next step knows it)
-  gribou?: Verdict; // S13h: Gribou reacts first (`withGribou`)
+  gribou?: Reaction; // S13h: Gribou reacts first (`withGribou`); R33: « sais_pas » neutral
 }
 
 export const OFF_TOPIC = "Revenons à la question…";
@@ -135,7 +138,7 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES, hints = 1): Verd
 
 export interface VerdictHooks {
   say: (s: Situation) => Promise<void> | void;
-  gribou?: (v: Verdict) => Promise<void> | void; // S13h
+  gribou?: (v: Reaction) => Promise<void> | void; // S13h
   preload?: (what: { url?: string; situation?: Situation }) => void; // S13i
   play: (url: string) => Promise<void> | void; // the model's relance
   wait: (ms: number) => Promise<void>;

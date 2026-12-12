@@ -2,7 +2,9 @@
 // never pauses unless the student asks it.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { afterHand } from "./answer-flow";
+import { afterHand, planVerdict } from "./answer-flow";
+import { GribouPicker, moodOf, readGribou, withGribou } from "./gribou";
+import { GRIBOU_FALLBACK } from "./reaction";
 import { speechEnd } from "./endpoint";
 import { completeOrder, matchOrder, ORDER_OPEN_MS, orderOpen } from "./orders";
 import { holdOnlyAsked, pauseAsked, pauseCardShown } from "./pause";
@@ -174,5 +176,28 @@ describe("R33: never a pause the student did not ask for", () => {
     const base = { cahier: true, started: true, paused: true, follow: true, barOpen: false, panel: false, waiting: false, stopped: false, fullNotebook: false, touring: false, hand: "", asking: false, pending: "" };
     expect(pauseCardShown(base)).toBe(true); // the pause asked (button, « attends »)
     expect(pauseCardShown({ ...base, hand: "open", barOpen: true })).toBe(false); // « Quelle étape ? »
+  });
+});
+
+describe("R33 (trial of 12/12 18 h 24): « je sais pas » is never an error", () => {
+  it("Gribou's reaction is neutral (« sais_pas »), never presque/faux/juste; the hint follows", () => {
+    const j = { type: "verdict" as const, verdict: "faux" as const, sais_pas: true };
+    const plan = withGribou(planVerdict(j), j.verdict, j.sais_pas);
+    expect(plan.gribou).toBe("sais_pas");
+    expect(plan.next).toBe("hint"); // the hint first
+    expect(moodOf("sais_pas")).toBe(""); // not puzzled
+    expect(GRIBOU_FALLBACK.sais_pas).toBe("Pas de souci.");
+    // the 2nd time: the answer explained, Gribou neutral again
+    const second = withGribou(planVerdict({ ...j, fin: true }, { presque: 0, faux: 1 }), "faux", true);
+    expect(second).toMatchObject({ gribou: "sais_pas", next: "solution" });
+    // a real wrong answer keeps its reaction
+    expect(withGribou(planVerdict({ type: "verdict", verdict: "faux" }), "faux").gribou).toBe("faux");
+  });
+
+  it("its cached phrases are picked by `sais_pas.<i>` (`/voix/gribou/dire/sais_pas.0`)", () => {
+    const info = readGribou({ entree: 2, reactions: { juste: 6, presque: 6, faux: 6, hors_sujet: 6, sais_pas: 6 } })!;
+    expect(new GribouPicker(info, () => 0).reaction("sais_pas")).toBe("sais_pas.0");
+    // an API before R33 (no « sais_pas »): no key, the fallback text is read
+    expect(new GribouPicker(readGribou({ entree: 2, reactions: { faux: 6 } })!, () => 0).reaction("sais_pas")).toBeNull();
   });
 });

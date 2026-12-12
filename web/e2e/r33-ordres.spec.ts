@@ -87,3 +87,27 @@ test("R33: « attends » asked: the lesson stays paused (the one pause wanted)",
   await page.waitForTimeout(2500);
   expect(await clock(page)).toBeLessThan(t0 + 0.05);
 });
+
+test("R33: « Je ne sais pas » (button) at Gribou's question: /reponse, Gribou neutral, never « pas tout à fait »", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, verdicts: [{ verdict: "faux", sais_pas: true, by: "code", missing: "", relance: "Regarde comment la hauteur change." }] });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  const quick = page.getByTestId("answer-bar").getByTestId("quick-answers");
+  await expect(quick.locator("[data-quick='ne-sais-pas']")).toBeVisible({ timeout: 20_000 });
+  // Gribou's question said (its bubble), then « Je ne sais pas »
+  await page.waitForTimeout(1500);
+  const said: string[] = [];
+  const watch = setInterval(() => {
+    void page.getByTestId("gribou-subtitle").textContent({ timeout: 100 }).then((t) => t && said.push(t), () => undefined);
+  }, 100);
+  await quick.locator("[data-quick='ne-sais-pas']").click();
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "reponse").map((c) => c.text), { timeout: 15_000 }).toEqual(["Je ne sais pas."]);
+  await page.waitForTimeout(3000);
+  clearInterval(watch);
+  const after = said.join(" | ");
+  expect(after).not.toMatch(/pas tout à fait|presque|pas encore|oups|raté/i);
+  expect(after).toMatch(/Pas de souci|T'inquiète|Pas de panique|Ça arrive|on y va doucement/);
+});

@@ -304,6 +304,8 @@ juste = ["Trop fort !", "Yes, c'est ça !", "Bien joué !", "Exactement !", "Tu 
 presque = ["Presque !", "Tu y es presque !", "Pas loin du tout !", "Ah, il manque un petit truc…", "Tout près !", "Hmm, c'est presque ça !"]
 faux = ["Hmm, pas tout à fait…", "Oups, pas cette fois !", "Pas grave, on regarde ensemble !", "Ah non, mais t'inquiète !", "Raté, mais c'est comme ça qu'on apprend !", "Pas encore !"]
 hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Hihi, c'est pas la question !", "Oups, on s'éloigne !", "Reviens, reviens !", "Concentre-toi sur la question !"]
+# R33: « je sais pas » is never an error: neutral, then the tutor gives the hint
+sais_pas = ["Pas de souci.", "T'inquiète, on cherche ensemble.", "Pas de panique !", "Ça arrive, c'est normal.", "Pas de souci, on regarde ça.", "D'accord, on y va doucement."]
 
 # SG2: the guided tour by Gribou (one phrase per step, 15 words at most), the only file of its
 # texts: the browser reads them from GET /voix/gribou/visite; said once into the cache

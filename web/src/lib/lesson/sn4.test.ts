@@ -1,40 +1,6 @@
-// SN4: the confidence scale (key steps, what the student says) and the progressive hints.
+// SN4: the progressive hints (R33: the confidence scale « Où en es-tu ? » removed).
 import { describe, expect, it } from "vitest";
-import type { Scenario } from "@/lib/scenario/types";
 import { NO_TRIES, planVerdict, WRONG_MAX, type Judged } from "./answer-flow";
-import { keySteps, REDO_TEXT } from "./confidence";
-
-const step = (id: string, opts: { section?: boolean; question?: boolean } = {}) => ({
-  id,
-  kind: opts.question ? "question" : "explain",
-  beats: [{ say: "…", do: opts.section ? [{ do: "section", title: id }] : [] }],
-  ...(opts.question ? { question: { ask: "?", answer: { type: "text", criteria: ["x"] }, hints: ["h"], solution: [{ say: "s" }] } } : {}),
-});
-const lesson = (keys: unknown, steps: ReturnType<typeof step>[]) =>
-  ({
-    header: { plan: steps.map((s) => ({ id: s.id, title: s.id, kind: s.kind, dur: 30 })), notions_cles: keys },
-    steps,
-  }) as unknown as Scenario;
-
-describe("key steps of the confidence scale (SN4)", () => {
-  const steps = [step("s1", { section: true }), step("s2"), step("s3", { section: true }), step("s4", { question: true }), step("s5", { section: true })];
-  it("are the ones the header names, among the explanation steps, never the last one", () => {
-    expect(keySteps(lesson(["s2", "s5"], steps))).toEqual(["s2"]); // s5 ends the lesson
-    expect(keySteps(lesson(["s4", "s3"], steps))).toEqual(["s3"]); // s4 is a question
-    expect(keySteps(lesson(["s9", "zz"], steps))).toEqual([]); // not in the lesson: ignored
-  });
-  it("at most once per section", () => {
-    expect(keySteps(lesson(["s1", "s2", "s3"], steps))).toEqual(["s1", "s3"]); // s1 and s2: the same section
-  });
-  it("an invalid value from the model is ignored, never an error", () => {
-    for (const bad of [undefined, null, "s2", 3, {}, [3, null]]) expect(keySteps(lesson(bad, steps))).toEqual([]);
-  });
-  it("a step not received yet (lesson « au fil ») waits for it", () => {
-    expect(keySteps(lesson(["s3"], steps.slice(0, 2)))).toEqual([]);
-    const plan = lesson(["s3"], steps).header;
-    expect(keySteps({ header: plan, steps: steps.slice(0, 4) } as unknown as Scenario)).toEqual(["s3"]);
-  });
-});
 
 describe("progressive hints (SN4)", () => {
   const wrong = (extra: Partial<Extract<Judged, { type: "verdict" }>> = {}): Judged => ({ type: "verdict", verdict: "faux", ...extra });

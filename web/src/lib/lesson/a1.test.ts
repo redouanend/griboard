@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { BLOCK_ACTIONS, blockLabel, selectableBlock } from "@/lib/board/Board";
 
 import { elementText } from "./blocks";
-import { scaleAfter, scaleAsked } from "./confidence";
 import { liveQuery, liveRequest } from "./live";
 import { filModeOf, MODE_NAMES } from "./modes";
 import { DONT_KNOW, HAND_SENDS, quickButtons, quickOf } from "./quick";
@@ -28,15 +27,6 @@ describe("A1: two modes with our names", () => {
     expect(filModeOf("participe")).toBe("interactif");
     expect(filModeOf(undefined)).toBe("interactif");
     expect(filModeOf(42)).toBe("interactif");
-  });
-
-  it("« Je participe » asks « Où en es-tu ? » after a wrong answer, without the step-by-step setting", () => {
-    expect(scaleAsked({ stepMode: false, canAnswer: true, mode: "interactif" })).toBe(true);
-    expect(scaleAsked({ stepMode: true, canAnswer: true, mode: "expose" })).toBe(false);
-    expect(scaleAsked({ stepMode: false, canAnswer: true, mode: "expose" })).toBe(false);
-    expect(scaleAsked({ stepMode: false, canAnswer: false, mode: "interactif" })).toBe(false);
-    expect(scaleAsked({ stepMode: true, canAnswer: true })).toBe(true); // a lesson without modes
-    expect([...scaleAfter(true, ["s3"])]).toEqual(["s3"]);
   });
 
   it("no « Pas à pas » button; « Chaque phrase attend Suivant » in the settings only", () => {
