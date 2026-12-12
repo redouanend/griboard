@@ -3,7 +3,8 @@
 // (« Entraînement : … », the progress and the plan show them) and its statement is written on a
 // blank zone under everything; at its end another one is offered. « Non merci »: « Tu as besoin
 // d'autre chose ? » then the end card. Fake API in the browser (no model called); the layout by
-// the real API of the e2e (simulated providers).
+// the real API of the e2e (simulated providers). X1b: « oui » in « J'écoute » turns the lesson to
+// « Je participe »; « oui, mais plus difficile » is a yes, its wish sent with it.
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, calls, fakeFil, reservoir, type Step } from "./fil-fake";
@@ -58,6 +59,7 @@ test("X1: « Oui » adds the exercise on a blank zone, a second one, then « Non
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 240_000 });
+  await expect(page.locator('.fil-mode [data-mode="expose"]')).toHaveAttribute("aria-pressed", "true");
   // the offer: its quick answers, never the end card yet
   await expect(quick(page).getByRole("button", { name: "Oui" })).toBeVisible({ timeout: 15_000 });
   await expect(quick(page).getByRole("button", { name: "Non merci" })).toBeVisible();
@@ -66,6 +68,8 @@ test("X1: « Oui » adds the exercise on a blank zone, a second one, then « Non
   // the steps added to the same plan: the progress counts them, the plan lists them
   await expect(page.getByTestId("step-label")).toContainText("sur 9", { timeout: 30_000 });
   expect(await page.evaluate(() => (window as unknown as { __practice?: number }).__practice ?? 0)).toBe(1);
+  // X1b (DECISIONS 12/12 23 h 25): « oui » in « J'écoute »: the lesson goes on in « Je participe »
+  await expect(page.locator('.fil-mode [data-mode="interactif"]')).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("step-label").click();
   await expect(page.getByRole("list", { name: "Étapes du plan" })).toContainText("Entraînement : l'énoncé");
   await page.getByTestId("step-label").click();
@@ -117,4 +121,24 @@ test("X1: « Oui » typed in the answer box, the same as the button", async ({ p
   // read by the code: no call to the tutor's decision
   const sent = await calls(page);
   expect(sent.filter((c) => c.kind === "intervention").length).toBe(0);
+});
+
+test("X1b: « oui, mais plus difficile » typed: a yes, its wish sent with the exercise, « Je participe »", async ({ page }) => {
+  test.setTimeout(300_000);
+  await fakeFil(page, { raw: await reservoir(page), practice });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&deroule=expose");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 240_000 });
+  await expect(quick(page)).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("answer-bar").locator("input").fill("Oui, mais plus difficile");
+  await page.getByTestId("answer-bar").locator('[data-action="send"]').click();
+  await expect(page.getByTestId("step-label")).toContainText("sur 9", { timeout: 30_000 });
+  await expect(page.locator('.fil-mode [data-mode="interactif"]')).toHaveAttribute("aria-pressed", "true");
+  const sent = await calls(page);
+  // read by the code: no call to the tutor's decision; the wish goes with the exercise
+  expect(sent.filter((c) => c.kind === "intervention").length).toBe(0);
+  const asked = sent.filter((c) => c.kind === "entrainement");
+  expect(asked.length).toBe(1);
+  expect(asked[0].precision).toBe("plus difficile");
 });

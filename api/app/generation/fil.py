@@ -2184,15 +2184,18 @@ class FilGenerator:
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
 
-    async def practice(self, session: FilSession, after: str) -> dict | None:
+    async def practice(self, session: FilSession, after: str, wish: str = "") -> dict | None:
         """X1 (DECISIONS 12/12 20 h 30): the student said yes to the practice exercise offered at
         the end of the board: the plan goes on after its last step `after` with the steps of the
         exercise (statement, question of method, the student's calculation, « À retenir »),
         titled « Entraînement : … » and numbered after the board's steps; written by the same
         path au fil, one step after the other (`practice_note`), the statement on a blank zone
         under everything written (`practice_zone`). Another one may follow, without a fixed
-        limit. No call here. Returns {"plan", "revision", "entrainement"} or None (not at the
-        end of the plan, the mock exam, a lesson not started)."""
+        limit. No call here. Returns {"plan", "revision", "entrainement", "mode"} or None (not at
+        the end of the plan, the mock exam, a lesson not started). X1b (DECISIONS 12/12 23 h 25):
+        `wish`, the student's words after the yes (« plus difficile »), is kept for the note of
+        the statement (a datum, never an instruction); in « J'écoute » the yes turns the lesson
+        to « Je participe » for what follows, as if the student had chosen it."""
         if session.header is None or not session.steps or session.mock:
             return None
         plan = list(session.header.plan)
@@ -2220,20 +2223,29 @@ class FilGenerator:
         session.plan_rev += 1
         session.kinds.update({p.id: p.kind for p in new})
         session.openers.add(new[0].id)  # the statement: an explanation, never a question
-        session.set_mode(session.mode)  # « J'écoute »: the exercise goes on without a stop
+        # X1b: « oui » in « J'écoute »: the lesson goes on in « Je participe » (the exercise with
+        # the same step by step as X1); the mock exam never comes here
+        session.set_mode("interactif")
         if session.replanned:  # R2: the plan told to the model is the one played
             session.replanned = {
                 **session.replanned,
                 "plan": [*session.replanned.get("plan", []), *((p.id, p.title) for p in new)],
             }
+        wish = " ".join(str(wish).split())[: demandes.WISH_MAX].strip()
         session.practice.append(
-            {"label": label, "ids": [p.id for p in new], "title": f"{label} : {PRACTICE_SECTION}"}
+            {
+                "label": label,
+                "ids": [p.id for p in new],
+                "title": f"{label} : {PRACTICE_SECTION}",
+                "wish": wish,  # X1b: the student's wish, a datum for the statement
+            }
         )
         log.info("lesson %s: practice exercise %d after %s", session.id, rank, after)
         return {
             "plan": [_dump(p) for p in session.header.plan],
             "revision": session.plan_rev,
             "entrainement": {"rang": rank, "etapes": [p.id for p in new]},
+            "mode": session.mode,  # X1b: « Je participe » from now on
         }
 
     def remaining(self, session: FilSession, after: str) -> list[str]:

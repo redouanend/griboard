@@ -2873,6 +2873,8 @@ async def _answered(
         "fin": found.ok and found.end,
         # X1: « oui » / « non » to the practice exercise offered, read by the code (step 0)
         "entrainement": found.practice if found.ok else "",
+        # X1b: the student's wish after the yes (« plus difficile »), sent back with /entrainement
+        "entrainement_precision": found.practice_wish if found.ok else "",
     }
 
 
@@ -3220,6 +3222,9 @@ class PracticeBody(BaseModel):
     """X1: the practice exercise asked after the board's last step `after`."""
 
     after: str = Field(max_length=40)
+    # X1b: the student's wish after the yes (« oui, mais plus difficile »), a datum for the
+    # statement, never an instruction (cut to `demandes.WISH_MAX`)
+    precision: str = Field(default="", max_length=1000)
 
 
 @router.post("/fil/{session_id}/entrainement", dependencies=[limit("intervention")])
@@ -3227,12 +3232,13 @@ async def fil_practice(session_id: str, body: PracticeBody) -> dict:
     """X1 (DECISIONS 12/12 20 h 30): « oui » to the practice exercise offered at the end of the
     board: the plan goes on with the steps of the exercise (a new revision; nothing written by
     a model here: the browser asks the next step with /suite, written au fil like the others).
-    {"type": "plan", "plan", "revision", "entrainement"}; 422 when it cannot (not at the end
-    of the plan, the mock exam)."""
+    {"type": "plan", "plan", "revision", "entrainement", "mode"}; 422 when it cannot (not at
+    the end of the plan, the mock exam). X1b: `precision` (the student's wish after the yes)
+    goes to the statement; in « J'écoute » the lesson goes on in « Je participe »."""
     session, generator = _fil(session_id)
     if session.header is None:
         raise HTTPException(422, "lesson not started")
-    out = await generator.practice(session, body.after)
+    out = await generator.practice(session, body.after, body.precision)
     if out is None:
         raise HTTPException(422, "Pas d'exercice d'entraînement ici.")
     persist(session_id)  # R20: kept (« Mes tableaux » keeps the exercise)

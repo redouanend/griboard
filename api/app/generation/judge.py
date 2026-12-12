@@ -1239,6 +1239,9 @@ class Decision:
     # X1: the answer to the practice exercise offered, read by the code: "oui" (the exercise
     # is written), "non" (« Tu as besoin d'autre chose ? »), "" (another answer)
     practice: str = ""
+    # X1b: the student's wish after the yes (« oui, mais plus difficile » → « plus difficile »),
+    # a datum for the statement of the exercise, never an instruction
+    practice_wish: str = ""
     # R29: what the code repaired in the decision without asking again (journal, `/cout`)
     repairs: list[str] = field(default_factory=list)
 
@@ -1547,7 +1550,7 @@ def practice_decision(text: str) -> Decision | None:
     a call: "oui" (the browser asks the exercise), "non" (it asks « Tu as besoin d'autre
     chose ? »), « arrête » / « c'est bon » (the end); None for anything else (an
     intervention)."""
-    found = demandes.practice_answer(text)
+    found, wish = demandes.practice_reply(text)  # X1b: « oui, mais plus difficile » is a yes
     if found == "autre":
         return None
     return Decision(
@@ -1559,6 +1562,7 @@ def practice_decision(text: str) -> Decision | None:
         resume="auto",
         end=found == "fin",
         practice=found if found in ("oui", "non") else "",
+        practice_wish=wish,
     )
 
 

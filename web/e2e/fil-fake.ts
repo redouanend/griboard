@@ -165,7 +165,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         all = [...all, ...renamed];
         ids = all.map((st) => st.id);
         plan = [...plan, ...fake.practice.plan.map((p) => ({ ...p, id: tag(p.id), title: rank > 1 ? p.title.replace("Entraînement", `Entraînement ${rank}`) : p.title }))];
-        return json({ type: "plan", plan, revision: rank, entrainement: { rang: rank, etapes: renamed.map((st) => st.id) } });
+        // X1b: « Je participe » from now on, as `FilGenerator.practice`
+        return json({ type: "plan", plan, revision: rank, entrainement: { rang: rank, etapes: renamed.map((st) => st.id) }, mode: "interactif" });
       }
       if (url.endsWith("/tuteur")) {
         // S14d: another tutor (the card « Avec qui tu veux travailler ? », the settings)
@@ -404,7 +405,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
     aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
-    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre", "entrainement"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());
