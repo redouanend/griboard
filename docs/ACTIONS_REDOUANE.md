@@ -3,7 +3,7 @@
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
 ## Après P2 — Banc de pédagogie réel et voix au même niveau (≈ 0,65 $ de texte avec Haiku)
-- [ ] Après la fusion, reconstruire les images (`docker compose build api`) : ffmpeg y est maintenant. Sur le PC sans Docker : `winget install Gyan.FFmpeg`, puis rouvrir PowerShell (`ffmpeg -version` doit répondre).
+- [ ] (PC : FFmpeg installé et cache normalisé le 12/12 à 5 h 49 ; reste l'image Docker pour le VPS) Après la fusion, reconstruire les images (`docker compose build api`) : ffmpeg y est maintenant. Sur le PC sans Docker : `winget install Gyan.FFmpeg`, puis rouvrir PowerShell (`ffmpeg -version` doit répondre).
 - [ ] `.env` (PC et VPS) : `VOIX_SONIE_LUFS=-16` (valeur par défaut ; `0` pour garder les voix telles quelles).
 - [ ] Renormaliser le cache existant, sans aucun appel payant : dans `api/`, `uv run python -m app.voice.cli normaliser` (sur le VPS : `docker compose exec api python -m app.voice.cli normaliser`). Relancer ne refait rien.
 - [ ] Écouter une leçon : tuteur, Gribou et phrases en cache au même niveau, plus fort qu'avant ; le dire au chat.
