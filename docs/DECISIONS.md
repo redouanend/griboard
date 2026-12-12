@@ -704,3 +704,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Demande à deux sens (ex. « dérivée double ») : le tuteur **demande** avec 2 réponses rapides.
 - Avant de clore : « Tu as besoin d'autre chose ? » ; « non » ou 5 s de silence → fin.
 - Programme refait en cours de leçon : **3 étapes au moins** (idée, exemple, à toi), numérotées **à la suite** des précédentes.
+
+## 12/12, 4 h — R27 et R30
+
+- Changement de programme avec une question finale : la question est retirée par le code (R30).
+- La croix d'une zone « Ta question » supprime pour de bon (« remets » ne la ramène pas).
+- Réponse par clic sur un choix : le tuteur réagit **avant** d'avancer, avec une phrase courte en cache (« Exactement ! » / « Pas tout à fait… »), sans attendre le modèle (session R31).
