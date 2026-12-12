@@ -773,3 +773,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 12/12 18 h 45 — V3 et A3 fusionnées
 - Une question peut être la 4e phrase de la parole (sinon elle serait coupée).
 - Essai oral en mode `parole` **après la fusion de R33** (un seul essai avec tout).
+
+## 12/12 19 h — Banc de contenu (Q2)
+- 24 leçons : sciences (maths, physique, chimie, SVT) + informatique et supérieur ingé, chacune en 3 niveaux. ≈ 1,5 $, lancé par Redouane.
+- Notation par Claude dans le chat (grille de `ENONCES.md`), puis propositions de changements du prompt et nouveau passage pour comparer.
