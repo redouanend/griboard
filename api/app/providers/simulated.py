@@ -421,6 +421,13 @@ class SimulatedLLM(_Paced):
 
         if JUDGE_MARK in system or INTERVENE_MARK in system:  # S12-S13: judged, intervention
             return simulated_reply(system, last)
+        from app.generation.actes import ACTES_MARK, simulated_actes
+        from app.generation.parole import PAROLE_MARK, simulated_parole
+
+        if PAROLE_MARK in system:  # V2 (a): the speech, free text
+            return simulated_parole(last)
+        if ACTES_MARK in system:  # V2 (b): the actions, a small JSON
+            return simulated_actes(last)
         if EVAL_MARK in system:  # I1: the bench's judge
             return json.dumps(EVAL_GRADE, ensure_ascii=False)
         from app.generation.hook import HOOK_MARK, simulated_hook
