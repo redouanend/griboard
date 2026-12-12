@@ -754,3 +754,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 12/12 17 h 40 — Banc réel parole 7/9 (V2b)
 - 2 échecs, même cause : une phrase ajoutée après la question → reprise auto. **La parole s'arrête sur la question** et la leçon attend.
 - Correctif fait **dans V3**, lancée tout de suite ; banc réel refait à la fin de V3.
+
+## 12/12 17 h 50 — Essai réel STT2
+- Texte final p50 0,56 s (objectif 0,8 s tenu).
+- **La leçon ne se met jamais en pause seule** : seulement sur demande de l'élève (« attends », « pause ») ou le bouton.
+- Ordre commencé mais pas fini (« retourne à… ») : on attend la fin de l'ordre (choix par défaut, Redouane n'a pas répondu) → session R33.
+- Voix absente : appel à Speechify (crédit épuisé) malgré la voix Google ; à vérifier dans le `.env` (`TTS_PROVIDER=registre`).
