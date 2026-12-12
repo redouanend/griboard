@@ -23,7 +23,7 @@ from typing import Any
 
 from app.generation import actions as register
 from app.generation import coherence, demandes, referent, sais_pas
-from app.generation.actes import Acted, Actes, agree, choice_of, decide_actes
+from app.generation.actes import Acted, Actes, agree, choice_of, choice_waits, decide_actes
 from app.generation.judge import Decision, end_decision, quick_answers
 from app.generation.parole import Context, Speech, speak
 from app.providers.registry import ModelSpec
@@ -34,6 +34,7 @@ FAIT_RETOUR = "fait_retour"
 FAIT_PROGRAMME = "fait_programme"
 
 _SPEED = {"ralentir": "ralentir", "accelerer": "accelerer", "repeter": "repeter"}
+FIRST_WAIT_S = 4.0  # (b) waits this long at most for the first sentence before an escalation
 
 
 @dataclass
@@ -102,24 +103,45 @@ async def run(
         return
     queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
     stopped: list[bool] = []
+    first: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+
+    def heard_first(sentence: str) -> None:
+        if not first.done():
+            first.set_result(sentence)
+
+    async def first_sentence() -> str:
+        """V2b: the speech's first sentence ("" if none), for (b) before an escalation."""
+        try:
+            return await asyncio.wait_for(asyncio.shield(first), FIRST_WAIT_S)
+        except TimeoutError:
+            return ""
 
     async def speech() -> None:
         try:
             async for item in speak(ctx, *parole, stop=lambda: bool(stopped)):
+                if item[0] == "phrase":
+                    heard_first(item[1])
                 await queue.put(("a", item))
         except Exception as err:  # noqa: BLE001 - speak never raises; a cancel or a bug
             await queue.put(("a", ("fin", Speech(ok=False, cause=f"erreur: {err!r}"[:200]))))
+        finally:
+            heard_first("")
 
     async def acting() -> None:
         try:
-            await queue.put(("b", await decide_actes(ctx, *actes, escalade=escalade)))
+            found = await decide_actes(
+                ctx, *actes, escalade=escalade, first_sentence=first_sentence
+            )
+            await queue.put(("b", found))
         except Exception as err:  # noqa: BLE001 - no action, the speech is said
             await queue.put(("b", Acted(ok=False, cause=f"erreur: {err!r}"[:200])))
 
     tasks = [asyncio.create_task(speech()), asyncio.create_task(acting())]
     spoken: Speech | None = None
     acted: Acted | None = None
+    told = False  # the actions told (("actions", …)): once the first sentence is known
     held = ""  # a question: said once (b) is known (it may be taken out)
+    yielded: list[str] = []
     ms: dict[str, int] = {}
     try:
         while spoken is None or acted is None:
@@ -127,31 +149,39 @@ async def run(
             if who == "b":
                 acted = value
                 ms["actions"] = int((time.monotonic() - t0) * 1000)
-                yield "actions", acted
-                if acted.actes.writes is not None and not acted.actes.refus:
-                    stopped.append(True)  # (a) ends with the sentence in progress
-                continue
-            kind, item = value
-            if kind == "fin":
-                spoken = item
-                ms["parole"] = int((time.monotonic() - t0) * 1000)
-                continue
-            if "premiere_phrase" not in ms:
-                ms["premiere_phrase"] = int((time.monotonic() - t0) * 1000)
-            if held:
-                yield "phrase", held
-                held = ""
-            if item.rstrip().endswith("?"):
-                held = item
             else:
-                yield "phrase", item
+                kind, item = value
+                if kind == "fin":
+                    spoken = item
+                    ms["parole"] = int((time.monotonic() - t0) * 1000)
+                else:
+                    if "premiere_phrase" not in ms:
+                        ms["premiere_phrase"] = int((time.monotonic() - t0) * 1000)
+                    if held:
+                        yielded.append(held)
+                        yield "phrase", held
+                        held = ""
+                    if item.rstrip().endswith("?"):
+                        held = item
+                    else:
+                        yielded.append(item)
+                        yield "phrase", item
+            if acted is not None and not told and (first.done() or spoken is not None):
+                # V2b: told once the first sentence is known (a mini-step never begins before
+                # it, and never under a « X ou Y ? » that sets it aside)
+                told = True
+                shown = _as_told(acted, first.result() if first.done() else "", ctx.heard)
+                yield "actions", shown
+                if shown.actes.writes is not None and not shown.actes.refus:
+                    stopped.append(True)  # (a) ends with the sentence in progress
     finally:
         for task in tasks:
             task.cancel()
-    final, said, agreed = agree(acted.actes, spoken.said)
+    final, said, agreed = agree(acted.actes, spoken.said, ctx.heard)
     acted.actes = final
-    if held and said and said[-1] == held:
-        yield "phrase", held
+    for sentence in said:
+        if sentence not in yielded:  # the question held, or the sentence put in its place
+            yield "phrase", sentence
     repairs = [*acted.repairs, *agreed]
     repairs += [f"phrase retirée : {why}" for _, why in spoken.dropped]
     found = to_decision(ctx, final, said, spoken, acted, repairs)
@@ -177,6 +207,21 @@ async def run(
         ms=ms,
     )
     yield "fin", outcome
+
+
+def _as_told(acted: Acted, first: str, heard: str) -> Acted:
+    """The actions as told before the end of the speech: under a first sentence « X ou Y ? »
+    on a request with two meanings, no writing, going back or new programme (set aside)."""
+    if not choice_waits(first, heard) or acted.actes.refus:
+        return acted
+    from dataclasses import replace
+
+    actes = acted.actes.model_copy(deep=True)
+    actes.tableau = [a for a in actes.tableau if a.nom != "ecrire"]
+    actes.replanifier = None
+    if actes.naviguer is not None and actes.naviguer.vers not in ("pause", "ralentir"):
+        actes.naviguer = None
+    return replace(acted, actes=actes)
 
 
 def fait_of(actes: Actes, found: Decision) -> str:

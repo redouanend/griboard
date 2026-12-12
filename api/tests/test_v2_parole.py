@@ -98,9 +98,10 @@ def test_the_speech_is_streamed_filtered_and_cut_at_three_sentences() -> None:
     assert said == ["Une limite, c'est une valeur.", "Elle s'approche.", "Encore."]
     assert end.ok and end.cut and end.dropped == [("Je te l'écris.", parole.ANNOUNCED)]
     assert end.first_s >= 0 and end.model == "haiku"
-    # stopped by the code (a mini-step begins): nothing after the sentence in progress
+    # stopped by the code (a mini-step begins): nothing after the sentence in progress, but
+    # never before the first one (V2b: a real sentence never gets an empty answer)
     said, end = spoken(ctx, "Une. Deux. Trois.", stop=lambda: True)
-    assert said == [] and end.cut
+    assert said == ["Une."] and end.cut
 
 
 def test_a_failed_speech_is_not_ok() -> None:

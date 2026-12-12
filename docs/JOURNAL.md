@@ -1424,3 +1424,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Plutôt la double dérivée » : question de précision acceptée (plus de « souci technique »).
 - `/admin` 503 clair sans migration ; fin de leçon reposée une fois puis carte ; vieilles routes payantes 404 en production.
 - Tests : pytest 2848, Vitest 1249, banc 78/78, e2e `r32-voix` 4/4 et 6 fichiers voisins verts.
+## V2b — Banc réel V2 : 3 échecs corrigés (12/12/2026, branche `v2b-parole`)
+- Banc réel de 7 h 05 (`--mode parole --cas r2`, 6/9) : causes trouvées et reproduites par un rejeu aux délais réels.
+- Parole vide : (b) écrivait avant la 1re phrase de (a), qui s'arrêtait sans rien dire. La 1re phrase est toujours dite ; les actions sont annoncées une fois la 1re phrase connue (rien d'écrit sous un « X ou Y ? »).
+- Demande claire d'une autre notion : prompts de (a) et (b) ; règle du code `named_choice` (un choix déjà nommé par l'élève + `replanifier` = programme gardé, question non dite).
+- 2 appels et 4,05 s : escalade Sonnet échouée sous un « X ou Y ? ». (b) attend la 1re phrase de (a) avant d'escalader : pas d'escalade sous un « X ou Y ? » à deux sens ; une escalade échouée est notée. « Étape 0 » ignorée.
+- « Je sais pas » : l'écriture est mise de côté, la parole porte l'indice et sa question.
+- Fixture `tests/fixtures/v2b_banc_reel.json`, banc `--rejeu` : 9/9, 0 redemandé, 18 appels. Tests : pytest 2833 + 3 sautés (`test_v2b_parole.py` 7), ruff OK. Aucun appel réel.
