@@ -1371,3 +1371,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - En-tête « Étape N sur M » à la suite après une autre notion (numérotation du tableau : R28) ; un aparté seul d'une page « Ta question » à côté des textes.
 - « Continuer » caché pendant le jugement d'une réponse (sa réaction d'abord) ; Gribou laisse finir la réponse d'une intervention.
 - Tests : pytest 2767 + 3 sautés, Vitest 1215, e2e `r27-retour` 7/7 et pages touchées au vert.
+## R30 — Les redemandes viennent de `porte` : le code répare (12/12/2026, branche `r30-porte`)
+- Banc réel R29 (5/9, 7 redemandés) : `porte` « reponse » / « doute » sans réponse récente → « etape » par le code (`judge.mended`), sans redemande ; sauf tableau après une réponse ancienne.
+- Prompt : `porte` fixé par le système sans réponse récente ; `referent.about` remplit « etape ».
+- Question finale retirée d'un `replanifier` (le nouveau plan commence, rien n'attend).
+- La 2e tentative garde le texte d'une précision (test `decide` et `decide_stream`).
+- Rejeu des 9 cas avec les réponses réelles reconstituées (`tests/fixtures/r30_banc_reel.json`) : 9/9 au 1er appel.
+- Tests : pytest 2779 + 3 sautés (`test_r30_porte.py` 19), banc simulé 77/77. Banc réel : `--reel --cas r2` (≈ 0,004 à 0,01 $).

@@ -231,6 +231,14 @@ def render(state: PresentationState) -> str:
             lines.append(
                 f"Étapes restantes après celle-ci : {left}" + (f" ({titles})" if titles else "")
             )
+    last = state.dernier
+    if state.etape and (last is None or not (last.tuteur or last.objet)):
+        # R30 (banc réel R29): no answer of the tutor to refer to: `porte` is the code's (R16)
+        lines.append(
+            "Aucune réponse récente de ta part : une demande porte sur l'étape en cours ; "
+            '`porte` est fixé par le système : laisse-le "" (une question de précision sur les '
+            'deux sens de sa phrase reste permise : `reponse` "preciser")'
+        )
     if state.dites:
         lines.append("Dernières phrases réellement dites (la dernière a été coupée) :")
         lines += [f"- {_data(s)}" for s in state.dites]
@@ -298,8 +306,9 @@ def referent_lines(state: PresentationState) -> list[str]:
         else:
             lines.append(
                 f"- il date de {tours} (plus de 2) : une demande sans objet porte sur l'étape "
-                'en cours (`porte` "etape")'
+                'en cours ; `porte` est fixé par le système ("etape") : laisse-le ""'
             )
+
     if state.precision:
         lines.append(
             f"Question de précision que tu as posée, en attente : {_data(state.precision)} ; ce "

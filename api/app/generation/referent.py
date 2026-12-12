@@ -155,12 +155,14 @@ def pending(book: dict) -> str:
 
 def about(heard: str, chosen: str, last: LastExchange | None) -> str:
     """What the request is about: the decision's choice (`porte`), else by the rule: a request
-    without an object is about the last answer when it is recent, else about the step."""
+    without an object is about the last answer when it is recent, else about the step (R30:
+    « etape », filled by the code)."""
     if chosen:
         return chosen
-    if last is not None and last.tours <= RECENT and objectless(heard):
-        return "reponse"
-    return ""
+    if not objectless(heard):
+        return ""
+    # R30: the code fills it when the model leaves it empty (the prompt says it is fixed)
+    return "reponse" if last is not None and last.tours <= RECENT else "etape"
 
 
 def hint(found: Decision, last: LastExchange | None) -> str:
