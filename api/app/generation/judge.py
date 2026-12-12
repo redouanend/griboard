@@ -15,10 +15,11 @@ to the same model chooses the form of the answer (JSON {"forme": orale | tableau
 
 import json
 import logging
+import os
 import re
 import time
 import unicodedata
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field, fields
 from typing import Any, Literal
 
@@ -193,7 +194,9 @@ INTERVENE_SYSTEM = (
     "si rien n'est mal reconnu) et réponds à `compris`, sans relever l'erreur et sans jamais "
     "redire ni citer le mot mal reconnu, même pour le corriger (ni « le thé, ici… », ni « pas "
     "X, Y ») : commence par le mot de la leçon (« Le taux, c'est… ») ; n'invente jamais une "
-    "notion ni un symbole à partir de lui (le système refuse un `dit` qui le redit).\n"
+    "notion ni un symbole à partir de lui (le système refuse un `dit` qui le redit). Une "
+    "demande à deux sens (« la dérivée double ») n'est **pas** un mot mal reconnu : `compris` "
+    "vide, et ta question de précision reprend ses mots.\n"
     "- Si une ambiguïté change vraiment la réponse, pose une seule question ciblée. Une "
     "hésitation seule (« euh… », « hmm ») n'est ni une question ni une ambiguïté : ne lui "
     "demande pas ce qu'il veut (`taire`).\n"
@@ -204,11 +207,14 @@ INTERVENE_SYSTEM = (
     'demandent aucune : `reponse` "taire", `dit` vide ; la leçon reprend ("auto"), ou '
     "attend s'il l'a demandé. `taire` seulement pour cela : une vraie phrase (une question, "
     "« j'ai pas compris », une objection, une réponse) a toujours une réponse, avant toute "
-    "reprise (le système refuse `taire` pour elle).\n"
+    "reprise (le système refuse `taire` pour elle). « Attends » suivi d'une question "
+    "(« attends, j'ai pas compris pourquoi… ») : réponds tout de suite à la question, sans "
+    "dire « On attend » ni `taire`.\n"
     "- Une question en attente dans <etat> (« À toi », une vérification) : ce qu'il dit est "
     "d'abord sa réponse à cette question. « Je sais pas » est sa réponse (jamais hors sujet, "
     "jamais « ce n'est pas la question ») : la 1re fois un indice **nouveau** (aucun de ceux "
-    "déjà dits dans les échanges) ; s'il l'a déjà dit, la réponse expliquée, puis la suite.\n"
+    'déjà dits dans les échanges), qui finit sur une question : `reprise` "attendre" ; s\'il '
+    "l'a déjà dit, la réponse expliquée, puis la suite.\n"
     "- Une demande qui peut se lire de deux façons (« la dérivée double » : la dérivée "
     "seconde, ou la dérivée de la fonction double ?) : ne devine pas, demande-lui : `reponse` "
     '"preciser", `dit` nomme les deux sens, `reponses_rapides` les deux (courts), `reprise` '
@@ -931,13 +937,36 @@ def misheard(heard: str, understood: str, lesson: str = "") -> list[str]:
     the lesson (`lesson`: what was said and written) nor a grammar word."""
     if not understood.strip():
         return []
+    said = _flat(heard)
     kept, known = set(_flat(understood)), set(_flat(lesson))
+    # R29 (banc réel R28): a word is misheard only when another word took its place: `compris`
+    # that only drops or rephrases the student's words corrects nothing; a form of the same
+    # word (« attends » / « attend », « sais » / « sait ») is never a misheard word
+    new = [w for w in kept if len(w) >= 3 and w not in _GRAMMAR and not _variant(w, said)]
+    if not new:
+        return []
     gone = [
         w
-        for w in dict.fromkeys(_flat(heard))
-        if w not in kept and w not in known and len(w) >= 3 and w not in _GRAMMAR
+        for w in dict.fromkeys(said)
+        if w not in kept
+        and w not in known
+        and len(w) >= 3
+        and w not in _GRAMMAR
+        and not _variant(w, kept)
     ]
     return gone if len(gone) <= 2 else []
+
+
+def _variant(word: str, others: Iterable[str]) -> bool:
+    """R29: `word` is in `others`, or a form of one of them (they share all but their last
+    letters: « attends » / « attend », « sais » / « sait »)."""
+    for other in others:
+        if other == word:
+            return True
+        common = len(os.path.commonprefix([word, other]))
+        if common >= 3 and common >= min(len(word), len(other)) - 1:
+            return True
+    return False
 
 
 def repeats_misheard(said: str, heard: str, understood: str, lesson: str = "") -> bool:
@@ -963,6 +992,35 @@ def asks(out: _Decided) -> bool:
         or out.reponse == "preciser"
         or bool(said and said[-1].endswith("?"))
     )
+
+
+# R29 (banc réel R28): repairs that keep the meaning, made by the code instead of a second call
+REPAIR_WAITS = "reprise auto → attendre (question posée à l'élève)"
+REPAIR_WAIT_SAID = "« on attend » retiré du début d'une vraie réponse"
+
+
+def mended(out: _Decided, heard: str = "") -> tuple[_Decided, list[str]]:
+    """R29: the decision with the faults whose meaning is clear repaired (each ~1 to 2 s of a
+    second call saved): a question asked to the student with the resume « auto » waits for his
+    answer; « On attend. » opening a real answer is taken out. The repairs, named."""
+    repairs: list[str] = []
+    update: dict[str, Any] = {}
+    if out.reponse in ("repondre", "escalader") and out.forme == "orale":
+        said = sentences(_spoken(out.dit))
+        if len(said) >= 2 and demandes.wait_said(said[0]):
+            update["dit"] = " ".join(said[1:])
+            repairs.append(REPAIR_WAIT_SAID)
+    if (
+        out.forme == "orale"
+        and out.reponse != "taire"
+        and out.reprise == "auto"
+        and not out.inutile
+        and "continuer" not in out.actions
+        and asks(out.model_copy(update=update) if update else out)
+    ):
+        update |= {"reprise": "attendre", "transition": ""}
+        repairs.append(REPAIR_WAITS)
+    return (out.model_copy(update=update) if update else out), repairs
 
 
 def contradiction(out: _Decided, state: PresentationState | None = None, heard: str = "") -> str:
@@ -1035,7 +1093,13 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
     if known and "reponse_eleve" in out.intentions and out.verdict != known:
         return f"verdict {out.verdict or 'absent'} au lieu de {known} (jugement du code)"
     said = " ".join([out.dit, out.verifie, out.transition])
-    if heard and repeats_misheard(said, heard, out.compris, _lesson_words(state)):
+    # R29 (banc réel R28, « la dérivée double »): a request with two meanings is not a word
+    # misheard: the question of precision names the student's words, never refused for it
+    if (
+        heard
+        and not demandes.asks_back(out)
+        and repeats_misheard(said, heard, out.compris, _lesson_words(state))
+    ):
         # I4: the cause names no word of the student (it goes back to the model and the log)
         return "dit redit le mot mal reconnu que `compris` corrige : nomme le mot de la leçon"
     if {"pause", "continuer"} <= acts or {"ralentir", "accelerer"} <= acts:
@@ -1109,6 +1173,8 @@ class Decision:
     notes: list[str] = field(default_factory=list)
     # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the lesson ends
     end: bool = False
+    # R29: what the code repaired in the decision without asking again (journal, `/cout`)
+    repairs: list[str] = field(default_factory=list)
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -1510,6 +1576,11 @@ def _decision(
         log.warning("intervention: outside the contract: %s", "; ".join(notes))
     fallback: Decision | None = None
     paid = round(cost(spec, usage), 6)
+    repairs: list[str] = []
+    if out is not None and not why:  # R29: what the code repairs without asking again
+        out, repairs = mended(out, heard)
+        if repairs and not quiet:
+            log.info("intervention repaired by the code: %s", "; ".join(repairs))
     wrong = why or (contradiction(out, state, heard) if out is not None else "")
     back, wipe = 0, False
     if out is not None and not wrong:  # R8 (point 56): the speed only when the voice is meant
@@ -1643,6 +1714,7 @@ def _decision(
         target=_spoken(out.cible)[:200],
         about=referent.about(heard, out.porte, state.dernier if state is not None else None),
         notes=notes,
+        repairs=repairs,
         quick=[]
         if silent or out.forme != "orale"
         else quick_answers(out.reponses_rapides, out.verifie or out.dit),
@@ -1739,6 +1811,21 @@ def first_sentence_of_dit(buffer: str) -> str | None:
         return None
 
 
+_SECOND = r'"dit"\s*:\s*"(?:[^"\\]|\\.)*?[.!?…]\s+((?:[^"\\]|\\.)*?[.!?…])(?=\s|")'
+
+
+def second_sentence_of_dit(buffer: str) -> str | None:
+    """R29: the second sentence of `dit` as soon as it is written (the first one only said
+    that the lesson waits: taken out by the code, `mended`)."""
+    m = re.search(_SECOND, buffer)
+    if m is None:
+        return None
+    try:
+        return str(json.loads(f'"{m.group(1)}"')).strip() or None
+    except ValueError:
+        return None
+
+
 def streamed_field(buffer: str, name: str) -> str | None:
     """The value of a string field of the JSON being streamed, once it is whole; else None."""
     m = re.search(_FIELD.format(name=name), buffer)
@@ -1805,6 +1892,8 @@ async def decide_stream(
                 # nothing is said early for a silence, a pause or an unknown answer
                 if "debut" not in sent and forme == "orale" and _speaks_early(buffer):
                     first = first_sentence_of_dit(buffer)
+                    if first and demandes.wait_said(first):  # R29: never said before an answer
+                        first = second_sentence_of_dit(buffer)
                     understood = streamed_field(buffer, "compris") or ""
                     lesson = _lesson_words(state)
                     if (

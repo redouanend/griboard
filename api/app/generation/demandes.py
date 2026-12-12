@@ -62,6 +62,40 @@ def real_sentence(heard: str) -> bool:
     return _EMPTY_SENTENCE.match(clean) is None
 
 
+# R29 (banc réel R28, « attends j'ai pas compris pourquoi on divise par h »): a wait said
+# first, then a question: the question is answered at once, the wait is not said
+_WAIT_WORDS = _rx(
+    r"^(?:(?:attends?|attendez|stop|pause|une seconde|un instant|deux secondes|minute|"
+    r"euh+|heu+|ok|bon|non|attends voir)[\s,.!…]*)+"
+)
+_ASKING_WORDS = _rx(
+    r"\b(?:pourquoi|comment|combien|c'est quoi|qu'est-ce|ca veut dire|ca sert|j'ai pas compris|"
+    r"j'ai pas bien compris|je n'ai pas compris|je comprends pas|je ne comprends pas|"
+    r"pas compris|je vois pas pourquoi|explique)\b"
+)
+
+
+def asks_something(heard: str) -> bool:
+    """The words after a wait (« attends, ») ask a question or say something not understood."""
+    clean = _clean(heard)
+    rest = _WAIT_WORDS.sub("", clean)
+    return heard.rstrip().endswith("?") or _ASKING_WORDS.search(rest) is not None
+
+
+# a sentence that only says the lesson waits (« On attend. », « D'accord, j'attends. »)
+_WAIT_SAID = _rx(
+    r"^(?:(?:d'accord|ok|okay|oui|bien sur|pas de souci|entendu|tres bien|bon)[\s,]*)?"
+    r"(?:on attend|j'attends|je t'attends|je m'arrete|on s'arrete|on fait une pause|"
+    r"je fais une pause|je fais pause|pause|on fait pause|une seconde|je patiente|"
+    r"on patiente|je suis la)(?: un peu| un instant| une seconde)?\s*[.!…]*$"
+)
+
+
+def wait_said(sentence: str) -> bool:
+    """R29: the sentence only says that the lesson waits."""
+    return _WAIT_SAID.match(coherence.flat(sentence).strip()) is not None
+
+
 def silence_error(out: Any, heard: str, asked: str = "") -> str:
     """`taire` refused for a real sentence ("" when the silence holds): the answer to « On
     reprend ? » and an action asked (pause, wait: the action is the answer) excepted."""
@@ -70,8 +104,9 @@ def silence_error(out: Any, heard: str, asked: str = "") -> str:
     if asked == "On reprend ?":
         return ""
     acted = out.actions or out.tableau or out.revenir or out.effacer_tout or out.remettre
-    if acted or out.taille:  # a pause, a move asked: the action is the answer
-        return ""
+    # R29: « attends, j'ai pas compris pourquoi… »: the pause is not the answer to the question
+    if (acted or out.taille) and not asks_something(heard):
+        return ""  # a pause, a move asked: the action is the answer
     if set(out.intentions) & ANSWERED_INTENTS or real_sentence(heard):
         return (
             "taire pour une vraie phrase : réponds-lui avant toute reprise (taire : un bruit "
@@ -184,10 +219,24 @@ def end_answer(heard: str) -> str:
 # --- retour 9: a request with two meanings ----------------------------------------------------
 
 
+_CHOICE = _rx(r"\bou\b")
+
+
+def asks_back(out: Any) -> bool:
+    """R29: the decision asks the student which meaning he wants (a question of precision, a
+    doubt, or a question that offers two quick answers): it may name his words."""
+    quick = [q for q in getattr(out, "reponses_rapides", []) if str(q).strip()]
+    return out.reponse == "preciser" or getattr(out, "porte", "") == "doute" or len(quick) >= 2
+
+
 def quick_ask_error(out: Any) -> str:
     """A clarifying question (`preciser`) names the two meanings and gives them as 2 quick
     answers, and waits; it never rewrites the plan on a meaning guessed."""
     if out.reponse != "preciser" or getattr(out, "porte", "") == "doute":
+        return ""
+    # R29: only a question that offers a choice (« … ou … ? ») has two meanings to click; an
+    # open question (« Qu'est-ce qui te bloque ? ») is never asked again for its quick answers
+    if not _CHOICE.search(coherence.flat(" ".join([out.dit, out.verifie]))):
         return ""
     quick = [q for q in out.reponses_rapides if str(q).strip()]
     if len(quick) < 2:
