@@ -7,21 +7,22 @@
 import { floor, playing } from "./floor";
 import type { GribouAsked } from "./gribou-turn";
 import { SaidKeys } from "./tutors";
-import type { Verdict, VerdictPlan } from "./answer-flow";
+import type { Reaction, VerdictPlan } from "./answer-flow";
 import { estimateWordTimings, SPEECH_SHARE } from "./words";
 
-export const VERDICTS = ["juste", "presque", "faux", "hors_sujet"] as const;
+// R33: « sais_pas », Gribou's neutral reaction to « je sais pas » (never « Pas tout à fait »)
+export const VERDICTS = ["juste", "presque", "faux", "hors_sujet", "sais_pas"] as const;
 
 export interface GribouInfo {
   entree: number;
-  reactions: Record<Verdict, number>;
+  reactions: Partial<Record<Reaction, number>>; // R33: « sais_pas » missing in an older API
 }
 
 /** GET /api/voix/gribou, read with care (null: Gribou does not ask). */
 export function readGribou(raw: unknown): GribouInfo | null {
   const r = raw as { entree?: unknown; reactions?: Record<string, unknown> } | null;
   if (!r || typeof r.entree !== "number" || r.entree < 1) return null;
-  const reactions = {} as Record<Verdict, number>;
+  const reactions = {} as Record<Reaction, number>;
   for (const v of VERDICTS) reactions[v] = typeof r.reactions?.[v] === "number" ? (r.reactions[v] as number) : 0;
   return { entree: r.entree, reactions };
 }
@@ -54,7 +55,7 @@ export class GribouPicker {
   entry(): string | null {
     return this.pick("entree", this.info.entree);
   }
-  reaction(v: Verdict): string | null {
+  reaction(v: Reaction): string | null {
     return this.pick(v, this.info.reactions[v] ?? 0);
   }
   /** S13j: every phrase of Gribou (preloaded at the start of the lesson). */
@@ -71,16 +72,17 @@ export function gribouUrl(key: string): string {
 /** S13h: the plan of a verdict when Gribou asked: Gribou reacts first; the tutor then says only
  * the model's sentence (asked without a reaction: what is missing, a hint, what to keep) or
  * « Voyons la solution », never a cached « Bravo » / « Pas tout à fait » of its own. */
-export function withGribou(plan: VerdictPlan, verdict: Verdict | null): VerdictPlan {
+export function withGribou(plan: VerdictPlan, verdict: Reaction | null, dontKnow = false): VerdictPlan {
   if (!verdict) return plan;
-  return { ...plan, gribou: verdict, say: plan.say === "solution" ? "solution" : null };
+  // R33: « je sais pas » is never an error: Gribou's neutral reaction, then the hint
+  return { ...plan, gribou: dontKnow ? "sais_pas" : verdict, say: plan.say === "solution" ? "solution" : null };
 }
 
 /** Gribou's look: at rest, asking (hops, a bit bigger, a « ? »), happy, puzzled. */
 export type Mood = "" | "ask" | "happy" | "puzzled";
 
-export function moodOf(v: Verdict): Mood {
-  return v === "juste" ? "happy" : "puzzled";
+export function moodOf(v: Reaction): Mood {
+  return v === "juste" ? "happy" : v === "sais_pas" ? "" : "puzzled";
 }
 
 /** A line said by Gribou, shown in the subtitle with its mark. */

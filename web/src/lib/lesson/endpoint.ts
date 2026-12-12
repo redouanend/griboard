@@ -5,6 +5,7 @@
 // (localStorage `griboard.finparole`, or `npm run micro:rejeu -- <file> --fin=500,1300,2000`).
 // A sentence clearly over never waits longer than before SN4 (`speechEndMs`, S13x).
 import { SPEECH_END_LONG_MS, SPEECH_END_MS, speechEndMs } from "./interrupt";
+import { cleanOrder, matchOrder, ORDER_OPEN_MS, orderOpen } from "./orders";
 
 export interface EndTuning {
   doneMs: number; // the sentence is clearly over
@@ -74,6 +75,14 @@ export function speechEnd(heard: string, opts: { final?: boolean; answer?: boole
   const tuning = opts.tuning ?? DEFAULT_END_TUNING;
   const raw = heard.trim();
   if (!raw) return { ms: tuning.baseMs, why: "neutre" };
+  // R33: an order to move in the lesson not finished (« retourne à l'étape »): its end awaited
+  if (orderOpen(raw)) return { ms: Math.max(ORDER_OPEN_MS, tuning.openMs), why: "ouverte" };
+  // R33: a whole order to move is over (« retourne à l'étape un » ended on « un », an article:
+  // it waited 2 s); « recommence » alone may still become « recommence à l'étape 2 »; « attends »
+  // often goes on (« attends, j'ai une question »): as before
+  const move = matchOrder(raw)?.ordre;
+  if ((move === "etape" || move === "precedente" || move === "suivante") && !/^(?:on )?recommencer?$/.test(cleanOrder(raw)))
+    return { ms: tuning.doneMs, why: "finie" };
   const t = norm(raw);
   // an answer awaited: « je sais pas » is whole (S13zd), even if it ends on a word that calls for more
   if (opts.final && opts.answer && CLOSED.includes(t)) return { ms: tuning.doneMs, why: "finie" };

@@ -2,10 +2,9 @@
 // `npx playwright test e2e/sn4-eleve.spec.ts`, with the API open and LLM_PROVIDER=simule (no
 // paid call: the examples, the layout and a session that does not exist).
 // 1. a lesson left in the middle opens again on its last state, with a one-sentence recall and
-//    the next objective; 2. an example (no tutor behind) never shows the confidence scale;
-// 3. a lesson the API no longer has is read again from the copy kept in the browser.
-// The scale itself with a real tutor, the hints and the end of speech: ACTIONS_REDOUANE,
-// « Après SN4 ».
+//    the next objective; 2. a lesson the API no longer has is read again from the copy kept in the browser.
+// R33: the confidence scale « Où en es-tu ? » removed (its test too). The hints and the end of
+// speech: ACTIONS_REDOUANE, « Après SN4 ».
 import { expect, test } from "@playwright/test";
 
 test("SN4: a board opened again: its last state, a recall, the next objective", async ({ page }) => {
@@ -23,14 +22,6 @@ test("SN4: a board opened again: its last state, a recall, the next objective", 
   await expect.poll(async () => page.locator(".lesson-frame svg text, .lesson-frame svg path").count()).toBeGreaterThan(5);
   await card.locator('[data-action="resume-lesson"]').click();
   await expect(card).toHaveCount(0);
-});
-
-test("SN4: an example has no tutor behind it: never the confidence scale", async ({ page }) => {
-  await page.goto("/lecon/cone?vitesse=10");
-  await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
-  await page.waitForTimeout(3000);
-  await expect(page.getByTestId("confidence")).toHaveCount(0);
 });
 
 test("SN4: a lesson the API no longer has is read again from the browser, nothing generated", async ({ page }) => {

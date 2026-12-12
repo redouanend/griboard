@@ -54,7 +54,7 @@ import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } fr
 import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
-import type { Verdict } from "@/lib/lesson/answer-flow";
+import type { Reaction, Verdict } from "@/lib/lesson/answer-flow";
 import { HAND_FAULT, type BlockAction, type HandLive, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
 import { finAnswer, readFait, readMs, SpeechTurn, type SaidLine } from "@/lib/lesson/parole";
 import type { BoardItem } from "@/lib/lesson/pointing";
@@ -955,7 +955,7 @@ export function LiveLoader() {
   };
   /** S13h: Gribou's short reaction to a verdict (cached), in its voice. R31: from the cache
    * only (warmed at the start: never made now, no wait); not there, its text is read. */
-  const gribouReact = async (verdict: Verdict, show: (l: GribouLine | null) => void) => {
+  const gribouReact = async (verdict: Reaction, show: (l: GribouLine | null) => void) => {
     const key = gribouPick.current?.reaction(verdict);
     const got = key ? readSaid(await fetchSaid(cachedOnly(gribouUrl(key)), REACT_WAIT_MS)) : null;
     await gribouSays(got ?? { text: GRIBOU_FALLBACK[verdict], url: null, duration: 0, words: null }, show, undefined, true);
@@ -1287,7 +1287,7 @@ export function LiveLoader() {
       const url = typeof voice?.url === "string" ? voice.url : null;
       if (url) await sayUrl(url, String(out.dit ?? ""));
       void openExamNotion(req.exam, out.examen_rang, now.current.id);
-      return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, ask: false };
+      return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, leaves: true, ask: false }; // R33: the page is left
     }
     // V3: an action without a word (the speech empty): its cached phrase says it
     const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || (speech && out.type === "intervention" ? fait?.text ?? "" : HAND_FAULT);

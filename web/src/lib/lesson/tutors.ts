@@ -20,6 +20,8 @@ export const SITUATIONS = [
   "autre_chose",
   // V2/V3: the action done after the speech (« parler d'abord »), said by the code
   "fait_ecrire", "fait_retour", "fait_programme",
+  // R33: an order to go back cut before its step (« retourne à l'étape »): « Quelle étape ? »
+  "quelle_etape",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

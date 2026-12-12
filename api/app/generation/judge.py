@@ -266,6 +266,11 @@ INTERVENE_SYSTEM = (
     "de <actions>). Le système les fait à la fin de ta phrase et montre lui-même ce qui est "
     "fait : `dit` ne dit jamais qu'une action est faite ni ne la décrit, il acquiesce en "
     "quelques mots ou répond au reste de sa phrase.\n"
+    "- **Revenir à une étape décrite** (« retourne là où tu parlais de la pente », « reviens "
+    "à l'exemple avec x² ») : trouve-la dans le plan (numéro, titre, début de ce qui a été "
+    "dit) et mets l'action `etape` avec son numéro. Si deux étapes vont vraiment : `reponse` "
+    '"preciser", `dit` « Tu veux dire l\'étape N (son titre) ? », `reprise` "attendre", '
+    "aucune action.\n"
     "- Respecte tout de suite les demandes d'attente, de reprise et de vitesse : chacune est "
     'une action de `actions` (trop vite, moins vite, plus lentement : "ralentir"), même au '
     "milieu d'une question ; une demande de pause n'appelle pas forcément de réponse orale. "
@@ -1271,7 +1276,10 @@ def intervene_message(
     The context of the lesson (statement, plan, step and sentence being said), then the
     student's words between tags (data); S13b: the block of the notebook shown (data); I2: the
     last openings of the tutor's answers (to vary them)."""
-    lines = "\n".join(f"- {t}" for t in plan[:30])
+    # R33: numbered as « Étape N sur M » (the action `etape` takes N); a step already written
+    # carries the start of what was said (an order that describes the step: « là où tu parlais
+    # de la pente »)
+    lines = "\n".join(f"{i}. {t}" for i, t in enumerate(plan[:30], 1))
     shown = f"<bloc>\n{_tag(block.strip()[:1500], 'bloc')}\n</bloc>\n" if block.strip() else ""
     said = "\n".join(f"- {_tag(w[:160], 'ouvertures')}" for w in (openings or [])[-4:])
     shown += f"<ouvertures>\n{said}\n</ouvertures>\n" if said else ""

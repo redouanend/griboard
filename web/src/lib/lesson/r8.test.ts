@@ -1,9 +1,8 @@
 // R8: the browser's delay at the start counts from the real start of the generation and starts
-// again at each event of the server (point 55); « Où en es-tu ? » only right after a wrong
-// answer, in the step-by-step mode (point 5 decided after R7).
+// again at each event of the server (point 55).
+// R33: « Où en es-tu ? » (point 5 decided after R7) removed.
 import { describe, expect, it } from "vitest";
 
-import { scaleAfter, scaleAsked, withWrong } from "./confidence";
 import { followStart } from "./live";
 import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } from "./startWatch";
 
@@ -47,26 +46,5 @@ describe("R8 (point 55): the browser's delay at the start", () => {
     for await (const ev of followStart(first, again, { sleep: noWait })) got.push(ev.type);
     expect(got).toEqual(["session", "attente", "lecture", "attente", "end"]);
     expect(calls).toEqual(["flux abc123 2"]); // session + lecture: 2 events kept by the API
-  });
-});
-
-describe("R8 (point 5): « Où en es-tu ? » only after a wrong answer, step by step", () => {
-  it("never after an explanation or a right answer", () => {
-    let wrong: ReadonlySet<string> = new Set();
-    wrong = withWrong(wrong, "s2", true);
-    wrong = withWrong(wrong, "s3", null); // not judged
-    expect([...scaleAfter(true, wrong)]).toEqual([]);
-    wrong = withWrong(wrong, "s4", false);
-    expect([...scaleAfter(true, wrong)]).toEqual(["s4"]);
-    expect(withWrong(wrong, "s4", false)).toBe(wrong); // once per step
-  });
-
-  it("only in the step-by-step mode with a tutor behind", () => {
-    const wrong = new Set(["s4"]);
-    const on = (stepMode: boolean, mode: string) => scaleAfter(scaleAsked({ stepMode, canAnswer: true, mode }), wrong).size > 0;
-    expect(on(true, "interactif")).toBe(true);
-    expect(on(false, "interactif")).toBe(true); // A1: « Je participe » took it over
-    expect(on(true, "expose")).toBe(false);
-    expect(scaleAfter(scaleAsked({ stepMode: true, canAnswer: false }), wrong).size).toBe(0);
   });
 });

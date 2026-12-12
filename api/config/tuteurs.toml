@@ -88,6 +88,8 @@ autre_chose = ["Tu as besoin d'autre chose ?", "Avant de finir : tu as besoin d'
 fait_ecrire = ["Je te l'écris au tableau, regarde.", "Je l'écris tranquillement au tableau.", "Regarde, je te l'écris."]
 fait_retour = ["On revient à cette étape, doucement.", "D'accord, on reprend cette étape.", "On y retourne ensemble."]
 fait_programme = ["D'accord, je change le programme.", "Je prépare un nouveau programme pour toi.", "On change de programme, tranquillement."]
+# R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
+quelle_etape = ["Quelle étape ?", "Tu veux revenir à quelle étape ?", "À quelle étape ?"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -146,6 +148,8 @@ autre_chose = ["Et voilà ! Tu as besoin d'autre chose ?", "On a fait le tour ! 
 fait_ecrire = ["Je te l'écris au tableau !", "Hop, je l'écris !", "Regarde, je te l'écris !"]
 fait_retour = ["Hop, on revient à cette étape !", "On y retourne !", "Retour à cette étape !"]
 fait_programme = ["Nouveau programme !", "OK, je change le programme !", "C'est parti pour un nouveau programme !"]
+# R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
+quelle_etape = ["Quelle étape ?", "On retourne où ? Quelle étape ?", "À quelle étape ?"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -204,6 +208,8 @@ autre_chose = ["Tu as besoin d'autre chose ?", "C'est fini pour ce tableau. Tu a
 fait_ecrire = ["Je l'écris au tableau.", "Je te l'écris.", "Regarde le tableau, je l'écris."]
 fait_retour = ["On revient à cette étape.", "Je reprends cette étape.", "Retour à cette étape."]
 fait_programme = ["Je change le programme.", "Nouveau programme.", "D'accord, on change de programme."]
+# R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
+quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Tu veux quelle étape ?"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -262,6 +268,8 @@ autre_chose = ["Tu as besoin d'autre chose ?", "Nous avons terminé. Tu as besoi
 fait_ecrire = ["Je l'écris au tableau.", "Écrivons-le au tableau.", "Je te l'écris, regarde."]
 fait_retour = ["Revenons à cette étape.", "On reprend cette étape.", "Je reviens à cette étape."]
 fait_programme = ["Je change le programme.", "Établissons un nouveau programme.", "D'accord, nouveau programme."]
+# R33: an order to go back cut before its step (« retourne à l'étape »): asked, never a pause
+quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Quelle étape veux-tu ?"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the
@@ -296,6 +304,8 @@ juste = ["Trop fort !", "Yes, c'est ça !", "Bien joué !", "Exactement !", "Tu 
 presque = ["Presque !", "Tu y es presque !", "Pas loin du tout !", "Ah, il manque un petit truc…", "Tout près !", "Hmm, c'est presque ça !"]
 faux = ["Hmm, pas tout à fait…", "Oups, pas cette fois !", "Pas grave, on regarde ensemble !", "Ah non, mais t'inquiète !", "Raté, mais c'est comme ça qu'on apprend !", "Pas encore !"]
 hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Hihi, c'est pas la question !", "Oups, on s'éloigne !", "Reviens, reviens !", "Concentre-toi sur la question !"]
+# R33: « je sais pas » is never an error: neutral, then the tutor gives the hint
+sais_pas = ["Pas de souci.", "T'inquiète, on cherche ensemble.", "Pas de panique !", "Ça arrive, c'est normal.", "Pas de souci, on regarde ça.", "D'accord, on y va doucement."]
 
 # SG2: the guided tour by Gribou (one phrase per step, 15 words at most), the only file of its
 # texts: the browser reads them from GET /voix/gribou/visite; said once into the cache

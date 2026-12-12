@@ -1451,3 +1451,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `HomeForm` : voile léger sur toute la page, cadre en pointillés, « Dépose ton document ici » (`role="presentation"`, `aria-live`) ; le fichier passe par `takeFile` comme le bouton « Fichier » ; plus de dépôt propre au cadre.
 - Ajout (18 h 29) : la phrase « Le mode s'allume tout seul… » sous la barre est retirée (texte et style) ; la bulle allumée suffit.
 - Tests : Vitest 1268 (`drop.test.ts` 6) ; e2e `s14-accueil` 9/9 et `entree-photo` 9/9 (un cas nouveau chacun), `r11-accueil` 4/4, `s14e` 5/5. Aucun appel réel.
+## R33 — Ordres coupés, jamais de pause seule (12/12/2026, branche `r33-ordres`)
+- Essai 17 h 45 : « retourne à » et « retourne à l'étape » partaient au tuteur sans numéro ; « retourne à l'étape 3 » arrivait comme « à l'étape 2 ou 3 ».
+- Un ordre de navigation pas fini (`orderOpen`) attend 2 s de silence puis le définitif ; toujours pas fini : « Quelle étape ? » (`quelle_etape`), la réponse complète l'ordre (`completeOrder`). Un ordre entier finit plus vite.
+- Un ordre décrit va à la décision, qui voit le plan numéroté avec le début de chaque étape écrite (`plan_lines`) ; elle hésite : « Tu veux dire l'étape N (titre) ? » sans pause.
+- Début perdu (tour 11) : la leçon était en pause, l'écoute ne s'ouvrait que sur la voix ; elle tourne maintenant aussi pendant une pause.
+- Jamais de pause seule : `holdOnlyAsked` (pause seulement si l'élève la demande, ou s'il doit répondre) ; échec, décision absente, `hold` du modèle : la leçon reprend. Inventaire des pauses dans ETAT.
+- Tests : pytest 2862 + 3 sautés (`test_r33_ordres.py` 3), Vitest 1271 (`r33.test.ts` 9) ; e2e `r33-ordres` 4/4 (nouveau), `r19-ordres`, `s13y`, `micro`, `r10-reprise`, `reponses`, `lecon-nouvelle`, `stt1-flux` verts. Aucun appel réel.
+- Ajout 18 h 24 : « je sais pas » à une question de Gribou : réaction neutre `sais_pas` (jamais presque/faux), puis l'indice ; le bouton « Je ne sais pas » passe par `/reponse` comme la voix. « Où en es-tu ? » retiré (`confidence.ts`, échelle, tests, e2e).
+- Tests finaux : pytest 2863 + 3 sautés, Vitest 1264, e2e `r33-ordres` 5/5, `sn4-eleve`, `a1-clic`, `sg1-gribou`, `r31-choix`, `r32-voix`, `reponses`, `lecon-nouvelle` verts.
