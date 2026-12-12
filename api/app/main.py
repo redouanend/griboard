@@ -22,6 +22,7 @@ from app.routes.comptes import router as comptes_router
 from app.routes.entree import router as entree_router
 from app.routes.examen import router as examen_router
 from app.routes.fin import router as fin_router
+from app.routes.flux import router as flux_router
 from app.routes.generation import router as generation_router
 from app.routes.legal import router as legal_router
 from app.routes.live import router as live_router
@@ -109,6 +110,7 @@ app.include_router(legal_router)  # B0e
 app.include_router(admin_router)  # B0h
 app.include_router(fin_router)  # A3
 app.include_router(replay_router)  # B2
+app.include_router(flux_router)  # STT1
 app.add_exception_handler(Refused, refused_response)
 if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
     app.include_router(live_router)

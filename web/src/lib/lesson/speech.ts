@@ -5,6 +5,8 @@
 // (MediaRecorder, MIC_MAX_MS at most) sent to the API (POST /generation/fil/{id}/transcrire),
 // which calls the speech recognition provider. The audio is never kept.
 import { timed } from "./freeze";
+import { streamOn, withStream } from "../micro/flux";
+import { speechStarted } from "../micro/reveil";
 
 export const MIC_SILENCE_MS = 1500;
 export const MIC_MAX_MS = 60_000;
@@ -50,6 +52,7 @@ function recognitionOf(w: MicWindow): RecognitionCtor | null {
 /** What this browser offers. */
 export function micKind(w: MicWindow = globalThis as unknown as MicWindow): MicKind {
   if (recognitionOf(w)) return "speech";
+  if (streamOn() && w.navigator?.mediaDevices?.getUserMedia) return "speech"; // STT1: a stream, every browser
   if (w.MediaRecorder && w.navigator?.mediaDevices?.getUserMedia) return "recorder";
   return "none";
 }
@@ -139,7 +142,23 @@ export interface Listening {
 const join = (parts: string[]) => parts.join(" ").replace(/\s+/g, " ").trim();
 
 /** Starts listening; `w` is the window (tests give a fake one). */
-export function listen(opts: ListenOptions, w: MicWindow = globalThis as unknown as MicWindow): Listening {
+export function listen(given: ListenOptions, w: MicWindow = globalThis as unknown as MicWindow): Listening {
+  // STT1 (R2, I1): the first words heard wake the lesson's voice (reveil.ts)
+  const opts: ListenOptions = {
+    ...given,
+    onText: (text, provisional) => {
+      if (text.trim() && text !== "…") speechStarted();
+      given.onText(text, provisional);
+    },
+  };
+  // STT1: the lesson's provider in a stream (Soniox, Voxtral Realtime), whatever the browser;
+  // the browser's recognition (or the recording) when it fails
+  if (streamOn() && w.navigator?.mediaDevices?.getUserMedia) {
+    const native = recognitionOf(w);
+    const fallback = () =>
+      native ? withRecognition(native, opts, w) : w.MediaRecorder ? withRecorder(opts, w) : null;
+    return withStream({ ...opts, fallback }, { failed: MIC_FAILED, denied: MIC_DENIED }, w as never);
+  }
   const kind = micKind(w);
   if (kind === "speech") return withRecognition(recognitionOf(w)!, opts, w);
   if (kind === "recorder") return withRecorder(opts, w);

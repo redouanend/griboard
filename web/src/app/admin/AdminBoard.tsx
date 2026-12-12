@@ -152,6 +152,10 @@ function FollowedCosts({ follow }: { follow: NonNullable<Board["suivi"]> }) {
             <td>Départs refusés (temps perdu)</td>
             {windows.map((w) => <td key={w.key} align="right">{startsLine(w.f)}</td>)}
           </tr>
+          <tr data-row="stt">
+            <td>Reconnaissance vocale (minutes envoyées)</td>
+            {windows.map((w) => <td key={w.key} align="right">{w.f.stt_minutes_envoyees === undefined ? "—" : `${w.f.stt_minutes_envoyees.toFixed(2)} min`} <small>({usd(w.f.jetons_par_role.stt?.cout_usd ?? 0)})</small></td>)}
+          </tr>
           <tr data-row="hors-contrat">
             <td>Champs hors contrat (décisions, jugements)</td>
             {windows.map((w) => <td key={w.key} align="right">{w.f.hors_contrat}</td>)}

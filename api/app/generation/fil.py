@@ -227,6 +227,10 @@ class FilSession:
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
+    # STT1: recognition in a stream: tokens given to the browser, utterances streamed (each
+    # {"fournisseur", "secondes", "final_ms", "par_fournisseur"}), the last ones only
+    flux_tickets: int = 0
+    flux: list[dict] = field(default_factory=list)
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
     # R8 (point 6): the first step of each notion taken during the lesson: an explanation
     openers: set[str] = field(default_factory=set)

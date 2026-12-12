@@ -957,3 +957,10 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 ## Après R26 (12/12)
 
 - [ ] Migrations 0019, 0020 et 0021 : `cd api; uv run alembic upgrade head` (ta boucle le fait seule au redémarrage de l'API ; en production, à faire au déploiement). Sans 0021, le temps perdu des départs refusés n'est pas écrit.
+
+## Après STT1 (12/12) — reconnaissance en flux (banc réel < 0,10 $)
+
+- [ ] **Compte Soniox** (soniox.com) et une clé de projet : `SONIOX_API_KEY=` dans `.env` (jamais commitée ; le navigateur ne reçoit qu'une clé temporaire de 60 s). Vérifier dans leur console la **région UE** et l'absence d'entraînement sur nos données (`docs/recherche/stt-flux.md`).
+- [ ] **Banc réel** des 40 enregistrements (`docs/recette/audio/redouane-pc/`), depuis `api` : `uv run python -m app.generation.banc_stt ..\docs\recette\audio\redouane-pc --reel` (les deux fournisseurs, **≈ 0,03 $** : Soniox ≈ 0,006 $, Voxtral Realtime ≈ 0,025 $ ; refusé au-dessus de `--budget 0.10`). Un seul : `--fournisseur soniox` ou `--fournisseur mistral-flux`. Résultats : `banc-stt-<fournisseur>.json` dans le dossier (local).
+- [ ] Puis un essai en leçon : `STT_PROVIDER=soniox` (ou `mistral-flux`), redémarrer l'API, parler 3 ou 4 fois (Chrome **et** Firefox), lire `/cout` → `stt_flux` (`final_ms_p50`, `fin_par_fournisseur`, `minutes_envoyees`) et `/admin` → « Reconnaissance vocale (minutes envoyées) ».
+- [ ] En production : la CSP de Caddy autorise maintenant `wss://stt-rt.soniox.com` et `wss://api.mistral.ai` (`deploiement/caddy/griboard.caddy`) : recharger Caddy au déploiement.
