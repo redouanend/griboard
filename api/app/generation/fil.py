@@ -7,7 +7,7 @@ the student did.
   compact), what the student did (`Event`: answer right or wrong, « Je ne sais pas », hints,
   solution shown or not, question asked). Asked as soon as `after` starts playing (one step
   ahead); for a question step it is written as if the answer were right. Called again once the
-  student answered: when the answer changes the game (`matters`: wrong after the 2nd hint,
+  student answered: when the answer changes the game (`matters`: any wrong answer (Q4),
   « Je ne sais pas », a question asked, the mode changed) the prepared step is **thrown away
   and written again** with that context; otherwise the same step comes back.
   A step is committed (it joins the conversation) when the next one is asked after it.
@@ -39,7 +39,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import controls, demandes, montrer
+from app.generation import controls, demandes, montrer, structure
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -76,11 +76,13 @@ from app.generation.prompts import (
     plan_count,
     plan_need,
     short_step_error,
+    situation_error,
     system_prompt,
 )
 from app.generation.questions import (
     question_error,
     shorter_ask,
+    with_declared_genre,
     with_genre,
     with_questions,
 )
@@ -136,18 +138,23 @@ class Event:
     reply: str = ""  # S13: an intervention: what the tutor answered
 
 
+def wrong(e: Event) -> bool:
+    """An answer judged wrong (or almost right: not yet acquired)."""
+    if e.kind != "reponse":
+        return False
+    return e.correct is False or (e.correct is None and e.verdict in ("faux", "presque"))
+
+
 def matters(events: list[Event]) -> tuple[str, ...]:
     """The events that change the game for the next step: « Je ne sais pas », a question asked,
-    a wrong answer after the 2nd hint of its step. A prepared step written without them is
-    thrown away."""
-    hints: dict[str, int] = {}
+    Q4 (DECISIONS 12/12 22 h, point 4): **any wrong answer, even corrected afterwards** (at the
+    1st hint): the next step names the gap and takes it up. A prepared step written without
+    them is thrown away."""
     out: list[str] = []
     for e in events:
-        if e.kind == "indice":
-            hints[e.step] = hints.get(e.step, 0) + 1
-        elif e.kind in ("ne_sais_pas", "question"):
+        if e.kind in ("ne_sais_pas", "question"):
             out.append(f"{e.step}:{e.kind}:{e.text}")
-        elif e.kind == "reponse" and e.correct is False and hints.get(e.step, 0) >= 2:
+        elif wrong(e):
             out.append(f"{e.step}:faux:{e.text}")
     return tuple(out)
 
@@ -710,8 +717,20 @@ class FilGenerator:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
                     if report.ok and not short and not lost_figure:  # S13z2 (Q3: no count)
                         short = figure_error(header, session.steps, report.step)
+                    # Q4: refused while a repair is left, then let through (situation) or
+                    # mended by the code (the result boxed), never a failed lesson
+                    strict = attempt < repairs and spec is self.spec and not session.mock
+                    if report.ok and not short and not lost_figure:
+                        short = situation_error(header, session.steps, report.step, strict)
+                    if report.ok and not short and header.mode == "exercise" and not session.mock:
+                        short = structure.result_error(
+                            header.plan, session.request.statement, report.step
+                        )
+                        if short and not strict:
+                            report, short = await self._boxed(session, header, report, short)
                     if report.ok and not short and session.mode == "interactif":  # R7
-                        report.step = with_genre(report.step)
+                        # Q4: a question of method in form, labelled so by the code
+                        report.step = with_genre(with_declared_genre(header.plan, report.step))
                         # R28: a question too long cut by the code when nothing is lost
                         report.step, cut_ask = shorter_ask(report.step)
                         if cut_ask:
@@ -753,7 +772,12 @@ class FilGenerator:
                         report.ok = not refused
                     if report.ok:
                         # R3: a symbol used by image; Q3: the use of the board, signalled
-                        for warning in [*report.warnings, *montrer.step_warnings(report.step)]:
+                        objet = structure.objet_warning(  # Q4: the object of the plan
+                            structure.objets(header.plan, session.steps).get(expect),
+                            report.step,
+                        )
+                        signals = [*montrer.step_warnings(report.step), objet]
+                        for warning in [*report.warnings, *filter(None, signals)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
                         dropped = ghosts + (kept.lines() if kept is not None else []) + p3_lines
                         for line in dropped:  # R5: never a silent removal
@@ -890,19 +914,46 @@ class FilGenerator:
         question, and the step validated again. `played`: the first beat was already sent
         (C4), never checked nor cut. The report, and the sentences cut (for the journal)."""
         raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
-        found = await asyncio.to_thread(controls.problems, raw, played)
+        earlier = controls.earlier_texts([_dump(s) for s in session.steps])  # Q4: `strike`
+        found = await asyncio.to_thread(controls.problems, raw, played, earlier)
+        if last:  # Q4: after a repair, a beat said twice is cut by the code
+            found += controls.repeat_problems(raw, played)
         if not found:
             return report, []
+        lines: list[str] = []
+        if last and any(p.type in ("one_op", "strike") for p in found):
+            # Q4: one operation away: let through and signalled (never cut: a datum would go);
+            # a `strike` on a right sentence: the strike left out by the code
+            lines = [f"signalé (one_op) : {p.msg[:160]}" for p in found if p.type == "one_op"]
+            if any(p.type == "strike" for p in found):
+                raw = controls.without_strikes(raw, found)
+                lines.append("strike retiré (sur un texte qui n'est pas l'erreur)")
+            found = [p for p in found if p.type not in ("one_op", "strike")]
+            again = await asyncio.to_thread(validate_step, raw, header, session.steps)
+            if not again.ok:
+                report.errors += again.errors
+                report.ok = False
+                return report, []
+            report = again
+            if not found:
+                return report, lines
         if last:
             done = controls.cut(raw, found)
             if done is not None:
-                step, lines, whole = done
+                step, _, whole = done
                 if whole:
                     leave_out(step, whole)
                 again = await asyncio.to_thread(validate_step, step, header, session.steps)
-                if again.ok and not controls.problems(
-                    again.step.model_dump(mode="json", by_alias=True, exclude_none=True), played
-                ):
+                left = (
+                    controls.problems(
+                        again.step.model_dump(mode="json", by_alias=True, exclude_none=True),
+                        played,
+                        earlier,
+                    )
+                    if again.ok
+                    else []
+                )
+                if again.ok and not [p for p in left if p.type not in ("one_op", "strike")]:
                     if short_step_error(again.step) == "" and (
                         session.mode != "interactif"
                         or not question_error(
@@ -910,10 +961,27 @@ class FilGenerator:
                         )
                     ):
                         kinds = "/".join(sorted({p.type for p in found}))
-                        return again, [f"sentence cut ({kinds}): {t!r}" for t in lines]
+                        cut_lines = [f"sentence cut ({kinds}): {t!r}" for t in done[1]]
+                        return again, [*lines, *cut_lines]
         report.errors += found
         report.ok = False
         return report, []
+
+    async def _boxed(
+        self, session: FilSession, header: Header, report: Any, error: str
+    ) -> tuple[Any, str]:
+        """Q4, the last resort of a final result not boxed: the code boxes the last formula or
+        text of the solution (else of the beats); when it cannot, the step goes on (logged)."""
+        raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        done = structure.boxed_result(raw)
+        if done is not None:
+            again = await asyncio.to_thread(validate_step, done, header, session.steps)
+            if again.ok:
+                log.warning("lesson %s step %s: result boxed by the code", session.id, raw["id"])
+                again.fixes.append((raw["id"], "box", "result boxed by the code"))
+                return again, ""
+        log.warning("lesson %s step %s: %s (let through)", session.id, raw["id"], error)
+        return report, ""
 
     async def _redraw(
         self, session: FilSession, expect: str, header: Header, kept: Kept
@@ -1375,6 +1443,14 @@ class FilGenerator:
         if note:
             log.info("lesson %s: %s", session.id, note)
             session.plan_fit = note
+        if fitted is not None:  # Q4: the structure imposed by the plan (no call)
+            fitted, notes = structure.structured(
+                fitted, session.request.statement, mode=session.mode, mock=session.mock
+            )
+            for line in notes:
+                log.info("lesson %s: plan: %s", session.id, line)
+            if notes:
+                session.plan_fit = "; ".join(filter(None, [session.plan_fit, *notes]))
         return fitted
 
     @staticmethod
@@ -2868,9 +2944,17 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     el_id = f"res_{after}"
     if el_id in json.dumps(_dump(step.beats[0])):
         return step
+    # Q4: the result of a sub-question's last step is boxed when the code writes it
+    head = getattr(session, "header", None)
+    request = getattr(session, "request", None)
+    final = head is not None and head.mode == "exercise" and request is not None
+    final = final and after in structure.final_steps(head.plan, request.statement)
+    box = [{"do": "box", "id": el_id}] if final else []
     if wrong_answered(session, after):
         # R9 (feedback 59): a wrong answer is corrected on the board before going on
-        beat = type(step.beats[0]).model_validate(correction_beat(question, after))
+        fixed = correction_beat(question, after)
+        fixed["do"] = [*fixed["do"], *box]
+        beat = type(step.beats[0]).model_validate(fixed)
         return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
     if question.answer.type not in ("number", "choice"):
         return step
@@ -2880,7 +2964,7 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
         return step
     el = result_element(question, el_id)
     say = RESULT_SAY if question.answer.type == "number" else CHOICE_SAY
-    beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}]})
+    beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}, *box]})
     return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
 
 

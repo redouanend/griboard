@@ -28,8 +28,9 @@
   checks the API keys with a few tokens.
 - `uv run python -m app.scenario.cli contenu --enonces docs/recette/contenu/ENONCES-Q2.md
   [--reel] [--budget 2] [--seulement maths-lycee,svt] [--sortie D | --dossier q3-2026-12-13]`
-  (Q2; Q3: `--dossier`, a folder name under docs/recette/contenu/): whole lessons written to be
-  read (banc_contenu.py); simulated models without `--reel`.
+  (Q2; Q3: `--dossier`, a folder name under docs/recette/contenu/; Q4: `--eleve erreurs`, a
+  student who errs, on the 8 lessons of ELEVE-ERREURS.md): whole lessons written to be read
+  (banc_contenu.py); simulated models without `--reel`.
 - `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
@@ -535,6 +536,9 @@ def _contenu(args: argparse.Namespace) -> int:
     from app.generation import banc_contenu as bc
 
     statements = bc.chosen(bc.read_statements(args.enonces), args.seulement)
+    if args.eleve == "erreurs" and not args.seulement:  # Q4: the 8 statements of the file
+        ids = bc.error_ids()
+        statements = [s for s in statements if s.id in ids]
     if not statements:
         print(f"aucun énoncé lu dans {bc.resolve(args.enonces)}", file=sys.stderr)
         return 1
@@ -558,7 +562,17 @@ def _contenu(args: argparse.Namespace) -> int:
             else " (simulé : aucun appel, coûts estimés pour la forme)"
         )
     )
-    complete = asyncio.run(bc.run(statements, out, _llm_for(not args.reel), budget_usd=args.budget))
+    if args.eleve == "erreurs":
+        print("élève simulé : faux à la 1re et à la 3e question (indice 1, puis juste)")
+    complete = asyncio.run(
+        bc.run(
+            statements,
+            out,
+            _llm_for(not args.reel),
+            budget_usd=args.budget,
+            student=args.eleve,
+        )
+    )
     print(f"synthèse : {out / bc.SUMMARY_FILE}" + ("" if complete else " (arrêté)"))
     return 0 if complete else 2
 
@@ -650,6 +664,12 @@ def main(argv: list[str] | None = None) -> int:
     content.add_argument("--sortie", type=Path, default=None, help="default: q2-<date>")
     content.add_argument(
         "--dossier", default="", help="Q3: folder name under docs/recette/contenu/"
+    )
+    content.add_argument(
+        "--eleve",
+        choices=("juste", "erreurs"),
+        default="juste",
+        help="Q4: « erreurs », a student who errs (the 8 lessons of ELEVE-ERREURS.md)",
     )
     from app.voice import cli as voice_cli
 

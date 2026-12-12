@@ -99,6 +99,21 @@ def gesture_counts(step: Any) -> tuple[int, int]:
     return total, fresh
 
 
+def same_beat_marks(step: Any) -> list[str]:
+    """Q4: the `circle`, `box` and `underline` on an element drawn in the same beat (the box of
+    a result written by the code apart: `res_…`)."""
+    out = []
+    for beat in _all_beats(_dump(step)):
+        drawn, _ = _drawn(beat)
+        for act in beat.get("do") or []:
+            if not isinstance(act, dict) or act.get("do") not in ("circle", "box", "underline"):
+                continue
+            target = _base(act.get("id"))
+            if target in drawn and not target.startswith("res_"):
+                out.append(f"{act['do']} {target}")
+    return out
+
+
 def boxes(step: Any) -> int:
     return sum(
         1
@@ -115,6 +130,9 @@ def step_warnings(step: Any) -> list[str]:
     total, fresh = gesture_counts(raw)
     if total >= 2 and fresh * 2 > total:
         out.append(f"geste: {fresh} of {total} gestures aim at what the same beat just wrote")
+    same = same_beat_marks(raw)
+    if same:  # Q4: each circle / box / underline on what its beat just wrote, signalled
+        out.append(f"geste_meme_temps: {', '.join(same)} on what the same beat just wrote")
     n = boxes(raw)
     if n > 1:
         out.append(f"box: {n} boxes in step `{raw.get('id')}` (one at most, on its result)")
@@ -243,6 +261,16 @@ def usage_warnings(header: Any, steps: list[Any], statement: str = "") -> list[s
         missing = [n for n in subquestions(statement) if not _named(plan, n)]
         if missing:
             out.append(f"sous_questions: no step of the plan names {', '.join(missing)}")
+    plan_items = getattr(header, "plan", None)
+    if plan_items and not isinstance(header, dict):  # Q4: the objects of the plan
+        from app.generation import structure
+
+        objets = structure.objets(plan_items, steps)
+        missed = [
+            w for s in steps if (w := structure.objet_warning(objets.get(_dump(s).get("id")), s))
+        ]
+        if missed:
+            out.append("; ".join(missed))
     before = answers_before(raw)
     if before:
         out.append(f"reponse_avant: answer already on the board before {'; '.join(before)}")

@@ -47,6 +47,13 @@ STATE_FILE = "etat.json"
 SUMMARY_FILE = "SYNTHESE.md"
 _ID = r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$"  # « domaine-niveau[-…] »
 RIGHT_ANSWER = "Je pense que c'est {expected}."
+WRONG_ANSWER = "Je pense que c'est {given}."
+# Q4: the simulated student who errs (`--eleve erreurs`): the 8 statements of this file (one per
+# domain, notions and exercises, 3 levels), wrong at the 1st question then at the 3rd (else the
+# last), right and quick elsewhere
+ERRORS_FILE = recette.RECETTE_DIR / "contenu" / "ELEVE-ERREURS.md"
+WRONG_AT = (0, 2)
+STUDENTS = ("juste", "erreurs")
 
 
 @dataclass
@@ -110,6 +117,66 @@ def chosen(statements: list[ContentStatement], only: str) -> list[ContentStateme
     if not names:
         return statements
     return [s for s in statements if any(s.id == n or s.id.startswith(n + "-") for n in names)]
+
+
+def error_ids(path: Path = ERRORS_FILE) -> list[str]:
+    """Q4: the ids of the statements of the simulated student who errs (first cell of each row
+    of the table)."""
+    path = resolve(path)
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.strip().startswith("|") and cells and re.fullmatch(_ID, cells[0]):
+            out.append(cells[0])
+    return out
+
+
+_rx = re.compile  # patterns only
+_NUM = _rx(r"[-−]?\d+(?:[.,]\d+)?")
+
+
+def _struck_texts(question: dict) -> list[str]:
+    """The texts the solution crosses out (the frequent error it starts from)."""
+    beats = question.get("solution") or []
+    struck = {i for b in beats for a in b.get("do") or [] if a.get("do") == "strike"
+              for i in a.get("ids") or []}  # fmt: skip
+    out = []
+    for b in beats:
+        for a in b.get("do") or []:
+            el = a.get("el") if a.get("do") == "draw" else None
+            if isinstance(el, dict) and el.get("id") in struck:
+                out.append(str(el.get("text") or el.get("tex") or ""))
+    return out
+
+
+def wrong_answer(question: dict) -> str:
+    """Q4: a typical wrong answer to a question, taken from the lesson itself (no call): the
+    first wrong choice (the distractors are frequent errors of the level), the number of the
+    error the solution crosses out, else the opposite value (a sign error)."""
+    answer = question.get("answer") or {}
+    kind = answer.get("type")
+    if kind == "choice":
+        choices = question.get("choices") or []
+        i = answer.get("index", 0)
+        others = [c for j, c in enumerate(choices) if j != i]
+        return others[0] if others else "je ne sais pas trop"
+    struck = _struck_texts(question)
+    if kind == "number":
+        value = answer.get("value", 0)
+        for text in struck:
+            for m in _NUM.findall(text):
+                try:
+                    got = float(m.replace(",", ".").replace("−", "-"))
+                except ValueError:
+                    continue
+                if abs(got - float(value)) > 1e-9:
+                    return f"{got:g}".replace(".", ",")
+        return f"{-value:g}".replace(".", ",") if value else "1"
+    if kind == "expr":
+        return struck[0].strip("$ ") if struck else "0"
+    return "l'inverse, je crois"
 
 
 # --- the lesson, written to be read -------------------------------------------------------
@@ -293,6 +360,18 @@ def lesson_markdown(
             out += [f"- Indice {i} : {h}" for i, h in enumerate(q.get("hints", []), start=1)]
             out += ["- Solution :"]
             out += _beats(q.get("solution", []), "  ")
+        tried = (lesson.get("eleve") or {}).get(step.get("id"))
+        if tried:  # Q4: the simulated student erred here
+            out += [
+                "",
+                f"**Élève simulé (erreur)** : réponse « {tried['given']} » (fausse) → indice 1"
+                f" vu : « {tried['hint']} » → réponse juste. Étape suivante "
+                + ("**réécrite**" if tried["rewritten"] else "**pas réécrite**")
+                + " après l'erreur.",
+            ]
+            if tried.get("prepared"):
+                out += ["", "Étape suivante préparée avant la réponse (remplacée) :"]
+                out += [f"  - « {say} »" for say in tried["prepared"]]
     out += ["", "## Contrôles et coût", ""]
     refused = [r for r in records if getattr(r, "outcome", "") != "valide"]
     if refused:
@@ -349,8 +428,13 @@ def summary_markdown(statements: list[ContentStatement], state: dict[str, dict])
 # --- the run ---------------------------------------------------------------------------------
 
 
-async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any]):
-    """One lesson written whole by the production path; returns (lesson, figures, records)."""
+async def write_lesson(
+    statement: ContentStatement, llm_for: Callable[[Any], Any], student: str = "juste"
+):
+    """One lesson written whole by the production path; returns (lesson, figures, records).
+    Q4: `student` « erreurs », the simulated student who errs at the 1st and 3rd questions
+    (wrong, the 1st hint, then right): the next step prepared before the answer, then asked
+    again after it (rewritten), both kept for the lesson file."""
     from app.config import get_settings
     from app.generation.fil import Event, FilGenerator, FilSession
     from app.generation.journal import MemoryJournal
@@ -392,12 +476,32 @@ async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any
         if session.steps
         else None
     )
+    tried: dict[str, dict] = {}
+    asked = 0
     while status == "valide" and playing is not None:
         q = playing.get("question")
-        if q:  # read from start to end: every question answered right
-            text = RIGHT_ANSWER.format(expected=expected_text(Question.model_validate(q)))
-            events.append(Event(playing["id"], "reponse", text, True))
+        right = RIGHT_ANSWER.format(expected=expected_text(Question.model_validate(q))) if q else ""
+        if q and student == "erreurs" and asked in WRONG_AT:
+            # prepared while the question plays (as the site does), then the wrong answer
+            ready = await generator.next_step(session, playing["id"], list(events))
+            given = wrong_answer(q)
+            events += [
+                Event(playing["id"], "reponse", WRONG_ANSWER.format(given=given), False, "faux"),
+                Event(playing["id"], "indice"),
+                Event(playing["id"], "reponse", right, True, "juste"),
+            ]
+            prepared = ready.get("step") if ready.get("type") == "step" else None
+            tried[playing["id"]] = {
+                "given": given,
+                "hint": (q.get("hints") or [""])[0],
+                "prepared": [b.get("say", "") for b in (prepared or {}).get("beats", [])],
+            }
+        elif q:  # read from start to end: answered right first time
+            events.append(Event(playing["id"], "reponse", right, True))
+        asked += bool(q)
         out = await generator.next_step(session, playing["id"], events)
+        if playing["id"] in tried:
+            tried[playing["id"]]["rewritten"] = bool(out.get("rewritten"))
         if out.get("type") == "end":
             break
         if out.get("type") != "step":
@@ -415,6 +519,7 @@ async def write_lesson(statement: ContentStatement, llm_for: Callable[[Any], Any
             s.model_dump(mode="json", exclude_unset=True, by_alias=True, warnings=False)
             for s in session.steps
         ],
+        "eleve": tried,
     }
     if status == "valide" and session.header is None:
         status, reason = "echec", "pas de plan"
@@ -457,6 +562,7 @@ async def run(
     budget_usd: float = BUDGET_USD,
     estimate_usd: float = ESTIMATE_USD,
     say: Callable[[str], Any] = print,
+    student: str = "juste",
 ) -> bool:
     """Every statement in order; a lesson already in `etat.json` is skipped (resumed run).
     Returns False when the budget stopped the run."""
@@ -477,7 +583,7 @@ async def run(
                 f"arrêt avant {statement.id} : budget ({spent:.4f} $ dépensés / {budget_usd:.2f} $)"
             )
             break
-        lesson, figures, records = await write_lesson(statement, llm_for)
+        lesson, figures, records = await write_lesson(statement, llm_for, student)
         (out / f"{statement.id}.md").write_text(  # noqa: ASYNC240
             lesson_markdown(statement, lesson, figures, records), encoding="utf-8", newline="\n"
         )

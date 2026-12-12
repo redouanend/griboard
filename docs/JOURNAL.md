@@ -1473,3 +1473,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Code : valeur d'une question donnée avant elle refusée (`controls.value_problems`) ; calcul en QCM refusé ; `too_few_figures` retiré, bon usage du tableau signalé (`montrer.py`) ; écho de la bonne réponse sans l'erreur, arrondi comme demandé ; phrases d'un élément retiré coupées, plus de « sans dessin » orphelin ; JSON illisible montré à l'endroit de l'erreur et réécrit depuis la demande s'il se répète ; étape 1 à 2 temps acceptée.
 - `cli contenu --dossier` pour garder deux passages du banc côte à côte.
 - Tests : pytest 2901 + 3 sautés (`test_q3_prompt.py` 21), ruff OK. Aucun appel réel ; site non touché.
+
+## Q4 — Structure imposée par le code, questions qui diagnostiquent (12/12/2026, branche `q4-structure`)
+- Décisions de Redouane (22 h) après le banc Q3 (≈ 2,9/5, pareil qu'avant : les règles écrites n'étaient pas suivies).
+- Plan déclaratif (`genre`, `objet` par étape) et complété par le code sans appel (`structure.py`) : question de méthode puis calcul de l'élève dans un exercice, chaque sous-question numérotée a son étape, 3 questions au moins par notion (4 au supérieur), image fil rouge reprise par 2 étapes (dite au modèle, signalée sinon).
+- Genre `methode` ; règles de genre sans contradiction (`qcm` et `predire` seuls jamais répétés ; un nombre à calculer est un `calcul`).
+- Refusés par le code (une reprise, puis le code répare ou laisse passer en le signalant) : résultat final non encadré, valeur ou réponse à une opération déjà au tableau, exercice sans schéma à l'étape 1, `strike` sur une phrase juste ; deux temps identiques coupés après une réparation.
+- Toute réponse fausse, même corrigée, fait réécrire l'étape suivante avec la réponse exacte de l'élève et la bonne : la lacune est nommée et reprise ; juste du 1er coup : la suite va plus vite.
+- Banc : `cli contenu --eleve erreurs` (8 leçons, `ELEVE-ERREURS.md`) ; bancs simulés 24/24 et 8/8 valides.
+- Tests : pytest 2921 + 3 sautés (`test_q4_structure.py` 20), ruff OK. Aucun appel réel ; site non touché (types générés seulement).

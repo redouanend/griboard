@@ -260,6 +260,21 @@ def other_step(sid: str, tried: str) -> dict:
 
 
 PAD_SAY = "Prenons un instant pour relire ce qui est au tableau et voir d'où vient chaque ligne."
+# Q4: two beats never say the same (refused by the code): the padding varies
+PAD_SAYS = (
+    PAD_SAY,
+    "Regardons maintenant comment ces lignes s'enchaînent, une par une.",
+    "Gardons cette idée en tête : elle va servir juste après.",
+    "Vérifions que chaque morceau est bien à sa place avant d'aller plus loin.",
+    "On peut maintenant passer à la suite, pas à pas.",
+)
+
+
+def _pads(beats: list, count: int) -> list[dict]:
+    """`count` padding beats whose sentences are not said yet by `beats`."""
+    said = {b.get("say") for b in beats if isinstance(b, dict)}
+    free = [p for p in PAD_SAYS if p not in said]
+    return [{"say": free[k % len(free)] if free else f"{PAD_SAY} ({k})"} for k in range(count)]
 
 
 # R2: the kind of each step of a rewritten plan, as asked (a repair message does not say it)
@@ -296,24 +311,35 @@ SHORT_QUESTIONS = {
         "ask": "Complète le mot manquant du tableau.",
         "answer": {"type": "text", "criteria": ["variance"]},
     },
+    "methode": {  # Q4
+        "ask": "À ton avis, on fait quoi d'abord ?",
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["On isole l'inconnue", "On développe tout", "On essaie des valeurs"],
+    },
 }
+# Q4: the markers of the next-step message that ask a question of method, a final result
+METHOD_MARK = "**question de méthode** du plan"
+FINAL_MARK = "finit la sous-question"
 
 
-def _with_short_question(step: dict, before: str | None) -> dict:
+def _with_short_question(step: dict, before: str | None, want: str | None = None) -> dict:
     """R7: a step of « Je participe » with a short question (its own when it fits the rule,
-    else a simulated one of a genre other than `before`)."""
-    from app.generation.questions import question_problems
+    else a simulated one of a genre other than `before`; Q4: `want`, the genre the plan
+    declares)."""
+    from app.generation.questions import NO_REPEAT, question_problems
     from app.scenario.models import GENRES, Question
 
     own = step.get("question")
     if own:
         try:
             q = Question.model_validate(own)
-            if not question_problems(q, before):
+            if not question_problems(q, before) and (want is None or q.genre == want):
                 return step | {"kind": "question"}
         except ValueError:
             pass
-    genre = next(g for g in GENRES if g != before)
+    genre = want or next(
+        g for g in GENRES if g != "methode" and (g != before or g not in NO_REPEAT)
+    )
     question = copy.deepcopy(SHORT_QUESTIONS[genre]) | {
         "genre": genre,
         "hints": ["Relis la dernière ligne du tableau."],
@@ -336,9 +362,24 @@ def _long_enough(raw: dict) -> dict:
         sid = f"suite{k}"
         title = "Pour aller plus loin"
         header["plan"].append({"id": sid, "title": title, "kind": "explain", "dur": 40})
-        steps.append({"id": sid, "kind": "explain", "beats": [{"say": PAD_SAY}] * MIN_BEATS})
+        steps.append({"id": sid, "kind": "explain", "beats": _pads([], MIN_BEATS)})
     _two_figures(raw)
+    _situation(raw)
+    _method_declared(raw)
     return raw
+
+
+def _method_declared(raw: dict) -> None:
+    """Q4: a simulated exercise declares its question of method on its first step that asks
+    (step 2): the code adds nothing to its plan (the simulated lessons keep their steps)."""
+    header = raw["header"]
+    plan = header.get("plan") or []
+    if header.get("mode") != "exercise" or any(p.get("genre") == "methode" for p in plan):
+        return
+    for item in plan[1:-1]:
+        if "retenir" not in str(item.get("title", "")).casefold():
+            item["genre"] = "methode"
+            return
 
 
 PAD_FIGURE = {
@@ -364,13 +405,47 @@ def _two_figures(raw: dict) -> None:
     beat["do"] = [*beat.get("do", []), {"do": "draw", "el": copy.deepcopy(PAD_FIGURE)}]
 
 
+def _boxed(step: dict) -> dict:
+    """Q4: a simulated final step boxes its last text or formula (one written if none)."""
+    from app.generation.structure import boxed_result
+
+    step = copy.deepcopy(step)
+    done = boxed_result(step)
+    if done is not None:
+        return done
+    sid = step["id"]
+    beat = {
+        "say": "Voici le résultat de cette question, encadré.",
+        "do": [
+            {"do": "draw", "el": {"type": "text", "id": f"{sid}_res", "text": "Résultat : 12"}},
+            {"do": "box", "id": f"{sid}_res"},
+        ],
+    }
+    step["beats"] = [*step.get("beats", []), beat]
+    return step
+
+
+def _situation(raw: dict) -> None:
+    """Q4: a simulated exercise draws a figure at step 1 (its situation)."""
+    header, steps = raw["header"], raw["steps"]
+    if header.get("layout") != "cahier" or header.get("mode") != "exercise" or not steps:
+        return
+    first = steps[0]
+    if '"type": "figure"' in json.dumps(first) or '"type": "table"' in json.dumps(first):
+        return
+    beat = first["beats"][0]
+    fig = copy.deepcopy(PAD_FIGURE) | {"id": "f_sit"}
+    fig["items"] = [dict(i, id=f"sit_{i['id']}") for i in fig["items"]]
+    beat["do"] = [*beat.get("do", []), {"do": "draw", "el": fig}]
+
+
 def _pad(step: dict) -> dict:
     """A step padded with spoken beats up to MIN_BEATS, its solution included."""
     from app.generation.prompts import MIN_BEATS
 
     solution = (step.get("question") or {}).get("solution") or []
     missing = MIN_BEATS - len(step["beats"]) - len(solution)
-    step["beats"] = step["beats"] + [{"say": PAD_SAY} for _ in range(max(missing, 0))]
+    step["beats"] = step["beats"] + _pads(step["beats"], max(missing, 0))
     return step
 
 
@@ -488,7 +563,9 @@ class SimulatedLLM(_Paced):
             return json.dumps({"header": raw["header"]}, ensure_ascii=False)
         part = re.search(r"refusé l'étape (\S+), seulement dans ([^\n]*)\.", last)
         if part:  # C5: the faulty beats only, as written in the example
-            step = next((s for s in raw["steps"] if s["id"] == part.group(1)), raw["steps"][0])
+            known = next((s for s in raw["steps"] if s["id"] == part.group(1)), None)
+            # Q4: a step the code added to the plan: never another step's beats
+            step = known or {"id": part.group(1), "kind": "explain", "beats": _pads([], 1)}
             step = _pad(copy.deepcopy(step))
             beats = {
                 i: step["beats"][int(i)]
@@ -535,7 +612,9 @@ class SimulatedLLM(_Paced):
         elif want == "explain" and step.get("question"):
             step = _as_explain(step)
         elif want == "question":
-            step = _with_short_question(step, before)
+            step = _with_short_question(step, before, "methode" if METHOD_MARK in last else None)
+        if FINAL_MARK in last:  # Q4: the result of the sub-question boxed
+            step = _boxed(step)
         return json.dumps({"step": _pad(step)}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:

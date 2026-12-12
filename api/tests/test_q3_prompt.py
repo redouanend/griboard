@@ -336,7 +336,7 @@ def test_the_place_of_a_json_error_is_shown() -> None:
 async def test_the_same_unreadable_json_twice_is_written_again_from_the_request() -> None:
     bad = '{"step": {"id": "s2", "kind": : "explain"}}'  # beyond the JSON repairs
     good = {"id": "s2", "kind": "explain", "beats": [{"say": "On continue avec la suite du "
-            "calcul, ligne par ligne, au tableau."}] * 3}  # fmt: skip
+            f"calcul, ligne par ligne, au tableau ({k})."} for k in range(3)]}  # fmt: skip
     replies = [
         dumps({"header": _header("notion"), "steps": [_s1()]}),
         bad,

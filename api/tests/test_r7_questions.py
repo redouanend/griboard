@@ -141,12 +141,15 @@ def test_a_step_without_question_or_with_the_same_genre_is_repaired() -> None:
     assert question_error(plan, [], explained).startswith("question_missing")
     assert question_error(plan, [], _step("s1", None)) == ""  # the introduction
     assert question_error(plan, [], _step("s5", None)) == ""  # « À retenir »
-    first = _step("s2", _q("calcul"))
-    assert question_error(plan, [first], _step("s3", _q("qcm", **QCM))) == ""
-    again = question_error(plan, [first], _step("s3", _q("calcul")))
-    assert again.startswith("question_rule") and "same genre twice" in again
-    assert "`predire`" in again and "`calcul`," not in again
-    assert last_genre([first, _step("s3", _q("qcm", **QCM))]) == "qcm"
+    first = _step("s2", _q("qcm", **QCM))
+    assert question_error(plan, [first], _step("s3", _q("calcul"))) == ""
+    again = question_error(plan, [first], _step("s3", _q("qcm", **QCM)))
+    assert again.startswith("question_rule") and "never two `qcm`" in again
+    assert "`predire`" in again and "`qcm`," not in again
+    assert last_genre([first, _step("s3", _q("calcul"))]) == "calcul"
+    # Q4 (point 5): two `calcul` in a row are allowed
+    calc = _step("s2", _q("calcul"))
+    assert question_error(plan, [calc], _step("s3", _q("calcul"))) == ""
 
 
 @pytest.mark.parametrize(
@@ -207,10 +210,15 @@ async def test_every_step_of_a_simulated_lesson_asks_and_varies_its_genre() -> N
     asked = [steps[p.id] for p in plan[1:-1]]
     assert asked and all(s.question is not None for s in asked)
     genres = [genre_of(s.question) for s in asked]
-    assert all(a != b for a, b in zip(genres, genres[1:], strict=False)), genres
+    # Q4: never two `qcm` or two `predire` in a row (two `calcul` allowed)
+    pairs = zip(genres, genres[1:], strict=False)
+    assert all(a != b or a not in ("qcm", "predire") for a, b in pairs), genres
     # the step message tells the genre to avoid
     nxt = fil_next_message(session, plan[1].id, plan[2].id)
-    assert f"La question précédente était `{genres[0]}`" in nxt
+    if genres[0] in ("qcm", "predire"):  # Q4: the only genres never repeated
+        assert f"La question précédente était `{genres[0]}`" in nxt
+    else:
+        assert "La question précédente" not in nxt
 
 
 async def test_cost_of_the_questions_measured_in_a_simulated_lesson(monkeypatch) -> None:
@@ -246,7 +254,7 @@ async def test_cost_of_the_questions_measured_in_a_simulated_lesson(monkeypatch)
         f" tokens, judged by the model: 0"
     )
     assert 0 < extra_out < 300 * (len(now) - len(then) + 1)
-    assert extra_in + extra_cache < 1000 * figures.calls
+    assert extra_in + extra_cache < 1400 * figures.calls  # Q4: the plan's notes per step
 
 
 # --- 4. the code's judgement of a word to complete --------------------------------------------
@@ -293,11 +301,12 @@ async def test_a_step_with_the_genre_of_the_last_question_is_repaired_once() -> 
         # the model planned explanations only: the code sets the questions
         "plan": [p.model_dump() for p in _plan("Sujet", "A", "B", "C", "À retenir")],
     }
+    header["plan"][3]["genre"] = "methode"  # Q4: declared at s4 (the code adds none before s2)
     replies = [
         dumps({"header": header, "steps": [_raw("s1", None)]}),
-        dumps({"step": _raw("s2", _q("calcul"))}),
-        dumps({"step": _raw("s3", _q("calcul"))}),  # the same genre: refused
-        dumps({"step": _raw("s3", _q("qcm", **QCM))}),
+        dumps({"step": _raw("s2", _q("qcm", **QCM))}),
+        dumps({"step": _raw("s3", _q("qcm", **QCM))}),  # the same genre: refused (Q4: qcm)
+        dumps({"step": _raw("s3", _q("calcul"))}),
     ]
     llm = ScriptedLLM(replies=replies)
     g = FilGenerator(HAIKU, llm_for=lambda s: limited(llm), system="SYSTEM")
@@ -310,15 +319,15 @@ async def test_a_step_with_the_genre_of_the_last_question_is_repaired_once() -> 
         "question",
     ]
     out = await g.next_step(session, "s1", [])
-    assert out["step"]["question"]["genre"] == "calcul"
+    assert out["step"]["question"]["genre"] == "qcm"
     asked = llm.requests[-1].messages[-1].content
     assert "`question`" in asked and "`question.genre`" in asked and "précédente" not in asked
     out = await g.next_step(session, "s2", [])
-    assert out["step"]["question"]["genre"] == "qcm"
+    assert out["step"]["question"]["genre"] == "calcul"
     s3 = [r for r in g.records if r.step == "s3"]
     assert [r.outcome for r in s3] == ["invalide", "valide"]
-    assert s3[0].error_types == "question" and "same genre twice" in s3[0].error_messages[0]
+    assert s3[0].error_types == "question" and "never two `qcm`" in s3[0].error_messages[0]
     told = next(
         m.content for r in llm.requests for m in r.messages if "écris l'étape `s3`" in m.content
     )
-    assert "La question précédente était `calcul`" in told
+    assert "La question précédente était `qcm`" in told

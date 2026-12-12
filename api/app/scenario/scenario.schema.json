@@ -4325,6 +4325,35 @@
           "exclusiveMinimum": 0,
           "maximum": 600,
           "type": "number"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "enum": [
+                "predire",
+                "calcul",
+                "qcm",
+                "completer",
+                "methode"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "objet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -4630,7 +4659,8 @@
                 "predire",
                 "calcul",
                 "qcm",
-                "completer"
+                "completer",
+                "methode"
               ],
               "type": "string"
             },
