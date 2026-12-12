@@ -346,3 +346,34 @@
   color: var(--t, #0e8c96);
   font-weight: 600;
 }
+
+/* A3: a document dragged anywhere on the home page: a light veil, a dotted frame, one line.
+   No pointer events: the drag goes on over the page below (the window counts it). */
+.home-drop-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  pointer-events: none;
+  padding: 18px;
+  background: rgba(251, 248, 241, 0.92);
+  display: flex;
+}
+.home-drop-frame {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed #0e8c96;
+  border-radius: 20px;
+  color: #0e8c96;
+  font-family: "Griboard Caveat", cursive;
+  font-size: clamp(28px, 5vw, 44px);
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-drop-veil { animation: home-drop-in 120ms ease-out; }
+}
+@keyframes home-drop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
