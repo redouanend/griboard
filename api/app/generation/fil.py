@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import controls
+from app.generation import controls, demandes
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -77,7 +77,12 @@ from app.generation.prompts import (
     short_step_error,
     system_prompt,
 )
-from app.generation.questions import question_error, with_genre, with_questions
+from app.generation.questions import (
+    question_error,
+    shorter_ask,
+    with_genre,
+    with_questions,
+)
 from app.generation.zones import board_elements, zone_anchor
 from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
@@ -678,6 +683,11 @@ class FilGenerator:
                         short = figure_error(header, session.steps, report.step)
                     if report.ok and not short and session.mode == "interactif":  # R7
                         report.step = with_genre(report.step)
+                        # R28: a question too long cut by the code when nothing is lost
+                        report.step, cut_ask = shorter_ask(report.step)
+                        if cut_ask:
+                            log.warning("lesson %s step %s: %s", session.id, expect, cut_ask)
+                            report.fixes.append((expect, "question", cut_ask))
                         short = question_error(
                             header.plan, session.steps, report.step, every=session.mock
                         )
@@ -1732,6 +1742,10 @@ class FilGenerator:
         else:
             message = fil_ask_message(session, after, mini, text, hint)
             check = board_error
+        if purpose == "exemple" or (purpose == "question" and demandes.example_asked(text)):
+            # R28 (retour 1): an example asked is a worked example with numbers, checked
+            message += "\n" + demandes.EXAMPLE_NOTE
+            check = _with_example(check)
         user = LLMMessage("user", message)
         # A2: the zone of the answer is written level with what it explains
         dumped = [_dump(st) for st in session.steps]
@@ -1982,11 +1996,11 @@ class FilGenerator:
         session.header = session.header.model_copy(update=update)
         session.plan_rev += 1
         start = 1
-        if notion:  # R4: the new programme numbered from 1 on the board
-            session.numbering = {p.id: k + 1 for k, p in enumerate(new)}
-        elif new:
-            # R9 (feedback 60): same notion: the board goes on with its numbering (« 2. … »
-            # after step 1) and the « Nouveau programme » says the same numbers
+        if new:
+            # R9 (feedback 60): the board goes on with its numbering (« 2. … » after step 1)
+            # and the « Nouveau programme » says the same numbers. R28 (retour 11, DECISIONS
+            # 12/12 1 h 15): another notion too (before, R4 numbered it from 1 again: two
+            # sections « 1. » on the same board)
             start = board_number(session, plan[:at], after) + 1
             session.numbering.update({p.id: start + k for k, p in enumerate(new)})
         session.replanned = {
@@ -2488,6 +2502,15 @@ def board_error(step: Step) -> str:
         f"step `{step.id}` is shown on a page of its own: write on it while you speak "
         "(a `draw` in the first beat, and in at least half of the beats)"
     )
+
+
+def _with_example(check):
+    """R28 (retour 1): the check of a mini-step, then « at least one calculation written »."""
+
+    def both(step: Step) -> str:
+        return check(step) or demandes.example_error(step)
+
+    return both
 
 
 def other_error(step: Step) -> str:

@@ -306,7 +306,9 @@ def test_the_list_marks_start_at_the_given_number() -> None:
     assert "start" not in _fields(ListEl)
 
 
-def test_another_notion_still_starts_at_1(client) -> None:  # noqa: F811
+def test_another_notion_goes_on_with_the_numbers(client) -> None:  # noqa: F811
+    """R28 (retour 11): another notion is numbered after the steps already on the board (before
+    R28: from 1 again, two sections « 1. » on the same board)."""
     from app.routes.generation import _fil
 
     sid = start(client)
@@ -315,7 +317,7 @@ def test_another_notion_still_starts_at_1(client) -> None:  # noqa: F811
     asyncio.run(generator.replan(session, "s1", ["L'idée", "Bilan"], "Le boosting"))
     beat = session.replan["beat"]
     lst = next(a["el"] for a in beat["do"] if a.get("el", {}).get("type") == "list")
-    assert "start" not in lst
+    assert lst["start"] == 2
 
 
 # --- 4. the sub-notions known with it (DECISIONS 10/12 11 h 55) --------------------------------
