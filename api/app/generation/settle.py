@@ -194,8 +194,10 @@ _UNIT = r"(etape|partie|section)"
 _NUM = r"(\d{1,2}|" + "|".join(sorted(_NUMBERS, key=len, reverse=True)) + r")"
 _STEP_N = (
     rf"\b{_GO_BACK}\b(?:\s+\w+){{0,3}}?\s+(?:l'|la\s+|a\s+l'|au\s+)?"
-    rf"(?:{_UNIT}\s+{_NUM}|{_NUM}\s+{_UNIT})\b"
+    rf"(?:{_UNIT}\s+(?:numero\s+)?{_NUM}|{_NUM}\s+{_UNIT})\b"
 )
+# R32 (trial of 12/12): « retourne à la une », « reviens à la première » (no « étape »)
+_STEP_LA = rf"\b{_GO_BACK}\b\s+(?:a\s+)?la\s+{_NUM}\b(?!\s+\w)"
 _START = (
     rf"\b{_GO_BACK}\b(?:\s+\w+){{0,2}}?\s+(?:depuis\s+|du\s+|au\s+|a\s+)?"
     r"(?:le\s+|tout\s+)?(debut|zero|commencement)\b"
@@ -213,8 +215,11 @@ def step_asked(heard: str, current: int, steps: int) -> int | None:
     said = _flat(heard)
     found: int | None = None
     if m := _find(_STEP_N, said):
-        n = re.search(rf"{_UNIT}\s+{_NUM}\b|\b{_NUM}\s+{_UNIT}", m.group(0))
+        n = re.search(rf"{_UNIT}\s+(?:numero\s+)?{_NUM}\b|\b{_NUM}\s+{_UNIT}", m.group(0))
         word = (n.group(2) or n.group(3)) if n else ""
+        found = int(word) if word.isdigit() else _NUMBERS.get(word)
+    elif m := _find(_STEP_LA, said):
+        word = m.group(m.lastindex or 0)
         found = int(word) if word.isdigit() else _NUMBERS.get(word)
     elif _find(_START, said) or _find(_ALL, said):
         found = 1

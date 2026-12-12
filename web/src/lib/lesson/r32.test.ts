@@ -66,3 +66,35 @@ describe("R32: Gribou's phrase paused from outside", () => {
     expect(floor.busy()).toBe(false);
   });
 });
+
+import { matchOrder } from "./orders";
+
+describe("R32: « retourne à l'étape une » (point 4)", () => {
+  it.each([
+    ["Retourne à l'étape une", 1],
+    ["retourne à l'étape numéro une", 1],
+    ["retourne à la une", 1],
+    ["reviens à la première", 1],
+    ["retourne à la première étape", 1],
+    ["reviens à la deux", 2],
+  ])("%s → step %i", (said, step) => {
+    expect(matchOrder(said)).toEqual({ ordre: "etape", etape: step });
+  });
+});
+
+import { planVerdict } from "./answer-flow";
+
+describe("R32: « je sais pas » is never « Pas tout à fait » (point 1)", () => {
+  it("a hint without sound: the cached « indice », never « erreur »", () => {
+    const plan = planVerdict({ type: "verdict", verdict: "faux", by: "modele", relance: "Regarde le rayon.", voice: null, sais_pas: true });
+    expect(plan.say).toBe("indice");
+    expect(plan.next).toBe("hint");
+    expect(plan.message).toBe("Regarde le rayon.");
+  });
+  it("an ordinary wrong answer keeps « erreur »", () => {
+    expect(planVerdict({ type: "verdict", verdict: "faux", by: "modele", relance: "", voice: null }).say).toBe("erreur");
+  });
+  it("its hint with sound: the hint only", () => {
+    expect(planVerdict({ type: "verdict", verdict: "faux", relance: "Regarde.", voice: { url: "/api/voix/lecon/a.mp3" }, sais_pas: true }).say).toBe(null);
+  });
+});

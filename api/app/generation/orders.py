@@ -182,14 +182,19 @@ PATTERNS: tuple[tuple[str, str, str], ...] = (
     (
         "etape",
         "",
+        # R32 (trial of 12/12): « l'étape numéro une », « la une », « la première »
         _GO
-        + r"(?: a| au)?(?: l| la)? etape "
+        + r"(?: a| au)?(?: l| la)? etape(?: numero| n)? "
         + _NUM
         + r"(?: depuis le debut| du debut)?|"
         + _GO
         + r"(?: a| au)? la "
         + _ORD
-        + r" etape(?: depuis le debut| du debut)?|"
+        + r"(?: etape)?(?: depuis le debut| du debut)?|"
+        + _GO
+        + r"(?: a| au)? la "
+        + _NUM
+        + r"(?: depuis le debut| du debut)?|"
         r"(?:recommence|recommencer|refais|refaire|reprends|reprend)(?: l| cette| la meme) etape"
         r"(?: depuis le debut| du debut)?|"
         r"(?:recommence|recommencer)(?: depuis le debut| du debut)?",

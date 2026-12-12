@@ -55,7 +55,7 @@ export type Verdict = "juste" | "presque" | "faux" | "hors_sujet";
 
 /** What the API said about an answer (`plafond`: ECHANGES_MAX reached, the lesson goes on). */
 export type Judged =
-  | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null; fin?: boolean }
+  | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null; fin?: boolean; sais_pas?: boolean }
   | { type: "plafond"; message: string }
   // R12 (point 78): the text is a question of the student: never judged, asked as an intervention
   | { type: "question" };
@@ -118,8 +118,11 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES, hints = 1): Verd
       // SN4: a lead, then a reminder (the 2nd hint, or the model's relance), then the solution;
       // the 3rd wrong answer always ends (its relance gave a part of the solution)
       const again = first || (t.faux < WRONG_MAX && (!!told || hints >= t.faux));
+      // R32 (trial of 12/12): « je sais pas » is no wrong answer: never « Pas tout à fait » (the
+      // cached « erreur ») before its hint, also when the hint has no sound
+      const unknown = !!j.sais_pas && again;
       return {
-        ...base, say: voiceUrl ? null : first ? "erreur" : again ? "indice" : "solution", tries: t, ok: false,
+        ...base, say: voiceUrl ? null : first && !unknown ? "erreur" : again ? "indice" : "solution", tries: t, ok: false,
         message: missing || told || "Pas tout à fait.", next: again ? "hint" : "solution",
       };
     }

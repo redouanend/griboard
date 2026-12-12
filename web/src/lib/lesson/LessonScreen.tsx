@@ -2160,7 +2160,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return falseAlarm();
     }
     // R19: a simple order (the whole sentence), never the answer to a question or a check
-    const order = direct && !checking && !again && !verify && !typedAsk && !(p.waiting && !!question && !asking) && live?.onOrder ? matchOrder(text) : null;
+    // R32 (trial of 12/12): « retourne à l'étape une » is never an answer: a going back to a
+    // step is an order also after a check (« C'est plus clair ? ») or at a question
+    const found = direct && !again && !verify && !typedAsk && live?.onOrder ? matchOrder(text) : null;
+    const goesBack = found?.ordre === "etape" || found?.ordre === "precedente";
+    const order = found && (goesBack || (!checking && !(p.waiting && !!question && !asking))) ? found : null;
     if (order) {
       oralTimes.note({ ordre: order.ordre }); // Q1
       return void runOrder(order, text);

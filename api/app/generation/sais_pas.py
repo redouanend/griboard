@@ -25,7 +25,11 @@ _CORE = (
     r"je (?:ne )?vois pas|je (?:ne )?trouve pas|je seche|je (?:n )?y arrive pas|"
     r"je (?:ne )?comprends pas la question|aucune piste)"
 )
-_TAIL = r"(?:du tout|trop|vraiment|la|quoi|moi|desole|non plus|encore|ce que c est|comment faire)"
+# R32: « je sais pas la réponse », « je sais pas, Gribou » (a name said after it)
+_TAIL = (
+    r"(?:du tout|trop|vraiment|la|quoi|moi|desole|non plus|encore|ce que c est|comment faire|"
+    r"la reponse|gribou|lea|hugo|ines|samuel)"
+)
 _DONT_KNOW = _rx(rf"^(?:{_FILL} )*{_CORE}(?: {_TAIL})*(?: {_FILL})*$")
 # « c'est pas la question », « revenons à la question », « hors sujet »: never said to it
 _OFF_TOPIC = _rx(

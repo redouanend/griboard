@@ -123,3 +123,33 @@ def test_missing_schema_reads_sqlite_and_postgres_errors() -> None:
     assert missing_schema(Exception("no such table: start_delays"))
     assert missing_schema(Exception('relation "start_delays" does not exist'))
     assert missing_schema(Exception("connection refused")) is None
+
+
+# --- point 4: « retourne à l'étape une » ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("said", "step"),
+    [
+        ("Retourne à l'étape une", 1),
+        ("Retourne à l'étape une.", 1),
+        ("retourne à l'étape numéro une", 1),
+        ("retourne à la une", 1),
+        ("reviens à la première", 1),
+        ("retourne à la première étape", 1),
+        ("reviens à la deux", 2),
+        ("on retourne à l'étape trois", 3),
+    ],
+)
+def test_a_step_said_in_words_is_the_step(said: str, step: int) -> None:
+    from app.generation.orders import match
+    from app.generation.settle import step_asked
+
+    assert match(said) == {"ordre": "etape", "etape": step}
+    assert step_asked(said, 3, 5) == step
+
+
+def test_la_une_is_not_taken_inside_a_longer_sentence() -> None:
+    from app.generation.settle import step_asked
+
+    assert step_asked("reviens à la une des journaux d'hier", 3, 5) is None

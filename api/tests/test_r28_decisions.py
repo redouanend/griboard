@@ -416,3 +416,12 @@ def test_each_intervention_has_its_times(client) -> None:  # noqa: F811
     assert first["api_premier_mot_ms"] == 800
     assert session.traces[-1]["ms"]["texte_final"] == 400
     assert traces.unjoined(session.interventions, None) is None  # an answer, not traced here
+
+
+def test_r32_dont_know_is_marked_for_the_browser() -> None:
+    """R32 (trial of 12/12): the browser never says « Pas tout à fait » for « je sais pas »."""
+    found, _ = _judge("je sais pas la réponse", [_judged("Pense à la formule du taux.")])
+    assert found.sais_pas and found.public()["sais_pas"] is True
+    assert sais_pas.dont_know("Je sais pas, Gribou.")
+    found, _ = _judge("c'est 4", [_judged("Regarde encore.")])
+    assert not found.sais_pas and "sais_pas" not in found.public()

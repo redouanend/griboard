@@ -396,6 +396,9 @@ class Judgement:
     # R28: the answer explained now (« je sais pas » a second time, or no new hint left): the
     # browser shows the solution and goes on, whatever the wrong answers counted
     fin: bool = False
+    # R32 (trial of 12/12): « je sais pas »: the browser never says its cached « Pas tout à
+    # fait » for it (a hint is coming, or the answer), even when the relance has no sound
+    sais_pas: bool = False
 
     def public(self) -> dict[str, Any]:
         out = {
@@ -407,6 +410,8 @@ class Judgement:
         }
         if self.fin:
             out["fin"] = True
+        if self.sais_pas:
+            out["sais_pas"] = True
         return out
 
 
@@ -665,7 +670,7 @@ async def judge(
     (never one of `hints_given`, the relances already said), from the second time
     (`unknown_before`) the answer explained (`fin`: the solution is shown, the lesson goes on)."""
     if sais_pas.dont_know(given):
-        return await _dont_know(
+        found = await _dont_know(
             question,
             given,
             statement=statement,
@@ -677,6 +682,8 @@ async def judge(
             before=unknown_before,
             given_hints=list(hints_given or []),
         )
+        found.sais_pas = True
+        return found
     found = by_code(question, given)
     if found is not None:
         return found
