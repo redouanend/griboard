@@ -1392,3 +1392,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Architecture : parole libre en flux (a) + actions en parallèle (b) + réparations du code ; retours du 12/12 traités un par un.
 - Modèles : Haiku pour (a) et (b), ≈ 0,0006 à 0,0008 $ par intervention ; Sonnet en escalade pour `replanifier`.
 - Plan : V2 (API, drapeau), V3 (navigateur), V4 (bascule et ménage).
+
+## R2 (revue) — Rien ne joue contre nous (12/12/2026, branche `r2-revue`)
+- Docs seulement : `docs/revue/R2.md` (grave, important, mineur, ralentit ou coûte, sécurité, sessions suggérées).
+- Les 5 plus graves : « je sais pas » sur trois chemins ; temps muets (parole prise > 2 s, `playPhrase` sans délai maximal) ; phrases de Gribou sans voix de secours et préchargement en LIVE ; fin de leçon et main ouverte bloquées ; vieilles routes payantes sans page, `/voix/reveil` jamais appelé.
+- Tests (état de base) : pytest 2789 + 3 sautés, ruff OK, Vitest 1220, eslint 0 erreur et 4 avertissements. Aucun appel réel.
