@@ -739,3 +739,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - Compte Soniox créé par Redouane. Solde 0 $, sans moyen de paiement : le banc STT se fait d'abord avec Voxtral (clé Mistral) ; Soniox plus tard.
 - Région : projet US pour les essais ; **demander l'accès UE (« Request access ») avant le lancement**.
+
+## 12/12, 7 h 20 — reconnaissance vocale
+
+- Pas de budget pour une reconnaissance payante (Mistral 402, Soniox sans paiement) : on garde la reconnaissance **gratuite de Chrome**. Le code STT1 reste prêt, débranché, pour le jour où il y a des élèves sur téléphone et un budget.
+- **STT2** : gain gratuit sur Chrome : ne plus attendre le texte définitif quand notre détecteur entend ~0,6 s de silence (texte provisoire gardé, le définitif le remplace s'il arrive vite).
+- Le bon nom du modèle Voxtral Realtime est `voxtral-mini-transcribe-realtime-3` (le défaut du code est à corriger).
