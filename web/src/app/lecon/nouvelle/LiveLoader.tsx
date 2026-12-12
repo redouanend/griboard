@@ -83,6 +83,7 @@ import { lateTerms, lessonAgainUrl, withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
+import { withoutSteps } from "@/lib/lesson/retour";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { boardUrl, examBody, examHref, examLessonOf, notionsOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
@@ -555,11 +556,17 @@ export function LiveLoader() {
   }, []);
   // SN4: a copy of the lesson written so far (header and steps), read again once the API has
   // forgotten it (lib/lesson/revisit.ts)
+  // R27: the answer zones the student took away (their cross) are left out of the copy
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     if (!fil.id || !fil.header || !fil.steps.length) return;
-    const zones = { ...(fil.ancres ? { ancres: fil.ancres } : {}), ...(fil.pages ? { pages: fil.pages } : {}) }; // B2
-    keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps, ...(zones.ancres || zones.pages ? { fil: zones } : {}) });
-  }, [fil.id, fil.header, fil.steps, fil.ancres, fil.pages]);
+    const out = (r: Record<string, string> | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([k]) => !removed.has(k))) : undefined);
+    const ancres = out(fil.ancres);
+    const pages = out(fil.pages);
+    const zones = { ...(ancres ? { ancres } : {}), ...(pages ? { pages } : {}) }; // B2
+    const kept = withoutSteps({ header: fil.header, steps: fil.steps }, removed);
+    keepLesson(window.localStorage, fil.id, { ...kept, ...(zones.ancres || zones.pages ? { fil: zones } : {}) });
+  }, [fil.id, fil.header, fil.steps, fil.ancres, fil.pages, removed]);
   useEffect(() => keep(), [fil.hidden, keep]);
   // R2 (test of 10/12, point 35; SEO1): the tab says the title of the board (changed too when
   // another notion is asked in the middle of the lesson)
@@ -1492,6 +1499,7 @@ export function LiveLoader() {
         onTranscribe: transcribe,
         onOrder: orderTold, // R19
         onOrderDone: orderDone,
+        onRemoveAnswer: (steps: string[]) => setRemoved((r) => new Set([...r, ...steps])),
         onConfirm: confirmPhrase,
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,

@@ -119,6 +119,11 @@ export interface BoardProps {
   /** C2: the writing size for the rest of the lesson in the « pages » layout (1: as laid out):
    * the view narrows round what is being written (the notebook has its camera). */
   zoom?: number;
+  /** R27: an answer zone taken away by the student (its step): not drawn any more. */
+  hiddenAnnexes?: ReadonlySet<string>;
+  /** R27: the small cross of an answer zone (shown on hover and with the keyboard): the student
+   * takes the zone and what is written in it off the board. Undefined: no cross. */
+  onRemoveAnnex?: (steps: string[]) => void;
 }
 
 interface Ctx {
@@ -1311,6 +1316,15 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     menuAtRef.current = menuAt;
   });
+  // R27: the answer zone under the mouse (its cross shows)
+  const [hoverZone, setHoverZone] = useState<string | null>(null);
+  const zoneAt = (ev: { clientX: number; clientY: number }): string | null => {
+    const m = svgRef.current?.getScreenCTM();
+    if (!m || !cahier?.annexes?.length) return null;
+    const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+    const a = cahier.annexes.find(({ box: [x, y, w, h] }) => !onOldPage([x, y, w, h]) && pt.x >= x - 8 && pt.x <= x + w && pt.y >= y && pt.y <= y + h);
+    return a?.step ?? null;
+  };
   const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
     const svg = svgRef.current;
     const m = svg?.getScreenCTM();
@@ -1597,11 +1611,18 @@ export function Board(props: BoardProps) {
       aria-label={cahier ? "Cahier" : "Tableau"} data-layout={cahier ? "cahier" : "pages"}
       style={{ width: "100%", height: "auto", display: "block", background: cam ? OUTSIDE_BG[theme] : bg }}
       onPointerMove={cahier ? (ev) => {
-        if (ev.pointerType === "mouse") return setHovered(blockAt(ev));
+        if (ev.pointerType === "mouse") {
+          if (props.onRemoveAnnex) setHoverZone(zoneAt(ev));
+          return setHovered(blockAt(ev));
+        }
         const pr = press.current;
         if (pr && pressMoved(pr, { x: ev.clientX, y: ev.clientY })) cancelPress(); // a pan
       } : undefined}
-      onPointerLeave={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(null) : undefined}
+      onPointerLeave={cahier ? (ev) => {
+        if (ev.pointerType !== "mouse") return;
+        setHovered(null);
+        setHoverZone(null);
+      } : undefined}
       onClick={cahier && onBlockAction ? (ev) => {
         // A1: a click (never the end of a drag: see pan.ts) selects the element under it
         if ((ev.target as globalThis.Element | null)?.closest?.("[data-block-bar], [data-choice], [data-note], [data-note-open]")) return;
@@ -1629,8 +1650,9 @@ export function Board(props: BoardProps) {
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
         <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? paperW + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
-        {cam && cahier?.annexes?.map((a) => (
-          <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE} />
+        {cam && cahier?.annexes?.filter((a) => !props.hiddenAnnexes?.has(a.step)).map((a) => (
+          <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE}
+            onRemove={props.onRemoveAnnex} hover={hoverZone === a.step} />
         ))}
         {dev && !cahier && <DevZones layout={layout} board={state.board} />}
         {cahier && pending && [...pending].filter((f) => drawnIds.has(f)).map((f) => {
@@ -1692,12 +1714,33 @@ export function Board(props: BoardProps) {
 
 /** S13m: an annex page: fresh paper over the notebook's background, its title written with the
  * felt pen at its top (« Ta question », « Autrement »…), underlined. */
-function AnnexPage({ annex, font, theme, side }: { annex: Annex; font: string; theme: Theme; side: number }) {
+function AnnexPage({ annex, font, theme, side, onRemove, hover = false }: { annex: Annex; font: string; theme: Theme; side: number; onRemove?: (steps: string[]) => void; hover?: boolean }) {
   const [x, y, w, h] = annex.box;
   if (!onOldPage(annex.box)) {
     // A2: an answer zone on the board itself, right of the notebook: a light frame, its title
+    // R27: a small cross at its top right corner (on hover, and reached with Tab) takes it away
+    const remove = () => onRemove?.(annex.steps?.length ? annex.steps : [annex.step]);
     return (
       <g data-annex={annex.step} data-zone="1" pointerEvents="none">
+        {onRemove && (
+          <g className={`annex-x${hover ? " on" : ""}`} data-annex-x={annex.step} role="button" tabIndex={0} pointerEvents="all"
+            aria-label={`Retirer « ${annex.title} » du tableau`} transform={`translate(${x + w - 64} ${y + 52})`}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              remove();
+            }}
+            onPointerDown={(ev) => ev.stopPropagation()}
+            onKeyDown={(ev) => {
+              if (ev.key !== "Enter" && ev.key !== " ") return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              remove();
+            }}>
+            <title>Retirer du tableau</title>
+            <circle r={24} fill={BOARD_BG[theme]} stroke={BRAND} strokeOpacity={0.35} strokeWidth={2.5} />
+            <path d="M-8 -9 L9 8 M8 -8 L-9 9" stroke={BRAND} strokeWidth={3.5} strokeLinecap="round" fill="none" />
+          </g>
+        )}
         <rect x={x - 8} y={y + 8} width={w} height={h - 16} rx={18} fill="none" stroke={BRAND} strokeOpacity={0.22} strokeWidth={3} strokeDasharray="14 12" />
         <g className="annex-title">
           <text x={x + 36} y={y + 72} fontFamily={`"${font}"`} fontSize={52} fill={BRAND} data-annex-title={annex.title}>

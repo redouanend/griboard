@@ -3011,6 +3011,13 @@ button.pin {
 .lesson[data-theme="dark"] .block-bar button { color: #cfeeea; }
 .block-key { outline: none; }
 .block-key:focus-visible { stroke: #2A9D8F; stroke-width: 2.5; stroke-dasharray: 3 7; }
+/* R27: the cross of an answer zone: discreet, shown on hover of the zone and with the keyboard */
+.annex-x { opacity: 0; cursor: pointer; outline: none; transition: opacity 0.15s ease; }
+.annex-x.on, .annex-x:focus-visible { opacity: 0.85; }
+.annex-x:hover { opacity: 1; }
+.annex-x:focus-visible circle { stroke-opacity: 0.9; stroke-dasharray: 3 5; }
+@media (hover: none) { .annex-x { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .annex-x { transition: none; } }
 
 /* A1: quick answers under a question of the tutor, and the sends of the raised hand */
 .quick-answers { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }

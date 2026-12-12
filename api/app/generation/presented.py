@@ -6,6 +6,7 @@ advance, a sentence not yet said. It is sent with every intervention, between <e
 piece of data for the model, never an instruction (the student's words are in it).
 """
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -136,7 +137,12 @@ def present(
     `shown`, `board`, `events`: the exchanges it kept) and what the session knows (`plan`: (id,
     title) of each step, `attempts`: the forms of the answers already given, with their step).
     Nothing comes from the steps only generated."""
-    index = next((i for i, (sid, _) in enumerate(plan) if sid == after), -1)
+    # R27 (test of 12/12, feedback 6): the steps are counted as the board numbers them, the
+    # mini-steps of the interventions (`q1`, `q1t`…) aside: counted with them, « Étape 6 sur 9 »
+    # named another step than the board's « 2. », and « retourne à l'étape 2 » went to a mini-step
+    # (the example asked before, played again) or to the wrong step (`revenir: 6`)
+    main = [(sid, title) for sid, title in plan if not _mini(sid)]
+    index = _main_index(plan, main, after)
     said = list(shown.dites) if shown else []
     if not said and sentence.strip():
         said = [_clip(sentence, 400)]
@@ -148,13 +154,13 @@ def present(
     tried = [str(a.get("forme", "")) for a in attempts if a.get("step") == after and after]
     return PresentationState(
         etape=index + 1,
-        etapes=len(plan),
-        titre=plan[index][1][:200] if index >= 0 else "",
+        etapes=len(main),
+        titre=main[index][1][:200] if index >= 0 else "",
         dites=said[-SAID_MAX:],
         tableau=[Visible(id=i[:60], sens=t[:400], type=k[:20]) for i, t, k in board],
         en_cours=shown.en_cours if shown else "",
         fini=shown.fini if shown else "",
-        restantes=[t[:200] for _, t in plan[index + 1 :]] if index >= 0 else [],
+        restantes=[t[:200] for _, t in main[index + 1 :]] if index >= 0 else [],
         verdict=verdict if verdict in ("juste", "presque", "faux") else "",
         echanges=turns[-TURNS_MAX:],
         tentatives=[f for f in dict.fromkeys(tried) if f in ATTEMPT_WORDS],
@@ -170,6 +176,24 @@ def present(
         precision=_clip(clarify, 300),
         page=_page_title(plan, shown.page if shown else ""),
     )
+
+
+def _mini(step_id: str) -> bool:
+    return re.fullmatch(r"q\d+t?", step_id) is not None
+
+
+def _main_index(plan: list[tuple[str, str]], main: list[tuple[str, str]], after: str) -> int:
+    """R27: the rank of `after` among the steps of the plan (a mini-step: the step it follows)."""
+    ids = [sid for sid, _ in main]
+    if after in ids:
+        return ids.index(after)
+    order = [sid for sid, _ in plan]
+    if after not in order:
+        return -1
+    for sid in reversed(order[: order.index(after)]):
+        if sid in ids:
+            return ids.index(sid)
+    return -1
 
 
 def _page_title(plan: list[tuple[str, str]], page: str) -> str:

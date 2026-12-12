@@ -303,7 +303,23 @@ class _Pass:
                 and written_zone(o.el) == "fil"
                 for o in self.drawn.values()
             )
-        return "aparte" if cache[d.step] else "fil"
+        if not cache[d.step]:
+            return "fil"
+        # R27 (capture of 12/12, `fin-derivee-double.png`: a page « Ta question » almost empty,
+        # its one card alone at the far right): a real aside of an answer zone whose `visuel`
+        # holds nothing goes there, right beside the texts it goes with
+        busy = self.__dict__.setdefault("_visual_used", {})
+        if d.step not in busy:
+            busy[d.step] = any(
+                o.step == d.step
+                and not getattr(o.el, "in_", None)
+                and (
+                    getattr(o.el, "type", "") in ("figure", "note")
+                    or getattr(o.el, "zone", None) == "visuel"
+                )
+                for o in self.drawn.values()
+            )
+        return "aparte" if busy[d.step] else "visuel"
 
     def report(self, p: Problem, step: int) -> None:
         if step >= self.scope and p.key not in self.problems:

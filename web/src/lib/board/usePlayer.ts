@@ -12,7 +12,7 @@ import type { Scenario } from "@/lib/scenario/types";
 import type { ChoiceResult } from "./Board";
 import { checkChoice } from "./qcm";
 import { stateAt, type Position } from "./state";
-import { advance, buildLesson, nextSegment, prevSegment, READING_CPS } from "./timing";
+import { advance, buildLesson, keptPosition, nextSegment, prevSegment, READING_CPS } from "./timing";
 import { buildTracks, lessonTime, probeTimes } from "./vars";
 import { BASE_PACE } from "./speeds";
 
@@ -73,7 +73,19 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause, voicePauses), scenario, transitions, voices),
     [scenario, voices, voicePause, voiceStepPause, voicePauses, transitions],
   );
-  const [pos, setPos] = useState<Position>({ seg: 0, t: 0 });
+  const [rawPos, setPos] = useState<Position>({ seg: 0, t: 0 });
+  // R27 (feedback 9): the lesson built again under the player (a step cut by a change of
+  // programme): never a place past what is left of it (the page crashed on `lesson[seg]`)
+  const [seen, setSeen] = useState(lesson);
+  let pos = rawPos;
+  if (seen !== lesson) {
+    setSeen(lesson);
+    const kept = keptPosition(seen, lesson, rawPos);
+    if (kept !== rawPos) {
+      pos = kept;
+      setPos(kept);
+    }
+  }
   const [playing, setPlaying] = useState(!!opts.autoplay);
   const [speed, setSpeed] = useState(opts.initialSpeed ?? 1);
   const [shown, setShown] = useState<Set<string>>(new Set());
@@ -317,6 +329,17 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     jump({ seg: last, t: lesson[last].dur + overtime });
     setEnded(true);
   };
+  /** R27: a going back: the steps `again` wait for a new answer (their question undecided,
+   * their solution and choice forgotten); the mini-steps `skip` are not played again. */
+  const forget = (again: ReadonlySet<string>, skip: readonly string[] = []) => {
+    setShown((s) => {
+      const out = new Set([...s].filter((id) => !again.has(id)));
+      for (const id of skip) out.add(`\u21b7${id}`);
+      return out;
+    });
+    setDecided((d) => new Set([...d].filter((id) => !again.has(id))));
+    setChoices((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !again.has(id))));
+  };
   const prev = () => goTo(pos.t > 0.5 ? pos.seg : prevSegment(lesson, pos.seg, shown));
   /** Go on after a pause at the end of a beat or a step. */
   const resume = () => {
@@ -401,7 +424,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   return {
     lesson, tracks, pos, seg, state, probe, speed, setSpeed, playing, setPlaying, togglePlay,
     waiting, ended, stepPause, beatPause, status, shown, decided, choices, openNotes, toggleNote,
-    shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, leave, onChoice, seekTime,
+    shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, forget, leave, onChoice, seekTime,
     restore, finish, nextMissing, voiceWait,
   };
 }
