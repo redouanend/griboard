@@ -769,3 +769,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Voix du tuteur : OK après le correctif FFmpeg.
 - « Je sais pas » n'est jamais une erreur : Gribou ne dit plus « pas tout à fait », réaction neutre puis indice (R33).
 - **« Où en es-tu ? » retiré** (R33).
+
+## 12/12 18 h 45 — V3 et A3 fusionnées
+- Une question peut être la 4e phrase de la parole (sinon elle serait coupée).
+- Essai oral en mode `parole` **après la fusion de R33** (un seul essai avec tout).
