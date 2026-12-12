@@ -19,6 +19,7 @@ import logging
 import re
 import shutil
 import struct
+import subprocess
 
 log = logging.getLogger(__name__)
 
@@ -49,22 +50,20 @@ def _silent_wav(audio: bytes) -> bool:
 
 
 async def _ffmpeg(args: list[str], audio: bytes) -> tuple[int, bytes, str]:
-    proc = await asyncio.create_subprocess_exec(
-        "ffmpeg",
-        "-hide_banner",
-        "-nostats",
-        *args,
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    # Run in a thread, not with asyncio subprocesses: on Windows, uvicorn's selector event loop
+    # cannot start subprocesses (NotImplementedError, an empty message), which made every live
+    # sentence fail once ffmpeg was installed (trial of 12/12 17 h 45)
     try:
-        out, err = await asyncio.wait_for(proc.communicate(audio), TIMEOUT_S)
-    except TimeoutError:
-        proc.kill()
-        await proc.wait()
-        raise
-    return proc.returncode or 0, out, err.decode("utf-8", "replace")
+        done = await asyncio.to_thread(
+            subprocess.run,
+            ["ffmpeg", "-hide_banner", "-nostats", *args],
+            input=audio,
+            capture_output=True,
+            timeout=TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise TimeoutError(f"ffmpeg over {TIMEOUT_S} s") from error
+    return done.returncode or 0, done.stdout, done.stderr.decode("utf-8", "replace")
 
 
 def _filter(target: float) -> str:
@@ -163,8 +162,8 @@ async def normalize(audio: bytes, mime_type: str, target: float = TARGET_LUFS) -
         if not mp3:
             out = _fixed_wav(out)
         return out
-    except (OSError, TimeoutError) as error:
-        log.warning("voice loudness: %s", error)
+    except Exception as error:  # noqa: BLE001 - never a sentence lost for its loudness
+        log.warning("voice loudness: %s", repr(error))
         return audio
 
 

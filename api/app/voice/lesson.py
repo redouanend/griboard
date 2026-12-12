@@ -545,9 +545,11 @@ class LessonVoice:
                 # R21: the provider is known out of credit (alert already logged once): no
                 # call, no line per sentence; the backup voice if there is one, else no sound
                 return await self._backup(text, phrase, err)
-            record.outcome, record.error = "erreur", str(err)[:300]
+            record.outcome, record.error = "erreur", (str(err) or repr(err))[:300]
             record.total_s = round(time.monotonic() - t0, 3)
-            log.warning("voice of lesson %s: synthesis failed: %s", self.lesson, err)
+            log.warning(
+                "voice of lesson %s: synthesis failed: %s", self.lesson, str(err) or repr(err)
+            )
             await self._log(record)
             return await self._backup(text, phrase, err)
         record.outcome = "ok"
