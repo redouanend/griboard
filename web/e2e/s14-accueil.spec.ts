@@ -33,6 +33,8 @@ test("S14: arrival: the logo, the title written with the felt pen then underline
   // nothing of the old form here
   await expect(page.getByText("Je participe")).toHaveCount(0);
   await expect(page.getByText("J'écoute")).toHaveCount(0);
+  // A3 (12/12 18 h 29): no line under the field, the lit bubble says the mode
+  await expect(page.getByText("s'allume tout seul")).toHaveCount(0);
   await expect(page.locator('[data-action="home-start"]')).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14-accueil.png" });
 });

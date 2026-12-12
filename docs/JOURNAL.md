@@ -1443,4 +1443,5 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Demande de Redouane (18 h 14) : comme sur Claude, un fichier glissé n'importe où sur l'accueil est pris. Accueil seulement.
 - `web/src/lib/home/drop.ts` (`carriesFiles`, `dropDepth`, `watchFileDrops`) : seuls les glisser de fichiers (`Files`), compteur d'entrées / sorties (pas de clignotement, sortie de la fenêtre), dépôt, Échap.
 - `HomeForm` : voile léger sur toute la page, cadre en pointillés, « Dépose ton document ici » (`role="presentation"`, `aria-live`) ; le fichier passe par `takeFile` comme le bouton « Fichier » ; plus de dépôt propre au cadre.
+- Ajout (18 h 29) : la phrase « Le mode s'allume tout seul… » sous la barre est retirée (texte et style) ; la bulle allumée suffit.
 - Tests : Vitest 1268 (`drop.test.ts` 6) ; e2e `s14-accueil` 9/9 et `entree-photo` 9/9 (un cas nouveau chacun), `r11-accueil` 4/4, `s14e` 5/5. Aucun appel réel.

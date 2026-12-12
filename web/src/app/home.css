@@ -271,12 +271,6 @@
 .home-error {
   color: #a32d2d;
 }
-.home-hint {
-  margin: 0;
-  font-size: 13px;
-  color: var(--mut);
-  text-align: center;
-}
 
 @media (max-width: 600px) {
   .home-logo {

@@ -286,7 +286,6 @@ export function HomeForm() {
         </div>,
         document.body,
       )}
-      <p className="home-hint">Le mode s&apos;allume tout seul pendant que tu écris ; un clic le change.</p>
       {account && <AccountDialog reason="depart" next={`/?${RESUME_PARAM}=1`} onClose={() => setAccount(false)} />}
     </form>
   );
