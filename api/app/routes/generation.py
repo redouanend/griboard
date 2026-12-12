@@ -2544,18 +2544,19 @@ def _step_ahead(session: FilSession, found: Decision) -> list[str] | None:
     """C2: the titles of the plan from the step the student goes forward to, or None."""
     if not found.ok or not found.forward or session.header is None:
         return None
-    plan = session.header.plan
-    if not 0 < found.forward <= len(plan):
+    main = [p for p in session.header.plan if not is_mini(p.id)]  # R27: as the board numbers
+    if not 0 < found.forward <= len(main):
         return None
-    return [p.title for p in plan[found.forward - 1 :] if not is_mini(p.id)] or None
+    return [p.title for p in main[found.forward - 1 :]] or None
 
 
 def _step_back(session: FilSession, found: Decision) -> str | None:
     """R10 (feedback 66): the id of the step the student goes back to, or None."""
     if not found.ok or not found.back_to or session.header is None:
         return None
-    plan = session.header.plan
-    return plan[found.back_to - 1].id if 0 < found.back_to <= len(plan) else None
+    # R27 (feedback 6): N as the board numbers the steps, the mini-steps aside (as `/ordre`)
+    main = [p.id for p in session.header.plan if not is_mini(p.id)]
+    return main[found.back_to - 1] if 0 < found.back_to <= len(main) else None
 
 
 def _replace_task(session_id: str, coro) -> asyncio.Task:

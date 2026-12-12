@@ -53,7 +53,7 @@ import { floor } from "./floor";
 import { MODE_HINTS, MODE_NAMES } from "./modes";
 import { Notation, plainNotation } from "./notation";
 import { HAND_SENDS, quickButtons } from "./quick";
-import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
+import { ASK_AGAIN_MS, askAgain, HAND_TAIL_MS, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { oralBoard, oralTimes } from "./oral";
@@ -100,6 +100,7 @@ import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } fro
 // S08l, R8: how long a lesson « au fil » may wait at the missing part before the stop card
 import { LIVE_STALL_MS } from "./startWatch";
 import { JUMP_BACK_LABEL, jumpFrom, jumpLeft, jumpOffered, type JumpBack } from "./jump-back";
+import { carryOnBack, NO_CARRIED, stepsFrom, withCarried, zoneElements, type Carried } from "./retour";
 export { LIVE_STALL_MS };
 // S13s: at the start (the plan or step 1 late), after ≈ 1 s of silence, ONE sentence at most:
 // the hook on the subject, or a generic waiting sentence when it is late; then silence with a
@@ -197,6 +198,7 @@ export interface LiveHooks {
    * plan cut, or `modele`: the tutor's decision is asked instead). */
   onOrder?: (text: string, beat: number | null, delai: number | null, undone: boolean) => Promise<OrderAnswer>;
   onOrderDone?: (text: string, said: string) => void; // R19: the order joins the events
+  onRemoveAnswer?: (steps: string[]) => void; // R27: an answer zone taken away (out of the copy kept)
   onConfirm?: (situation: Situation) => Promise<{ text: string; url: string | null } | null>; // R19: its cached phrase
   onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
@@ -864,11 +866,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
   // I3: the elements the tutor erased at the student's request (the decision's `effacer`)
   // Reduced motion: strokes and texts are traced faster (same lesson timing).
+  // R27: what a going back keeps on the board (title, programme, the answer zones)
+  const [carried, setCarried] = useState<Carried>(NO_CARRIED);
+  const carriedNow = useRef<Carried>(NO_CARRIED);
   const shownState = useMemo<BoardState>(() => {
-    const st = ahead ? planAhead(state) : state;
+    const st = withCarried(ahead ? planAhead(state) : state, carried);
     if (!reduced) return editedBoard(st, edits);
     return editedBoard({ ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) }, edits);
-  }, [state, reduced, ahead, edits]);
+  }, [state, reduced, ahead, edits, carried]);
   const inks = useMemo(() => inksOf(edits), [edits]);
   // SN3: the student's voice is heard: the writing freezes and « Je t'écoute… » shows at once,
   // before any word is recognised (ear.ts); the lesson shows again as it is when it is over
@@ -1023,6 +1028,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // in which the hand was raised (null: hand down)
   const [hand, setHand] = useState<"" | "waiting" | "open" | "answering" | "checking">("");
   const [handUp, setHandUp] = useState<string | null>(null);
+  const handEnded = useRef(-Infinity); // R27: when the last intervention was closed
+  const handWas = useRef("");
+  useEffect(() => {
+    if (handWas.current && !hand) handEnded.current = performance.now(); // Gribou lets the rest of the answer be said
+    handWas.current = hand;
+  }, [hand]);
   const [handReply, setHandReply] = useState("");
   const [raisedAsk, setRaisedAsk] = useState(false); // S13d: « Tu as une question ? » waits for the student
   const [mood, setMood] = useState<Mood>("");
@@ -1141,7 +1152,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const asked = gribouStep;
     const tries = (askTries.current.get(asked) ?? 0) + 1;
     askTries.current.set(asked, tries);
-    const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" };
+    // R27 (retour 2 of 12/12): just after an intervention, the rest of the tutor's answer may
+    // still be said (its first words were streamed): Gribou waits for it to end (`late`: the
+    // floor), never cuts it to ask its question again
+    const justAnswered = performance.now() - handEnded.current < HAND_TAIL_MS;
+    const turn: GribouTurn = { still: () => stillAt(asked), late: tries > 1 || cue !== "ask" || justAnswered };
     void Promise.resolve(hooks.current?.onGribouAsk?.(asked, setGribouLine, turn)).catch(() => undefined).then((how) => {
       // D3: written (no sound): kept in the bubble until the answer (see `writtenAsk`)
       if (keepsWritten(how, stillAt(asked), false)) writtenAsk.current = asked;
@@ -1759,6 +1774,28 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setVoiced("");
     if (micOk && listenOn.current && !micBusy()) startMic(false, SPEECH_END_MS);
   };
+  /** R27 (DECISIONS 12/12, 1 h 15): the cross of an answer zone: the zone and what is written in
+   * it go off the board (erased, never played again) and out of the copy of the lesson kept. */
+  const [hiddenZones, setHiddenZones] = useState<ReadonlySet<string>>(() => new Set());
+  const removeZone = (steps: string[]) => {
+    const ids = zoneElements(elsNow.current, (k) => lesson[k]?.stepId ?? "", carriedNow.current, steps);
+    const next = { ...editsNow.current, wiped: [...new Set([...editsNow.current.wiped, ...ids])] };
+    editsNow.current = next;
+    setEdits(next);
+    setHiddenZones((z) => new Set([...z, ...steps]));
+    p.forget(new Set(), steps);
+    hooks.current?.onRemoveAnswer?.(steps);
+  };
+  /** R27 (feedback 7): the steps played again wait for a new answer: their answer, verdict,
+   * tries and hints forgotten. */
+  const forgetAnswers = (again: ReadonlySet<string>) => {
+    const drop = <T,>(r: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(r).filter(([id]) => !again.has(id)));
+    setAnswered(drop);
+    setHints(drop);
+    setVerdicts(drop);
+    tries.current = drop(tries.current);
+    attempts.current = drop(attempts.current);
+  };
   /** R10 (feedback 66): back to the step `stepId`, played from its start with the board as it
    * was before it (as the progress bar does); false when the lesson does not hold it. */
   const goBack = (stepId: string, record = true): boolean => {
@@ -1773,7 +1810,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setHaltAt(null);
     // C2 (corrects R10 (d)): what the student erased before that step stays erased
     const first = lesson.findIndex((sg) => sg.stepId === stepId);
-    const kept = keptOnBack(editsNow.current, state.els, first < 0 ? 0 : first);
+    const start = first < 0 ? 0 : first;
+    // R27 (DECISIONS 12/12, 1 h 15): the title, « Au programme » and what the interventions
+    // wrote stay as they are; step N as first written (the mini-steps after it skipped); its
+    // question (and those after it) waits for a new answer
+    const stepOf = (k: number) => lesson[k]?.stepId ?? "";
+    const keep = carryOnBack(elsNow.current, stepOf, start, editsNow.current.wiped, carriedNow.current);
+    carriedNow.current = keep;
+    setCarried(keep);
+    const { again, skip } = stepsFrom(lesson, start);
+    p.forget(again, skip);
+    forgetAnswers(again);
+    const kept = keptOnBack(editsNow.current, state.els, start);
     editsNow.current = kept;
     setEdits(kept);
     pointStop.current();
@@ -2842,6 +2890,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (expose && p.waiting && started && !settings.stepMode && !hand) latest.current.decide(true);
   }, [expose, p.waiting, seg.stepId, started, hand]); // eslint-disable-line react-hooks/exhaustive-deps
   const decide = (withSolution: boolean) => {
+    // R27 (point 7, test of 12/12 2 h 14): the answer being judged, the lesson waits for its
+    // reaction (verdict, Gribou, the tutor's sentence) before ticking the programme and going on
+    if (judging) return;
     if (!withSolution) return decideNow(false);
     // « Voir la solution »: the relance is said, then the solution (one voice at a time)
     const id = ++flow.current;
@@ -3342,7 +3393,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={edits.wiped.length}
-            inks={inks} zoom={cahier ? 1 : edits.size} />
+            inks={inks} zoom={cahier ? 1 : edits.size} hiddenAnnexes={hiddenZones} onRemoveAnnex={live ? removeZone : undefined} />
           {actNote && <span className="act-note" role="status" data-testid="act-note">{actNote}</span>}
           {heardLine && <span className="heard-line" data-testid="heard">« {heardLine} »</span>}
 
@@ -3565,7 +3616,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
                 {/* S11e: after an answer the lesson goes on by itself (step-by-step: a click) */}
-                {(settings.stepMode || (!result && answered[step.id] === undefined)) && (
+                {/* R27 (point 7): never while the answer is judged: its reaction comes first */}
+                {!judging && (settings.stepMode || (!result && answered[step.id] === undefined)) && (
                   <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
                 )}
               </>
@@ -3719,7 +3771,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       )}
 
       <ExportSource title={scenario.header.title} cahier={!!cahier} blocks={cahier?.blocks}
-        render={() => <Board prepared={prepared} state={shownState} theme="light" font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={p.shifts} inks={inks} />} />
+        render={() => <Board prepared={prepared} state={shownState} theme="light" font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={p.shifts} inks={inks} hiddenAnnexes={hiddenZones} />} />
       {fullNotebook && cahier && (
         <div className="cahier-full" data-testid="cahier-full">
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}

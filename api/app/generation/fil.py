@@ -1959,8 +1959,9 @@ class FilGenerator:
         them. B0g: another notion asked (« explique plutôt le boosting »): `board_title` is the
         new title of the board (same board), returned as `titre`. R4: then the step `after` stops
         after its beat `cut` (the sentence being said), returned as `coupe` {"step", "beat"};
-        the new programme is numbered from 1 (its list heading `g_progN_n`). Returns {"plan",
-        "struck"} (and `titre`, `coupe`) or None (nothing to change). R6: `skip` (the decision
+        the new programme goes on with the board's numbering (R27; its list heading
+        `g_progN_n`). Returns {"plan", "struck"} (and `titre`, `coupe`) or None (nothing to
+        change). R6: `skip` (the decision
         says the step became useless): cut the same way in the same notion."""
         if session.header is None or not titles:
             return None
@@ -2424,6 +2425,9 @@ SECTION_NUMBER = _rx(r"^\s*\d+\s*[.)]\s*")
 def board_number(session: FilSession, kept: list[PlanItem], after: str) -> int:
     """R9 (feedback 60): the number the board gives the step `after` (its section « N. … »):
     the number the code gave it, else its rank among the steps of the plan (mini-steps aside)."""
+    ids = [p.id for p in kept]
+    if is_mini(after) and after in ids:  # R27: a mini-step: the step it follows
+        after = next((i for i in reversed(ids[: ids.index(after)]) if not is_mini(i)), after)
     if after in session.numbering:
         return session.numbering[after]
     steps = [p.id for p in kept if not is_mini(p.id)]

@@ -44,7 +44,7 @@ export interface Fake {
   planAfterRead?: number; // G2: with `reading`, the header comes this many ms after the event `lecture`
   found?: { index: number; title: string; start: string }[]; // S13zg: the reading finds several exercises: the event `choix` ends the start (unless `exercice` is sent)
   missing?: string; // S13zg: the exercise chosen refers to a figure: the event `figure` (this message) ends the start (unless `figure` is sent)
-  replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[]; titre?: string }; // S13zc: the intervention rewrites the plan: these steps follow the one played (SEO1: `titre`, another notion: the new title of the board)
+  replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[]; titre?: string; cut?: boolean; cutBeat?: number }; // R27: `cut`, the step played stops after its last beat, its question gone (as `cut_step`); S13zc: the intervention rewrites the plan: these steps follow the one played (SEO1: `titre`, another notion: the new title of the board)
   // I2: the decision of the interventions in turn (then `decision`, then « answer and resume »);
   // a silence (`reponse: "taire"`) says nothing; `null`: no decision at all (an old or cut answer)
   decisions?: (FakeDecision | null)[];
@@ -55,6 +55,8 @@ export interface Fake {
   miniCheck?: string; // A2: the last beat of the mini-step q1 asks this (« C'est plus clair ? »)
   ancre?: string; // A2: the answer zone of q1 is level with this element (the API's `ancre`)
   handDelay?: number; // F1: …/intervention/flux answers this many ms after it is asked
+  verdictDelay?: number; // R27: …/reponse answers this many ms after it is asked
+  replanAt?: number; // R27: only the intervention of this rank (from 1) rewrites the plan (default: each one)
   miniDo?: unknown[]; // R25: what the first beat of the mini-step q1 writes (asides, a note…)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
@@ -145,6 +147,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "tutor", tutor: { ...(fake.tutor ?? {}), id: body.tuteur, name: String(body.tuteur) }, voice: "x" });
       }
       if (url.endsWith("/reponse")) {
+        if (fake.verdictDelay) await new Promise((r) => setTimeout(r, fake.verdictDelay));
         const queue = (fake.verdicts ??= []);
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
         return json(out.type === "plafond" ? out : { type: "verdict", voice: null, exchanges: 1, max: 30, ...out });
@@ -181,12 +184,17 @@ export async function fakeFil(page: Page, fake: Fake) {
         const shown = fake.show ? board.filter(isFormula).slice(0, 1).map((b) => b.id) : [];
         // S13zc: the plan rewritten from the step played (as `FilGenerator.replan`)
         let replanned: unknown = null;
-        if (fake.replan && typeof body.after === "string") {
+        const rank = (w.__interventions = ((w.__interventions as number | undefined) ?? 0) + 1) as number;
+        if (fake.replan && typeof body.after === "string" && (fake.replanAt === undefined || fake.replanAt === rank)) {
           const at = ids.indexOf(body.after) + 1;
           all = [...all.slice(0, at), ...fake.replan.steps];
           ids = all.map((s) => s.id);
           plan = [...plan.slice(0, plan.findIndex((p) => p.id === body.after) + 1), ...fake.replan.plan];
-          replanned = { plan, struck: [], ...(fake.replan.titre ? { titre: fake.replan.titre } : {}) };
+          const cur = all.find((st) => st.id === body.after) as (Step & { kind?: string }) | undefined;
+          // R27: as `cut_step`: the step stops after the beat being said (a question step loses its question)
+          const coupe = fake.replan.cut && cur ? { step: { ...cur, kind: "explain", question: undefined, overlaps: [], beats: cur.beats.slice(0, (fake.replan.cutBeat ?? cur.beats.length - 1) + 1) }, beat: fake.replan.cutBeat ?? cur.beats.length - 1 } : null;
+          if (coupe) plan = plan.map((p) => (p.id === body.after ? { ...p, kind: "explain" } : p)); // as `_explained`
+          replanned = { plan, struck: [], ...(fake.replan.titre ? { titre: fake.replan.titre } : {}), ...(coupe ? { coupe } : {}) };
         }
         // I2: the decision first (validated by the API), then the answer; no restated question
         const asked = fake.decisions?.length ? fake.decisions.shift() : fake.decision;

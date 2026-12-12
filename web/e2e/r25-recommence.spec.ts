@@ -104,6 +104,8 @@ test("R25: a real aside stays in its card, wrapped in its width", async ({ page 
   const mini = [
     { do: "draw", el: { type: "text", id: "q1_t", text: "La pente est nulle en bas de la vallée." } },
     { do: "draw", el: { type: "text", id: "q1_r", text: LONG, zone: "aparte" } },
+    // R27: `visuel` holds something (else a lone card goes beside the texts, in `visuel`)
+    { do: "draw", el: { type: "note", id: "q1_n", title: "La vallée", lines: ["Une parabole en U."] } },
   ];
   await open(page, { forme: "tableau", cutForBoard: true, hand: "Je te le montre au tableau.", miniDo: mini, voice: 2 }, 1, true);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });

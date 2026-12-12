@@ -236,6 +236,8 @@ export function buildLesson(scenario: Scenario, cps = READING_CPS): Segment[] {
 
 /** Is this segment played, given the steps whose solution was asked for? */
 export function isPlayed(seg: Segment, shown: ReadonlySet<string>): boolean {
+  // R27: a mini-step of an intervention after a going back is never played again (« ↷q1 »)
+  if (shown.size && shown.has(`\u21b7${seg.stepId}`)) return false;
   return seg.kind !== "solution" || shown.has(seg.stepId);
 }
 
@@ -299,4 +301,27 @@ export function advance(
     i = next;
   }
   return { pos: { seg: i, t }, stop: null };
+}
+
+/** R27 (test of 12/12, feedback 9): the place of the player once the lesson is built again
+ * (`old` -> `lesson`). A change of programme cuts the step being played after the sentence the
+ * student spoke over (its question too): a player already further in that step, or on its
+ * question, goes to the end of what is left of it (the new programme then starts from its first
+ * beat); a lesson now shorter than the place: its last segment, at its end (before: `lesson[seg]`
+ * undefined, the page crashed). Anything else: unchanged. */
+export function keptPosition(old: readonly Pick<Segment, "stepId">[], lesson: readonly Pick<Segment, "stepId" | "dur">[], pos: { seg: number; t: number }): { seg: number; t: number } {
+  if (!lesson.length) return pos;
+  const was = old[pos.seg]?.stepId;
+  const here = lesson[pos.seg];
+  if (was !== undefined && here?.stepId === was) return pos;
+  if (was !== undefined) {
+    let j = -1;
+    for (let k = 0; k < lesson.length; k++) if (lesson[k].stepId === was) j = k;
+    if (j >= 0 && j < pos.seg) return { seg: j, t: lesson[j].dur };
+  }
+  if (!here) {
+    const j = lesson.length - 1;
+    return { seg: j, t: lesson[j].dur };
+  }
+  return pos;
 }

@@ -65,3 +65,7 @@ export function atQuestion(
 export function keepsWritten(how: GribouAsked | void | undefined, still: boolean, judging: boolean): boolean {
   return how === "ecrit" && still && !judging;
 }
+
+/** R27 (retour 2 of 12/12): for this long after an intervention is closed, Gribou's question
+ * waits for the floor (the rest of the tutor's answer, streamed, may still be said). */
+export const HAND_TAIL_MS = 15_000;

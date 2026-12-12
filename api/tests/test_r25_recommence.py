@@ -104,6 +104,7 @@ def test_a_real_aside_stays_an_aside_on_an_answer_zone():
             [
                 text("q1_t", "La pente est nulle en bas de la vallée."),
                 text("q1_r", "Rappel : pente = dérivée.", zone="aparte"),
+                NOTE,  # R27: `visuel` holds something: the aside stays in its card
             ]
         )
     )
