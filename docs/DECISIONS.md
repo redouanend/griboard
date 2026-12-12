@@ -745,3 +745,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Pas de budget pour une reconnaissance payante (Mistral 402, Soniox sans paiement) : on garde la reconnaissance **gratuite de Chrome**. Le code STT1 reste prêt, débranché, pour le jour où il y a des élèves sur téléphone et un budget.
 - **STT2** : gain gratuit sur Chrome : ne plus attendre le texte définitif quand notre détecteur entend ~0,6 s de silence (texte provisoire gardé, le définitif le remplace s'il arrive vite).
 - Le bon nom du modèle Voxtral Realtime est `voxtral-mini-transcribe-realtime-3` (le défaut du code est à corriger).
+
+## 12/12 — V2b (après fusion)
+- « Je sais pas » en mode parole : l'indice est **dit** puis la question est reposée ; rien n'est écrit au tableau.
+- Demande claire d'une autre notion : « D'accord, <notion>. » puis nouveau programme décidé par Sonnet (~1 s de plus accepté).
+- Banc réel parole `--cas r2` (~0,01 $) relancé par Redouane pour confirmer 9/9.
