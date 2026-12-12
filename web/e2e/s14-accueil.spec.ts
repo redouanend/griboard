@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { signIn } from "./compte";
+import { dataTransfer, dragOver, dropOn } from "./drop";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 
 // S14: the home page. The title is written with the felt pen, the mode is guessed while the
@@ -32,6 +33,8 @@ test("S14: arrival: the logo, the title written with the felt pen then underline
   // nothing of the old form here
   await expect(page.getByText("Je participe")).toHaveCount(0);
   await expect(page.getByText("J'écoute")).toHaveCount(0);
+  // A3 (12/12 18 h 29): no line under the field, the lit bubble says the mode
+  await expect(page.getByText("s'allume tout seul")).toHaveCount(0);
   await expect(page.locator('[data-action="home-start"]')).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14-accueil.png" });
 });
@@ -181,4 +184,46 @@ test("R6 (point 50): back on the home page, the bar is empty and no document sta
   await expect(field(page)).toHaveValue("");
   await expect(page.getByTestId("home-file")).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /demande|request|enonce/i.test(k)))).toEqual([]);
+});
+
+test("A3: a document dragged anywhere on the page: the veil, then the request ready (as with « Fichier »)", async ({ page }) => {
+  await page.goto("/");
+  const veil = page.getByTestId("home-drop-veil");
+  const pdf = { name: "Cours chapitre 2.pdf", mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n${"<< /Type /Page >>\n".repeat(6)}%%EOF`) };
+  // a text dragged (not a file): no veil
+  const text = await dataTransfer(page, null, "la dérivée");
+  await dragOver(title(page), text);
+  await expect(veil).toHaveCount(0);
+  // a file over the title: the veil, the dotted frame, the line said
+  const dt = await dataTransfer(page, pdf);
+  await dragOver(title(page), dt);
+  await expect(veil).toBeVisible();
+  await expect(veil).toHaveAttribute("role", "presentation");
+  await expect(veil).toContainText("Dépose ton document ici");
+  await expect(page.getByTestId("home-drop-said")).toHaveText("Dépose ton document ici");
+  await page.screenshot({ path: "e2e/captures/a3-glisser.png" });
+  // moving over another element: the veil holds (the count of enters and leaves)
+  await page.getByTestId("home-logo").dispatchEvent("dragenter", { dataTransfer: dt, bubbles: true });
+  await title(page).dispatchEvent("dragleave", { dataTransfer: dt, bubbles: true });
+  await expect(veil).toBeVisible();
+  // Escape: the veil goes
+  await page.keyboard.press("Escape");
+  await expect(veil).toHaveCount(0);
+  await expect(page.getByTestId("home-drop-said")).toHaveText("");
+  // out of the window (as many leaves as enters): the veil goes
+  await dragOver(title(page), dt);
+  await expect(veil).toBeVisible();
+  await title(page).dispatchEvent("dragleave", { dataTransfer: dt, bubbles: true });
+  await expect(veil).toHaveCount(0);
+  // dropped on the title: the request is ready, the mode guessed from the file (« Un cours »)
+  await dropOn(page, title(page), pdf);
+  await expect(veil).toHaveCount(0);
+  await expect(page.getByTestId("home-file")).toContainText("Cours chapitre 2.pdf");
+  await expect(bubble(page, "exam")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-action="home-start"]')).toBeEnabled();
+  // a second file replaces the first
+  await dropOn(page, page.getByTestId("home-gribou"), { name: "IMG_2041.png", mimeType: "image/png", buffer: Buffer.from("x") });
+  await expect(page.getByTestId("home-file")).toHaveCount(1);
+  await expect(page.getByTestId("home-file")).toContainText("IMG_2041.png");
+  await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
 });

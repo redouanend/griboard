@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { signIn } from "./compte";
+import { dropOn } from "./drop";
 import { begin } from "./fil-fake";
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -120,6 +121,24 @@ test("a file that is not a photo nor a PDF is refused in the form", async ({ pag
   await send(page, "notes.docx", "application/octet-stream", Buffer.from("PK\u0003\u0004 a word file"));
   await expect(page.getByTestId("file-error")).toContainText("Format non pris en charge");
   await expect(page).not.toHaveURL(/lecture=/);
+});
+
+test("A3: dropped anywhere on the home page, a file goes as with « Fichier » (same refusal, same reading)", async ({ page }) => {
+  await page.goto("/");
+  const title = page.getByTestId("home-title");
+  // refused: the same message as through the button
+  await dropOn(page, title, { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK\u0003\u0004 a word file") });
+  await expect(page.getByTestId("home-file")).toContainText("notes.docx");
+  await page.locator('[data-action="home-start"]').click();
+  await expect(page.getByTestId("home-error")).toContainText("Format non pris en charge");
+  await expect(page).not.toHaveURL(/lecture=/);
+  // a photo dropped next: it replaces the refused file, the error goes, the lesson reads it
+  const png = await pngWithText(page, "Calculer 2 + 3");
+  await dropOn(page, title, { name: "photo.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByTestId("home-file")).toContainText("photo.png");
+  await expect(page.getByTestId("home-error")).toHaveCount(0);
+  await page.locator('[data-action="home-start"]').click();
+  await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
 });
 
 // --- S10: Word, slides, text, links -------------------------------------------------------

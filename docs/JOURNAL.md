@@ -1445,3 +1445,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `web/src/lib/lesson/parole.ts` (`SpeechTurn`) : phrases dites l'une après l'autre dès leur arrivée (karaoké à la phrase), actions à la fin de la phrase en cours, mini-étape et question arrêtent la parole ; `fin` = réponse de `…/intervention` (même code) ; `fait` dit après la parole ; `solution` montre la solution.
 - `/bloc` « Explique-moi ça » par la parole ; `Situation` + `fait_*`.
 - Tests : pytest 2866 + 3 sautés, bancs 78/78 (décision et parole), Vitest 1271, e2e `v3-parole` 3/3 et 7 fichiers verts ; `r27-retour` « R27 (9) » rouge aussi sur `main` ici (minutage). Aucun appel réel.
+## A3-glisser — Glisser un document n'importe où sur l'accueil (12/12/2026, branche `a3-glisser`)
+- Demande de Redouane (18 h 14) : comme sur Claude, un fichier glissé n'importe où sur l'accueil est pris. Accueil seulement.
+- `web/src/lib/home/drop.ts` (`carriesFiles`, `dropDepth`, `watchFileDrops`) : seuls les glisser de fichiers (`Files`), compteur d'entrées / sorties (pas de clignotement, sortie de la fenêtre), dépôt, Échap.
+- `HomeForm` : voile léger sur toute la page, cadre en pointillés, « Dépose ton document ici » (`role="presentation"`, `aria-live`) ; le fichier passe par `takeFile` comme le bouton « Fichier » ; plus de dépôt propre au cadre.
+- Ajout (18 h 29) : la phrase « Le mode s'allume tout seul… » sous la barre est retirée (texte et style) ; la bulle allumée suffit.
+- Tests : Vitest 1268 (`drop.test.ts` 6) ; e2e `s14-accueil` 9/9 et `entree-photo` 9/9 (un cas nouveau chacun), `r11-accueil` 4/4, `s14e` 5/5. Aucun appel réel.

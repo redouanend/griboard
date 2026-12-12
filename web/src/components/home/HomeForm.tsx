@@ -6,15 +6,18 @@
 // stays for the developer mode): no choice of « Interactif / Exposé » nor of a length here.
 // B0e: an account from the first click: without one, « Allons au tableau » keeps the request
 // (lib/compte/pending.ts) and opens the account window; the lesson starts at the return.
+// A3: a document dragged anywhere on the home page is taken, as with « Fichier » (lib/home/drop.ts).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
 import { currentMe, returnMessage, whenNamed } from "@/lib/compte/account";
 import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequest } from "@/lib/compte/pending";
 
 import { examHref } from "@/lib/examen/exam";
+import { watchFileDrops } from "@/lib/home/drop";
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { filePageCount } from "@/lib/home/pages";
 import { markDelay } from "@/lib/lesson/gribou";
@@ -78,6 +81,13 @@ export function HomeForm() {
       void filePageCount(f).then((n) => setFilePages({ file: f, pages: n }));
     } else if (!text.trim()) setChosen(null);
   };
+  // A3: dropped anywhere on the page: exactly what the « Fichier » button does
+  const takeFileNow = useRef(takeFile);
+  useEffect(() => {
+    takeFileNow.current = takeFile;
+  });
+  useEffect(() => watchFileDrops({ shown: setDragging, file: (f) => takeFileNow.current(f) }), []);
+
   const takeLink = (value: string) => {
     setLink(value);
     setError("");
@@ -218,10 +228,7 @@ export function HomeForm() {
           </button>
         ))}
       </div>
-      <div className={`home-card${dragging ? " dragging" : ""}`} data-testid="home-drop"
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}>
+      <div className={`home-card${dragging ? " dragging" : ""}`} data-testid="home-drop">
         <label htmlFor="home-ask" className="sr-only">Ta demande</label>
         <textarea id="home-ask" name="enonce" rows={3} maxLength={20000} value={text} autoComplete="off"
           placeholder={mode === "exam" ? "Dépose ton cours (PDF, diapos, notes) ou écris le chapitre…" : "Un exercice, une notion, une photo de ton cours…"}
@@ -271,7 +278,14 @@ export function HomeForm() {
           </button>
         </div>
       </div>
-      <p className="home-hint">Le mode s&apos;allume tout seul pendant que tu écris ; un clic le change.</p>
+      {/* A3: the veil over the whole page while a document is dragged (said by the live region) */}
+      <p className="sr-only" aria-live="polite" data-testid="home-drop-said">{dragging ? "Dépose ton document ici" : ""}</p>
+      {dragging && createPortal(
+        <div className="home-drop-veil" role="presentation" data-testid="home-drop-veil">
+          <div className="home-drop-frame" aria-hidden="true">Dépose ton document ici</div>
+        </div>,
+        document.body,
+      )}
       {account && <AccountDialog reason="depart" next={`/?${RESUME_PARAM}=1`} onClose={() => setAccount(false)} />}
     </form>
   );
