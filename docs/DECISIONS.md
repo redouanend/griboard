@@ -797,3 +797,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Refusés : résultat final manquant ; réponse déjà au tableau (détecteur élargi) ; exercice sans schéma à l'étape 1 ; barrer une phrase juste.
 - Questions = diagnostic : notion ≥ 3 (sup 4), exercice 1 par sous-question. Toute erreur (même corrigée) et sa réponse exacte adaptent l'étape suivante ; réponse juste et rapide → la suite peut aller plus vite.
 - Banc avec élève simulé qui se trompe (8 énoncés) dans Q4.
+
+## 12/12 23 h 25 — Entraînement (X1 fusionnée)
+- En « J'écoute », l'exo est proposé ; accepté → la leçon passe en « Je participe ».
+- « oui, mais plus difficile / sur les fractions » = un oui, la précision va à l'énoncé. Session X1b.
+- Sonnet partout : non viable (≈ 0,07 $/min contre ≈ 0,058 €/min payés en Essentiel) ; banc Haiku/Sonnet seulement pour savoir si le modèle limite, après les bancs Q4.
