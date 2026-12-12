@@ -711,3 +711,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - La croix d'une zone « Ta question » supprime pour de bon (« remets » ne la ramène pas).
 - Réponse par clic sur un choix : le tuteur réagit **avant** d'avancer, avec une phrase courte en cache (« Exactement ! » / « Pas tout à fait… »), sans attendre le modèle (session R31).
 - 4 h 30 : phrases de réaction gardées telles quelles ; le verdict d'un choix cliqué n'est plus affiché deux fois (bulle du tuteur seulement, la barre le garde pour les lecteurs d'écran).
+
+## 12/12, 6 h 30 — direction après l'essai de 5 h 55 (`docs/retours/essai-1212/RETOURS-6h.md`)
+
+- **Parler d'abord, agir ensuite** : le tuteur répond librement à voix haute tout de suite (en flux, comme un chatbot) ; les actions (tableau, retour d'étape, nouveau programme) sont décidées à part ; le code répare au lieu de refuser. Étude courte d'abord (`V1-etude`), puis 2 ou 3 sessions.
+- **STT1 lancé** : reconnaissance en flux, Soniox et Voxtral Realtime, parole seulement ; banc réel < 0,10 $ lancé par Redouane ; compte Soniox créé par Redouane.
+- **R32** : les bugs précis de l'essai, tout de suite.
