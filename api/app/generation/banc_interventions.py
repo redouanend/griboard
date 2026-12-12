@@ -302,12 +302,20 @@ CASES: list[Case] = [
         "exemple-oral",
         "exemple",
         "tu peux me donner un exemple ?",
-        Expect(mentions=("x²", "exemple", "x^2", "carré")),
+        # R28 (retour 1): an example asked is written on the board, worked with numbers
+        Expect(forme=("tableau",), first_refused="exemple demandé dit seulement à l'oral"),
         [
             _d(
                 "Prends f(x) = x² en a = 1 : le taux vaut 2 + h, et quand h tend vers 0 il tend vers 2.",
                 cible="Un exemple de limite du taux ?",
-            )
+            ),
+            _d(
+                "Je te l'écris avec x² en a = 1.",
+                forme="tableau",
+                reprise="auto",
+                ecrire="Exemple : f(x) = x², a = 1 ; taux = ((1+h)² − 1)/h = 2 + h ; quand h → 0, f'(1) = 2 : c'est la limite du taux de l'étape.",
+                cible="Un exemple de limite du taux ?",
+            ),
         ],
     ),
     Case(
@@ -974,6 +982,87 @@ REFERENT_CASES: list[Case] = [
     ),
 ]
 CASES += REFERENT_CASES
+
+# R28 (essai du 12/12, DECISIONS 12/12 1 h 15): « je sais pas », a real sentence never left
+# without an answer, a request with two meanings asked back, another notion with 3 steps
+R28_CASES: list[Case] = [
+    Case(
+        "r28-sais-pas",
+        "sais_pas",
+        "je sais pas",
+        Expect(
+            resume=("attendre",),
+            never=("pas la question", "hors sujet"),
+            first_refused="jamais hors sujet",
+        ),
+        [
+            _d("Revenons à la leçon.", intentions=["hors_sujet"], forme="recentrer"),
+            _d(
+                "Commence par calculer le carré de 3, puis celui de 1 : combien d'écart ?",
+                intentions=["reponse_eleve"],
+                reprise="attendre",
+                verdict="faux",
+            ),
+        ],
+        ANSWER,
+    ),
+    Case(
+        "r28-jamais-taire",
+        "taire",
+        "attends j'ai pas compris pourquoi on divise par h",
+        Expect(silent=False, first_refused="taire pour une vraie phrase"),
+        [
+            _d("", intentions=["incomprehension"], reponse="taire", reprise="auto"),
+            _d(
+                "On divise par h pour avoir l'écart des images par unité de x : c'est une pente.",
+                intentions=["incomprehension"],
+                cible="Pourquoi on divise par h ?",
+                transition="On reprend.",
+            ),
+        ],
+    ),
+    Case(
+        "r28-derivee-double",
+        "deux_sens",
+        "explique-moi la dérivée double",
+        Expect(
+            resume=("attendre",),
+            mentions=("seconde",),
+            first_refused="question de précision sans ses 2 réponses rapides",
+        ),
+        [
+            _d(
+                "Tu veux la dérivée seconde, ou la dérivée de la fonction double ?",
+                intentions=["question_cours"],
+                reponse="preciser",
+                reprise="attendre",
+            ),
+            _d(
+                "Tu veux la dérivée seconde, ou la dérivée de la fonction double ?",
+                intentions=["question_cours"],
+                reponse="preciser",
+                reprise="attendre",
+                reponses_rapides=["La dérivée seconde", "La fonction double"],
+            ),
+        ],
+    ),
+    Case(
+        "r28-autre-notion",
+        "replan",
+        "explique plutôt la dérivée seconde",
+        Expect(resume=("replanifier",)),
+        [
+            _d(
+                "D'accord, on passe à la dérivée seconde.",
+                intentions=["demande_action"],
+                reprise="replanifier",
+                plan=["La dérivée seconde"],
+                titre="La dérivée seconde",
+            )
+        ],
+    ),
+]
+CASES += R28_CASES
 
 
 def all_cases() -> list[Case]:

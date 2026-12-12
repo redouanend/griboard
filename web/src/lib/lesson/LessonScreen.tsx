@@ -80,6 +80,7 @@ import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, NOTICE_MS, settingNotice } from "./intervene";
+import { END_QUESTION, END_SILENCE_MS, endAnswer } from "./fin";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
 import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
@@ -767,7 +768,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [askEnd, setAskEnd] = useState(false); // A3: « Terminer » asks first
   const liveEnded = live?.onEnded;
   useEffect(() => {
-    if (started && p.ended) liveEnded?.(); // S13k: the loader offers the next exercise
+    if (started && p.ended && !live) liveEnded?.(); // S13k (live lessons: R28 asks first, below)
   }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
   // the plan stays folded (a small tab), and opens for a moment when a step is ticked
   const [planOpen, setPlanOpen] = useState(false);
@@ -1517,7 +1518,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       tape.current?.heard(t, n);
       const words = fresh(t);
       if (provisional && words.trim()) oralTimes.heard(words); // Q1: the last provisional words
-      if (words.trim()) lastWords = performance.now();
+      // R28: the end of the speech is the last provisional words heard; the final transcript
+      // comes after it (before, it reset the clock: `texte_final` was always ≈ 0 ms)
+      if (words.trim() && (provisional || !lastWords)) lastWords = performance.now();
       if (!probing.current) {
         if (!words) return;
         markDelay("speechEnd");
@@ -1988,7 +1991,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => () => window.clearTimeout(handTimer.current), []);
   // S13d: « C'est plus clair ? »: what the student answers (typed or said), "" when nothing
   const checkDone = useRef<((text: string) => void) | null>(null);
-  const awaitCheck = (): Promise<string> =>
+  const awaitCheck = (wait = CHECK_MS): Promise<string> =>
     new Promise((resolve) => {
       const t0 = Date.now();
       let timer = 0;
@@ -2010,7 +2013,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (busy && Date.now() - t0 < CHECK_MAX_MS) timer = window.setTimeout(tick, 500);
         else done("");
       };
-      timer = window.setTimeout(tick, CHECK_MS);
+      timer = window.setTimeout(tick, wait);
     });
   // S13u: each answer has its number; a voice that cuts it (see `probe`) bumps it: whatever the
   // cut answer still had to say (its sentences, « C'est plus clair ? », the way back) is dropped
@@ -2246,6 +2249,29 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         closeHand(true, false, board);
       });
   };
+  // R28 (retour 12): « Tu as besoin d'autre chose ? » before the board closes (live lessons):
+  // « non » or 5 s of silence: the end; anything else: an intervention (the plan may go on)
+  const endAsked = useRef(false);
+  useEffect(() => {
+    if (!started) return;
+    if (!p.ended) {
+      endAsked.current = false; // the lesson went on (a new plan): asked again at its end
+      return;
+    }
+    if (!live) return;
+    if (!hooks.current?.onRelance || endAsked.current) return void liveEnded?.(); // S13k
+    endAsked.current = true;
+    void (async () => {
+      await say("autre_chose");
+      const answer = await awaitCheck(END_SILENCE_MS);
+      if (endAnswer(answer) === "fin") {
+        closeHand(false);
+        return void liveEnded?.();
+      }
+      checkAsked.current = END_QUESTION; // the decision knows what this answers
+      sendHand(answer, true, answer);
+    })();
+  }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
   useEffect(() => {
     sendHandRef.current = (heard) => {
       typedOrder.current = false; // D4: said at the microphone

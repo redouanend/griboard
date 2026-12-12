@@ -145,3 +145,14 @@ describe("S12: the suite of a judged answer", () => {
     expect(log).toEqual(["say:bonne"]);
   });
 });
+
+describe("R28: « je sais pas » a second time", () => {
+  it("fin: the answer explained (the solution), whatever the wrong answers counted", () => {
+    const j: Judged = { type: "verdict", verdict: "faux", relance: "Je te montre la réponse.", fin: true };
+    const p = planVerdict(j, NO_TRIES, 2);
+    expect(p.next).toBe("solution");
+    expect(p.message).toBe("Je te montre la réponse.");
+    // without `fin`, the first wrong answer only gives a hint (as before)
+    expect(planVerdict({ ...j, fin: undefined }, NO_TRIES, 2).next).toBe("hint");
+  });
+});

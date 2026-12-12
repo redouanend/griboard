@@ -82,6 +82,8 @@ accuse_incompris = ["Pas de souci, je reprends autrement."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 # R25: « recommence la vallée » (the element named, played again in place)
 recommence = ["D'accord, je te le réécris.", "Je le reprends tranquillement.", "Pas de souci, je le refais."]
+# R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
+autre_chose = ["Tu as besoin d'autre chose ?", "Avant de finir : tu as besoin d'autre chose ?", "Voilà pour ce tableau. Tu as besoin d'autre chose ?"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -134,6 +136,8 @@ accuse_incompris = ["Pas de souci, je reprends autrement."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 # R25: « recommence la vallée » (the element named, played again in place)
 recommence = ["C'est reparti, je le refais !", "Hop, je te le réécris !", "Allez, on le refait !"]
+# R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
+autre_chose = ["Et voilà ! Tu as besoin d'autre chose ?", "On a fait le tour ! Tu as besoin d'autre chose ?", "Bien joué ! Tu as besoin d'autre chose ?"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -186,6 +190,8 @@ accuse_incompris = ["Pas de souci, je reprends autrement."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 # R25: « recommence la vallée » (the element named, played again in place)
 recommence = ["Je le réécris.", "Je le refais.", "D'accord, je le reprends."]
+# R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
+autre_chose = ["Tu as besoin d'autre chose ?", "C'est fini pour ce tableau. Tu as besoin d'autre chose ?", "Voilà. Tu as besoin d'autre chose ?"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -238,6 +244,8 @@ accuse_incompris = ["Pas de souci, je reprends autrement."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
 # R25: « recommence la vallée » (the element named, played again in place)
 recommence = ["Je le réécris.", "Reprenons-le.", "D'accord, je le refais."]
+# R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
+autre_chose = ["Tu as besoin d'autre chose ?", "Nous avons terminé. Tu as besoin d'autre chose ?", "Voilà qui est fait. Tu as besoin d'autre chose ?"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

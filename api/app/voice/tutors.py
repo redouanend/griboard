@@ -56,6 +56,7 @@ SITUATIONS = (
     "accuse_incompris",
     "plein_ecran",  # D4: « plein écran » said at the microphone (the browser needs a click)
     "recommence",  # R25: « recommence la vallée »: the element named played again in place
+    "autre_chose",  # R28: « Tu as besoin d'autre chose ? » before the board closes
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

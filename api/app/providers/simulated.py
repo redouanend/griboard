@@ -200,8 +200,12 @@ EVAL_GRADE = {
 FIL_MARK = "Leçon au fil"  # app/generation/prompts.FIL_START
 
 
-def mini_step(sid: str) -> dict:
-    """The simulated answer to a student's question (a short `explain` step)."""
+def mini_step(sid: str, example: bool = False) -> dict:
+    """The simulated answer to a student's question (a short `explain` step). R28: an example
+    asked writes a calculation with its numbers."""
+    text = "Réponse à ta question : on garde la même méthode."
+    if example:
+        text = "Exemple : f(x) = x², a = 1 ; ((1+h)² − 1)/h = 2 + h, qui tend vers 2."
     return {
         "id": sid,
         "kind": "explain",
@@ -214,7 +218,7 @@ def mini_step(sid: str) -> dict:
                         "el": {
                             "type": "text",
                             "id": f"{sid}_t",
-                            "text": "Réponse à ta question : on garde la même méthode.",
+                            "text": text,
                         },
                     }
                 ],
@@ -495,7 +499,8 @@ class SimulatedLLM(_Paced):
             )
         m = m or re.search(r"mini-étape `(q\d+)`", last)
         if m:
-            return json.dumps({"step": mini_step(m.group(1))}, ensure_ascii=False)
+            example = "exemple chiffré complet" in last  # R28
+            return json.dumps({"step": mini_step(m.group(1), example)}, ensure_ascii=False)
         m = re.search(r"écris l'étape `([^`]+)`", last) or re.search(
             r"refusé l'étape (\S+)\.", last
         )

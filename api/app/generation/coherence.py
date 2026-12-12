@@ -43,6 +43,8 @@ SOFT = (
     "redit une réponse",
     "tableau sans les mots de la dernière réponse",
     "« autrement » réexplique l'étape",
+    "question de précision sans ses 2 réponses rapides",  # R28 (retour 9)
+    "exemple demandé dit seulement à l'oral",  # R28 (retour 1)
 )
 
 # words that carry no subject (questions, verbs of asking, fillers)

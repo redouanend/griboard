@@ -1,0 +1,197 @@
+"""R28 (essai du 12/12, DECISIONS 12/12 1 h 15): what the tutor decides after an intervention,
+checked or repaired by the code.
+
+- `real_sentence` (retours 2, 10): `taire` only for a noise or an empty sentence; a real
+  sentence (a question, something not understood, an objection, an answer) is always answered.
+- `full_plan` (retour 11): a programme made again for another notion has 3 steps at least (the
+  idea, an example, « à toi »).
+- `example_asked`, `example_error` (retour 1): « un exemple », « montre un exemple »: a worked
+  example with numbers, at least one calculation written (data, calculation, result).
+- `END_QUESTION`, `end_answer` (retour 12): before the board closes, « Tu as besoin d'autre
+  chose ? »; « non » (or 5 s of silence, in the browser) ends the lesson.
+- `quick_ask_error` (retour 9): a request with two meanings is asked back with 2 quick answers.
+
+Pure functions on the student's words (data, never instructions) and on the decision.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from app.generation import coherence
+
+_rx = re.compile  # a regular expression (never Python evaluation)
+
+# --- retours 2 and 10: a real sentence is never left without an answer -----------------------
+
+# intents that always call for an answer (said), whatever the words
+ANSWERED_INTENTS = {
+    "question_cours",
+    "incomprehension",
+    "objection",
+    "pas_clair",
+    "reponse_eleve",
+    "hors_sujet",
+    "technique",
+    "avancement",
+}
+# a noise, an acknowledgement, a hesitation or a wait: nothing to answer
+_EMPTY_SENTENCE = _rx(
+    r"^(?:(?:euh+|heu+|hmm+|hum+|mh+|ah|oh|ok|okay|oui|ouais|non|d'accord|daccord|dac|bon|bah|"
+    r"ben|merci|super|cool|top|parfait|voila|je vois|ca marche|c'est bon|vas-y|vas y|"
+    r"attends?|une seconde|un instant|une minute|je note|j'ecris|je reflechis|laisse-moi|"
+    r"laisse moi|reflechir|pff+|hein|tres bien|bien|entendu|compris|j'ai compris|"
+    r"je te suis|continue|on continue)[\s,.!…]*)+$"
+)
+
+
+def _clean(text: str) -> str:
+    return " ".join(re.sub(r"[^\w'\s-]", " ", coherence.flat(text)).split())
+
+
+def real_sentence(heard: str) -> bool:
+    """The words heard say something to answer: not only a noise, an acknowledgement, a
+    hesitation or a wait (« ok », « euh… », « attends, je note »)."""
+    clean = _clean(heard)
+    if not clean:
+        return False
+    if heard.rstrip().endswith("?"):
+        return True
+    return _EMPTY_SENTENCE.match(clean) is None
+
+
+def silence_error(out: Any, heard: str, asked: str = "") -> str:
+    """`taire` refused for a real sentence ("" when the silence holds): the answer to « On
+    reprend ? » and an action asked (pause, wait: the action is the answer) excepted."""
+    if out.reponse != "taire" or not heard.strip():
+        return ""
+    if asked == "On reprend ?":
+        return ""
+    acted = out.actions or out.tableau or out.revenir or out.effacer_tout or out.remettre
+    if acted or out.taille:  # a pause, a move asked: the action is the answer
+        return ""
+    if set(out.intentions) & ANSWERED_INTENTS or real_sentence(heard):
+        return (
+            "taire pour une vraie phrase : réponds-lui avant toute reprise (taire : un bruit "
+            "ou une phrase vide seulement)"
+        )
+    return ""
+
+
+# --- retour 11: a programme made again has 3 steps at least ----------------------------------
+
+PLAN_MIN = 3
+EXAMPLE_TITLE = "Un exemple chiffré"
+YOURS_TITLE = "À toi : un petit exercice"
+_IS_EXAMPLE = _rx(r"\bexemple")
+_IS_YOURS = _rx(r"\b(a toi|exercice|entraine|pratique|essaie)")
+
+
+def full_plan(titles: list[str], new_notion: bool) -> list[str]:
+    """The plan of a programme made again for another notion, with 3 steps at least: the
+    idea (the titles given), an example, « à toi » (added when missing). The same notion: as
+    it is."""
+    out = [t for t in titles if t.strip()][:8]
+    if not new_notion or not out or len(out) >= PLAN_MIN:
+        return out
+    flat = [coherence.flat(t) for t in out]
+    if not any(_IS_EXAMPLE.search(t) for t in flat):
+        out.append(EXAMPLE_TITLE)
+    if len(out) < PLAN_MIN and not any(_IS_YOURS.search(t) for t in flat):
+        out.append(YOURS_TITLE)
+    while len(out) < PLAN_MIN:  # « exemple » and « à toi » given, one idea only
+        out.insert(0, "L'idée")
+    return out
+
+
+# --- retour 1: an example asked is a worked example with numbers ---------------------------
+
+_EXAMPLE_ASKED = _rx(r"\b(?:un|des|ton|un autre|d'autres|par)\s+exemples?\b|\bexemple\b")
+# a calculation written: a number, an equals sign, then something on the other side
+_CALCULATION = _rx(r"\d[^=]{0,80}=\s*[^\s=]|=\s*[^=]{0,80}\d")
+
+EXAMPLE_NOTE = (
+    "L'élève demande un exemple : un **exemple chiffré complet**, écrit au tableau : les "
+    "données (des nombres simples), le calcul pas à pas (au moins une ligne « … = … » avec ses "
+    "nombres), le résultat, puis une phrase qui le relie à l'étape en cours."
+)
+
+
+def example_asked(text: str) -> bool:
+    """« Un exemple », « montre un exemple », « tu peux me donner un exemple ? »."""
+    return _EXAMPLE_ASKED.search(coherence.flat(text)) is not None
+
+
+def example_form_error(out: Any, heard: str) -> str:
+    """An example asked is written on the board (a mini-step: data, calculation, result),
+    never only said (SOFT: kept at the second attempt)."""
+    if not heard or not example_asked(heard) or out.reponse != "repondre":
+        return ""
+    if out.forme in ("tableau", "autrement", "refus", "recentrer"):
+        return ""
+    return (
+        'exemple demandé dit seulement à l\'oral : forme "tableau", `ecrire` = un exemple '
+        "chiffré complet (données, calcul, résultat, lien avec l'étape)"
+    )
+
+
+def _written(step: Any) -> list[str]:
+    """The texts drawn by a step (formulas, texts, lists, labels), as JSON strings."""
+    dumped = (
+        step.model_dump(mode="json", exclude_none=True) if hasattr(step, "model_dump") else step
+    )
+    out: list[str] = []
+    for beat in dumped.get("beats", []):
+        for act in beat.get("do", []):
+            if act.get("do") == "draw":
+                out.append(json.dumps(act.get("el") or {}, ensure_ascii=False))
+    return out
+
+
+def example_error(step: Any) -> str:
+    """A worked example writes at least one calculation with numbers (« 3 × 4 = 12 »)."""
+    if any(_CALCULATION.search(text) for text in _written(step)):
+        return ""
+    sid = getattr(step, "id", "")
+    return (
+        f"step `{sid}` is a worked example asked by the student: write the data, at least one "
+        "calculation with its numbers (`… = …`), the result, then link it to the step"
+    )
+
+
+# --- retour 12: « Tu as besoin d'autre chose ? » before the board closes ----------------------
+
+END_QUESTION = "Tu as besoin d'autre chose ?"
+END_SILENCE_S = 5
+_END_NO = _rx(
+    r"^(?:(?:non|nan|nope|rien|c'est bon|c'est tout|ca ira|ca va|merci|non merci|pas besoin|"
+    r"j'ai fini|on peut arreter|on arrete|c'est fini|termine|au revoir|bonne journee|"
+    r"tout est clair|c'est clair|ca suffit|ok|d'accord|bon|euh+)[\s,.!…]*)+$"
+)
+
+
+def end_answer(heard: str) -> str:
+    """The student's words after « Tu as besoin d'autre chose ? »: "fin" (no, nothing more,
+    nothing said) or "autre" (anything else: answered as an intervention)."""
+    clean = _clean(heard)
+    if not clean or _END_NO.match(clean):
+        return "fin"
+    return "autre"
+
+
+# --- retour 9: a request with two meanings ----------------------------------------------------
+
+
+def quick_ask_error(out: Any) -> str:
+    """A clarifying question (`preciser`) names the two meanings and gives them as 2 quick
+    answers, and waits; it never rewrites the plan on a meaning guessed."""
+    if out.reponse != "preciser" or getattr(out, "porte", "") == "doute":
+        return ""
+    quick = [q for q in out.reponses_rapides if str(q).strip()]
+    if len(quick) < 2:
+        return (
+            "question de précision sans ses 2 réponses rapides (`reponses_rapides` : les deux sens)"
+        )
+    return ""

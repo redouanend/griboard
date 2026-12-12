@@ -130,6 +130,15 @@ def mend(raw: dict, errors: list[dict], step_id: str) -> list[Fix]:
             if beats_spot is not None and isinstance(beats_spot[0], list):
                 limit = int(ctx.get("max_length") or 400)
                 beat_ops.append((beats_spot[0], beats_spot[1], f"split:{limit}"))
+        elif (
+            kind == "string_too_short"
+            and key == "unit"
+            and isinstance(container, dict)
+            and isinstance(container.get(key), str)
+            and not container[key].strip()
+        ):  # R28: an empty unit says nothing (a step's answer, as F2 did for the header)
+            container.pop(key)
+            fixes.append((step_id, _el_id(container), f"{where}: empty unit left out"))
         elif kind == "missing" and key == "id" and isinstance(container, dict):
             if isinstance(container.get("type"), str):  # C5: an element drawn without its id
                 new = _new_id(f"{container['type'][:1]}_auto", _all_ids(raw))
