@@ -29,6 +29,9 @@ export interface FlowHooks {
   alive: () => boolean; // still at the same question (the student did nothing else meanwhile)
   go: (withSolution: boolean) => void; // decide and play on
   gribou?: (v: Verdict) => Promise<void> | void; // S13h: Gribou asked: it reacts instead
+  // R31: the tutor's reaction to a clicked choice (cached, its text shown), said before the
+  // lesson goes on; without it, `say` (as before)
+  react?: (s: Situation) => Promise<void> | void;
 }
 
 /** Says the relance, waits RESUME_PAUSE_MS, then goes on (nothing if the student moved). */
@@ -37,6 +40,7 @@ export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean
   // S13h: a clicked choice when Gribou asked: Gribou reacts (« Trop fort ! », « Pas encore ! »);
   // a wrong one: the solution follows (the tutor says it)
   if (a.kind === "qcm" && h.gribou) await h.gribou(a.correct ? "juste" : "faux");
+  else if (a.kind === "qcm" && h.react && plan.say) await h.react(plan.say);
   else if (plan.say) await h.say(plan.say);
   if (!h.alive()) return false;
   await h.wait(RESUME_PAUSE_MS);

@@ -92,10 +92,12 @@ async def tutors() -> dict:
 
 
 @router.get("/tuteurs/{tutor_id}/dire/{key}", response_model=None, dependencies=[limit("voix")])
-async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
+async def tutor_phrase(tutor_id: str, key: str, cache: str = "") -> dict | JSONResponse:
     """A phrase of a tutor in its voice: `apercu` (the card preview), `reste`, or a relance
     `<situation>.<i>`. From the cache (`cli voix relances`), else said now, first in the
-    queue (priority 1). {"text", "url", "duration", "words"}; url null when it failed."""
+    queue (priority 1). {"text", "url", "duration", "words"}; url null when it failed.
+    R31: `?cache=seul` never says it now (the reaction to a clicked choice, said at once):
+    not cached, its text only (url null), shown by the browser."""
     from app.routes.generation import lesson_voice, tutor_voice
     from app.voice.tutors import get_tutors
 
@@ -106,7 +108,7 @@ async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
         return JSONResponse({"detail": "unknown phrase"}, status_code=404)
     voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True)
     voice.priority, voice.series = Priority.LIVE, "relances"
-    said = await voice.beat(key, text)
+    said = await (voice.cached_beat(text) if cache == "seul" else voice.beat(key, text))
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 
@@ -131,10 +133,11 @@ async def gribou_tour() -> dict:
 
 
 @router.get("/gribou/dire/{key}", response_model=None, dependencies=[limit("voix")])
-async def gribou_phrase(key: str) -> dict | JSONResponse:
+async def gribou_phrase(key: str, cache: str = "") -> dict | JSONResponse:
     """An opening phrase (`entree.<i>`) or a reaction (`<verdict>.<i>`, S13h) in Gribou's voice,
     the same whatever the tutor. From the cache (`cli voix relances`), else said now
-    (priority 1). {"text", "url", "duration", "words"}; url null when it failed."""
+    (priority 1). {"text", "url", "duration", "words"}; url null when it failed.
+    R31: `?cache=seul`, from the cache only (else its text, url null)."""
     from app.routes.generation import lesson_voice
     from app.voice.gribou import get_gribou
 
@@ -145,5 +148,5 @@ async def gribou_phrase(key: str) -> dict | JSONResponse:
         return JSONResponse({"detail": "unknown phrase"}, status_code=404)
     voice = lesson_voice(settings, found.voice, "", "", True)
     voice.priority, voice.series = Priority.LIVE, "gribou"
-    said = await voice.beat(f"gribou:{key}", text)
+    said = await (voice.cached_beat(text) if cache == "seul" else voice.beat(f"gribou:{key}", text))
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}

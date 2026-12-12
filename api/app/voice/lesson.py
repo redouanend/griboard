@@ -457,6 +457,25 @@ class LessonVoice:
             "words": [w.as_dict() for w in aligned] if aligned else None,
         }
 
+    async def cached_beat(self, say: str) -> dict | None:
+        """R31: one beat from the cache only (never synthesized: no wait, no cost), as `beat`
+        gives it; None when it is not cached (the browser shows its text instead)."""
+        text = spoken_text(say)
+        if not text:
+            return None
+        digest = fingerprint(self.spec, text)
+        said = self.cache.get(digest)
+        if said is None:
+            return None
+        await self._served(text, "", digest, said)
+        timings = [WordTiming(w["word"], w["start"], w["end"]) for w in said.words]
+        aligned = align_words(say, timings)
+        return {
+            "url": said.url,
+            "duration": said.duration_s,
+            "words": [w.as_dict() for w in aligned] if aligned else None,
+        }
+
     async def say(self, text: str, phrase: str = "") -> Said | None:
         digest = fingerprint(self.spec, text)
         cached = self.cache.get(digest)

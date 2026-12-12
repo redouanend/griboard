@@ -206,6 +206,9 @@ export interface LiveHooks {
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void, turn?: GribouTurn) => Promise<GribouAsked | void>;
   /** S13h: Gribou's short reaction to a verdict (cached), before the tutor says the rest. */
   onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
+  /** R31: the tutor's short reaction to a clicked choice (`bonne`, `erreur`), at once from the
+   * cache; `show` puts its text under the board (shown even without a sound). */
+  onChoiceReact?: (situation: Situation, show: (line: GribouLine | null) => void) => Promise<void>;
   /** S13h: a step with an « À toi » box arrived: Gribou's question is made now (≈ 5 s). */
   onGribouPrepare?: (stepId: string) => void;
   onPreload?: (what: { url?: string; situation?: Situation }) => void; // S13i: ready while Gribou reacts
@@ -1038,6 +1041,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [raisedAsk, setRaisedAsk] = useState(false); // S13d: « Tu as une question ? » waits for the student
   const [mood, setMood] = useState<Mood>("");
   const [gribouLine, setGribouLine] = useState<GribouLine | null>(null);
+  const [tutorLine, setTutorLine] = useState<GribouLine | null>(null); // R31: its reaction to a choice
   const gribouAsked = useRef(new Set<string>());
   const [visit, setVisit] = useState<string | null>(null); // S13h: Gribou by the box of this step
   // S13i: Gribou cuts in as the tutor's last word before the « À toi » ends (no pause, no
@@ -1183,10 +1187,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const latest = useRef<{ waiting: boolean; stepId: string; decide: (withSolution: boolean) => void }>({
     waiting: false, stepId: "", decide: () => undefined,
   });
+  // R31: the tutor's reaction to a clicked choice: its text shown while it is said (or read),
+  // then gone; the lesson goes on only after it (never with the first sentence of the next step)
+  const tutorReact = async (s: Situation): Promise<void> => {
+    const hook = hooks.current?.onChoiceReact;
+    if (!hook) return say(s);
+    await Promise.resolve(hook(s, setTutorLine)).catch(() => undefined);
+    setTutorLine(null);
+  };
   const afterAnswer = (a: Answered, stepId: string) => {
     const id = ++flow.current;
     void runAfterAnswer(a, {
       say,
+      react: tutorReact,
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
       alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
       go: (withSolution) => latest.current.decide(withSolution),
@@ -1203,7 +1216,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     void Promise.resolve().then(() => wrongAnswer(stepId, chosen.correct)); // R8: read at the step's end
     if (!settings.stepMode) return afterAnswer({ kind: "qcm", correct: chosen.correct }, seg.stepId);
     const said = situationOf("qcm", chosen.correct);
-    if (said) void say(said);
+    if (said) void tutorReact(said);
   }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // S12: the answer judged (code, then the exchange model): a relance, then on, one more
@@ -3479,10 +3492,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             </div>
           )}
 
-          {gribouLine && settings.subtitles && (
+          {gribouLine && (settings.subtitles || gribouLine.read) && (
             <GribouSubtitle line={gribouLine} px={subtitlePx(subW)} />
           )}
-          {subtitleOn && !gribouLine && (
+          {tutorLine && !gribouLine && (settings.subtitles || tutorLine.read) && (
+            <GribouSubtitle line={tutorLine} px={subtitlePx(subW)} />
+          )}
+          {subtitleOn && !gribouLine && !tutorLine && (
             <Subtitle seg={seg} t={pos.t} lines={compact ? 2 : 1}
               frameWidth={subW} />
           )}
