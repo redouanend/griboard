@@ -3328,6 +3328,7 @@ async def fil_transcribe(
                 model_id=stt,
                 attempt="transcription",
                 cost_usd=found.cost_usd,
+                total_s=found.seconds,  # STT1: the minutes sent of /admin
                 outcome="stt",
             )
         )
@@ -3420,6 +3421,9 @@ async def fil_cost(session_id: str) -> dict:
     out["start_times"]["etapes"] = start_stages(session)  # C4: every stage of the start
     out["stt_seconds"] = round(session.stt_seconds, 1)
     out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
+    from app.routes.flux import summary as flux_summary  # STT1 (late: flux imports this module)
+
+    out["stt_flux"] = flux_summary(session.flux)
     out["total_cost_usd"] = round(
         out["cost_usd"] + out.get("voice_cost_usd", 0.0) + session.stt_cost_usd, 6
     )

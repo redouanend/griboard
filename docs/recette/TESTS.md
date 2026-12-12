@@ -151,6 +151,7 @@ Rouges avant T2 et inchangés (hors du jeu court, à regarder dans une autre ses
 | `sg1-gribou.spec.ts` | 55.4 s |  4 passed (54.9s)  | inchangé |
 | `sg2-visite.spec.ts` | 28.8 s |  3 passed (28.3s)  | inchangé |
 | `sn2-gestes.spec.ts` | 8.1 s |  4 passed (7.6s)  | inchangé |
+| `stt1-flux.spec.ts` | 17 s | 1 passed (STT1, 12/12) | nouveau : reconnaissance en flux (Soniox simulé), micro factice |
 | `sn3-rythme.spec.ts` | 4.8 s |  2 passed (4.3s)  | inchangé |
 | `sn4-eleve.spec.ts` | 8.0 s |  3 passed (7.4s)  | inchangé |
 | `symboles.spec.ts` | 3.1 s |  1 passed (2.6s)  | inchangé |
