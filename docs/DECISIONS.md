@@ -790,3 +790,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Exercices complets (toutes les sous-questions), relecture des définitions, chiffres significatifs, attendus par niveau.
 - « Au moins 2 figures » remplacé par un contrôle de bon usage. Durée : on coupe le remplissage, cible gardée.
 - **Exercice d'entraînement en fin de tableau, proposé à chaque fois** (notion → exo sur ce qui a été vu ; exercice → exo du même type), fait sur une partie vide du même tableau avec le même pas à pas ; « non » → « Tu as besoin d'autre chose ? ». Session suivante.
+
+## 12/12 22 h — Banc Q3 (≈ 2,9/5, pareil) et Q4
+- Les règles du prompt seules ne sont pas suivies : Q4 impose la structure par le plan et le code.
+- Question de méthode (« À ton avis, on fait quoi ? ») sur chaque sous-question qui résiste d'un exercice, déclarée dans le plan.
+- Refusés : résultat final manquant ; réponse déjà au tableau (détecteur élargi) ; exercice sans schéma à l'étape 1 ; barrer une phrase juste.
+- Questions = diagnostic : notion ≥ 3 (sup 4), exercice 1 par sous-question. Toute erreur (même corrigée) et sa réponse exacte adaptent l'étape suivante ; réponse juste et rapide → la suite peut aller plus vite.
+- Banc avec élève simulé qui se trompe (8 énoncés) dans Q4.
