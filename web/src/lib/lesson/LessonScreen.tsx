@@ -2396,6 +2396,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the end: before, the card « Tableau terminé » never came
   const endRounds = useRef(0);
   const endWaits = useRef(false); // an answer to « Tu as besoin d'autre chose ? » is being answered
+  const askAnythingElse = () => {
+    void (async () => {
+      await say("autre_chose");
+      const answer = await awaitCheck(END_SILENCE_MS);
+      if (endAnswer(answer) === "fin") {
+        closeHand(false);
+        return void liveEnded?.();
+      }
+      checkAsked.current = END_QUESTION; // the decision knows what this answers
+      endWaits.current = true;
+      sendHand(answer, true, answer);
+    })();
+  };
   // X1 (DECISIONS 12/12 20 h 30): a practice exercise offered first, at the end of each board
   // (and again after each exercise, without a fixed limit): « oui » (voice, quick answer, click)
   // adds its steps to the plan and the lesson goes on; « non » or silence: « Tu as besoin
@@ -2432,19 +2445,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       }
       closeHand(false);
       void answerPractice(found);
-    })();
-  };
-  const askAnythingElse = () => {
-    void (async () => {
-      await say("autre_chose");
-      const answer = await awaitCheck(END_SILENCE_MS);
-      if (endAnswer(answer) === "fin") {
-        closeHand(false);
-        return void liveEnded?.();
-      }
-      checkAsked.current = END_QUESTION; // the decision knows what this answers
-      endWaits.current = true;
-      sendHand(answer, true, answer);
     })();
   };
   useEffect(() => {
