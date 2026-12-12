@@ -26,6 +26,9 @@
   (validation, captures of web/e2e/captures/<folder name>, generation figures).
 - `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
   checks the API keys with a few tokens.
+- `uv run python -m app.scenario.cli contenu --enonces docs/recette/contenu/ENONCES-Q2.md
+  [--reel] [--budget 2] [--seulement maths-lycee,svt] [--sortie D]` (Q2): whole lessons written
+  to be read (banc_contenu.py); simulated models without `--reel`.
 - `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
@@ -524,6 +527,32 @@ def _ping(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _contenu(args: argparse.Namespace) -> int:
+    """Q2: the content bench (app/generation/banc_contenu.py)."""
+    import asyncio
+
+    from app.generation import banc_contenu as bc
+
+    statements = bc.chosen(bc.read_statements(args.enonces), args.seulement)
+    if not statements:
+        print(f"aucun énoncé lu dans {bc.resolve(args.enonces)}", file=sys.stderr)
+        return 1
+    out = bc.resolve(args.sortie) if args.sortie else bc.default_out()
+    print(
+        f"{len(statements)} leçon(s), {'modèle réel (payant)' if args.reel else 'modèles simulés'}"
+        f" ; coût estimé ≈ {bc.ESTIMATE_USD:.2f} $ par leçon, ≈ "
+        f"{bc.ESTIMATE_USD * len(statements):.2f} $ en tout"
+        + (
+            f" (plafond {args.budget:.2f} $)"
+            if args.reel
+            else " (simulé : aucun appel, coûts estimés pour la forme)"
+        )
+    )
+    complete = asyncio.run(bc.run(statements, out, _llm_for(not args.reel), budget_usd=args.budget))
+    print(f"synthèse : {out / bc.SUMMARY_FILE}" + ("" if complete else " (arrêté)"))
+    return 0 if complete else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # French messages on the Windows console
@@ -603,6 +632,12 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("--etiquette", default="depart", help="name of the measure (file)")
     bench.add_argument("--sortie", type=Path, default=None, help="default: docs/retours/I1")
     bench.add_argument("--estimer", action="store_true", help="print the estimate, no call")
+    content = sub.add_parser("contenu", help="Q2: whole lessons to be read (content bench)")
+    content.add_argument("--enonces", type=Path, default=Path("docs/recette/contenu/ENONCES-Q2.md"))
+    content.add_argument("--reel", action="store_true", help="the real model (paid)")
+    content.add_argument("--budget", type=float, default=2.0, help="dollars, never exceeded")
+    content.add_argument("--seulement", default="", help="ids or starts of ids, comma separated")
+    content.add_argument("--sortie", type=Path, default=None, help="default: q2-<date>")
     from app.voice import cli as voice_cli
 
     voice_cli.add_parser(sub)
@@ -615,6 +650,7 @@ def main(argv: list[str] | None = None) -> int:
         "recette": _recette,
         "generer": _generer,
         "comparer": _comparer,
+        "contenu": _contenu,
         "ping": _ping,
         "rapport": _rapport,
     }

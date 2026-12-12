@@ -1460,3 +1460,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2862 + 3 sautés (`test_r33_ordres.py` 3), Vitest 1271 (`r33.test.ts` 9) ; e2e `r33-ordres` 4/4 (nouveau), `r19-ordres`, `s13y`, `micro`, `r10-reprise`, `reponses`, `lecon-nouvelle`, `stt1-flux` verts. Aucun appel réel.
 - Ajout 18 h 24 : « je sais pas » à une question de Gribou : réaction neutre `sais_pas` (jamais presque/faux), puis l'indice ; le bouton « Je ne sais pas » passe par `/reponse` comme la voix. « Où en es-tu ? » retiré (`confidence.ts`, échelle, tests, e2e).
 - Tests finaux : pytest 2863 + 3 sautés, Vitest 1264, e2e `r33-ordres` 5/5, `sn4-eleve`, `a1-clic`, `sg1-gribou`, `r31-choix`, `r32-voix`, `reponses`, `lecon-nouvelle` verts.
+## Q2 — Banc de contenu : 24 leçons à relire (12/12/2026, branche `q2-contenu`)
+- Demande de Redouane (18 h 55) : des leçons sur différents domaines et niveaux pour voir où le contenu est faible et améliorer le prompt ; relues et notées par Claude dans le chat.
+- `docs/recette/contenu/ENONCES-Q2.md` : 24 énoncés originaux, 6 domaines (Maths, Physique, Chimie, SVT, Informatique, Sup ingé) × collège / lycée / supérieur, notions et exercices.
+- `api/app/generation/banc_contenu.py` + `cli contenu` : leçon entière par le chemin de production au fil (sans voix, sans mini-étape, réponses justes), un `<id>.md` lisible par leçon, `SYNTHESE.md`, `etat.json` (reprise), arrêt avant le budget (estimation 0,05 $ par leçon affichée avant), aucun `journal.jsonl`.
+- Choix : aucun niveau envoyé au modèle (comme le site) ; le niveau est dans l'énoncé quand un élève le dirait.
+- Tests : pytest 2875 + 3 sautés (`test_q2_contenu.py` 7), ruff OK. Aucun appel réel.
