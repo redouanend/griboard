@@ -64,6 +64,8 @@ export interface PlanItem {
   title: string;
   kind: "explain" | "question";
   dur: number;
+  genre?: ("predire" | "calcul" | "qcm" | "completer" | "methode") | null;
+  objet?: string | null;
 }
 /**
  * Animated variable.
@@ -1492,7 +1494,7 @@ export interface Question {
    * @maxItems 8
    */
   solution: [Beat, ...Beat[]];
-  genre?: ("predire" | "calcul" | "qcm" | "completer") | null;
+  genre?: ("predire" | "calcul" | "qcm" | "completer" | "methode") | null;
 }
 /**
  * Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked).

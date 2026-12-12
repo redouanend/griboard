@@ -79,7 +79,11 @@ async def test_a_plan_too_long_at_the_start_costs_no_new_call() -> None:
     from tests.test_s08o import HAIKU, RAW, REQUEST, ScriptedLLM, dumps, limited
 
     header = copy.deepcopy(RAW["header"])
-    extra = [{**header["plan"][1], "id": f"s{20 + i}", "title": f"Détail {i}"} for i in range(10)]
+    # Q4: the details are not questions of method (the simulated plan declares one at s2)
+    extra = [
+        {**header["plan"][1], "id": f"s{20 + i}", "title": f"Détail {i}", "genre": None}
+        for i in range(10)
+    ]
     header["plan"] = [*header["plan"][:-1], *extra, header["plan"][-1]]
     script = ScriptedLLM(replies=[dumps({"header": header, "steps": [RAW["steps"][0]]})])
     llm = limited(script)

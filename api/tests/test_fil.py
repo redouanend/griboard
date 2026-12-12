@@ -178,7 +178,9 @@ async def test_rewrite_message_has_the_student_events() -> None:
 
 
 def test_matters() -> None:
-    assert matters([Event("s3", "reponse", "4", False)]) == ()  # wrong once: hints first
+    # Q4 (DECISIONS 12/12 22 h, point 4): any wrong answer, even corrected at the 1st hint
+    assert matters([Event("s3", "reponse", "4", False)]) == ("s3:faux:4",)
+    assert matters([Event("s3", "reponse", "4", True)]) == ()
     assert matters(
         [Event("s3", "indice"), Event("s3", "indice"), Event("s3", "reponse", "4", False)]
     )

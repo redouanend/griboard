@@ -102,7 +102,12 @@ def test_choices_and_hints_too() -> None:
 def _beats(sid: str, written: str) -> list[dict]:
     say = "On regarde ensemble ce qui est écrit au tableau pour comprendre la suite."
     text = {"type": "text", "id": f"t_{sid}", "text": written}
-    return [{"say": say, "do": [{"do": "draw", "el": text}]}, {"say": say}, {"say": say}]
+    # Q4: two beats never say the same (refused by the code)
+    return [
+        {"say": say, "do": [{"do": "draw", "el": text}]},
+        {"say": "Garde cette ligne en tête."},
+        {"say": "On va s'en servir tout de suite."},
+    ]
 
 
 def _question(ask: str) -> dict:
@@ -117,8 +122,11 @@ def _question(ask: str) -> dict:
 
 def _header() -> dict:
     plan = [
-        PlanItem(id=f"s{k}", title=t, kind="explain", dur=40).model_dump()
-        for k, t in enumerate(["Sujet", "Sécante", "Tangente", "À retenir"], 1)
+        # Q4: the question of method declared at s3 (the code adds none before s2)
+        PlanItem(id=f"s{k}", title=t, kind="explain", dur=40, genre=g).model_dump()
+        for k, (t, g) in enumerate(
+            [("Sujet", None), ("Sécante", None), ("Tangente", "methode"), ("À retenir", None)], 1
+        )
     ]
     return {
         "version": 1,

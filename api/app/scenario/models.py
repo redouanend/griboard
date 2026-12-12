@@ -1038,9 +1038,14 @@ Answer = Annotated[
 ]
 
 
-GENRES = ("predire", "calcul", "qcm", "completer")
-Genre = Literal["predire", "calcul", "qcm", "completer"]
+# Q4 (DECISIONS 12/12 22 h): `methode`, « À ton avis, on fait quoi ? » (3 approaches), asked
+# in an exercise before the method is on the board; then the student computes (`calcul`)
+GENRES = ("predire", "calcul", "qcm", "completer", "methode")
+Genre = Literal["predire", "calcul", "qcm", "completer", "methode"]
 GENRE_ALIASES = {
+    "method": "methode",
+    "question de methode": "methode",
+    "demarche": "methode",
     "prediction": "predire",
     "predire la suite": "predire",
     "calculer": "calcul",
@@ -1051,6 +1056,15 @@ GENRE_ALIASES = {
     "completion": "completer",
     "complete": "completer",
 }
+
+
+def read_genre(value):
+    """A genre written otherwise (« QCM », « prédire ») read; unknown: None."""
+    if value is None:
+        return None
+    key = str(value).casefold().strip().replace("é", "e").replace("è", "e")
+    key = GENRE_ALIASES.get(key, key)
+    return key if key in GENRES else None
 
 
 class Question(_Model):
@@ -1069,11 +1083,7 @@ class Question(_Model):
     def _genre_never_fails(cls, value):
         """A genre written otherwise (« QCM », « prédire ») is read; unknown: dropped (the code
         finds it from the answer), never a refused step."""
-        if value is None:
-            return None
-        key = str(value).casefold().strip().replace("é", "e").replace("è", "e")
-        key = GENRE_ALIASES.get(key, key)
-        return key if key in GENRES else None
+        return read_genre(value)
 
     @model_validator(mode="after")
     def _choices(self):
@@ -1194,11 +1204,35 @@ class Def(_Model):
     unit: _text(12) | None = None
 
 
+_objet_rx = re.compile  # patterns only (no Python evaluation)
+_OBJET = _objet_rx(r"^(nouveau|reprend):([a-z][a-z0-9_]{0,31})$")
+
+
 class PlanItem(_Model):
     id: Id
     title: _text(80)
     kind: Kind
     dur: float = Field(gt=0, le=600)
+    # Q4 (DECISIONS 12/12 22 h): the genre of the step's question declared in the plan (the
+    # code checks `methode`); unknown: dropped, never a refused plan
+    genre: Genre | None = None
+    # Q4: the central object of an explanation step: `nouveau:<figure id>` (drawn there) or
+    # `reprend:<figure id>` (a new drawing in a figure already on the board); unreadable:
+    # dropped, never a refused plan
+    objet: str | None = None
+
+    @field_validator("genre", mode="before")
+    @classmethod
+    def _plan_genre_never_fails(cls, value):
+        return read_genre(value)
+
+    @field_validator("objet", mode="before")
+    @classmethod
+    def _objet_never_fails(cls, value):
+        if not isinstance(value, str):
+            return None
+        key = value.strip().replace(" ", "")
+        return key if _OBJET.fullmatch(key) else None
 
 
 class Header(_Model):

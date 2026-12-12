@@ -55,7 +55,9 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert f.status == "valide" and f.forced is forced
     # right answer at the 1st question: kept; wrong + « Je ne sais pas » at the 2nd: thrown
     # away; S13: lesson 1 (odd): an intervention off the topic, refocused (no mini-step)
-    assert f.minis == 0 and f.discarded == 1
+    # Q4: any wrong answer throws the prepared step away (the simulated judge says « faux »
+    # to some right sentences): at least the one of the 2nd question
+    assert f.minis == 0 and f.discarded >= 1
     assert f.forme == "recentrer" and f.suite == "garder" and f.intervene_cost_usd > 0
     assert f.cost_usd > 0 and f.calls >= f.steps and len(f.delays_s) == len(f.waits_s) > 0
     assert f.minutes > 0

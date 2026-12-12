@@ -19,7 +19,10 @@ GENRE_NAMES = {
     "calcul": "petit calcul ou application",
     "qcm": "QCM rapide à trois choix",
     "completer": "compléter le tableau",
+    "methode": "question de méthode (« À ton avis, on fait quoi ? »)",
 }
+# Q4 (DECISIONS 12/12 22 h, point 5): « never the same genre twice in a row » only for these
+NO_REPEAT = ("qcm", "predire")
 ASK_MAX = 200  # characters: one short sentence, answered in a few seconds
 SOLUTION_MAX = 2  # beats of the solution: short (the step goes on after it)
 QCM_CHOICES = 3
@@ -104,6 +107,21 @@ def with_genre(step: Step) -> Step:
     return step.model_copy(update={"question": q.model_copy(update={"genre": genre})})
 
 
+def with_declared_genre(plan: list[PlanItem], step: Step) -> Step:
+    """Q4: a step the plan declares a question of method whose question already is one in form
+    (a choice of 3 approaches, not numbers) but is labelled otherwise (`qcm`, none): labelled
+    `methode` by the code, never refused for its label."""
+    q = step.question
+    item = next((p for p in plan if p.id == step.id), None)
+    if q is None or getattr(item, "genre", None) != "methode" or q.genre == "methode":
+        return step
+    if q.genre not in (None, "qcm") or q.answer.type != "choice":
+        return step
+    if len(q.choices or []) != QCM_CHOICES or numeric_choices(q.choices or []):
+        return step
+    return step.model_copy(update={"question": q.model_copy(update={"genre": "methode"})})
+
+
 _rx = re.compile  # patterns only (no Python evaluation anywhere)
 _SPLIT = _rx(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«])")
 _NUMBERS = _rx(r"\d+(?:[.,]\d+)?")
@@ -159,6 +177,15 @@ def question_error(
         )
     genre = genre_of(q)
     errors = question_problems(q, last_genre(previous))
+    declared = getattr(item, "genre", None)
+    if item is not None and declared == "methode" and item.kind == "question" and not every:
+        if genre != "methode":  # Q4: the question of method declared in the plan
+            errors.insert(
+                0,
+                "the plan declares this step a question of method: `question.genre`"
+                " `methode`, « À ton avis, on fait quoi ? » with 3 approaches (`choice`), the"
+                " wrong ones frequent wrong approaches, asked before the method is on the board",
+            )
     if not errors:
         return ""
     return f"question_rule: step `{step.id}` ({genre}): " + "; ".join(errors)
@@ -168,11 +195,20 @@ def question_problems(q: Question, before: str | None) -> list[str]:
     """What breaks the R7 rule in a question, the genre of the last question being `before`."""
     genre = genre_of(q)
     errors = []
-    if genre == before:
+    if genre == before and genre in NO_REPEAT:  # Q4: two `calcul` in a row allowed
         others = ", ".join(f"`{g}`" for g in GENRES if g != before)
         errors.append(
-            f"the previous question was `{before}` too: never the same genre twice in a row,"
+            f"the previous question was `{before}` too: never two `{before}` in a row,"
             f" take {others}"
+        )
+    if genre in ("predire", "completer") and q.answer.type == "number":
+        errors.append(  # Q4: a number to compute is a `calcul`, never a guess or a blank
+            f"a number to compute is a `calcul` (`number` answer, its `expr`), never a `{genre}`"
+        )
+    if genre == "methode" and (q.answer.type != "choice" or len(q.choices or []) != QCM_CHOICES):
+        errors.append(
+            f"a `methode` is a `choice` answer with exactly {QCM_CHOICES} approaches (the right"
+            " one and two frequent wrong ones), never a value"
         )
     if genre == "qcm" and (q.answer.type != "choice" or len(q.choices or []) != QCM_CHOICES):
         errors.append(f"a `qcm` is a `choice` answer with exactly {QCM_CHOICES} short choices")
@@ -208,11 +244,15 @@ def numeric_choices(choices: list[str]) -> bool:
 
 FIL_QUESTIONS_PLAN = (
     "Mode « Je participe » : **une question courte à chaque étape** du plan, sauf la 1re "
-    "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan (ta règle "
-    "« 2 ou 3 questions » ne vaut pas ici). On fait chercher l'élève **sur le pas qui "
-    "résiste** : dans un exercice, « À ton avis, on fait quoi ? » avant la méthode, puis le "
-    "calcul ; dans une notion, **jamais avant un exemple** : l'étape 2 fait un exemple au "
-    "tableau (le code la met en `explain`), les questions viennent après."
+    "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan et le "
+    "complète (ta règle « 2 ou 3 questions » ne vaut pas ici). **Exercice** : sur le pas "
+    'qui résiste (une sous-question), deux étapes : `"genre": "methode"` (« 2) À ton avis, '
+    "on fait quoi ? »), puis l'étape où l'élève calcule ; au moins une par exercice. "
+    "**Notion** : jamais avant un exemple (l'étape 2 fait l'exemple, en `explain`), au "
+    "moins 3 questions ensuite (4 au supérieur). Chaque étape d'explication "
+    'déclare son `objet` : `"nouveau:<id>"` (la figure qu\'elle crée) ou '
+    '`"reprend:<id>"` (un nouveau dessin dans une figure déjà au tableau) ; l\'image fil '
+    "rouge (étape 1 ou 2) est reprise dans au moins 2 étapes."
 )
 FIL_MOCK_PLAN = (
     "Examen blanc : **chaque étape du plan est une question type examen** (`kind` `question`, "
@@ -223,11 +263,13 @@ FIL_QUESTION_GENRE = (
     "Question de l'étape (mode « Je participe ») : **courte**, une phrase (200 caractères au "
     "plus), l'élève répond en quelques secondes ; la solution en 1 ou 2 temps. Écris "
     "`question.genre` : `predire` (prédire la suite **avant** que le tableau la montre ; "
-    "`choice` à 2 ou 3 choix, ou un nombre), `calcul` (petit calcul ou application sur "
-    "l'exemple ; `number` ou `expr`), `qcm` (QCM rapide : `choice` à **3** choix courts), "
-    "`completer` (compléter le tableau : un mot ou un nombre manquant, écrit « … » au tableau ; "
-    "`number`, ou `text` avec ce seul mot comme critère). La solution part de l'**erreur la "
-    "plus fréquente** à ce niveau (« On pourrait penser à … ») : écrite, barrée (`strike`), "
+    "`choice` à 2 ou 3 choix), `calcul` (calcul ou application sur l'exemple ; `number` ou "
+    "`expr` ; **tout nombre à calculer**), `qcm` (QCM rapide : `choice` à **3** choix courts), "
+    "`completer` (compléter le tableau : un mot manquant, écrit « … » au tableau ; `text` avec "
+    "ce seul mot comme critère), `methode` (« À ton avis, on fait quoi ? » : `choice` à **3** "
+    "démarches, les fausses étant des démarches fautives fréquentes, posée avant que la "
+    "méthode soit au tableau). La solution part de l'**erreur la plus fréquente** à ce niveau "
+    "(« On pourrait penser à … ») : écrite, barrée (`strike`, seulement sur ce texte d'erreur), "
     "réfutée par une vraie raison (unité, ordre de grandeur, contre-exemple), puis la bonne "
     "réponse encadrée.{previous}"
 )
@@ -242,7 +284,7 @@ FIRST_GENRE = (
 # of the resolution, then the student computes, and checks the result at the end
 METHOD_NOTE = (
     "Mon exercice : **sur le pas qui résiste, demande d'abord ce qu'on fait** (« À ton avis, "
-    "on fait quoi ? », question de méthode, souvent `qcm` : « Pour enlever le −7, quelle "
+    "on fait quoi ? », question de méthode, genre `methode` : « Pour enlever le −7, quelle "
     "opération fais-tu des deux côtés ? »), jamais la réponse en premier ; une fois la "
     "méthode trouvée, c'est l'élève qui fait le calcul (`calcul`) ; une erreur : corrige en "
     "disant pourquoi, puis il recalcule ; la dernière question lui fait **vérifier** le "
@@ -268,9 +310,10 @@ def first_question_note(previous: list[Step], exam: bool = False, exercise: bool
 
 
 def genre_note(previous: list[Step]) -> str:
-    """The genre rule told with a question step, the genre of the last question excluded."""
+    """The genre rule told with a question step, the genre of the last question excluded (Q4:
+    only `qcm` and `predire` are never repeated)."""
     before = last_genre(previous)
-    if before is None:
+    if before is None or before not in NO_REPEAT:
         return FIL_QUESTION_GENRE.format(previous="")
     others = ", ".join(f"`{g}`" for g in GENRES if g != before)
     return FIL_QUESTION_GENRE.format(

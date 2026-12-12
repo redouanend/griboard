@@ -597,14 +597,284 @@ def said_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
     return out
 
 
-def problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
-    """The three controls on a raw step. `skip_first`: the first beat was already played
-    (C4, R11: never written again), its sentences are not checked."""
+# --- Q4. the answer one operation away from the numbers written before it ------------------
+
+# a number written on the board (not a subscript « u_1 », an exponent « x^2 », a label « 1) »)
+_WRITTEN_NUMBER = _rx(r"(?<![_^\w.,{])(\d+(?:[.,]\d+)?)(?![\w}]|[.,]\d|\s*\))")
+ONE_OP_MAX_NUMBERS = 12  # more numbers before the question: not compared (too many pairs)
+
+
+def _board_numbers(step: dict, skip_first: int, before_question: bool = True) -> list[float]:
+    """The numbers written on the board by the beats of the step (not said), in order."""
+    out: list[float] = []
+    for p in pieces(step, said=False, maths=True):
+        if p.beat < skip_first:
+            continue
+        for m in _WRITTEN_NUMBER.finditer(_plain_numbers(p.text)):
+            try:
+                value = float(m.group(1).replace(",", "."))
+            except ValueError:
+                continue
+            if value not in out:
+                out.append(value)
+    return out
+
+
+def one_operation(
+    numbers: list[float], value: float, tol: float
+) -> tuple[float, str, float] | None:
+    """Two numbers of `numbers` that give `value` in one operation (+, −, ×, ÷), trivial ones
+    apart (0 and 1, a result equal to one of them); None if none."""
+    usable = [n for n in numbers if n not in (0.0, 1.0)][:ONE_OP_MAX_NUMBERS]
+    for i, a in enumerate(usable):
+        for b in usable[i + 1 :]:
+            for x, y in ((a, b), (b, a)):
+                for sign, got in (
+                    ("+", x + y),
+                    ("−", x - y),
+                    ("×", x * y),
+                    ("÷", x / y if y else math.inf),
+                ):
+                    if math.isfinite(got) and got not in (x, y) and _close(got, value, tol):
+                        return x, sign, y
+    return None
+
+
+def one_op_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """Q4 (DECISIONS 12/12 22 h, point 2): the value of a `number` answer one operation away
+    from two numbers written on the board before the question in the step (« U_G = 9,0 V »,
+    « U_LED = 2,1 V », then « Combien vaut U_R ? »): the student only does the last operation.
+    Refused once (the beats asked again), then let through and signalled (`one_op`): never cut
+    (a datum would go)."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    answer = q.get("answer")
+    if not isinstance(answer, dict) or answer.get("type") != "number":
+        return []
+    value = answer.get("value")
+    if not isinstance(value, int | float) or isinstance(value, bool) or value in (0, 1):
+        return []
+    tol = answer.get("tol") if isinstance(answer.get("tol"), int | float) else 0.0
+    tol = max(float(tol), 1e-9)
+    found = one_operation(_board_numbers(step, int(skip_first)), float(value), tol)
+    if found is None:
+        return []
+    a, sign, b = found
     return [
-        *given_problems(step, skip_first),
-        *value_problems(step, skip_first),
+        Problem(
+            "one_op",
+            str(step.get("id") or ""),
+            "",
+            (),
+            f"answer_given: the value of the « À toi » question ({_fmt(float(value))}) is one"
+            f" operation away from numbers already written in the step ({_fmt(a)} {sign}"
+            f" {_fmt(b)}): the student must do the step that resists (choose the relation, put"
+            " the data in it), not only the last operation; write the data and the rule, never"
+            " the relation applied to the case asked",
+        )
+    ]
+
+
+def bare_value_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """Q4: the value of a `number` answer written bare on the board before its question (a
+    label « 6,9 V » on the schema, a cell): with its unit, or of 3 digits or more."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    answer = q.get("answer")
+    if not isinstance(answer, dict) or answer.get("type") != "number":
+        return []
+    value = answer.get("value")
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return []
+    tol = answer.get("tol") if isinstance(answer.get("tol"), int | float) else 0.0
+    unit = str(answer.get("unit") or "").strip()
+    asked = {m for m in _WRITTEN_NUMBER.findall(_plain_numbers(q["ask"]))}
+    out = []
+    for p in pieces(step, said=False, maths=True):
+        if p.beat < int(skip_first):
+            continue
+        plain = _plain_numbers(p.text)
+        for m in _WRITTEN_NUMBER.finditer(plain):
+            text = m.group(1)
+            if text in asked:
+                continue
+            try:
+                got = float(text.replace(",", "."))
+            except ValueError:
+                continue
+            if not _close(got, float(value), max(float(tol), 1e-9)):
+                continue
+            after = plain[m.end() : m.end() + len(unit) + 3]
+            digits = len(re.sub(r"\D", "", text))
+            if (unit and unit in after) or digits >= 3:
+                out.append(
+                    Problem(
+                        "given",
+                        str(step.get("id") or ""),
+                        f"beats[{p.beat}]",
+                        (p.el,) if p.el else (),
+                        f"answer_given: the value of the « À toi » question ({_fmt(float(value))})"
+                        f" is already written (`{p.el}`) before it: {_quote(p.text)}. Write it"
+                        " only in the solution, after the student's try",
+                    )
+                )
+                break
+    return out
+
+
+# --- Q4. `strike` only on the text of the error written in the same block --------------------
+
+
+def _drawn_ids(beats: list) -> dict[str, str]:
+    out: dict[str, str] = {}
+
+    def walk(el: Any) -> None:
+        if isinstance(el, dict) and isinstance(el.get("id"), str):
+            out[el["id"]] = str(el.get("type") or "")
+            for child in el.get("items") or [] if el.get("type") in ("figure", "group") else []:
+                walk(child)
+
+    for b in beats:
+        for a in (b.get("do") or []) if isinstance(b, dict) else []:
+            if isinstance(a, dict) and a.get("do") == "draw":
+                walk(a.get("el"))
+    return out
+
+
+_ERROR_TYPES = ("text", "math", "list", "note")
+
+
+_GUESS = _rx(r"\?\s*$|pourrait penser|erreur|\bfaux\b|≠|\\neq|piege|on croit|a tort")
+
+
+def earlier_texts(steps: list[dict]) -> dict[str, str]:
+    """The texts written by earlier steps, by element id (what a `strike` may aim at)."""
+    out: dict[str, str] = {}
+    for st in steps:
+        q = st.get("question") if isinstance(st.get("question"), dict) else {}
+        for b in [*(st.get("beats") or []), *(q.get("solution") or [])]:
+            for a in (b.get("do") or []) if isinstance(b, dict) else []:
+                el = a.get("el") if isinstance(a, dict) and a.get("do") == "draw" else None
+                if isinstance(el, dict) and el.get("id"):
+                    out[str(el["id"])] = str(
+                        el.get("text") or el.get("tex") or el.get("items") or ""
+                    )
+    return out
+
+
+def strike_problems(
+    step: dict, skip_first: bool | int = False, earlier: dict[str, str] | None = None
+) -> list[Problem]:
+    """Q4 (point 2): a `strike` crosses out only the text of an error written in the same step
+    before it (in its beats, or in the solution of its question: the wrong guess written before
+    the question is struck in the solution, as in the examples of the base prompt): never a
+    sentence of an earlier step (often right), never a curve."""
+    out = []
+    q = step.get("question")
+    own = step.get("beats") or []
+    blocks = [("beats", own)]
+    if isinstance(q, dict):
+        blocks.append(("solution", q.get("solution") or []))
+    for name, beats in blocks:
+        for b, beat in enumerate(beats):
+            if not isinstance(beat, dict) or (name == "beats" and b < int(skip_first)):
+                continue
+            seen = _drawn_ids((own if name == "solution" else []) + beats[: b + 1])
+            for act in beat.get("do") or []:
+                if not isinstance(act, dict) or act.get("do") != "strike" or act.get("items"):
+                    continue
+                bad = [
+                    i
+                    for i in act.get("ids") or []
+                    if seen.get(i) not in _ERROR_TYPES
+                    and (i in seen or (earlier is not None and not _GUESS.search(
+                        flat(earlier.get(i, "")))))
+                ]  # fmt: skip
+                if bad:
+                    out.append(
+                        Problem(
+                            "strike",
+                            str(step.get("id") or ""),
+                            f"{name}[{b}]" if name == "solution" else f"beats[{b}]",
+                            tuple(bad),
+                            f"strike_right: `strike` on {', '.join(f'`{i}`' for i in bad)}, not"
+                            " written in this step: cross out only the text of an error written"
+                            " just before in the same step (« On pourrait penser… »), never a"
+                            " sentence of an earlier step",
+                        )
+                    )
+    return out
+
+
+def without_strikes(step: dict, found: list[Problem]) -> dict:
+    """The last resort: the faulty `strike` actions left out (a copy)."""
+    out = copy.deepcopy(step)
+    bad = {i for p in found if p.type == "strike" for i in p.ids}
+    q = out.get("question")
+    lists = [out.get("beats") or []] + ([q.get("solution") or []] if isinstance(q, dict) else [])
+    for beats in lists:
+        for beat in beats:
+            if not isinstance(beat, dict):
+                continue
+            kept = []
+            for act in beat.get("do") or []:
+                if isinstance(act, dict) and act.get("do") == "strike" and not act.get("items"):
+                    ids = [i for i in act.get("ids") or [] if i not in bad]
+                    if not ids:
+                        continue
+                    act = act | {"ids": ids}
+                kept.append(act)
+            beat["do"] = kept
+    return out
+
+
+# --- Q4. two beats that say the same --------------------------------------------------------
+
+
+def repeat_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """Q4: a beat that says word for word what an earlier beat of the step said (seen after
+    a repair of step 1): checked on a repaired answer only, cut by the code (`fil._controls`)."""
+    out = []
+    said: set[str] = set()
+    for b, beat in enumerate(step.get("beats") or []):
+        text = beat.get("say") if isinstance(beat, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            continue
+        key = " ".join(re.findall(r"[a-z0-9]+", flat(text)))
+        if key in said and b >= int(skip_first):
+            for sentence in sentences(text, False):
+                out.append(
+                    Problem(
+                        "repeat",
+                        str(step.get("id") or ""),
+                        f"beats[{b}]",
+                        (),
+                        f"repeated_beat: this beat says again what an earlier beat said:"
+                        f" {_quote(sentence)}. Each beat says something new",
+                    )
+                )
+        said.add(key)
+    return out
+
+
+def problems(
+    step: dict, skip_first: bool | int = False, earlier: dict[str, str] | None = None
+) -> list[Problem]:
+    """The controls on a raw step (P3, Q3, Q4; `earlier`: the texts of the earlier steps by
+    id, for `strike`, unknown when None). `skip_first`: the first beat was already played
+    (C4, R11: never written again), its sentences are not checked."""
+    found = [*given_problems(step, skip_first), *value_problems(step, skip_first)]
+    seen = {(p.beat, p.ids) for p in found}
+    bare = [p for p in bare_value_problems(step, skip_first) if (p.beat, p.ids) not in seen]
+    return [
+        *found,
+        *bare,  # Q4
         *claim_problems(step, skip_first),
         *said_problems(step, skip_first),
+        *([] if found or bare else one_op_problems(step, skip_first)),  # one reason enough
+        *strike_problems(step, skip_first, earlier),
     ]
 
 

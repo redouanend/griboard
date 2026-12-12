@@ -14,6 +14,7 @@
   `app.generation.domains` without any call), then the tone of the tutor.
 """
 
+import json
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -485,7 +486,8 @@ FIL_SHOW = (
     "vérification, « le schéma ») existe et est fait. Exercice : chaque sous-question a sa "
     "réponse au tableau, encadrée (code complet indenté, expression, ou valeur et unité). "
     "Chiffres significatifs : ceux de la donnée la moins précise, dits dans la question ; "
-    "`tol` ≥ 2 % d'une valeur arrondie (0 pour un entier exact). Chaque phrase est vraie "
+    "`tol` ≥ 2 % d'une valeur arrondie (0 pour un entier exact) ; `expr` calculée depuis "
+    "les données exactes, jamais depuis un résultat arrondi. Chaque phrase est vraie "
     "sur tout ce que montre la figure, sinon dis où (« pour x positif »). Tu dis ce que "
     "l'élève voit, jamais ce que tu ne traces pas (« je ne trace aucune droite » est une "
     "consigne, pas une phrase).\n"
@@ -736,6 +738,27 @@ def figure_error(header, previous, step) -> str:
     return ""
 
 
+def situation_error(header, previous, step, strict: bool = True) -> str:
+    """Q4 (DECISIONS 12/12 22 h, point 2): step 1 of an exercise draws the situation (a figure
+    or a table: circuit, glassware, crossing, the tables and their keys, the list) with the data
+    of the statement placed on it. Refused while a repair is left (`strict`), then let through
+    (never a failed start)."""
+    if not strict or header.layout != "cahier" or header.mode != "exercise":
+        return ""
+    first = next((p.id for p in header.plan if not _mini(p.id)), None)
+    if step.id != first:
+        return ""
+    dumped = step.model_dump(mode="json", include={"beats", "question"})
+    if figure_count([step]) or '"type": "table"' in json.dumps(dumped):
+        return ""
+    return (
+        f"situation_missing: step `{step.id}` is the first step of an exercise: draw its"
+        " situation (a figure: circuit, glassware, crossing, tables and their keys, the list…;"
+        " or a `table`) with the data of the statement placed on it; each result found is"
+        " added to it later"
+    )
+
+
 def beat_count(step) -> int:
     """Beats said in a step, the solution of its question included (as in pace.step_s)."""
     return len(step.beats) + (len(step.question.solution) if step.question else 0)
@@ -803,7 +826,78 @@ def fil_next_message(session, after: str, expect: str) -> str:
             message += "\n" + first
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
+    message += adapt_note(session, after, expect)  # Q4: the plan's structure, the answer
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
+
+
+# Q4 (DECISIONS 12/12 22 h, point 4): the next step adapted to the answer given
+FIL_GAP = (
+    "L'élève s'est trompé à `{step}` (même s'il a corrigé ensuite) : il a répondu {given}, la "
+    "bonne réponse est « {right} ». Commence cette étape en **nommant la lacune probable** "
+    "(l'idée fausse que sa réponse montre, en une phrase, sans le juger), puis reprends-la "
+    "autrement (une autre image, un petit exemple de plus) avant d'avancer."
+)
+FIL_QUICK = (
+    "L'élève a répondu juste du 1er coup, sans indice, à `{step}` : ce point est acquis, la "
+    "suite peut aller plus vite dessus (moins de détail, pas de rappel)."
+)
+FIL_METHOD_STEP = (
+    "Cette étape est la **question de méthode** du plan : `question.genre` `methode`, « À ton "
+    "avis, on fait quoi ? », 3 démarches (`choice`), les fausses étant des démarches fautives "
+    "fréquentes ; les temps avant la boîte posent la situation et les données, jamais la "
+    "méthode ; la solution écrit la méthode, sans faire le calcul (l'étape suivante le fait "
+    "faire à l'élève)."
+)
+FIL_COMPUTE_STEP = (
+    "La méthode vient d'être trouvée : dans cette étape, **l'élève fait le calcul** (`calcul`) ; "
+    "tu poses la relation choisie, jamais son application au cas demandé."
+)
+FIL_FINAL_STEP = (
+    "Cette étape finit la sous-question {n}) : son résultat est écrit puis encadré (`box`) "
+    "(valeur et unité, expression, ou code complet avec son `return`)."
+)
+
+
+def adapt_note(session, after: str, expect: str) -> str:
+    """Q4: what the plan imposes on the step written next (question of method, the student's
+    calculation, the final result of a sub-question, the object), and the answer just given
+    (a wrong one, even corrected: the gap named; right first time: faster)."""
+    from app.generation import structure
+    from app.generation.fil import wrong
+    from app.generation.judge import expected_text
+
+    lines: list[str] = []
+    plan = session.header.plan
+    item = next((p for p in plan if p.id == expect), None)
+    asks = item is not None and item.kind == "question" and session.mode != "expose"
+    if asks and getattr(item, "genre", None) == "methode":
+        lines.append(FIL_METHOD_STEP)
+    else:
+        ids = [p.id for p in plan]
+        k = ids.index(expect) if expect in ids else -1
+        if asks and k > 0 and getattr(plan[k - 1], "genre", None) == "methode":
+            lines.append(FIL_COMPUTE_STEP)
+    if session.header.mode == "exercise":
+        n = structure.final_steps(plan, session.request.statement).get(expect)
+        if n:
+            lines.append(FIL_FINAL_STEP.format(n=n))
+    objet = structure.objets(plan, session.steps).get(expect)
+    if objet and not is_mini(expect):
+        lines.append(structure.objet_note(objet))
+    asked = next((s for s in session.steps if s.id == after), None)
+    if asked is not None and asked.question is not None:
+        here = [e for e in session.events if e.step == after]
+        bad = [e for e in here if wrong(e)]
+        if bad:
+            given = " puis ".join(json.dumps(e.text, ensure_ascii=False) for e in bad[:3])
+            right = expected_text(asked.question)
+            lines.append(FIL_GAP.format(step=after, given=given, right=right))
+        else:
+            answers = [e for e in here if e.kind == "reponse"]
+            helped = any(e.kind in ("indice", "ne_sais_pas", "solution") for e in here)
+            if answers and answers[0].correct and not helped:
+                lines.append(FIL_QUICK.format(step=after))
+    return "".join("\n" + line for line in lines)
 
 
 # C3: elements the student erased (the step prepared before relied on them: written again)
@@ -850,7 +944,10 @@ def _fil_next(session, after: str, expect: str) -> str:
     hidden = [q for q in questions if q not in shown and q != after]
     played = f"L'étape `{after}` est en train d'être jouée."
     if after in questions:
-        played += " Si l'élève n'a pas encore répondu, suppose une réponse juste du 1er coup."
+        played += (
+            " Si l'élève n'a pas encore répondu, suppose une réponse juste du 1er coup (la"
+            " suite peut alors aller plus vite sur ce point)."
+        )
     if hidden:
         played += f" Solution non montrée : {', '.join(hidden)}."
     events = _tag(describe(session.events), "eleve") or "(rien pour l'instant)"
