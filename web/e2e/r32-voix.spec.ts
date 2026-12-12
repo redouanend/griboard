@@ -32,8 +32,7 @@ async function watch(page: Page) {
       mark("son", kind(this.src));
       // R32: Gribou's phrase paused from outside (by the browser, not by the lesson) once it plays
       if (kind(this.src) === "gribou" && (window as unknown as { __pauseGribou?: boolean }).__pauseGribou) {
-        const el = this;
-        window.setTimeout(() => pause.call(el), 300);
+        window.setTimeout(pause.bind(this), 300);
       }
       return play.call(this);
     };
