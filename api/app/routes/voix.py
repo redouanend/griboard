@@ -148,5 +148,14 @@ async def gribou_phrase(key: str, cache: str = "") -> dict | JSONResponse:
         return JSONResponse({"detail": "unknown phrase"}, status_code=404)
     voice = lesson_voice(settings, found.voice, "", "", True)
     voice.priority, voice.series = Priority.LIVE, "gribou"
+    # R32 (R2 G3): Gribou's backup voice (`voix_secours`, as for its question): looked up in the
+    # cache too, and said by it when its own voice fails
+    other = found.backup if found.backup and found.backup != found.voice else ""
+    backup = lesson_voice(settings, other, "", "", True) if other else None
+    if backup is not None and voice.backup is None:
+        voice.backup = (backup.spec, backup.tts)
     said = await (voice.cached_beat(text) if cache == "seul" else voice.beat(f"gribou:{key}", text))
+    if said is None and cache != "seul" and backup is not None:
+        backup.priority, backup.series = Priority.LIVE, "gribou"
+        said = await backup.beat(f"gribou:{key}", text)
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}

@@ -98,3 +98,37 @@ describe("R32: « je sais pas » is never « Pas tout à fait » (point 1)", () 
     expect(planVerdict({ type: "verdict", verdict: "faux", relance: "Regarde.", voice: { url: "/api/voix/lecon/a.mp3" }, sais_pas: true }).say).toBe(null);
   });
 });
+
+import { STALL_MS } from "./floor";
+import { VoiceClock, type AudioEl } from "./voiceClock";
+
+describe("R32 (R2 G2): stalled sounds and a beat waiting for the floor", () => {
+  it("a phrase whose sound stalls lets the floor go", () => {
+    const f = new VoiceFloor();
+    const audio = { paused: false, ended: false, currentTime: 0.5 };
+    let t = 0;
+    f.claim({ stop: () => undefined, live: playing(audio, 0, () => t) });
+    t = 1000;
+    expect(f.busy()).toBe(true);
+    t = 1000 + STALL_MS + START_GRACE_MS;
+    expect(f.busy()).toBe(false);
+  });
+
+  it("a beat is not made silent while another voice speaks first", () => {
+    const make = (): AudioEl => {
+      const a = { src: "", currentTime: 0, paused: true, ended: false, readyState: 4, playbackRate: 1, preload: "", volume: 1,
+        play: () => { a.paused = false; return Promise.resolve(); }, pause: () => { a.paused = true; },
+        addEventListener: () => undefined, removeEventListener: () => undefined };
+      return a;
+    };
+    const clock = new VoiceClock(make);
+    clock.setOn(true);
+    const release = floor.claim({ stop: () => undefined }); // Gribou speaks for 3 s
+    const beat = { pass: "a", url: "x.mp3", duration: 2 };
+    clock.step(beat, 0, 0.016, 0);
+    clock.step(beat, 0, 0.016, 3000);
+    expect(clock.waiting).toBe(true); // still waits for its sound, not silent
+    release();
+    clock.dispose();
+  });
+});

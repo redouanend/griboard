@@ -38,7 +38,8 @@ export interface VoicedBeat {
 }
 
 export const VOICE_WAIT_MS = 2000; // longest wait for an audio before the beat goes on silent
-export const FROM_START_S = 0.3; // a pass starting before this time starts the audio at 0
+export const FROM_START_S = 0.3;
+export const FLOOR_WAIT_MS = 20000; // R32: longest wait for the floor before a beat goes on silent // a pass starting before this time starts the audio at 0
 
 type Phase = "wait" | "play" | "done" | "silent";
 
@@ -48,6 +49,7 @@ export class VoiceClock {
   private pass = "";
   private phase: Phase = "done";
   private waitFrom = 0;
+  private firstWait = 0; // R32: when the beat began to wait (the floor waited for at most FLOOR_WAIT_MS)
   private seekTo: number | null = null;
   private heard = false;
   private speed = 1;
@@ -107,6 +109,13 @@ export class VoiceClock {
     if (beat.pass !== this.pass) this.begin(beat, t, now);
     const a = this.audio;
     if (this.phase === "wait") {
+      // R32 (R2 G2): while another voice holds the floor (a reaction, a relance, the student),
+      // the 2 s are not counted: the beat waits for the floor, then is said (never silent
+      // because another voice spoke first); at most FLOOR_WAIT_MS in all
+      if (!this.heard && this.on && floor.busy(this.holder) && now - this.firstWait < FLOOR_WAIT_MS) {
+        this.waitFrom = now;
+        return t;
+      }
       if (this.heard) this.phase = "play";
       else if (now - this.waitFrom >= VOICE_WAIT_MS) {
         // R32: said in the console (the next trial names the cause of a step without voice)
@@ -226,6 +235,7 @@ export class VoiceClock {
     a.volume = this.volume;
     this.phase = "wait";
     this.waitFrom = now;
+    this.firstWait = now;
     if (this.on) this.start();
   }
 

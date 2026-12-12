@@ -457,6 +457,8 @@ class LessonVoice:
             "words": [w.as_dict() for w in aligned] if aligned else None,
         }
 
+    INFLIGHT_WAIT_S = 1.5  # R32: `cached_beat` waits this long for a phrase being said
+
     async def cached_beat(self, say: str) -> dict | None:
         """R31: one beat from the cache only (never synthesized: no wait, no cost), as `beat`
         gives it; None when it is not cached (the browser shows its text instead)."""
@@ -475,6 +477,14 @@ class LessonVoice:
                     break
             if said is not None:
                 break
+        if said is None:
+            # R32 (R2 G3): being said now (the warm-up at the start of the lesson): waited for
+            # a little, never synthesized here
+            digest = fingerprint(self.spec, text)
+            pending = self.cache.inflight.get(digest)
+            if pending is not None:
+                with contextlib.suppress(TimeoutError):
+                    said = await asyncio.wait_for(asyncio.shield(pending), self.INFLIGHT_WAIT_S)
         if said is None:
             return None
         await self._served(text, "", digest, said)

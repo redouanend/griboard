@@ -160,6 +160,17 @@ router = APIRouter(prefix="/generation", tags=["generation"], dependencies=[Depe
 PLAFOND_TEXT = "On a beaucoup échangé : je continue la leçon."
 # I2: a failed decision is a fault, said as such: nothing is done and the lesson waits
 HAND_FAILED = "Je n'ai pas pu te répondre, un souci technique. Redis-le-moi quand tu veux."
+
+
+def not_in_production() -> None:
+    """R32 (R2 I1): the old paid routes no page calls any more (`/lecon`, the versions without
+    stream of `/suite` and `/intervention`, `/main`): 404 when ENV=production; kept for the
+    tests, the bench and `cli`. Never the routes of the lesson « au fil » the site uses."""
+    if get_settings().env.strip().lower() == "production":
+        raise HTTPException(404, "Not Found")
+
+
+OLD_ROUTE = [Depends(not_in_production)]
 log = logging.getLogger(__name__)
 
 
@@ -250,7 +261,7 @@ def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
     )
 
 
-@router.post("/lecon")
+@router.post("/lecon", dependencies=OLD_ROUTE)
 async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
     # B0b: limits, balance, daily cap; B0f: the start's minutes taken
     await temps_routes.start_check(http, uuid.uuid4().hex[:12])
@@ -1672,7 +1683,7 @@ def _normal_seconds(session: FilSession, step_id: str) -> float:
     return 0.0
 
 
-@router.post("/fil/{session_id}/suite")
+@router.post("/fil/{session_id}/suite", dependencies=OLD_ROUTE)
 async def fil_next(session_id: str, body: SuiteBody) -> dict:
     return await _next_answer(session_id, body)
 
@@ -2117,7 +2128,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
 _MINIS: dict[str, asyncio.Task] = {}
 
 
-@router.post("/fil/{session_id}/intervention", dependencies=[limit("intervention")])
+@router.post("/fil/{session_id}/intervention", dependencies=[*OLD_ROUTE, limit("intervention")])
 async def fil_intervene(session_id: str, body: HandBody) -> dict:
     """S13: the student intervenes; the exchange model chooses the answer: `orale` (said),
     `recentrer` (said, back to the lesson) or `tableau` (a sentence, then a mini-step written in
@@ -2973,7 +2984,7 @@ async def fil_intervention_cancel(session_id: str) -> dict:
     return {"cancelled": True}
 
 
-@router.post("/fil/{session_id}/main", dependencies=[limit("intervention")])
+@router.post("/fil/{session_id}/main", dependencies=[*OLD_ROUTE, limit("intervention")])
 async def fil_hand(session_id: str, body: HandBody) -> dict:
     """S12 raised hand; S13: the same path as any intervention."""
     return await fil_intervene(session_id, body)

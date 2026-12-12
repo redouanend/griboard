@@ -15,9 +15,27 @@ export interface Holder {
 /** R32: how long a phrase may take to start playing (loading) before it is taken as gone. */
 export const START_GRACE_MS = 4000;
 
-/** R32: `live` for a phrase played by `audio` since `since` (performance.now()). */
-export function playing(audio: { paused: boolean; ended: boolean }, since: number, now: () => number = () => performance.now()): () => boolean {
-  return () => !audio.ended && (!audio.paused || now() - since < START_GRACE_MS);
+/** R32 (R2 G2): a sound that plays without moving this long (the network stalled, no `ended`
+ * nor `error`) is taken as gone. */
+export const STALL_MS = 4000;
+
+/** R32: `live` for a phrase played by `audio` since `since` (performance.now()): not ended,
+ * playing (or still starting), and its time moved in the last STALL_MS. */
+export function playing(audio: { paused: boolean; ended: boolean; currentTime?: number }, since: number, now: () => number = () => performance.now()): () => boolean {
+  let last = audio.currentTime ?? 0;
+  let moved = since;
+  return () => {
+    const t = now();
+    const at = audio.currentTime ?? 0;
+    if (at !== last) {
+      last = at;
+      moved = t;
+    }
+    if (audio.ended) return false;
+    if (audio.paused) return t - since < START_GRACE_MS;
+    if (audio.currentTime === undefined) return true; // no time to watch
+    return t - moved < Math.max(STALL_MS, START_GRACE_MS);
+  };
 }
 
 export class VoiceFloor {
@@ -95,6 +113,20 @@ export class VoiceFloor {
     }
   }
 
+  // R32 (R2 G2): while a voice holds the floor, it is looked at each second: a phrase whose
+  // sound stalled or was paused unseen lets go even when nothing else asks for the floor
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private watch(): void {
+    if (this.timer !== undefined || typeof setInterval === "undefined") return;
+    this.timer = setInterval(() => {
+      this.prune();
+      if (!this.holders.size) {
+        clearInterval(this.timer);
+        this.timer = undefined;
+      }
+    }, 1000);
+  }
+
   /** R32: how many holders were let go because their voice was gone (journal, tests). */
   dropped = 0;
 
@@ -122,6 +154,7 @@ export class VoiceFloor {
       }
     }
     this.holders.add(holder);
+    this.watch();
     return () => {
       this.holders.delete(holder);
     };
@@ -142,6 +175,8 @@ export class VoiceFloor {
     this.student = false;
     this.cards = 0;
     this.dropped = 0;
+    clearInterval(this.timer);
+    this.timer = undefined;
   }
 
   /** How many voices hold the floor (at most one). */

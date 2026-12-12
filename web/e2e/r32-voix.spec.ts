@@ -97,3 +97,22 @@ for (const [gribou, paused] of [[true, false], [false, false], [true, true]] as 
     expect(all.filter((m) => m.what === "statut" && m.value === "paused" && m.step === next).length, log).toBe(0);
   });
 }
+
+// R32 (point 8, R2 G4): « Tu as besoin d'autre chose ? » answered by something else, the tutor
+// answers (no new plan): the question is asked once more, then the end card comes (before, the
+// board stayed open without end)
+test("R32: something else asked at the end: answered, asked again once, then the end card", async ({ page }) => {
+  test.setTimeout(300_000);
+  await fakeFil(page, { raw: await reservoir(page), decision: { reponse: "repondre", reprise: "auto" }, hand: "Le volume, c'est un tiers de B fois h." });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&deroule=expose");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 240_000 });
+  await page.waitForTimeout(1500); // « Tu as besoin d'autre chose ? » said (read without voice)
+  await bar(page).locator("input").fill("redis-moi le volume du cône");
+  await bar(page).locator('[data-action="send"]').click();
+  // the answer, then the question again (5 s of silence each), then the end card
+  await expect(page.getByTestId("end-stars")).toBeVisible({ timeout: 60_000 });
+  const sent = await page.evaluate(() => ((window as unknown as { __fil: { url: string }[] }).__fil ?? []).filter((c) => /intervention/.test(c.url)).length);
+  expect(sent).toBeGreaterThanOrEqual(1);
+});
