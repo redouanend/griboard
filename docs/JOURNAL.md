@@ -1385,3 +1385,15 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Réaction dite et montrée (bulle « Léa … ») avant de cocher le programme et d'avancer ; texte lu sans voix ; textes de secours (`lib/lesson/reaction.ts`).
 - Phrases `bonne` / `erreur` du tuteur préparées au début de la leçon.
 - Tests : pytest 2789 + 3 sautés, Vitest 1220, e2e `r31-choix` 4/4 (+ `r9`, `lecon-nouvelle`, `reponses`, `r27-retour`, `sg1-gribou`, `t4-zones`, `a3-fin`).
+
+## V1 (étude) — Parler d'abord, agir ensuite (12/12/2026, branche `v1-etude`)
+- Docs seulement : `docs/recherche/parler-d-abord.md`.
+- Inventaire : 29 champs de décision, ≈ 45 causes de refus ; indispensables : sécurité, cohérence du tableau, verdict du code.
+- Architecture : parole libre en flux (a) + actions en parallèle (b) + réparations du code ; retours du 12/12 traités un par un.
+- Modèles : Haiku pour (a) et (b), ≈ 0,0006 à 0,0008 $ par intervention ; Sonnet en escalade pour `replanifier`.
+- Plan : V2 (API, drapeau), V3 (navigateur), V4 (bascule et ménage).
+
+## R2 (revue) — Rien ne joue contre nous (12/12/2026, branche `r2-revue`)
+- Docs seulement : `docs/revue/R2.md` (grave, important, mineur, ralentit ou coûte, sécurité, sessions suggérées).
+- Les 5 plus graves : « je sais pas » sur trois chemins ; temps muets (parole prise > 2 s, `playPhrase` sans délai maximal) ; phrases de Gribou sans voix de secours et préchargement en LIVE ; fin de leçon et main ouverte bloquées ; vieilles routes payantes sans page, `/voix/reveil` jamais appelé.
+- Tests (état de base) : pytest 2789 + 3 sautés, ruff OK, Vitest 1220, eslint 0 erreur et 4 avertissements. Aucun appel réel.

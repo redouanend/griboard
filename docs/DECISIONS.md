@@ -717,3 +717,20 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Parler d'abord, agir ensuite** : le tuteur répond librement à voix haute tout de suite (en flux, comme un chatbot) ; les actions (tableau, retour d'étape, nouveau programme) sont décidées à part ; le code répare au lieu de refuser. Étude courte d'abord (`V1-etude`), puis 2 ou 3 sessions.
 - **STT1 lancé** : reconnaissance en flux, Soniox et Voxtral Realtime, parole seulement ; banc réel < 0,10 $ lancé par Redouane ; compte Soniox créé par Redouane.
 - **R32** : les bugs précis de l'essai, tout de suite.
+
+## 12/12, 6 h 25 — V1 validée
+
+- Haiku pour la parole (a) et les actions (b) ; Sonnet en escalade pour `replanifier` seulement.
+- Une mini-étape qui commence arrête la parole à la fin de la phrase en cours.
+- Phrases en cache `fait_*` pour annoncer les actions, 3 variantes par tuteur.
+- V2 lancée tout de suite (API seulement, derrière `INTERVENTION_MODE`, défaut `decision`) ; V3 après la fusion de R32 ; V4 après un essai V3 validé.
+
+## 12/12, 6 h 30 — revues
+
+- **R2 (maintenant)** : relecture complète « rien ne joue contre nous » : règles et contrôles qui se contredisent, fonctions qui se marchent dessus (voix, micro, pause, Gribou, tableau), restes de vieux comportements encore actifs, réglages incohérents. Rapport seulement (`docs/revue/R2.md`), pas de changement de code ; les corrections urgentes deviennent des sessions.
+- **N1 (plus tard, quand Redouane est content du produit, après V4)** : grand ménage : supprimer les doublons et le code mort, regrouper ce qui peut l'être, rendre le code lisible et réutilisable (découper `LessonScreen.tsx`, `LiveLoader.tsx`, `fil.py`, `judge.py`), sans changer le comportement (tests et bancs verts avant/après).
+
+## 12/12, 6 h 45 — suites de R2
+
+- Fin de leçon bloquée et fermeture en production des vieilles routes payantes : ajoutées à R32.
+- Les 9 phrases en cache jamais dites : retirées au ménage N1.
