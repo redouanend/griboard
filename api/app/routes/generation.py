@@ -47,7 +47,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -76,8 +76,10 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
-from app.generation import durable, fluidite, referent, sais_pas, traces
+from app.generation import actions as register
+from app.generation import durable, fluidite, referent, sais_pas, tour_parole, traces
 from app.generation import orders as direct
+from app.generation.actes import Acted
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -100,6 +102,7 @@ from app.generation.judge import (
     typed_question,
     unsaid,
 )
+from app.generation.parole import Context as SpeechContext
 from app.generation.presented import RESUME_QUESTION, PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
@@ -108,7 +111,7 @@ from app.generation.settle import exam_target, for_decision, other_notion_asked
 from app.logs import StartClock
 from app.providers.limits import Priority
 from app.providers.llm import get_llm
-from app.providers.registry import ModelSpec, get_registry
+from app.providers.registry import ModelSpec, Usage, get_registry
 from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
 from app.providers.voices import backup_voice, get_voices
@@ -135,6 +138,7 @@ from app.voice.tutors import (
     hello_text,
     missing_figure_text,
     next_text,
+    pick,
     start_texts,
 )
 from app.warm import starting as warming_paused
@@ -2318,6 +2322,303 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
 
 
+@router.post("/fil/{session_id}/intervention/parole", dependencies=[limit("intervention")])
+async def fil_intervene_speech(session_id: str, body: HandBody) -> StreamingResponse:
+    """V2 (« parler d'abord, agir ensuite », INTERVENTION_MODE=parole): the speech (a) and the
+    actions (b) decided in parallel, one JSON object per line:
+    {"type": "phrase", "text", "voice", "index"} each sentence to say, as soon as it is written
+    and filtered by the code (`reaction`: the code's cached reaction to a verdict it knows);
+    {"type": "actions", "tableau", "ecrire"} once (b) is known (the board acts, carried out at
+    the end of the sentence being said; `ecrire`: a mini-step begins, the speech stops at the
+    end of its sentence); {"type": "fin", …} the same fields as POST …/intervention, plus
+    `fait` (the cached phrase that announces the action done), `solution` (« je sais pas » a
+    second time: the solution of the step), `reparations`. {"type": "plafond"} past the cap;
+    409 while INTERVENTION_MODE is « decision »."""
+    session, generator = _fil(session_id)
+    settings = get_settings()
+    if settings.intervention_mode.strip().lower() != "parole":
+        raise HTTPException(409, "Chemin « parole » désactivé (INTERVENTION_MODE=decision).")
+    over = _intervention_gate(session, body.early)
+    call = session.intervention_calls
+    _wake(session_id)  # F1: the voice's connection opened while the model speaks
+    mini_before = _MINIS.get(session_id)
+    counted: list[bool] = []
+
+    async def lines():
+        if over is not None:
+            yield json.dumps(over, ensure_ascii=False) + "\n"
+            return
+        if _late(session, body):
+            yield json.dumps(_stale(session, body)) + "\n"
+            return
+        done = False
+        why = "coupée"
+        try:
+            async for line in answer():
+                yield json.dumps(line, ensure_ascii=False) + "\n"
+            done = True
+        except Exception as err:  # noqa: BLE001 - told to the browser
+            log.exception("intervention (parole) failed (%s)", session.id)
+            if counted:
+                session.exchanges = max(0, session.exchanges - 1)
+            reason = why = f"erreur {type(err).__name__}"
+            yield json.dumps({"type": "error", "reason": reason}) + "\n"
+        finally:
+            if not done:
+                task = _MINIS.get(session_id)
+                if task is not None and task is not mini_before:
+                    _MINIS.pop(session_id, None)
+                    task.cancel()
+                _log_cancelled(session, generator, body.after, why)
+
+    async def answer():
+        ctx, before = _speech_context(session, generator, body)
+        speech, acting, escalade = _speech_models(settings)
+        tutor = _session_tutor(session_id)
+        index = 0
+        reaction = _verdict_reaction(tutor, ctx)
+        if reaction is not None:
+            text, voice = reaction[0], await _cached_voice(session_id, reaction[0])
+            yield {"type": "phrase", "text": text, "voice": voice, "index": -1, "reaction": True}
+        outcome: tour_parole.Outcome | None = None
+        async for kind, value in tour_parole.run(
+            ctx, speech, acting, escalade, dont_know_before=before
+        ):
+            if kind == "phrase":
+                voice = await _spoken(session_id, f"intp{call}-{index}", value)
+                yield {"type": "phrase", "text": value, "voice": voice, "index": index}
+                index += 1
+            elif kind == "actions":
+                yield _actions_line(value, ctx)
+            else:
+                outcome = value
+        assert outcome is not None
+        if _late(session, body):  # C3: the student spoke again meanwhile: nothing applied
+            yield _stale(session, body)
+            return
+        await _log_speech(session, generator, body.after, outcome)
+        session.exchanges += 1
+        counted.append(True)
+        if not body.early:
+            session.cancelled_run = 0
+        found = outcome.decision
+        out = await _answered(
+            session_id, session, generator, body, speech[0], found, " ".join(outcome.said), True
+        )
+        entry = session.interventions[-1]
+        entry |= {
+            "chemin": "parole",
+            "reparations": list(outcome.repairs),
+            "parole_ms": dict(outcome.ms),  # V2: first sentence, end of (a), (b) known
+            "appels": outcome.calls,
+            "escalade": bool(outcome.acted and outcome.acted.escalated),
+            "actions_ok": bool(outcome.acted.ok) if outcome.acted else None,
+        }
+        if ctx.dont_know:  # R28: « je sais pas » counted at this question (the second: solution)
+            session.answers = [
+                *session.answers[-19:],
+                {
+                    "step": body.after,
+                    "text": body.text[:200],
+                    "verdict": "faux",
+                    "relance": " ".join(outcome.said)[:300],
+                },
+            ]
+        fait = await _fait(session_id, tutor, outcome.fait)
+        persist(session_id)  # R20: the decision applied: kept
+        yield {
+            **out,
+            "type": "fin",
+            "chemin": "parole",
+            "dit": " ".join(outcome.said) if found.ok else out["dit"],
+            "fait": fait,
+            "solution": outcome.solution,
+            "silence": outcome.silent,
+            "reparations": list(outcome.repairs),
+        }
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
+
+
+def _speech_models(settings: Settings):
+    """V2: (a) ROLE_PAROLE, (b) ROLE_ACTIONS and its escalation ROLE_ACTIONS_ESCALADE (None
+    when empty), each with its provider (the adaptation module)."""
+    registry = get_registry(settings)
+    override = settings.llm_provider.strip().lower()
+
+    def pair(name: str):
+        spec = registry.get(name)
+        return spec, get_llm(provider=spec.provider if override == "registre" else override)
+
+    escalade = settings.role_actions_escalade.strip()
+    return (
+        pair(settings.role_parole),
+        pair(settings.role_actions),
+        pair(escalade) if escalade else None,
+    )
+
+
+def _speech_context(
+    session: FilSession, generator: FilGenerator, body: HandBody
+) -> tuple[SpeechContext, int]:
+    """V2: what (a) and (b) receive (the same state presented as the decision path), and the
+    « je sais pas » already said at the question awaited (R28)."""
+    args = _decide_args(session, generator, body, None, None)
+    dont_know = _awaiting(session, body) and sais_pas.dont_know(body.text)
+    step = session.find_step(body.after)
+    hints = list(step.question.hints) if step is not None and step.question is not None else []
+    ctx = SpeechContext(
+        heard=body.text,
+        statement=args["statement"],
+        plan=args["plan"],
+        step_title=args["step_title"],
+        sentence=body.sentence,
+        mode=args["mode"],
+        board=args["board"],
+        state=args["state"],
+        tone=generator.tone,
+        openings=list(session.openings),
+        dont_know=dont_know,
+        hints_given=sais_pas.hints_given(session.answers, body.after) if dont_know else [],
+        hints=hints,
+    )
+    before = sais_pas.count_before(session.answers, body.after) if dont_know else 0
+    return ctx, before
+
+
+def _session_tutor(session_id: str) -> Tutor | None:
+    """The tutor of the lesson (its cached phrases), the default one when not told."""
+    meta = _META.get(session_id) or {}
+    tutor = meta.get("tutor") or {}
+    return get_tutors(get_settings()).get(tutor.get("id") if isinstance(tutor, dict) else None)
+
+
+_REACTIONS = {"juste": "bonne", "presque": "presque", "faux": "erreur"}
+
+
+def _verdict_reaction(tutor: Tutor | None, ctx: SpeechContext) -> tuple[str, str] | None:
+    """V2: the code's verdict of the student's answer, said first by a cached phrase (R31);
+    the speech goes on knowing it (never « je sais pas »: its own path)."""
+    known = ctx.state.verdict if ctx.state is not None else ""
+    situation = _REACTIONS.get(known)
+    if tutor is None or situation is None or ctx.dont_know:
+        return None
+    variants = tutor.relances.get(situation, ())
+    if not variants:
+        return None
+    return variants[pick(len(variants), None)], situation
+
+
+async def _cached_voice(session_id: str, text: str) -> dict | None:
+    """A cached phrase in the lesson's voice, from the cache only (never synthesized now)."""
+    voice = _VOICE.get(session_id)
+    if voice is None or not voice.enabled:
+        return None
+    try:
+        return await voice.cached_beat(text)
+    except Exception:  # noqa: BLE001 - its text is shown anyway
+        return None
+
+
+async def _fait(session_id: str, tutor: Tutor | None, situation: str) -> dict | None:
+    """V2: the cached phrase of the tutor that announces the action done (`fait_*`)."""
+    if not situation or tutor is None:
+        return None
+    variants = tutor.relances.get(situation, ())
+    if not variants:
+        return None
+    i = pick(len(variants), None)
+    text = variants[i]
+    return {"cle": f"{situation}.{i}", "text": text, "voice": await _cached_voice(session_id, text)}
+
+
+def _actions_line(acted: Acted, ctx: SpeechContext) -> dict:
+    """V2: the board acts known before the speech ends (carried out at the end of the sentence
+    being said) and the mini-step that begins (`ecrire`)."""
+    actes = acted.actes
+    if actes.refus:
+        return {"type": "actions", "tableau": [], "ecrire": None, "refus": True}
+    acts = [
+        register.Act(nom=a.nom, cible=a.cible, valeur=a.valeur, etape=a.etape)
+        for a in actes.tableau
+        if a.nom != "ecrire"
+    ]
+    kept, _ = register.check(acts, register.context_of(ctx.state))
+    write = actes.writes
+    return {
+        "type": "actions",
+        "tableau": register.board_acts(kept),
+        "ecrire": {"quoi": write.quoi, "type": write.type} if write is not None else None,
+        "refus": False,
+    }
+
+
+@dataclass
+class _Spent:
+    """One call of the speech path, for the cost journal (`_log_exchange` reads these)."""
+
+    usage: Usage
+    cost_usd: float
+    latency_s: float
+    ok: bool
+    cause: str = ""
+    notes: list[str] = field(default_factory=list)
+
+
+async def _log_speech(
+    session: FilSession, generator: FilGenerator, step: str, outcome: tour_parole.Outcome
+) -> None:
+    """V2: the calls of the turn in the cost journal, each with its model."""
+    registry = get_registry(get_settings())
+    spoken, acted = outcome.speech, outcome.acted
+    if spoken is not None:
+        spec = registry.get(spoken.model) if spoken.model else None
+        if spec is not None:
+            spent = _Spent(spoken.usage, spoken.cost_usd, spoken.latency_s, spoken.ok, spoken.cause)
+            await _log_exchange(session, generator, spec, step, "intervention:parole", spent)
+    if acted is not None and acted.calls:
+        esc = acted.escalation
+        if esc is not None:  # Haiku first, then the escalation
+            esc_spec, esc_usage, esc_cost = esc
+            first = _Spent(
+                _minus_usage(acted.usage, esc_usage),
+                round(acted.cost_usd - esc_cost, 6),
+                acted.latency_s,
+                True,
+            )
+            await _log_exchange(
+                session,
+                generator,
+                registry.get(get_settings().role_actions),
+                step,
+                "intervention:actions",
+                first,
+            )
+            spent = _Spent(esc_usage, round(esc_cost, 6), acted.latency_s, acted.ok, acted.cause)
+            await _log_exchange(
+                session, generator, esc_spec, step, "intervention:actions_escalade", spent
+            )
+        else:
+            spec = registry.get(acted.model) if acted.model else None
+            if spec is not None:
+                spent = _Spent(
+                    acted.usage,
+                    acted.cost_usd,
+                    acted.latency_s,
+                    acted.ok,
+                    acted.cause,
+                    [f"actions: {n}" for n in acted.notes][:6],
+                )
+                label = "intervention:actions" + ("_escalade" if acted.escalated else "")
+                await _log_exchange(session, generator, spec, step, label, spent)
+
+
+def _minus_usage(a: Usage, b: Usage) -> Usage:
+    from dataclasses import fields as dc_fields
+
+    return Usage(**{f.name: getattr(a, f.name) - getattr(b, f.name) for f in dc_fields(Usage)})
+
+
 async def _answered(
     session_id: str,
     session: FilSession,
@@ -2326,13 +2627,17 @@ async def _answered(
     spec,
     found: Decision,
     said_first: str = "",
+    logged: bool = False,
 ) -> dict:
-    """S13: what is done with the decision (said, refocus, a mini-step) and its answer."""
+    """S13: what is done with the decision (said, refocus, a mini-step) and its answer.
+    V2: `logged`, its calls already in the cost journal (the speech and the actions apart)."""
     settings = get_settings()
-    if found.failed is not None:  # S13ze: the first attempt failed: logged with its cause
+    if (
+        not logged and found.failed is not None
+    ):  # S13ze: the first attempt failed: logged with its cause
         await _log_exchange(session, generator, spec, body.after, "intervention", found.failed)
         await _log_exchange(session, generator, spec, body.after, "intervention:essai_2", found)
-    else:
+    elif not logged:
         await _log_exchange(session, generator, spec, body.after, "intervention", found)
     if first := opening(found):  # I2: to vary the next answers' openings
         session.openings.append(first)

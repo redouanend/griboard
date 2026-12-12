@@ -84,6 +84,10 @@ plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en pl
 recommence = ["D'accord, je te le réécris.", "Je le reprends tranquillement.", "Pas de souci, je le refais."]
 # R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
 autre_chose = ["Tu as besoin d'autre chose ?", "Avant de finir : tu as besoin d'autre chose ?", "Voilà pour ce tableau. Tu as besoin d'autre chose ?"]
+# V2: the cached phrase that announces an action done (the speech never announces one)
+fait_ecrire = ["Je te l'écris au tableau, regarde.", "Je l'écris tranquillement au tableau.", "Regarde, je te l'écris."]
+fait_retour = ["On revient à cette étape, doucement.", "D'accord, on reprend cette étape.", "On y retourne ensemble."]
+fait_programme = ["D'accord, je change le programme.", "Je prépare un nouveau programme pour toi.", "On change de programme, tranquillement."]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -138,6 +142,10 @@ plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en pl
 recommence = ["C'est reparti, je le refais !", "Hop, je te le réécris !", "Allez, on le refait !"]
 # R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
 autre_chose = ["Et voilà ! Tu as besoin d'autre chose ?", "On a fait le tour ! Tu as besoin d'autre chose ?", "Bien joué ! Tu as besoin d'autre chose ?"]
+# V2: the cached phrase that announces an action done (the speech never announces one)
+fait_ecrire = ["Je te l'écris au tableau !", "Hop, je l'écris !", "Regarde, je te l'écris !"]
+fait_retour = ["Hop, on revient à cette étape !", "On y retourne !", "Retour à cette étape !"]
+fait_programme = ["Nouveau programme !", "OK, je change le programme !", "C'est parti pour un nouveau programme !"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -192,6 +200,10 @@ plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en pl
 recommence = ["Je le réécris.", "Je le refais.", "D'accord, je le reprends."]
 # R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
 autre_chose = ["Tu as besoin d'autre chose ?", "C'est fini pour ce tableau. Tu as besoin d'autre chose ?", "Voilà. Tu as besoin d'autre chose ?"]
+# V2: the cached phrase that announces an action done (the speech never announces one)
+fait_ecrire = ["Je l'écris au tableau.", "Je te l'écris.", "Regarde le tableau, je l'écris."]
+fait_retour = ["On revient à cette étape.", "Je reprends cette étape.", "Retour à cette étape."]
+fait_programme = ["Je change le programme.", "Nouveau programme.", "D'accord, on change de programme."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -246,6 +258,10 @@ plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en pl
 recommence = ["Je le réécris.", "Reprenons-le.", "D'accord, je le refais."]
 # R28 (retour 12): before the board closes; « non » or 5 s of silence: the end
 autre_chose = ["Tu as besoin d'autre chose ?", "Nous avons terminé. Tu as besoin d'autre chose ?", "Voilà qui est fait. Tu as besoin d'autre chose ?"]
+# V2: the cached phrase that announces an action done (the speech never announces one)
+fait_ecrire = ["Je l'écris au tableau.", "Écrivons-le au tableau.", "Je te l'écris, regarde."]
+fait_retour = ["Revenons à cette étape.", "On reprend cette étape.", "Je reviens à cette étape."]
+fait_programme = ["Je change le programme.", "Établissons un nouveau programme.", "D'accord, nouveau programme."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

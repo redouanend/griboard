@@ -121,6 +121,14 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # V2 (parler d'abord): the path of an intervention. "decision" (default): one JSON
+    # decision (POST …/intervention, …/flux); "parole": the speech (a) and the actions (b) in
+    # parallel (POST …/intervention/parole). Nothing changes until it is switched.
+    intervention_mode: str = "decision"
+    role_parole: str = "haiku"  # V2 (a): the free speech, streamed
+    role_actions: str = "haiku"  # V2 (b): the small JSON of the actions
+    # V2: (b) decided again by this model only for a new programme (`replanifier`); empty: none
+    role_actions_escalade: str = "sonnet"
     # D2: a figure too damaged by the last resort (R11) is drawn again by one short call of
     # this model (1 500 tokens at most); empty: the figure goes whole (« sans dessin »)
     role_figure: str = "haiku"
