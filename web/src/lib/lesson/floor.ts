@@ -6,6 +6,36 @@
 
 export interface Holder {
   stop: () => void;
+  /** R32: the voice still plays (or is starting). A holder whose sound was paused or ended
+   * without its end being seen (paused by the browser) no longer holds the floor: before, it
+   * held it for ever and every beat of the steps went on without sound. */
+  live?: () => boolean;
+}
+
+/** R32: how long a phrase may take to start playing (loading) before it is taken as gone. */
+export const START_GRACE_MS = 4000;
+
+/** R32 (R2 G2): a sound that plays without moving this long (the network stalled, no `ended`
+ * nor `error`) is taken as gone. */
+export const STALL_MS = 4000;
+
+/** R32: `live` for a phrase played by `audio` since `since` (performance.now()): not ended,
+ * playing (or still starting), and its time moved in the last STALL_MS. */
+export function playing(audio: { paused: boolean; ended: boolean; currentTime?: number }, since: number, now: () => number = () => performance.now()): () => boolean {
+  let last = audio.currentTime ?? 0;
+  let moved = since;
+  return () => {
+    const t = now();
+    const at = audio.currentTime ?? 0;
+    if (at !== last) {
+      last = at;
+      moved = t;
+    }
+    if (audio.ended) return false;
+    if (audio.paused) return t - since < START_GRACE_MS;
+    if (audio.currentTime === undefined) return true; // no time to watch
+    return t - moved < Math.max(STALL_MS, START_GRACE_MS);
+  };
 }
 
 export class VoiceFloor {
@@ -63,6 +93,43 @@ export class VoiceFloor {
     return this.student;
   }
 
+  /** R32: the holders whose voice is gone (paused or ended unseen) are let go. */
+  private prune(): void {
+    for (const h of [...this.holders]) {
+      let alive = true;
+      try {
+        alive = h.live ? h.live() : true;
+      } catch {
+        alive = false;
+      }
+      if (alive) continue;
+      this.holders.delete(h);
+      this.dropped += 1;
+      try {
+        h.stop(); // its promise resolves: nothing waits for it any more
+      } catch {
+        /* gone */
+      }
+    }
+  }
+
+  // R32 (R2 G2): while a voice holds the floor, it is looked at each second: a phrase whose
+  // sound stalled or was paused unseen lets go even when nothing else asks for the floor
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private watch(): void {
+    if (this.timer !== undefined || typeof setInterval === "undefined") return;
+    this.timer = setInterval(() => {
+      this.prune();
+      if (!this.holders.size) {
+        clearInterval(this.timer);
+        this.timer = undefined;
+      }
+    }, 1000);
+  }
+
+  /** R32: how many holders were let go because their voice was gone (journal, tests). */
+  dropped = 0;
+
   /** `holder` starts speaking: every other voice stops. Returns the release. */
   claim(holder: Holder): () => void {
     const card = this.cardHolders.has(holder);
@@ -87,6 +154,7 @@ export class VoiceFloor {
       }
     }
     this.holders.add(holder);
+    this.watch();
     return () => {
       this.holders.delete(holder);
     };
@@ -94,6 +162,7 @@ export class VoiceFloor {
 
   /** Another voice than `holder` holds the floor. */
   busy(holder?: Holder): boolean {
+    this.prune();
     const card = !!holder && this.cardHolders.has(holder);
     if ((this.student || this.cards > 0) && !card) return true;
     for (const h of this.holders) if (h !== holder) return true;
@@ -105,6 +174,9 @@ export class VoiceFloor {
     this.holders.clear();
     this.student = false;
     this.cards = 0;
+    this.dropped = 0;
+    clearInterval(this.timer);
+    this.timer = undefined;
   }
 
   /** How many voices hold the floor (at most one). */

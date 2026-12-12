@@ -1416,3 +1416,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Coût : `/flux/fin` → `/cout` `stt_flux`, `/admin` « minutes envoyées ».
 - Revue R2 (I1) : `/voix/reveil` appelé au début de parole.
 - Tests : `test_stt1_flux.py` 14, `test_stt1_admin.py` 1, Vitest `lib/micro` 15, e2e `stt1-flux` 1/1 (+ `micro`, `s13y`, `lecon-nouvelle`, `reponses`, `b0h-admin`).
+
+## R32 — bugs de l'essai du 12/12 à 5 h 55 (branche `r32-essai`)
+- Voix des étapes : une phrase de Gribou mise en pause par le navigateur gardait la parole pour toujours (reproduit en e2e) ; la parole lâche les voix en pause, finies ou calées ; un temps attend la parole au lieu de passer muet.
+- Gribou « cache seul » : empreinte du texte écrit (CLI) contre texte dit (route) ; les deux formes cherchées, voix de secours, synthèse en cours attendue.
+- « Je sais pas » marqué `sais_pas` (jamais « Pas tout à fait ») ; « l'étape une », « la une », « la première » ; retour à une étape = ordre même après une vérification.
+- « Plutôt la double dérivée » : question de précision acceptée (plus de « souci technique »).
+- `/admin` 503 clair sans migration ; fin de leçon reposée une fois puis carte ; vieilles routes payantes 404 en production.
+- Tests : pytest 2848, Vitest 1249, banc 78/78, e2e `r32-voix` 4/4 et 6 fichiers voisins verts.

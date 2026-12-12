@@ -57,7 +57,8 @@ const PATTERNS: [OrderName, "" | "oui" | "non", string][] = [
   ["sous_titres", "oui", "(?:(?:mets|met|remets|affiche|afficher|active|activer|montre)(?: les| des)? )?sous titres?(?: oui)?"],
   ["plein_ecran", "non", "(?:quitte|quitter|sors|sortir|enleve|enlever|retire|ferme|desactive|coupe)(?: le| du)? plein ecran|pas de plein ecran|plein ecran non"],
   ["plein_ecran", "oui", "(?:(?:mets|met|passe|passer|active|activer|ouvre)(?: le| en)? )?(?:en )?plein ecran"],
-  ["etape", "", `${GO}(?: a| au)?(?: l| la)? etape ${NUM}(?: depuis le debut| du debut)?|${GO}(?: a| au)? la ${ORD} etape(?: depuis le debut| du debut)?|(?:recommence|recommencer|refais|refaire|reprends|reprend)(?: l| cette| la meme) etape(?: depuis le debut| du debut)?|(?:recommence|recommencer)(?: depuis le debut| du debut)?`],
+  // R32 (trial of 12/12): « l'étape numéro une », « la une », « la première » (no « étape »)
+  ["etape", "", `${GO}(?: a| au)?(?: l| la)? etape(?: numero| n)? ${NUM}(?: depuis le debut| du debut)?|${GO}(?: a| au)? la ${ORD}(?: etape)?(?: depuis le debut| du debut)?|${GO}(?: a| au)? la ${NUM}(?: depuis le debut| du debut)?|(?:recommence|recommencer|refais|refaire|reprends|reprend)(?: l| cette| la meme) etape(?: depuis le debut| du debut)?|(?:recommence|recommencer)(?: depuis le debut| du debut)?`],
   ["redessiner", "", REDRAW],
   ["precedente", "", "(?:(?:reviens|revenir|retourne|retourner|va|vas|on revient|on retourne|repasse|recule)(?: a)?(?: l| la)? (?:etape precedente|etape d avant|precedente))|etape precedente|l etape d avant|precedent|precedente"],
   ["suivante", "", "(?:(?:passe|passons|passer|on passe|va|vas|aller|allons|on va)(?: a)?(?: l| la)? (?:etape suivante|suite|suivante))|etape suivante|suivant|suivante|la suite"],

@@ -48,7 +48,9 @@ async def test_tour_phrases_are_cached_once(tmp_path: Path) -> None:
     inner = CountingTTS()
     args = argparse.Namespace(tuteur="gribou", budget=0.10, sortie=tmp_path, simule=True)
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
-    assert set(GRIBOU.tour.values()) <= set(inner.calls)
+    from app.voice.speech import spoken_text  # R32: as the routes say them
+
+    assert {spoken_text(t) for t in GRIBOU.tour.values()} <= set(inner.calls)
     first = len(inner.calls)
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
     assert len(inner.calls) == first

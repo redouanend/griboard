@@ -188,7 +188,11 @@ export async function fetchBoard(fetcher: typeof fetch = fetch): Promise<Answer>
   try {
     const res = await fetcher(apiPath("admin/tableau"), { credentials: "same-origin", cache: "no-store" });
     if (res.ok) return { ok: true, board: (await res.json()) as Board };
-    return { ok: false, message: res.status === 401 || res.status === 403 ? "Page réservée." : `Erreur ${res.status}.` };
+    if (res.status === 401 || res.status === 403) return { ok: false, message: "Page réservée." };
+    // R32: the database not up to date (a migration not applied): the API says what to do
+    const body = (await res.json().catch(() => null)) as { code?: unknown; detail?: unknown } | null;
+    if (body?.code === "migration" && typeof body.detail === "string") return { ok: false, message: body.detail };
+    return { ok: false, message: `Erreur ${res.status}.` };
   } catch {
     return { ok: false, message: "L'API ne répond pas." };
   }

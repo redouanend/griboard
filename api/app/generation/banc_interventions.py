@@ -1066,6 +1066,28 @@ R28_CASES: list[Case] = [
 ]
 CASES += R28_CASES
 
+# R32 (trial of 12/12 at 5 h 55): « c'est bon, explique-moi plutôt la double dérivée » in the
+# middle of a step: the question of precision was refused twice (« autre notion demandée »),
+# then « un souci technique »
+R32_CASES: list[Case] = [
+    Case(
+        "r32-plutot-derivee-double",
+        "deux_sens",
+        "c'est bon, explique-moi plutôt la double dérivée",
+        Expect(resume=("attendre",), mentions=("seconde",), once=True),
+        [
+            _d(
+                "Tu veux la dérivée seconde, ou la dérivée de la fonction double ?",
+                intentions=["demande_action"],
+                reponse="preciser",
+                reprise="attendre",
+                reponses_rapides=["La dérivée seconde", "La fonction double"],
+            ),
+        ],
+    ),
+]
+CASES += R32_CASES
+
 # R29 (banc réel R28 du 12/12 à 2 h): the decisions the real model gave, refused or asked
 # again for nothing; the replies take up the model's (the first decisions were not logged:
 # rebuilt from the cause and the answer kept)

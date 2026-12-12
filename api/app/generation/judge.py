@@ -396,6 +396,9 @@ class Judgement:
     # R28: the answer explained now (« je sais pas » a second time, or no new hint left): the
     # browser shows the solution and goes on, whatever the wrong answers counted
     fin: bool = False
+    # R32 (trial of 12/12): « je sais pas »: the browser never says its cached « Pas tout à
+    # fait » for it (a hint is coming, or the answer), even when the relance has no sound
+    sais_pas: bool = False
 
     def public(self) -> dict[str, Any]:
         out = {
@@ -407,6 +410,8 @@ class Judgement:
         }
         if self.fin:
             out["fin"] = True
+        if self.sais_pas:
+            out["sais_pas"] = True
         return out
 
 
@@ -665,7 +670,7 @@ async def judge(
     (never one of `hints_given`, the relances already said), from the second time
     (`unknown_before`) the answer explained (`fin`: the solution is shown, the lesson goes on)."""
     if sais_pas.dont_know(given):
-        return await _dont_know(
+        found = await _dont_know(
             question,
             given,
             statement=statement,
@@ -677,6 +682,8 @@ async def judge(
             before=unknown_before,
             given_hints=list(hints_given or []),
         )
+        found.sais_pas = True
+        return found
     found = by_code(question, given)
     if found is not None:
         return found
@@ -1129,7 +1136,15 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
     if out.forme == "orale" and out.reponse != "taire" and asks(out):
         if out.reprise in ("auto", "replanifier"):
             return f"question posée avec la reprise {out.reprise}"
-    if heard and other_notion_asked(heard) and out.reprise != "replanifier":
+    # R32 (trial of 12/12, « c'est bon, explique-moi plutôt la double dérivée »: refused twice,
+    # « un souci technique »): a question of precision on a request with two meanings asks
+    # first; the new plan comes with the student's answer
+    if (
+        heard
+        and other_notion_asked(heard)
+        and out.reprise != "replanifier"
+        and not (demandes.asks_back(out) and out.reprise == "attendre")
+    ):
         # R10 (feedback 68): another notion asked is never put off to another board
         return "autre notion demandée : même tableau, reprise replanifier avec plan et titre"
     known = state.verdict if state is not None else ""

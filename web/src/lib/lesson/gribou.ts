@@ -4,7 +4,7 @@
 // verdict it reacts in a few words (cached); then the tutor says the rest (what is missing, the
 // hint, the solution, the lesson), never a second « Bravo ».
 // Off, or in Exposé: the tutor asks and reacts, as in S12.
-import { floor } from "./floor";
+import { floor, playing } from "./floor";
 import type { GribouAsked } from "./gribou-turn";
 import { SaidKeys } from "./tutors";
 import type { Verdict, VerdictPlan } from "./answer-flow";
@@ -107,14 +107,20 @@ export class Speaker {
         if (this.done !== done) return;
         this.done = null;
         release();
-        this.audio.onended = this.audio.onerror = this.audio.onplaying = null;
+        this.audio.onended = this.audio.onerror = this.audio.onplaying = this.audio.onpause = null;
         resolve(ok);
       };
       this.done = done;
-      release = floor.claim({ stop: () => this.stop() }); // S13r: one voice at a time
+      // S13r: one voice at a time; R32: a phrase paused from outside lets the floor go
+      release = floor.claim({ stop: () => this.stop(), live: playing(this.audio, performance.now()) });
       this.audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
       this.audio.onended = () => done(true);
       this.audio.onerror = () => done(false);
+      // R32 (as S13zf for the tutor's phrases): paused from outside (the browser), the phrase is
+      // over and the floor given back; else no voice of the steps until the page is loaded again
+      this.audio.onpause = () => {
+        if (this.audio.paused && this.done === done) done(this.audio.ended); // not a cut (R17)
+      };
       this.audio.src = url;
       this.audio.play().catch(() => done(false));
     });

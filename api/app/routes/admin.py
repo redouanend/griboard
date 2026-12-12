@@ -15,6 +15,7 @@ Days and months are those of Europe/Paris. The margin (euros) = revenue net of t
 Stripe fees − social contributions − cost (ADMIN_* settings, app/config.py).
 """
 
+import logging
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -41,6 +42,7 @@ from app.providers.tts import credit_alerts
 from app.routes.comptes import Db, Who, need
 from app.routes.temps import admins
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["admin"])
 
 WINDOWS = ("jour", "mois", "total")
@@ -317,12 +319,50 @@ def _iso(value: datetime | None) -> str | None:
     return aware(value).isoformat() if value is not None else None
 
 
+MIGRATION_HINT = (
+    "La base n'est pas à jour (une table ou une colonne manque : {what}). "
+    "Applique les migrations : cd api; uv run alembic upgrade head, puis recharge /admin."
+)
+
+
+def missing_schema(err: Exception) -> str | None:
+    """R32: what is missing when a query fails because a migration was not applied (a table or
+    a column unknown to the database: SQLite and Postgres), else None."""
+    text = str(getattr(err, "orig", None) or err)
+    for mark in (
+        "no such table",
+        "no such column",
+        "does not exist",
+        "UndefinedTable",
+        "UndefinedColumn",
+    ):
+        if mark.lower() in text.lower():
+            return text.splitlines()[0][:160]
+    return None
+
+
 @router.get("/admin/tableau")
 async def admin_board(db: Db, who: Who) -> JSONResponse:
     student = need(who)
     settings = get_settings()
     if student.email.lower() not in admins(settings):
         raise HTTPException(403, "Accès réservé.")
+    from sqlalchemy.exc import DBAPIError
+
+    try:
+        return await _admin_board(db, settings)
+    except DBAPIError as err:
+        # R32 (trial of 12/12: a 500 when migration 0021 was not applied): a clear message
+        what = missing_schema(err)
+        if what is None:
+            raise
+        log.warning("admin: database not up to date: %s", what)
+        return JSONResponse(
+            {"detail": MIGRATION_HINT.format(what=what), "code": "migration"}, status_code=503
+        )
+
+
+async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
     await flush_ledgers()  # the cost records that wait (the database was away) first
     moment = now()
     starts = {"jour": temps.paris_midnight(moment), "mois": paris_month_start(moment)}

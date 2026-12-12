@@ -2160,7 +2160,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return falseAlarm();
     }
     // R19: a simple order (the whole sentence), never the answer to a question or a check
-    const order = direct && !checking && !again && !verify && !typedAsk && !(p.waiting && !!question && !asking) && live?.onOrder ? matchOrder(text) : null;
+    // R32 (trial of 12/12): « retourne à l'étape une » is never an answer: a going back to a
+    // step is an order also after a check (« C'est plus clair ? ») or at a question
+    const found = direct && !again && !verify && !typedAsk && live?.onOrder ? matchOrder(text) : null;
+    const goesBack = found?.ordre === "etape" || found?.ordre === "precedente";
+    const order = found && (goesBack || (!checking && !(p.waiting && !!question && !asking))) ? found : null;
     if (order) {
       oralTimes.note({ ordre: order.ordre }); // Q1
       return void runOrder(order, text);
@@ -2313,15 +2317,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // R28 (retour 12): « Tu as besoin d'autre chose ? » before the board closes (live lessons):
   // « non » or 5 s of silence: the end; anything else: an intervention (the plan may go on)
   const endAsked = useRef(false);
-  useEffect(() => {
-    if (!started) return;
-    if (!p.ended) {
-      endAsked.current = false; // the lesson went on (a new plan): asked again at its end
-      return;
-    }
-    if (!live) return;
-    if (!hooks.current?.onRelance || endAsked.current) return void liveEnded?.(); // S13k
-    endAsked.current = true;
+  // R32 (R2 G4): asked again once after the tutor answered something else (no new plan), then
+  // the end: before, the card « Tableau terminé » never came
+  const endRounds = useRef(0);
+  const endWaits = useRef(false); // an answer to « Tu as besoin d'autre chose ? » is being answered
+  const askAnythingElse = () => {
     void (async () => {
       await say("autre_chose");
       const answer = await awaitCheck(END_SILENCE_MS);
@@ -2330,9 +2330,30 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         return void liveEnded?.();
       }
       checkAsked.current = END_QUESTION; // the decision knows what this answers
+      endWaits.current = true;
       sendHand(answer, true, answer);
     })();
+  };
+  useEffect(() => {
+    if (!started) return;
+    if (!p.ended) {
+      endAsked.current = false; // the lesson went on (a new plan): asked again at its end
+      endRounds.current = 0;
+      endWaits.current = false;
+      return;
+    }
+    if (!live) return;
+    if (!hooks.current?.onRelance || endAsked.current) return void liveEnded?.(); // S13k
+    endAsked.current = true;
+    askAnythingElse();
   }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
+  useEffect(() => {
+    if (hand !== "" || !endWaits.current || !p.ended) return;
+    endWaits.current = false;
+    if (endRounds.current >= 1) return void liveEnded?.();
+    endRounds.current += 1;
+    askAnythingElse();
+  }, [hand]); // eslint-disable-line react-hooks/exhaustive-deps -- when the answer is over
   useEffect(() => {
     sendHandRef.current = (heard) => {
       typedOrder.current = false; // D4: said at the microphone
