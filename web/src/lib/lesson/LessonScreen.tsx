@@ -79,7 +79,7 @@ import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, NOTICE_MS, settingNotice } from "./intervene";
-import { END_QUESTION, END_SILENCE_MS, PRACTICE_QUESTION, PRACTICE_QUICK, endAnswer, practiceAnswer } from "./fin";
+import { END_QUESTION, END_SILENCE_MS, PRACTICE_QUESTION, PRACTICE_QUICK, endAnswer, practiceReply } from "./fin";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
 import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
@@ -222,8 +222,10 @@ export interface LiveHooks {
    * the API gave it back (the lesson then goes back to `from`). */
   onPlanBack?: (from: string, before: string[]) => Promise<boolean>;
   /** X1: « oui » to the practice exercise offered at the end of the board: the API adds its
-   * steps to the plan (the lesson goes on); false when it could not. */
-  onPractice?: () => Promise<boolean>;
+   * steps to the plan (the lesson goes on); false when it could not. X1b: `wish`, the student's
+   * words after the yes (« oui, mais plus difficile » → « plus difficile »), a datum for the
+   * statement; in « J'écoute » the lesson goes on in « Je participe ». */
+  onPractice?: (wish: string) => Promise<boolean>;
 }
 
 /** V3: what the lesson screen does while the speech path speaks: the sentence being said shown
@@ -259,6 +261,7 @@ export interface HandReply {
   spoken?: boolean; // V3: said sentence by sentence already (speech path): no voice, no reading time
   solution?: boolean; // V3: « je sais pas » a second time: the answer explained, the solution shown
   practice?: "oui" | "non"; // X1: the answer to the practice exercise offered, read by the API's code (step 0)
+  practiceWish?: string; // X1b: the student's words after the yes (« plus difficile »)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -2180,7 +2183,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // R12: `typedAsk`: a question typed in the answer box of « À toi » (pinned « Ta question »)
   // R19: `direct` false: never taken as a direct order (the API could not carry it out)
   // X1: the answer to the practice exercise offered, read by the API's code (set below)
-  const practiceHand = useRef<(found: "oui" | "non") => void>(() => undefined);
+  const practiceHand = useRef<(found: "oui" | "non", wish?: string) => void>(() => undefined);
   const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false, direct = true) => {
     const h = handPlan.current;
     const resuming = checkAsked.current === RESUME_QUESTION; // R18: the answer to « On reprend ? »
@@ -2284,7 +2287,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           setHandReply("");
           handNow.current = "open";
           closeHand(false);
-          return void practiceHand.current(r.practice);
+          return void practiceHand.current(r.practice, r.practiceWish ?? "");
         }
         if (resuming && (r.resume === "go" || r.resume === "hold")) {
           // R18: « oui » closes the page and the lesson goes on; « non » keeps it open, quiet
@@ -2413,18 +2416,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // (and again after each exercise, without a fixed limit): « oui » (voice, quick answer, click)
   // adds its steps to the plan and the lesson goes on; « non » or silence: « Tu as besoin
   // d'autre chose ? »; « arrête » / « c'est bon »: the end; anything else: an intervention
-  const answerPractice = async (found: "oui" | "non") => {
+  // X1b (DECISIONS 12/12 23 h 25): « oui, mais plus difficile » is a yes, its wish sent with it;
+  // « oui » in « J'écoute »: the lesson goes on in « Je participe » (told as a mode change)
+  const answerPractice = async (found: "oui" | "non", wish = "") => {
     setQuickHand(null);
-    if (found === "oui" && (await Promise.resolve(live?.onPractice?.()).catch(() => false))) {
+    const listening = live?.mode === "expose";
+    if (found === "oui" && (await Promise.resolve(live?.onPractice?.(wish)).catch(() => false))) {
+      if (listening) showNotice(settingNotice("mode", "interactif"));
       p.setPlaying(true); // the lesson goes on with the exercise (played once its steps come)
       return;
     }
     askAnythingElse();
   };
   useEffect(() => {
-    practiceHand.current = (found) => {
+    practiceHand.current = (found, wish) => {
       endWaits.current = false; // answered: « autre chose » is asked by `answerPractice` only
-      void answerPractice(found);
+      void answerPractice(found, wish);
     };
   });
   const offerPractice = () => {
@@ -2433,7 +2440,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setQuickHand(PRACTICE_QUICK);
       const answer = await awaitCheck(END_SILENCE_MS);
       setQuickHand(null);
-      const found = practiceAnswer(answer);
+      const { found, wish } = practiceReply(answer); // X1b: « oui mais plus dur »: a yes
       if (found === "fin") {
         closeHand(false);
         return void liveEnded?.();
@@ -2444,7 +2451,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         return void sendHand(answer, true, answer);
       }
       closeHand(false);
-      void answerPractice(found);
+      void answerPractice(found, wish);
     })();
   };
   useEffect(() => {

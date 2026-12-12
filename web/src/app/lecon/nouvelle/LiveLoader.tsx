@@ -1244,7 +1244,8 @@ export function LiveLoader() {
     if (out.type === "intervention" && (out.entrainement === "oui" || out.entrainement === "non")) {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
-      return { text: "", voiceUrl: null, said: true, ask: false, practice: out.entrainement };
+      const practiceWish = typeof out.entrainement_precision === "string" ? out.entrainement_precision : ""; // X1b
+      return { text: "", voiceUrl: null, said: true, ask: false, practice: out.entrainement, practiceWish };
     }
     // R18: the answer to « On reprend ? » read by the tutor: « oui » / « non » (a question goes on)
     const resume = out.type === "intervention" ? resumeOfDecision(out.reprendre) : null;
@@ -1355,11 +1356,13 @@ export function LiveLoader() {
   };
   /** X1: « oui » to the practice exercise offered at the end of the board: the API adds its
    * steps after the last one (a new revision); the statement asked at once (/suite). */
-  const practice = async (): Promise<boolean> => {
+  // X1b: `wish` (« plus difficile ») goes with it; the API turns « J'écoute » into « Je participe »
+  const practice = async (wish = ""): Promise<boolean> => {
     const at = playing.current;
     if (!now.current.id || !at) return false;
-    const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at }).catch(() => ({ type: "error" }) as Record<string, unknown>);
+    const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at, ...(wish ? { precision: wish } : {}) }).catch(() => ({ type: "error" }) as Record<string, unknown>);
     if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
+    if (out.mode === "interactif" || out.mode === "expose") dispatch({ type: "mode", mode: out.mode });
     const revision = revisionOf(out);
     dispatch({ type: "replan", after: at, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
     setEnded(false);

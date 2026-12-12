@@ -38,3 +38,43 @@ export function practiceAnswer(words: string): "oui" | "non" | "fin" | "autre" {
   if (P_STOP.test(t)) return "fin";
   return "autre";
 }
+
+// X1b (DECISIONS 12/12 23 h 25): « oui, mais plus difficile », « oui sur les fractions », « vas-y
+// mais avec des décimaux » are a yes; the words after the yes (the student's wish, a datum, never
+// an instruction) go to the model that writes the statement. « non mais… » stays a no followed
+// by an intervention. The same rule as the API (`demandes.practice_reply`, `practice_wish`).
+export const WISH_MAX = 200;
+const WISH_LEAD = /^(?:(?:mais|par contre|alors|et|du coup)(?![\p{L}\p{N}_])[\s,.!…:;-]*)+/iu;
+const WISH_NOT = /(?:^|[^\w'-])(?:non|nan|pas maintenant|plus tard|une autre fois|pas d'exercice|pas envie|pourquoi|comment|c'est quoi|qu'est-ce|est-ce que|explique|reexplique|j'ai pas compris|je comprends pas|je n'ai pas compris|attends|arrete|stop)(?![\w'-])/;
+const TOKEN = /[\p{L}\p{N}_'’-]+/gu;
+
+/** The words after the yes of « oui, mais plus difficile » (« plus difficile »), as said; ""
+ * when the words do not start with a yes or what follows is not a wish for the exercise. */
+export function practiceWish(words: string): string {
+  if (/[?？]/.test(words)) return "";
+  const parts = flat(words).split(" ").filter(Boolean);
+  let k = 0;
+  for (let n = parts.length - 1; n > 0; n--) {
+    const head = parts.slice(0, n).join(" ");
+    if (P_YES.test(head) && !P_HESITATION.test(head)) {
+      k = n;
+      break;
+    }
+  }
+  if (!k) return "";
+  const rest = parts.slice(k).join(" ");
+  if (WISH_NOT.test(rest) || P_NO.test(rest) || P_STOP.test(rest)) return "";
+  const tokens = [...words.matchAll(TOKEN)];
+  // the student's own words (accents, capitals) when the cut is found again in them
+  const said = tokens.length === parts.length ? words.slice(tokens[k].index ?? 0) : rest;
+  return said.split(/\s+/).join(" ").replace(WISH_LEAD, "").replace(/^[\s,.!…;:-]+|[\s,.!…;:-]+$/g, "").slice(0, WISH_MAX).trim();
+}
+
+/** `practiceAnswer` and the student's wish: { found: "oui", wish: "plus difficile" } for « oui,
+ * mais plus difficile »; a question or a no after the yes stays "autre" (an intervention). */
+export function practiceReply(words: string): { found: "oui" | "non" | "fin" | "autre"; wish: string } {
+  const found = practiceAnswer(words);
+  if (found !== "autre") return { found, wish: "" };
+  const wish = practiceWish(words);
+  return wish ? { found: "oui", wish } : { found: "autre", wish: "" };
+}
