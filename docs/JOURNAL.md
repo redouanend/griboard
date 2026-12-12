@@ -1397,3 +1397,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Docs seulement : `docs/revue/R2.md` (grave, important, mineur, ralentit ou coûte, sécurité, sessions suggérées).
 - Les 5 plus graves : « je sais pas » sur trois chemins ; temps muets (parole prise > 2 s, `playPhrase` sans délai maximal) ; phrases de Gribou sans voix de secours et préchargement en LIVE ; fin de leçon et main ouverte bloquées ; vieilles routes payantes sans page, `/voix/reveil` jamais appelé.
 - Tests (état de base) : pytest 2789 + 3 sautés, ruff OK, Vitest 1220, eslint 0 erreur et 4 avertissements. Aucun appel réel.
+
+
+## STT1 — Reconnaissance en flux (12/12/2026, branche `stt1-flux`)
+- `STT_PROVIDER` gagne `soniox` et `mistral-flux` (Voxtral Realtime), derrière le module unique (`app/providers/stt_flux.py`, `LimitedSTT.ticket()` / `run()`).
+- Jeton temporaire donné au navigateur (`/flux/jeton`), jamais la clé ; WebSocket ouverte par le navigateur seulement pendant la parole (0,4 s d'avant gardées).
+- Fin : endpoint du fournisseur, sinon notre détection (`endMs`) ; texte provisoire comme avant ; secours : reconnaissance du navigateur, puis enregistrement.
+- Banc `app.generation.banc_stt` (rythme réel, TEM, fin de parole → texte final, coût ; `--reel` plafonné à 0,10 $).
+- Coût : `/flux/fin` → `/cout` `stt_flux`, `/admin` « minutes envoyées ».
+- Revue R2 (I1) : `/voix/reveil` appelé au début de parole.
+- Tests : `test_stt1_flux.py` 14, `test_stt1_admin.py` 1, Vitest `lib/micro` 15, e2e `stt1-flux` 1/1 (+ `micro`, `s13y`, `lecon-nouvelle`, `reponses`, `b0h-admin`).
