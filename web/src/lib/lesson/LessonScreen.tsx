@@ -181,7 +181,7 @@ export interface LiveHooks {
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
-  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[], shown?: Presented) => Promise<HandReply>; // S13v: board; I1: what was really presented
+  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[], shown?: Presented, live?: HandLive) => Promise<HandReply>; // S13v: board; I1: what was really presented; V3: `live`
   /** S13v: the student's provisional words (an intervention prepared before the end of speech). */
   onReact?: (what: BlockAction | "autrement") => void; // S13v: a click on an action: said at once
   onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => void;
@@ -189,7 +189,7 @@ export interface LiveHooks {
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
   /** S13b: an action on a block of the notebook (its element id). */
-  onBlock?: (block: string, action: BlockAction, beat: number | null, text?: string) => Promise<HandReply>; // A1: `text`: the element's
+  onBlock?: (block: string, action: BlockAction, beat: number | null, text?: string, live?: HandLive) => Promise<HandReply>; // A1: `text`: the element's
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
   closeAnnex?: () => void; // S13q: the student closed the annex page: its mini-step is cancelled
@@ -224,6 +224,13 @@ export interface LiveHooks {
   onPlanBack?: (from: string, before: string[]) => Promise<boolean>;
 }
 
+/** V3: what the lesson screen does while the speech path speaks: the sentence being said shown
+ * (karaoke of the answer's line), the board acts carried out at the end of their sentence. */
+export interface HandLive {
+  said: (text: string) => void;
+  acts: (acts: BoardAct[]) => Promise<void>;
+}
+
 export interface HandReply {
   text: string;
   voiceUrl: string | null;
@@ -246,6 +253,8 @@ export interface HandReply {
   unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
   quick?: string[]; // A1: the decision's short answers to its question (buttons, 2 at most)
   kept?: boolean; // R21: said during the opening (nothing presented yet): asked again when step 1 starts
+  spoken?: boolean; // V3: said sentence by sentence already (speech path): no voice, no reading time
+  solution?: boolean; // V3: « je sais pas » a second time: the answer explained, the solution shown
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -2195,7 +2204,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setHandReply(LISTENING);
     // I2: a failure is a fault, said as such; the lesson waits, never resumes by itself
     const failed: HandReply = { text: HAND_FAULT, voiceUrl: null, hold: true };
-    const answer = Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed).catch(() => failed);
+    // V3: the speech path shows each sentence as it is said, and acts at the end of its sentence
+    const speaking: HandLive = {
+      said: (t) => {
+        if (!cut()) setHandReply(t);
+      },
+      acts: async (a) => {
+        if (!cut()) await applyActs(a);
+      },
+    };
+    const answer = Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented, speaking) ?? failed).catch(() => failed);
     // R18: « On reprend ? »: the tutor's decision, in 4 s; failed or late: the keywords decide
     // (a sentence they do not know waits for the decision: a question)
     const decided: Promise<HandReply> = !resuming ? answer : inTime(answer).then((r) => {
@@ -2263,10 +2281,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         oralTimes.mark("premiere_phrase"); // O1: the answer (its first sentence if not said yet)
         oralTimes.note({ annonce: r.text }); // Q1: what the tutor said
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
-        else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
+        else if (!r.spoken) await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         if (cut()) return;
         // C2: at the end of the sentence said, then shown as done; C3: moved back where we were
         if ((await doActs(r, cut)) || cut()) return;
+        if (r.solution && latest.current.waiting) {
+          // V3: « je sais pas » a second time: the answer explained, then the solution shown
+          // (the lesson goes on from it, as « Voir la solution »)
+          setHandReply("");
+          handNow.current = "open";
+          closeHand(false);
+          latest.current.decide(true);
+          return;
+        }
         // R13 (point 80): the question of the step still open (« À toi »): no check awaited, no
         // box kept for the tutor's question: the bar is « Ta réponse » again (see below)
         const next = afterHand(questionOpen.current, { hold: r.hold, asks: r.asks, check: !!r.check });
@@ -2424,7 +2451,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         setCutNote(r.text);
         setLog((l) => [...l, { seg: from, who: "tuteur", text: r.text }]);
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
-        else await new Promise((res) => window.setTimeout(res, 2500));
+        else if (!r.spoken) await new Promise((res) => window.setTimeout(res, 2500));
       }
       setCutNote("");
       cutting.current = null;
@@ -2443,7 +2470,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const canOther = !!live?.onOther;
   const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")), "autrement");
   const blockAction = (block: string, action: BlockAction) =>
-    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat, elementText(scenario.steps, block)) ?? Promise.reject(new Error("off")), action);
+    cutIn((beat) => {
+      // V3: « Explique-moi ça » on the speech path: each sentence shown as it is said
+      const speaking: HandLive = {
+        said: (t) => setCutNote(t),
+        // the board acts of a block's answer are not carried out (as the decision path of
+        // /bloc, which had none); capturing `applyActs` here defeats the React Compiler
+        acts: async () => undefined,
+      };
+      return hooks.current?.onBlock?.(block, action, beat, elementText(scenario.steps, block), speaking) ?? Promise.reject(new Error("off"));
+    }, action);
   // S13b: no help on an answer awaited (« À toi » open), nor during an intervention
   const blockActions = blockBarOn({ live: !!live?.onBlock, started, waiting: p.waiting, hand, cutting: !!cutNote }) ? blockAction : undefined;
 

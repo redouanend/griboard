@@ -55,7 +55,8 @@ import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
-import { HAND_FAULT, type BlockAction, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
+import { HAND_FAULT, type BlockAction, type HandLive, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
+import { finAnswer, readFait, readMs, SpeechTurn, type SaidLine } from "@/lib/lesson/parole";
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
@@ -292,6 +293,7 @@ export function LiveLoader() {
   }, [voices]);
   // S11d: the tutor, the spoken start, the relances
   const tutorRef = useRef("");
+  const paroleMode = useRef(false); // V3: the API's interventions go through …/intervention/parole
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
   // S14d: the card « Avec qui tu veux travailler ? » holds the start while the lesson is
@@ -376,6 +378,7 @@ export function LiveLoader() {
     tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
     const onSession = (ev: Record<string, unknown>) => {
+      paroleMode.current = ev.intervention === "parole"; // V3: told by the API (INTERVENTION_MODE)
       const voice = ev.voice as { pause?: unknown; step_pause?: unknown; pauses?: Partial<Record<keyof Pauses, unknown>> } | undefined;
       if (typeof voice?.pause === "number") setVoicePause(voice.pause);
       if (typeof voice?.step_pause === "number") setVoiceStepPause(voice.step_pause);
@@ -1037,7 +1040,9 @@ export function LiveLoader() {
     const at = playing.current;
     // C3: the turn this answer is for: an early one takes the turn it will become
     const tour = early ? turns.current.next : turns.current.current;
-    return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
+    // V3: the speech path (INTERVENTION_MODE=parole): the sentences first, the actions after
+    const path = paroleMode.current ? "parole" : "flux";
+    return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/${path}`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
@@ -1117,7 +1122,7 @@ export function LiveLoader() {
     if (typeof body?.text !== "string" || !body.text) return null;
     return { text: body.text, url: typeof body.url === "string" ? body.url : null };
   };
-  const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = [], shown?: Presented): Promise<HandReply> => {
+  const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = [], shown?: Presented, live?: HandLive): Promise<HandReply> => {
     const at = playing.current;
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
     const gen = handGen.current;
@@ -1159,7 +1164,32 @@ export function LiveLoader() {
     };
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board, undefined, false, shown);
+    // V3: the speech path: each sentence said as soon as it comes (karaoke in the answer's
+    // line), the board acts at the end of the sentence being said, a mini-step stops the speech
+    const speech = paroleMode.current
+      ? new SpeechTurn({
+          say: async (line: SaidLine) => {
+            await first; // an acknowledgement already begun ends first
+            if (gen !== handGen.current) return;
+            if (speech?.said.length === 1) {
+              markDelay("firstAnswer", "speechEnd", "speechToFirstAnswer", true);
+              oralTimes.mark("premiere_phrase"); // O1: the first sentence of the speech
+            }
+            live?.said(line.text);
+            if (line.url && voiceRef.current) await sayUrl(line.url, line.text);
+            else await new Promise((res) => window.setTimeout(res, readMs(line.text)));
+          },
+          act: async (line) => {
+            if (gen === handGen.current) await live?.acts(line.acts);
+          },
+        })
+      : null;
     const onLine = (line: Record<string, unknown>) => {
+      if (speech && (line.type === "phrase" || line.type === "actions")) {
+        stopAck(); // F1: the answer itself is there
+        speech.line(line);
+        return;
+      }
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         stopAck(); // F1: a phrase of its own comes with the page
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
@@ -1178,6 +1208,7 @@ export function LiveLoader() {
       }
     };
     let out = await tape.play(onLine);
+    if (speech) out = finAnswer(out); // V3: `fin` read as the answer of …/intervention
     stopAck(); // F1: the decision is whole: its answer comes now
     ackGate.current.done(acked);
     oralTimes.mark("decision"); // O1: the decision received whole
@@ -1188,9 +1219,12 @@ export function LiveLoader() {
     if (lostAnswer(out) && gen === handGen.current) {
       console.warn(`[griboard] réponse perdue (${lostCause(out)}) : redemandée`);
       out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
+      if (speech) out = finAnswer(out);
       if (lostAnswer(out)) console.warn(`[griboard] réponse perdue une 2e fois (${lostCause(out)})`);
     }
     await first;
+    // V3: Gribou and the rest of the answer wait for the end of the speech (`fin`, R27)
+    if (speech) await speech.idle();
     // C3: a late answer (the student spoke again meanwhile, or the API says it is of an older
     // turn): nothing of it is said, done or kept
     if (out.type === "stale" || turns.current.late(turn)) {
@@ -1199,6 +1233,13 @@ export function LiveLoader() {
       return ignored;
     }
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
+    // V3: the cached phrase that announces the action done (the speech never announces one)
+    const fait = speech && out.type === "intervention" ? readFait(out) : null;
+    const sayFait = async () => {
+      if (!fait || gen !== handGen.current) return;
+      live?.said(fait.text);
+      if (fait.url && voiceRef.current) await sayUrl(fait.url, fait.text);
+    };
     // R18: the answer to « On reprend ? » read by the tutor: « oui » / « non » (a question goes on)
     const resume = out.type === "intervention" ? resumeOfDecision(out.reprendre) : null;
     if (resume === "go" || resume === "hold") {
@@ -1214,6 +1255,7 @@ export function LiveLoader() {
       // R19: not understood (a clarification asked) or failed: the sentence said stays 6 s
       ...(decision.reponse === "preciser" || out.type !== "intervention" ? { unclear: true } : {}),
     };
+    if (speech?.acted) delete acts.acts; // V3: carried out at the end of their sentence already
     // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
     // step (its first beat strikes the useless lines and writes the new ones) asked at once.
     // C1 (I2): whatever the form of the answer (oral, board, another way)
@@ -1247,7 +1289,8 @@ export function LiveLoader() {
       void openExamNotion(req.exam, out.examen_rang, now.current.id);
       return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, ask: false };
     }
-    const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || HAND_FAULT;
+    // V3: an action without a word (the speech empty): its cached phrase says it
+    const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || (speech && out.type === "intervention" ? fait?.text ?? "" : HAND_FAULT);
     const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
     if (out.type === "intervention") {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
@@ -1258,15 +1301,19 @@ export function LiveLoader() {
       // S13j: answered at once (the step cut after the beat being played), never after the
       // step: before, the lesson went on and the answer came much later
       // F1: no second phrase after the acknowledgement
-      const [, shown] = await Promise.all([acked ? Promise.resolve("") : relance("tableau"), miniNow(at)]);
+      // V3: the speech said, the cached « fait_ecrire » announces the mini-step
+      const [, shown] = await Promise.all([speech ? sayFait() : acked ? Promise.resolve("") : relance("tableau"), miniNow(at)]);
       // S13q: the student closed the page before it came: nothing more is said
       if (annexClosed.current) return { text: "", voiceUrl: null, forme };
       // S13o: no page after all (refused, error): said aloud, never a voice over an empty page
-      if (!shown) return { text: `Je te l'explique à l'oral. ${said}`, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
-      return { text: said, voiceUrl: null, forme };
+      if (!shown) return { text: `Je te l'explique à l'oral. ${said}`, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale", ...(speech ? { spoken: true } : {}) };
+      return { text: said, voiceUrl: null, forme, ...(speech ? { spoken: true } : {}) };
     }
     // S13d: the check (said at the end of `dit`) and the transition back to the lesson
     const back = out.reprise_voice as { url?: unknown } | null | undefined;
+    // V3: said sentence by sentence already; the action done announced (retour, programme)
+    if (speech && !fault) await sayFait();
+    if (speech && gen === handGen.current) live?.said(said);
     return {
       text: said,
       voiceUrl: typeof voice?.url === "string" ? voice.url : null,
@@ -1281,6 +1328,8 @@ export function LiveLoader() {
       asks: !fault && out.type !== "plafond" && waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : "") === "question",
       quick: quickOf(out.reponses_rapides), // A1: two short answers under the tutor's question
       ...acts,
+      // V3: no voice to play again, no reading time; « je sais pas » a second time: the solution
+      ...(speech && out.type === "intervention" ? { spoken: true, ...(out.solution === true ? { solution: true } : {}) } : {}),
     };
   };
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
@@ -1374,8 +1423,14 @@ export function LiveLoader() {
     return { text: "", voiceUrl: null, forme: "autrement" };
   };
   /** S13b, A1: an action on an element of the board (« Explique-moi ça », « Encore plus simple », « Montre un exemple »). */
-  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = ""): Promise<HandReply> => {
+  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = "", live?: HandLive): Promise<HandReply> => {
     const at = playing.current;
+    if (paroleMode.current && action === "expliquer" && at) {
+      // V3: « Explique-moi ça » goes through the speech (a) and the actions (b), the element
+      // clicked named (data); « Plus simple » and « Exemple » go straight to the mini-step
+      const named = text.trim() ? `Explique-moi ça : « ${text.trim().split(/\s+/).join(" ").slice(0, 200)} »` : "Explique-moi ça.";
+      return handUp(named, "", beat, [], undefined, live);
+    }
     // A1: the element clicked is the target of the intervention (its id and its text, data)
     const cible = { id: block, texte: text.slice(0, 400) };
     const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, cible, events: events.current });

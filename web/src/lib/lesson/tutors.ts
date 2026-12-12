@@ -18,6 +18,8 @@ export const SITUATIONS = [
   "recommence",
   // R28: « Tu as besoin d'autre chose ? » before the board closes
   "autre_chose",
+  // V2/V3: the action done after the speech (« parler d'abord »), said by the code
+  "fait_ecrire", "fait_retour", "fait_programme",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 
