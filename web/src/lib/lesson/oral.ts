@@ -21,7 +21,9 @@ export type OralTrace = {
   avant?: OralBoard;
   apres?: OralBoard;
 };
-export type OralRecord = Partial<Record<OralMark, number>> & { tour?: number; trace?: OralTrace };
+/** STT2: how the final text was decided (speech.ts `DoneHow`). */
+export type FinalHow = "definitif" | "anticipe" | "remplace";
+export type OralRecord = Partial<Record<OralMark, number>> & { tour?: number; trace?: OralTrace; fin_texte?: FinalHow };
 
 /** Q1: the key of the last lesson traced in this browser (opened by /dev/traces). */
 export const LAST_TRACED = "griboard.dev.traces";
@@ -38,6 +40,7 @@ export class OralTimes {
   private tour: number | undefined;
   private trace: OralTrace = {};
   private heardSoFar = "";
+  private how: FinalHow | undefined;
   /** Q1: the board as it is now (set by the lesson screen), read at the start and at the end. */
   public board: (() => OralBoard) | null = null;
 
@@ -48,9 +51,10 @@ export class OralTimes {
 
   /** The student's speech ended at `endAt` (his last words); the final text goes now. A turn
    * still open (never resumed nor closed) is sent as it is first. */
-  begin(endAt: number): void {
+  begin(endAt: number, how?: FinalHow): void {
     if (this.t0 !== null) this.finish();
     this.t0 = Math.min(endAt, this.now());
+    this.how = how; // STT2
     this.marks = {};
     this.tour = undefined;
     const before = this.board?.();
@@ -97,8 +101,9 @@ export class OralTimes {
   finish(resumed = false): OralRecord | null {
     if (this.t0 === null) return null;
     if (resumed) this.mark("reprise");
-    const out: OralRecord = { ...this.marks, ...(this.tour !== undefined ? { tour: this.tour } : {}), trace: this.trace };
+    const out: OralRecord = { ...this.marks, ...(this.tour !== undefined ? { tour: this.tour } : {}), ...(this.how ? { fin_texte: this.how } : {}), trace: this.trace };
     this.t0 = null;
+    this.how = undefined;
     this.marks = {};
     this.tour = undefined;
     this.trace = {};
@@ -113,7 +118,8 @@ export const oralTimes = new OralTimes();
 /** Q1: the trace of a record, the board after it read `afterMs` later (the actions carried out,
  * the step gone back to), sent to the API of the lesson `id`; never blocks the lesson. */
 export function postOralTrace(id: string, r: OralRecord, board: (() => OralBoard | undefined) | null, afterMs = 800, f: typeof fetch = fetch): void {
-  const { trace = {}, tour, ...temps } = r;
+  const { trace = {}, tour, ...rest } = r;
+  const temps = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== "fin_texte")); // STT2: not a time
   setTimeout(() => {
     const apres = board?.();
     void f(`/api/generation/fil/${id}/intervention/trace`, {

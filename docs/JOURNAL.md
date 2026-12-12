@@ -1431,3 +1431,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 2 appels et 4,05 s : escalade Sonnet échouée sous un « X ou Y ? ». (b) attend la 1re phrase de (a) avant d'escalader : pas d'escalade sous un « X ou Y ? » à deux sens ; une escalade échouée est notée. « Étape 0 » ignorée.
 - « Je sais pas » : l'écriture est mise de côté, la parole porte l'indice et sa question.
 - Fixture `tests/fixtures/v2b_banc_reel.json`, banc `--rejeu` : 9/9, 0 redemandé, 18 appels. Tests : pytest 2833 + 3 sautés (`test_v2b_parole.py` 7), ruff OK. Aucun appel réel.
+
+## STT2 — Gain gratuit sur la reconnaissance de Chrome (12/12/2026, branche `stt2-chrome`)
+- Notre détection de voix (piste du micro) décide la fin : texte provisoire pris comme final après 0,6 s (phrase finie) ou 1 s (neutre) de silence ; « … et » garde son délai ; définitif dans les 0,2 s : il remplace, plus tard : ignoré.
+- Ordres directs (R19) : toujours sur le définitif (demandé tout de suite), jamais sur un mot coupé (« retourne à l'étape »).
+- Mesure : `fin_texte` (`definitif`, `anticipe`, `remplace`) avec les temps ; `/cout` → `texte_final` (p50, p95, cible 0,8 s).
+- `MISTRAL_FLUX_MODEL` : `voxtral-mini-transcribe-realtime-3` par défaut.
+- Tests : `test_stt2_chrome.py` 4, Vitest `stt2.test.ts` 13 ; e2e `micro`, `s13y`, `r19-ordres`, `stt1-flux`, `lecon-nouvelle`, `reponses` verts.

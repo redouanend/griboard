@@ -495,6 +495,9 @@ class OralTimesBody(BaseModel):
     premiere_phrase: int | None = Field(default=None, ge=0, le=600_000)
     reprise: int | None = Field(default=None, ge=0, le=600_000)
     accuse: int | None = Field(default=None, ge=0, le=600_000)  # F1: the acknowledgement said
+    # STT2: how the final text was decided (Chrome's final, the provisional words taken on our
+    # silence, or the final result that came in the grace)
+    fin_texte: Literal["definitif", "anticipe", "remplace"] | None = None
 
 
 class OrderBody(BaseModel):
@@ -1828,8 +1831,12 @@ async def fil_intervention_times(session_id: str, body: OralTimesBody) -> None:
     if entry is not None:
         entry["temps"] = times
     shown = ", ".join(
-        f"{k} {v / 1000:.2f} s" for k, v in times.items() if isinstance(v, int | float)
+        f"{k} {v / 1000:.2f} s"
+        for k, v in times.items()
+        if isinstance(v, int | float) and not isinstance(v, bool)
     )
+    if body.fin_texte:
+        shown = f"{shown or '-'}, fin_texte {body.fin_texte}"
     log.info("intervention %s times (tour %s): %s", session.id, body.tour, shown or "-")
 
 
@@ -3421,6 +3428,7 @@ async def fil_cost(session_id: str) -> dict:
     # S13; R28: each with its times (fin de parole → texte final → décision → premier mot)
     out["interventions"] = [e | {"ms": traces.ms_of(e)} for e in session.interventions]
     out["redemandes"] = traces.retries(session.interventions)  # R29: by control
+    out["texte_final"] = traces.final_text(session.interventions)  # STT2: p50, target 0.8 s
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
     # R19: the direct orders (no model), the interventions sent to the model, the times

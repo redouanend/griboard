@@ -20,6 +20,7 @@ the journal line holds the path, the stages and the times, never his words.
 from __future__ import annotations
 
 import re
+import statistics
 import unicodedata
 from typing import Any
 
@@ -211,6 +212,8 @@ def ms_of(entry: dict) -> dict[str, Any]:
             out[name] = int(times[key])
     if isinstance(times.get("accuse"), int | float):
         out["accuse"] = int(times["accuse"])
+    if times.get("fin_texte"):
+        out["fin_texte"] = times["fin_texte"]  # STT2: definitif, anticipe, remplace
     if entry.get("latency_s"):
         out["api_decision_ms"] = int(round(float(entry["latency_s"]) * 1000))
     if entry.get("debut_s"):
@@ -219,6 +222,35 @@ def ms_of(entry: dict) -> dict[str, Any]:
     if missing:
         out["manque"] = missing
     return out
+
+
+FINAL_TEXT_TARGET_MS = 800  # STT2: p50 of « fin de parole → texte final »
+
+
+def final_text(interventions: list[dict]) -> dict[str, Any]:
+    """STT2: `/cout` → `texte_final`: fin de parole → texte final of the oral interventions
+    (p50, p95, target 0.8 s) and how the text was decided (`fin_texte` of the browser)."""
+    values = sorted(
+        int(t["texte_final"])
+        for e in interventions
+        if isinstance(t := e.get("temps") or {}, dict)
+        and isinstance(t.get("texte_final"), int | float)
+        and not isinstance(t.get("texte_final"), bool)
+    )
+    hows: dict[str, int] = {}
+    for e in interventions:
+        how = (e.get("temps") or {}).get("fin_texte")
+        if how:
+            hows[how] = hows.get(how, 0) + 1
+    p50 = round(statistics.median(values)) if values else None
+    return {
+        "n": len(values),
+        "p50_ms": p50,
+        "p95_ms": values[min(len(values) - 1, int(0.95 * len(values)))] if values else None,
+        "cible_p50_ms": FINAL_TEXT_TARGET_MS,
+        "tenu": None if p50 is None else p50 < FINAL_TEXT_TARGET_MS,
+        "fin_texte": hows,
+    }
 
 
 def unjoined(interventions: list[dict], tour: int | None) -> dict | None:

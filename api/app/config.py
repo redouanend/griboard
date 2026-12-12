@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     soniox_base_url: str = "https://api.soniox.com"
     soniox_ws_url: str = "wss://stt-rt.soniox.com/transcribe-websocket"
     soniox_model: str = "stt-rt-v6"
-    mistral_flux_model: str = "voxtral-mini-transcribe-realtime-latest"
+    mistral_flux_model: str = "voxtral-mini-transcribe-realtime-3"
     # silence after the speech before the provider says the student stopped (Soniox
     # `max_endpoint_delay_ms`, 500 to 3000; Voxtral `turn_detection.min_silence_ms`)
     stt_flux_fin_ms: int = 500
