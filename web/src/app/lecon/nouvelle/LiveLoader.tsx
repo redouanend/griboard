@@ -54,7 +54,7 @@ import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } fr
 import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
-import type { Reaction, Verdict } from "@/lib/lesson/answer-flow";
+import type { Reaction } from "@/lib/lesson/answer-flow";
 import { HAND_FAULT, type BlockAction, type HandLive, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
 import { finAnswer, readFait, readMs, SpeechTurn, type SaidLine } from "@/lib/lesson/parole";
 import type { BoardItem } from "@/lib/lesson/pointing";
