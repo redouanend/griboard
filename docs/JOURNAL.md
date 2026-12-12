@@ -1378,3 +1378,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - La 2e tentative garde le texte d'une précision (test `decide` et `decide_stream`).
 - Rejeu des 9 cas avec les réponses réelles reconstituées (`tests/fixtures/r30_banc_reel.json`) : 9/9 au 1er appel.
 - Tests : pytest 2779 + 3 sautés (`test_r30_porte.py` 19), banc simulé 77/77. Banc réel : `--reel --cas r2` (≈ 0,004 à 0,01 $).
+
+## R31 — Réagir à un choix cliqué avant d'avancer (12/12/2026, branche `r31-choix`)
+- Cause probable : la phrase du tuteur au clic était synthétisée à la demande (> 3 s) : abandonnée, la leçon repartait sans réaction ; voix coupée : rien.
+- `?cache=seul` sur les phrases du tuteur et de Gribou (`LessonVoice.cached_beat`) : jamais de synthèse au clic.
+- Réaction dite et montrée (bulle « Léa … ») avant de cocher le programme et d'avancer ; texte lu sans voix ; textes de secours (`lib/lesson/reaction.ts`).
+- Phrases `bonne` / `erreur` du tuteur préparées au début de la leçon.
+- Tests : pytest 2789 + 3 sautés, Vitest 1220, e2e `r31-choix` 4/4 (+ `r9`, `lecon-nouvelle`, `reponses`, `r27-retour`, `sg1-gribou`, `t4-zones`, `a3-fin`).

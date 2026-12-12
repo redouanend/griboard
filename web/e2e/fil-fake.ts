@@ -83,7 +83,7 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
       // S13h: Gribou's cached phrases (opening, reaction by verdict), without sound
       if (url.endsWith("/api/voix/gribou")) return json({ voice: "x", entree: 2, reactions: { juste: 2, presque: 2, faux: 2, hors_sujet: 2 } });
-      const phrase = url.match(/\/api\/voix\/gribou\/dire\/([a-z_]+)\.(\d+)$/);
+      const phrase = url.match(/\/api\/voix\/gribou\/dire\/([a-z_]+)\.(\d+)(\?cache=seul)?$/); // R31: a reaction, from the cache only
       if (phrase) {
         w.__gribouSaid = ((w.__gribouSaid as string[] | undefined) ?? []).concat(phrase[1]);
         const text = phrase[1] === "entree" ? "Hop ! Une question pour toi." : phrase[1] === "juste" ? "Trop fort !" : "Presque !";

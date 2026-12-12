@@ -1244,6 +1244,10 @@
   font-size: 0.75em;
   letter-spacing: 0.02em;
 }
+/* R31: the tutor's reaction to a clicked choice: the same pill, its name in the lesson's ink */
+.tutor-subtitle .who {
+  color: #3b5b8c;
+}
 /* the answer and question bar floats at the bottom, between Gribou and the playback pill */
 .lesson[data-layout="plein"] .answer-bar {
   bottom: calc(12px + env(safe-area-inset-bottom));
@@ -2458,9 +2462,17 @@ button.pin {
 .lesson[data-layout="plein"] .gribou-subtitle .who {
   color: #8fd8dd;
 }
+.lesson[data-layout="plein"] .tutor-subtitle .who {
+  color: #3b5b8c;
+}
+.lesson[data-layout="plein"][data-theme="dark"] .tutor-subtitle .who {
+  color: #b9c8e6;
+}
 /* R23: while the camera glides (the bar opens, a new view), Gribou's bubble waits: it never
    shows over the « À toi » box or the bar on the way */
-.lesson-stage:has(svg.board[data-gliding="1"]) .gribou-subtitle {
+/* R31: never the tutor's reaction to a clicked choice (short, said at once, while the camera may
+   glide to the loops) */
+.lesson-stage:has(svg.board[data-gliding="1"]) .gribou-subtitle:not(.tutor-subtitle) {
   visibility: hidden;
 }
 .lesson[data-layout="plein"] .follow-btn,

@@ -72,6 +72,7 @@ import { waitFor, wantsCard } from "@/lib/lesson/tutor-choice";
 import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
+import { cachedOnly, GRIBOU_FALLBACK, isReaction, REACT_WAIT_MS, readingMs, TUTOR_FALLBACK } from "@/lib/lesson/reaction";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readRhythm, readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
 import { fetchAgain, passingStatus, sendSoft, twice } from "@/lib/lesson/retry";
@@ -847,13 +848,14 @@ export function LiveLoader() {
     if (el) await spoken.around(text, () => playPhrase(el, url, tutorStarts));
   };
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
-  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void): Promise<boolean> => {
+  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void, read = false): Promise<boolean> => {
     const b = readSaid(said);
     if (!b) return true; // nothing to say: nothing cut
     if (!voiceRef.current || !b.url || typeof Audio === "undefined") {
       onStart?.();
       const t0 = performance.now();
-      show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000 });
+      // R31: a reaction without sound is shown even with the subtitles off (`read`)
+      show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000, ...(read ? { read } : {}) });
       await new Promise((r) => window.setTimeout(r, Math.min(4000, 600 + b.text.length * 45)));
       spoken.note(b.text); // S13i: read aloud by the student, it is still not an answer
       return true;
@@ -946,12 +948,50 @@ export function LiveLoader() {
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
     });
   };
-  /** S13h: Gribou's short reaction to a verdict (cached), in its voice. */
+  /** S13h: Gribou's short reaction to a verdict (cached), in its voice. R31: from the cache
+   * only (warmed at the start: never made now, no wait); not there, its text is read. */
   const gribouReact = async (verdict: Verdict, show: (l: GribouLine | null) => void) => {
     const key = gribouPick.current?.reaction(verdict);
-    if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
+    const got = key ? readSaid(await fetchSaid(cachedOnly(gribouUrl(key)), REACT_WAIT_MS)) : null;
+    await gribouSays(got ?? { text: GRIBOU_FALLBACK[verdict], url: null, duration: 0, words: null }, show, undefined, true);
     markDelay("reactionEnd");
   };
+  /** R31: the tutor's short reaction to a clicked choice, before the lesson goes on: from the
+   * cache only (warmed at the start, never made now); its text is shown while it is said, or
+   * read when it has no sound (voice off, not cached, the API late: a fallback text). */
+  const choiceReact = async (situation: Situation, show: (l: GribouLine | null) => void) => {
+    const sit = isReaction(situation) ? situation : "bonne";
+    const key = tutor ? picker.current.key(tutor, situation) : null;
+    const got = tutor && key ? readSaid(await fetchSaid(cachedOnly(phraseUrl(tutor.id, key)), REACT_WAIT_MS)) : null;
+    const said = got ?? { text: TUTOR_FALLBACK[sit], url: null, duration: 0, words: null };
+    const who = tutor?.name ?? "Tuteur";
+    audio.current ??= typeof Audio === "undefined" ? null : new Audio();
+    const el = audio.current;
+    if (voiceRef.current && said.url && el) {
+      const url = said.url;
+      show({ text: said.text, words: wordsOf(said), clock: () => el.currentTime || 0, who });
+      await spoken.around(said.text, () => playPhrase(el, url, tutorStarts));
+      return;
+    }
+    const t0 = performance.now();
+    show({ text: said.text, words: null, clock: () => (performance.now() - t0) / 1000, who, read: true });
+    await new Promise((r) => window.setTimeout(r, readingMs(said.text)));
+    spoken.note(said.text);
+  };
+  // R31: the tutor's reactions said (made once if missing) at the start of the lesson, their
+  // sound loaded: at a clicked choice they come from the cache at once
+  const warmedReactions = useRef("");
+  useEffect(() => {
+    if (!fil.id || !voiceOn || !tutor || warmedReactions.current === tutor.id) return;
+    warmedReactions.current = tutor.id;
+    for (const situation of ["bonne", "erreur"] as const) {
+      for (let i = 0; i < (tutor.relances?.[situation] ?? 0); i++) {
+        void fetchPhrase(tutor.id, `${situation}.${i}`).then((b: { url?: unknown } | null) => {
+          if (typeof b?.url === "string") warm(b.url);
+        });
+      }
+    }
+  });
   /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
   const judge = async (stepId: string, text: string, attempt: number, gribou = false, wrong = 0): Promise<Judged> => {
     const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt, gribou, faux: wrong });
@@ -1506,6 +1546,7 @@ export function LiveLoader() {
         onGribouPrepare: (stepId) => void gribouPrepare(stepId),
         onPreload: preload, // S13i
         onGribouReact: gribouReact,
+        onChoiceReact: choiceReact, // R31
         onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
         onHush: () => {
           // S13u: the student spoke over the answer: it stops, nothing more of it is said

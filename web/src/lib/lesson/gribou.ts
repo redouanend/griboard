@@ -88,6 +88,8 @@ export interface GribouLine {
   text: string;
   words: { word: string; start: number; end: number }[] | null;
   clock: () => number; // seconds played of its audio
+  who?: string; // R31: the tutor's name (its reaction to a clicked choice); none: Gribou
+  read?: boolean; // R31: no sound (voice off, not cached): shown even with the subtitles off
 }
 
 /** One voice at a time for Gribou: a new phrase ends the previous one (its promise resolves). */
