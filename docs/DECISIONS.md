@@ -764,3 +764,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 12/12 18 h 15 — Glisser un document
 - Comme sur Claude : un document glissé **n'importe où sur l'accueil** est pris (accueil seulement), avec voile + « Dépose ton document ici ». Session A3.
 - Voix absente depuis ce matin : FFmpeg lancé d'une façon que Windows refuse dans l'API → toutes les phrases neuves échouaient. Corrigé sur `main` (ae141907).
+
+## 12/12 18 h 25 — Essai voix revenue
+- Voix du tuteur : OK après le correctif FFmpeg.
+- « Je sais pas » n'est jamais une erreur : Gribou ne dit plus « pas tout à fait », réaction neutre puis indice (R33).
+- **« Où en es-tu ? » retiré** (R33).
