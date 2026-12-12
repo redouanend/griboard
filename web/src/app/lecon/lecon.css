@@ -3090,3 +3090,13 @@ button.pin {
     animation: none;
   }
 }
+
+/* 12/12: the verdict of a clicked choice is shown in the tutor's bubble only (R31) */
+.answer-bar .verdict-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

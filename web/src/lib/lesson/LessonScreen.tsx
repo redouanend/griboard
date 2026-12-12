@@ -3579,7 +3579,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {barShown && (
           <div ref={setBarEl} className="answer-bar" data-cover="" data-testid="answer-bar" data-visite="question">
             {question && result && (
-              <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
+              // 12/12 (Redouane): the verdict of a clicked choice is said in the tutor's bubble (R31); kept
+              // here for screen readers only, never shown twice
+              <span className={`${result.correct ? "ok" : "ko"} verdict-said`} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
             {question && verdicts[step.id] && (
               <span className={verdicts[step.id].ok === true ? "ok" : verdicts[step.id].ok === false ? "ko" : "note"} role="status"

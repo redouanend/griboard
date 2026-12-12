@@ -710,3 +710,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Changement de programme avec une question finale : la question est retirée par le code (R30).
 - La croix d'une zone « Ta question » supprime pour de bon (« remets » ne la ramène pas).
 - Réponse par clic sur un choix : le tuteur réagit **avant** d'avancer, avec une phrase courte en cache (« Exactement ! » / « Pas tout à fait… »), sans attendre le modèle (session R31).
+- 4 h 30 : phrases de réaction gardées telles quelles ; le verdict d'un choix cliqué n'est plus affiché deux fois (bulle du tuteur seulement, la barre le garde pour les lecteurs d'écran).
