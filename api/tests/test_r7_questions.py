@@ -98,11 +98,25 @@ def test_the_mode_sets_the_kinds_and_jecoute_asks_nothing() -> None:
     session.header = validate_header(header)
     session.kinds = {p.id: p.kind for p in session.header.plan}
     session.set_mode("interactif")
-    assert [p.kind for p in session.header.plan] == ["explain", *["question"] * 3, "explain"]
+    # Q3: a notion asks nothing before its example (step 2 explains)
+    assert [p.kind for p in session.header.plan] == ["explain", "explain", "question",
+                                                     "question", "explain"]  # fmt: skip
     session.set_mode("expose")  # « J'écoute »: no question at all
     assert {p.kind for p in session.header.plan} == {"explain"}
     session.set_mode("interactif")
+    assert [p.kind for p in session.header.plan].count("question") == 2
+    # an exercise asks from step 2
+    session.header = session.header.model_copy(update={"mode": "exercise"})
+    session.set_mode("interactif")
     assert [p.kind for p in session.header.plan].count("question") == 3
+
+
+def test_q3_a_notion_asks_after_its_example_a_short_one_still_asks() -> None:
+    plan = _plan("Le sujet", "Un exemple", "La règle", "Le piège", "À retenir")
+    kinds = [p.kind for p in with_questions(plan, set(), example_first=True)]
+    assert kinds == ["explain", "explain", "question", "question", "explain"]
+    short = _plan("Le sujet", "Un exemple", "À retenir")  # too short to lose a question
+    assert [p.kind for p in with_questions(short, set(), example_first=True)][1] == "question"
 
 
 # --- 2. the step: its question, short, a genre other than the last one -----------------------
@@ -274,7 +288,7 @@ async def test_a_step_with_the_genre_of_the_last_question_is_repaired_once() -> 
         "lang": "fr",
         "layout": "cahier",
         "title": "Réservoir",
-        "mode": "notion",
+        "mode": "exercise",  # Q3: a notion would ask nothing at step 2 (its example)
         "length": "court",
         # the model planned explanations only: the code sets the questions
         "plan": [p.model_dump() for p in _plan("Sujet", "A", "B", "C", "À retenir")],

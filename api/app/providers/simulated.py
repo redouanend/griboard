@@ -354,13 +354,11 @@ PAD_FIGURE = {
 
 
 def _two_figures(raw: dict) -> None:
-    """S13z2: a lesson au fil draws at least 2 figures (prompts.figure_error): a simulated
-    cahier lesson with fewer gets a small one in its last step."""
-    from app.generation.prompts import FIGURES_MIN
-
+    """S13z2: a simulated cahier lesson with fewer than 2 figures gets a small one in its last
+    step (kept after Q3, which dropped the count: the simulated lessons stay the same)."""
     header, steps = raw["header"], raw["steps"]
     drawn = json.dumps(steps).count('"type": "figure"')
-    if header.get("layout") != "cahier" or drawn >= FIGURES_MIN or not steps:
+    if header.get("layout") != "cahier" or drawn >= 2 or not steps:
         return
     beat = steps[-1]["beats"][0]
     beat["do"] = [*beat.get("do", []), {"do": "draw", "el": copy.deepcopy(PAD_FIGURE)}]

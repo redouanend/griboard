@@ -121,8 +121,8 @@ def test_a_structure_error_of_a_figure_element_leaves_it_out() -> None:
     assert kept is not None and kept.report.ok
     assert kept.figures == ["f_schema"] and "a1" in kept.dropped
     said = [b.say for b in kept.report.step.beats]
-    # R11: the beat that only showed the figure gone tells it simply (voice kept)
-    assert said[-1] == WITHOUT_FIGURE and len(said) == len(INVALID["beats"])
+    # Q3: the beat that only showed the figure gone goes too (never « sans dessin » alone)
+    assert WITHOUT_FIGURE not in said and len(said) == len(INVALID["beats"]) - 1
 
 
 def test_a_label_that_finds_no_place_is_left_out_alone() -> None:

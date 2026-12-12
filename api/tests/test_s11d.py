@@ -368,9 +368,12 @@ def test_a_step_of_2_beats_is_a_warning() -> None:
     from app.scenario.models import Step
 
     step = Step.model_validate(
-        {"id": "s0", "kind": "explain", "beats": [{"say": "Un.", "do": []}] * 2}
+        {"id": "s1", "kind": "explain", "beats": [{"say": "Un.", "do": []}] * 2}
     )
     assert any("fewer than 3" in w for w in pace_warnings(header, [step]))
+    # Q3: the first step may have 2 beats (the prompt says « l'étape 1 : 2 à 4 »)
+    first = step.model_copy(update={"id": "s0"})
+    assert not any("fewer than 3" in w for w in pace_warnings(header, [first]))
 
 
 # --- 5. fewer repairs ---------------------------------------------------------------------------

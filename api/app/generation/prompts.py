@@ -25,6 +25,7 @@ from app.generation.questions import (
     FIL_QUESTIONS_PLAN,
     first_question_note,
     genre_note,
+    last_genre,
 )
 from app.scenario.pace import step_words, step_words_aimed, target_words
 from app.scenario.prompt import PROMPT_FILE, REPO, domain_files, domain_index
@@ -397,24 +398,43 @@ FIL_START = (
     'plan, uniquement le JSON {{"header": {{...}}, "steps": [{{...}}]}}. Les étapes suivantes '
     "te seront demandées une à une, avec ce que l'élève aura fait.\n"
     "Plan : choisis `length` selon la difficulté, puis **au moins {plan_court} étapes** "
-    "(`court`), **{plan_moyen}** (`moyen`) ou **{plan_long}** (`long`), une idée chacune, 3 à 6 "
-    "temps par étape ; un plan plus court est refusé.\n"
+    "(`court`), **{plan_moyen}** (`moyen`) ou **{plan_long}** (`long`), une idée chacune, 4 à 6 "
+    "temps par étape (l'étape 1 : 2 à 4) ; un plan plus court est refusé. Exercice : chaque "
+    "sous-question de l'énoncé, numérotée comme lui, a son étape (titre « 2) Montrer que… »).\n"
     # C5 (feedback 69): the limits of the schema were never told (texts cut or refused)
     "Longueurs : `title` 120 caractères au plus, chaque titre du plan et chaque objectif 80 "
     "(un groupe de mots, pas une phrase), chaque `say` 400 (une ou deux phrases) ; chaque "
     "étape du plan a `id`, `title`, `kind` et `dur`.\n"
-    "Mode : {mode}."
+    "Mode : {mode}.\n"
+    # Q3 (bench of 12/12): the refusals seen most, told once with an example
+    "Format (refus fréquents) : un texte dans une figure a toujours "
+    '`"at": {{"near": "<id>", "side": "right"}}` ; le morceau d\'un `mark`, `underline` ou '
+    "`circle` est copié tel quel du texte, sans `**` ni `$…$` (sinon vise l'élément entier) ; "
+    "id d'un moteur `^[a-z][a-z0-9]{{0,9}}$`, sans `_` ; `plan[].kind` : `explain` ou "
+    "`question` (`predire`, `qcm` vont dans `question.genre`) ; un `flow` horizontal a 3 "
+    "boîtes au plus (sinon vertical)."
 )
 # S13k2: au fil, the question of the « À toi » box is asked by Gribou or by the box, never by
 # the tutor (trial of 08/12: the tutor asked it, then Gribou asked it again)
 FIL_QUESTION_RULE = (
     "Étape `question` : **tu ne poses jamais toi-même la question de la boîte « À toi »** "
     "(`question.ask`) dans un `say`, ni avec ses mots ni avec d'autres, et tu ne redis pas sa "
-    "consigne (« calcule… », « combien… ? ») : Gribou ou la boîte la posent. Le dernier temps "
-    "avant la boîte prépare seulement (ce qu'on sait, ce qui est au tableau) et l'annonce au "
-    "plus (« À toi de jouer. ») ; les exemples annexes où le `say` pose la question ne valent "
-    "pas ici. On fait chercher **avant** d'écrire la réponse : la réponse de la boîte (ni son "
-    "idée) n'est jamais écrite ni dite plus tôt dans l'étape ; elle vient dans la solution."
+    "consigne (« calcule… », « combien… ? ») : Gribou ou la boîte la posent ; les exemples "
+    "annexes où le `say` pose la question ne valent pas ici. Le dernier temps avant la boîte "
+    "donne les prémisses (données, règle), jamais leur application au cas demandé. **Jamais "
+    "la réponse avant la question** (ni sa valeur, ni le mot de la bonne option, ni son "
+    "idée), au tableau ou dans la voix : le code le vérifie ; sur un pas de raisonnement, "
+    "jamais la seule dernière opération (pas « $u_1 = 0{,}5 \\times 2 + 3$ » puis « Combien "
+    "vaut $u_1$ ? »). Supérieur : plus d'une opération, jamais recopier ni lire une valeur. "
+    "Un calcul n'est jamais un QCM (`calcul`) ; les distracteurs sont de vraies erreurs "
+    "fréquentes du niveau, de même nature que la réponse. Pas de temps qui annonce seulement "
+    "(« À toi de jouer. », « Tu as tout ce qu'il faut au tableau »)."
+)
+# Q3: the rule in full with the start (the conversation keeps it), one line with each question
+FIL_QUESTION_AGAIN = (
+    "Étape `question` : tu ne poses pas la question de la boîte ; jamais sa réponse avant elle "
+    "(ni valeur, ni mot de la bonne option, ni seule dernière opération) ; un calcul n'est "
+    "jamais un QCM."
 )
 # S14f: a new word pinned in the right margin (optional field `word` of the step)
 FIL_WORD = (
@@ -424,22 +444,62 @@ FIL_WORD = (
     "le terme tel qu'il est dit, et sa définition en une ligne (15 mots au plus, mots simples, "
     "sans formule). Un seul par étape, jamais un mot déjà donné ; sinon, pas de champ."
 )
-# R6 (test of 10/12, point 49): the boosting drawn as a vote (two models pointing to the final
-# prediction). Told with each step asked, never in the base prompt (kept under its limit)
-FIL_DIAGRAM = (
-    "Schéma : il montre l'ordre réel de ce qu'il décrit : une chaîne (A → B → C) pour un "
-    "enchaînement où chaque élément part du précédent (boosting, étapes d'un calcul), des "
-    "branches parallèles qui se rejoignent pour un vote ou une moyenne (bagging, forêt "
-    "aléatoire). Le texte de l'étape et le schéma disent la même chose : chaque flèche dessinée "
-    "est vraie, aucune ne contredit ce qui est dit."
+# Q3 (DECISIONS 12/12 20 h 30, bench of 12/12): « montrer au lieu de dire », told once with
+# the start (the conversation keeps it), then recalled in one line with each step. Replaces
+# FIL_DIAGRAM (R6) and FIL_RIGOR (P3), merged here. Never in the base prompt (at its limit).
+FIL_SHOW = (
+    "**Montrer au lieu de dire** (ce qu'un chat en texte ne fait pas) :\n"
+    "- **Image fil rouge** : une image concrète (balance, recette, zoom sur la courbe, écart "
+    "qui se divise, flèches de force, mini-table) dessinée tôt (étape 1 ou 2), puis "
+    "transformée dans au moins 2 autres étapes (`in`, gestes, animation) ; jamais seulement "
+    "dite.\n"
+    "- Chaque étape d'explication a **un objet visuel central** (courbe, schéma, mini-table, "
+    "trace d'exécution) construit en 2 à 4 temps **pendant** que la voix en parle : chaque "
+    "temps ajoute ce dont parle sa phrase. Le texte écrit est court (une ligne clé).\n"
+    "- **Exercice : l'étape 1 dessine la situation** (circuit, verrerie, figure, tables et "
+    "clés, croisement, tableau d'avancement vide) avec les données placées dessus ; chaque "
+    "résultat trouvé y est ajouté.\n"
+    "- **Gestes qui relient** : flèche de la donnée vers la formule où elle entre, `cross` "
+    "sur le terme qui s'annule, même couleur pour ce qui se correspond. Un geste vise ce qui "
+    "est au tableau depuis au moins un temps : jamais entourer ce qu'on vient d'écrire ; un "
+    "`box` par étape au plus, sur son résultat.\n"
+    "- Exemples : Fourier, le carré construit harmonique par harmonique, son spectre dessous ; "
+    "tri fusion, l'arbre de découpe avec le coût n de chaque étage ; SQL, une mini-table, "
+    "ses paquets GROUP BY, ceux barrés par HAVING ; méiose, 2 paires colorées père / mère qui "
+    "se séparent ; potentiel d'action, la courbe annotée phase par phase ; premier ordre, la "
+    "courbe, sa tangente à l'origine, la bande ± 5 % ; Poisson, les barres et la zone sommée ; "
+    "photosynthèse, la feuille et ses flèches CO₂, O₂, lumière ; équation, la balance ; "
+    "dérivée, la sécante qui tourne vers la tangente ; réactif limitant, la recette.\n"
+    "- Pas de figure vide ni d'organigramme qui recopie une liste. Un schéma suit l'ordre réel "
+    "(une chaîne pour un enchaînement comme le boosting, des branches parallèles qui se "
+    "rejoignent pour un vote comme le bagging) et dit la même chose que la voix.\n"
+    "**Expliquer** : l'image ou l'intuition avant la formule ; **une opération par ligne**, "
+    "son pourquoi dit (« je veux x seul, donc j'ajoute 6 »), détaillée selon le niveau (un "
+    "calcul basique n'est pas détaillé en master comme au lycée) ; la **méthode a un nom** ; "
+    "« À retenir » = 3 à 5 étapes de méthode réutilisables, jamais un résumé ni un résultat "
+    "déjà encadré. L'**erreur classique** est écrite, barrée (`strike`) et réfutée par une "
+    "vraie raison (unité, ordre de grandeur, contre-exemple), jamais un « parce que » "
+    "inventé.\n"
+    "**Exact et complet** : chaque définition est vraie sans exception au niveau visé, avec sa "
+    "condition, et dit la même chose que le tableau ; ce qu'on annonce (objectif, "
+    "vérification, « le schéma ») existe et est fait. Exercice : chaque sous-question a sa "
+    "réponse au tableau, encadrée (code complet indenté, expression, ou valeur et unité). "
+    "Chiffres significatifs : ceux de la donnée la moins précise, dits dans la question ; "
+    "`tol` ≥ 2 % d'une valeur arrondie (0 pour un entier exact). Chaque phrase est vraie "
+    "sur tout ce que montre la figure, sinon dis où (« pour x positif »). Tu dis ce que "
+    "l'élève voit, jamais ce que tu ne traces pas (« je ne trace aucune droite » est une "
+    "consigne, pas une phrase).\n"
+    "**Attendus par niveau** : collège, lycée : la notion telle qu'au programme de la classe "
+    "(Terminale : écriture vectorielle, référentiel, hypothèses) ; supérieur : l'outil formel "
+    "(équation, récurrence, démonstration courte) et la méthode générale jusqu'au résultat ; "
+    "un « Mot nouveau » n'est jamais un mot vu au lycée.\n"
+    "**Durée** : rien pour remplir (« À retenir » qui répète, annonce sans contenu) : le temps "
+    "gagné va au fond."
 )
-# P3 (trial of 11/12): « f(x) augmente » for x² drawn on [−2 ; 2], and « je ne trace aucune
-# droite » said aloud. Told with each step asked, never in the base prompt (kept under its limit)
-FIL_RIGOR = (
-    "Rigueur : chaque phrase est vraie sur tout ce que montre la figure ; sinon dis où "
-    "(« pour x positif », « sur [0 ; 2] »). Tu dis ce que l'élève voit et fait, jamais ce que "
-    "tu ne traces ou n'écris pas (« je ne trace aucune droite ») : c'est une consigne, pas une "
-    "phrase pour l'élève."
+FIL_SHOW_AGAIN = (
+    "Rappel : un objet visuel construit pendant la voix, l'image fil rouge qui revient, des "
+    "gestes qui relient (jamais sur ce qu'on vient d'écrire), une opération par ligne avec "
+    "son pourquoi ; vrai sans exception, avec sa condition."
 )
 FIL_MODES = {
     "interactif": "interactif (« Je participe » : une question courte par étape)",
@@ -577,7 +637,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         start += "\n" + FIL_MOCK_PLAN + "\n" + FIL_QUESTION_RULE
     elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
-    start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR  # P3
+    start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
     return lesson_message(req) + "\n\n" + start
 
 
@@ -643,9 +703,6 @@ def short_step_error(step) -> str:
     return FIL_SHORT_STEP.format(step=step.id, count=count, need=MIN_BEATS_ERROR)
 
 
-FIGURES_MIN = 2  # S13z2: at least 2 figures in a lesson (Redouane, 07/12)
-
-
 def figure_count(steps) -> int:
     """Figures a list of steps draws (solutions included)."""
 
@@ -659,21 +716,14 @@ def figure_count(steps) -> int:
     return sum(walk(s.model_dump(mode="json", include={"beats", "question"})) for s in steps)
 
 
-def figures_needed(header, steps, expect: str) -> bool:
-    """S13z2: the step `expect` must draw a figure: the lesson cannot reach FIGURES_MIN
-    figures otherwise (the steps of the plan left after it, mini-steps apart)."""
-    if header.layout != "cahier" or _mini(expect):
-        return False
-    ids = [p.id for p in header.plan if not _mini(p.id)]
-    left = len(ids) - ids.index(expect) - 1 if expect in ids else 0
-    drawn = figure_count([s for s in steps if s.id != expect])
-    return drawn + left < FIGURES_MIN
-
-
 def figure_error(header, previous, step) -> str:
-    """S13z2: the error of a step that should draw a figure and draws none, '' if none: the
-    first step of a science exercise whose situation can be drawn (`schema_situation`), or a
-    step without which the lesson ends with fewer than FIGURES_MIN figures."""
+    """The error of a first step that should draw a figure and draws none, '' if none
+    (S13z2): a science exercise whose situation can be drawn (`schema_situation`). Q3
+    (DECISIONS 12/12 20 h 30): the count « 2 figures at least » (`too_few_figures`) is gone:
+    it made decorative figures. The good use (an exercise drawn at step 1, the running image
+    back, no empty figure nor a flowchart copying a list) is asked by the prompt (`FIL_SHOW`)
+    and signalled, never refused (`montrer.usage_warnings`): a refusal of step 1 would delay
+    the start of every exercise (F2)."""
     if header.layout != "cahier" or figure_count([step]):
         return ""
     first = next((p.id for p in header.plan if not _mini(p.id)), None)
@@ -682,13 +732,6 @@ def figure_error(header, previous, step) -> str:
             f"situation_schema: step `{step.id}` is the first step and `schema_situation` is"
             " true: draw the schema of the situation (a figure) with the data of the statement"
             " written on it; the resolution goes on over it"
-        )
-    if figures_needed(header, previous, step.id):
-        return (
-            f"too_few_figures: the lesson has {figure_count(previous)} figure(s) and needs at"
-            f" least {FIGURES_MIN}: step `{step.id}` draws one where it helps (a schema, a graph,"
-            " an engine, a map); simple shapes drawn freely count (a small tree, points), never"
-            " a `lib:` symbol that is not the object itself"
         )
     return ""
 
@@ -747,7 +790,9 @@ def fil_next_message(session, after: str, expect: str) -> str:
         message += "\n" + known_note(known)
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
-        message += "\n" + FIL_QUESTION_RULE
+        # Q3: in full with the start and the first question, then one line
+        rule = FIL_QUESTION_RULE if last_genre(session.steps) is None else FIL_QUESTION_AGAIN
+        message += "\n" + rule
         message += "\n" + genre_note(session.steps)  # R7: short, a genre other than the last
         first = first_question_note(
             session.steps,
@@ -758,7 +803,7 @@ def fil_next_message(session, after: str, expect: str) -> str:
             message += "\n" + first
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
-    return message + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR  # R6 (point 49), P3
+    return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 
 # C3: elements the student erased (the step prepared before relied on them: written again)
@@ -809,8 +854,14 @@ def _fil_next(session, after: str, expect: str) -> str:
     if hidden:
         played += f" Solution non montrée : {', '.join(hidden)}."
     events = _tag(describe(session.events), "eleve") or "(rien pour l'instant)"
-    # S08m: a step with fewer than 3 beats is accepted, but said too short for the next ones
-    short = [s.id for s in session.steps if beat_count(s) < MIN_BEATS and not _mini(s.id)]
+    # S08m: a step with fewer than 3 beats is accepted, but said too short for the next ones;
+    # Q3: the first step may have 2 (the prompt says « l'étape 1 : 2 à 4 »)
+    first = next((p.id for p in session.header.plan if not _mini(p.id)), None)
+    short = [
+        s.id
+        for s in session.steps
+        if beat_count(s) < (MIN_BEATS - (s.id == first)) and not _mini(s.id)
+    ]
     lo, hi = target_words(session.header)
     planned = {p.id for p in session.header.plan if not _mini(p.id)}
     written = [s for s in session.steps if s.id in planned and s.id != expect]
@@ -824,11 +875,6 @@ def _fil_next(session, after: str, expect: str) -> str:
             f" Trop court jusqu'ici ({', '.join(short)} : moins de {MIN_BEATS} temps) :"
             " développe davantage les étapes suivantes."
             if short
-            else ""
-        )
-        + (
-            f" La leçon a moins de {FIGURES_MIN} figures : cette étape en dessine une."
-            if figures_needed(session.header, session.steps, expect)
             else ""
         ),
         expect=expect,
@@ -855,8 +901,8 @@ def fil_ask_message(session, after: str, expect: str, text: str, hint: str = "")
     said = f"Tu viens de lui dire : « {hint.strip()[:900]} »\n" if hint.strip() else ""
     question = _tag(text.strip(), "question")
     message = FIL_ASK.format(after=after, expect=expect, text=question, hint=said)
-    # R6 (point 49): a diagram asked shows the real order; P3: rigor
-    return message + "\n" + FIL_DIAGRAM + "\n" + FIL_RIGOR
+    # R6 (point 49), P3, Q3: shown, in the real order, true
+    return message + "\n" + FIL_SHOW_AGAIN
 
 
 def fil_other_message(

@@ -44,9 +44,10 @@ def test_base_prompt_carries_the_five_rules_under_its_limit():
     # exercises (chat, 11/12): the method first, the big steps ticked, checked by the student
     assert "Avant chaque pas, demande d'abord ce qu'on fait" in text
     assert "cochées (`tick`)" in text and "vérification finale est faite par l'élève" in text
-    assert "entourée en rouge `#C0392B`" in text
-    assert "seule l'erreur tentante d'une solution s'entoure" in text
-    assert prompt.prompt_sizes(text)["tokens_without_examples"] < 12000
+    # Q3: the error is struck out and refuted (no longer circled), never invented
+    assert "écrite, barrée, réfutée par une vraie raison" in text
+    assert "seule l'erreur d'une solution se barre" in text
+    assert prompt.prompt_sizes(text)["tokens_without_examples"] < 11950
 
 
 def test_plan_prompt_asks_the_trap_of_each_question():
@@ -75,9 +76,10 @@ def test_first_question_is_a_prediction_but_not_in_the_mock_exam():
     assert banc.RULE_METHOD in METHOD_NOTE and "(`tick`)" in METHOD_NOTE
     assert first_question_note([], exam=True) == ""
     assert first_question_note([_step("s2", "predire")]) == ""
-    assert "prédiction" in FIL_QUESTIONS_PLAN and "`predire`" in FIL_QUESTIONS_PLAN
+    # Q3: in a notion, never before an example; in an exercise, on the step that resists
+    assert "jamais avant un exemple" in FIL_QUESTIONS_PLAN and "après l'exemple" in FIRST_GENRE
     rule = FIL_QUESTION_GENRE.format(previous="")
-    assert "erreur la plus tentante" in rule and "On pourrait penser à" in rule
+    assert "erreur la" in rule and "On pourrait penser à" in rule and "barrée" in rule
 
 
 # --- 2. the bench -------------------------------------------------------------------------

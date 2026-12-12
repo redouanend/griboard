@@ -381,6 +381,19 @@ def _label_text(el: dict) -> str:
     return text
 
 
+_LABEL_WORD = _pattern(r"[^\W\d_]{4,}")
+# words of a label too common to name it (« sur les groupes » names nothing alone)
+_LABEL_COMMON = frozenset(
+    "avec dans pour sans sous entre chaque tous toutes leur leurs elle elles nous vous plus "
+    "moins tres donc puis alors etape valeur".split()
+)
+
+
+def _label_words(text: str) -> set[str]:
+    """Q3: the content words of a label (4 letters or more, accents kept)."""
+    return {w.casefold() for w in _LABEL_WORD.findall(text)} - _LABEL_COMMON
+
+
 def _cites(sentence: str, nouns: set[str], labels: list[str], deictic: bool) -> bool:
     low = sentence.casefold()
     for noun in nouns:
@@ -391,6 +404,13 @@ def _cites(sentence: str, nouns: set[str], labels: list[str], deictic: bool) -> 
             return True
     if any(re.search(rf"(?<!\w){re.escape(t.casefold())}(?!\w)", low) for t in labels):
         return True
+    # Q3 (info-sup-sql s7 of 12/12): « 4. HAVING : sur les groupes » left out, « HAVING agit
+    # sur les groupes » said: every content word of the label (2 at least) in the sentence
+    said = _label_words(sentence)
+    for t in labels:
+        words = _label_words(t)
+        if len(words) >= 2 and words <= said:
+            return True
     return deictic and _DEICTIC.search(sentence) is not None
 
 
@@ -414,6 +434,7 @@ def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[
         t for el in removed.values() if el.get("type") in TEXT_TYPES if (t := _label_text(el))
     ]
     cut: list[str] = []
+    gone: list[int] = []  # Q3: beats with nothing left to say, taken out after the loop
     for i, beat in enumerate(_beats(step)):
         say = beat.get("say")
         if not isinstance(say, str) or not say.strip():
@@ -422,15 +443,45 @@ def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[
         keep = [p for p in parts if not _cites(p, nouns, labels, i in touched)]
         if len(keep) == len(parts):
             continue
-        if not keep and figure:  # R11: a figure gone whole: the beat tells it simply
+        if not keep and figure and i > 0:  # R11, Q3: a figure gone whole: its beat goes too
             cut += parts
-            beat["say"] = WITHOUT_FIGURE
+            gone.append(i)
             continue
-        if not keep:  # never an empty beat: its first sentence stays
+        if not keep:  # never an empty first beat: its first sentence stays
             keep = parts[:1]
         cut += [p for p in parts if p not in keep]
         beat["say"] = " ".join(keep)
+    _without_beats(step, [_beats(step)[i] for i in gone])
     return cut
+
+
+def _without_beats(step: dict, gone: list[dict]) -> None:
+    """Q3 (bench of 12/12: « Je te l'explique simplement, sans dessin. » left alone): the beats
+    that only spoke of a figure left out go, their actions joined to the beat before; a list
+    of beats is never emptied (the last one says `WITHOUT_FIGURE`)."""
+    question = step.get("question")
+    lists = [step.get("beats")]
+    if isinstance(question, dict):
+        lists.append(question.get("solution"))
+    for beats in lists:
+        if not isinstance(beats, list):
+            continue
+        for beat in [b for b in beats if any(b is g for g in gone)]:
+            k = next(n for n, b in enumerate(beats) if b is beat)
+            if len(beats) < 2:
+                beat["say"] = WITHOUT_FIGURE
+                continue
+            acts = beat.get("do") or []
+            other = beats[k - 1] if k > 0 else beats[k + 1]
+            other["do"] = (
+                [*(other.get("do") or []), *acts]
+                if k > 0
+                else [
+                    *acts,
+                    *(other.get("do") or []),
+                ]
+            )
+            del beats[k]
 
 
 # --- the last resort --------------------------------------------------------------------

@@ -80,8 +80,9 @@ def test_the_journal_s_step_1_loses_its_whole_figure_never_12_of_its_elements() 
     assert kept.figures == ["f_schema"]
     ids = {i for i in definitions(kept.report.step.model_dump(mode="json", by_alias=True))}
     assert not any(i.startswith("fl_") for i in ids)  # no arrow toward nothing, no box half there
-    # the beat that only showed the schema tells it simply (its voice kept)
-    assert kept.report.step.beats[-1].say == WITHOUT_FIGURE
+    # Q3: the beat that only showed the schema goes (never « sans dessin » said alone)
+    assert WITHOUT_FIGURE not in [b.say for b in kept.report.step.beats]
+    assert len(kept.report.step.beats) == len(step["beats"]) - 1
     # before the last attempt: never a whole figure, the step is asked again (a repair)
     assert keep_without(step, header, previous, report, figures=False, max_elements=3) is None
 

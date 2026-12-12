@@ -131,14 +131,12 @@ def test_a_step_validated_is_repaired_v1():
 # --- 2. the minimum of figures never forces a symbol -------------------------------------------
 
 
-def test_too_few_figures_is_met_by_simple_shapes_and_says_so():
+def test_q3_no_minimum_of_figures_left_to_force_a_symbol():
+    """Q3: `too_few_figures` is gone: no step is asked a figure by count (a free circle or a
+    symbol are never forced)."""
     header = _header(4)
     none = [_step("s1", False), _step("s2", False)]
-    error = figure_error(header, none, _step("s3", False))
-    assert "too_few_figures" in error
-    assert "simple shapes drawn freely count" in error
-    assert "never a `lib:` symbol that is not the object itself" in error
-    assert figure_error(header, none, _step("s3", True)) == ""  # a free circle: enough
+    assert figure_error(header, none, _step("s3", False)) == ""
 
 
 def _symbols(node) -> list[str]:

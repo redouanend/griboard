@@ -1466,3 +1466,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `api/app/generation/banc_contenu.py` + `cli contenu` : leçon entière par le chemin de production au fil (sans voix, sans mini-étape, réponses justes), un `<id>.md` lisible par leçon, `SYNTHESE.md`, `etat.json` (reprise), arrêt avant le budget (estimation 0,05 $ par leçon affichée avant), aucun `journal.jsonl`.
 - Choix : aucun niveau envoyé au modèle (comme le site) ; le niveau est dans l'énoncé quand un élève le dirait.
 - Tests : pytest 2875 + 3 sautés (`test_q2_contenu.py` 7), ruff OK. Aucun appel réel.
+## Q3 — Prompt des cours : montrer au lieu de dire (12/12/2026, branche `q3-prompt`)
+- Décisions de Redouane (20 h 30) d'après la relecture du banc Q2 (note ≈ 3/5 : corrigés lus à voix haute, réponse au tableau avant la question, sous-questions oubliées, sup trop facile, figures décoratives).
+- Prompt au fil : `FIL_SHOW` (image fil rouge, objet visuel construit pendant la voix, situation d'un exercice à l'étape 1, gestes qui relient, images par matière, méthode nommée, erreur barrée et réfutée, exactitude, attendus par niveau, pas de remplissage) dit une fois au départ, une ligne avec chaque étape ; `FIL_DIAGRAM` et `FIL_RIGOR` fondus dedans. Règle des questions renforcée, en entier une fois puis une ligne. Rappels de format (refus fréquents) au départ. Prompt de base accordé sous son budget (11 929 jetons).
+- Notion : jamais de question avant un exemple (l'étape 2 devient `explain`).
+- Code : valeur d'une question donnée avant elle refusée (`controls.value_problems`) ; calcul en QCM refusé ; `too_few_figures` retiré, bon usage du tableau signalé (`montrer.py`) ; écho de la bonne réponse sans l'erreur, arrondi comme demandé ; phrases d'un élément retiré coupées, plus de « sans dessin » orphelin ; JSON illisible montré à l'endroit de l'erreur et réécrit depuis la demande s'il se répète ; étape 1 à 2 temps acceptée.
+- `cli contenu --dossier` pour garder deux passages du banc côte à côte.
+- Tests : pytest 2901 + 3 sautés (`test_q3_prompt.py` 21), ruff OK. Aucun appel réel ; site non touché.

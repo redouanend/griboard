@@ -125,7 +125,7 @@ def _header() -> dict:
         "lang": "fr",
         "layout": "cahier",
         "title": "La dérivée",
-        "mode": "notion",
+        "mode": "exercise",  # Q3: a notion asks nothing before its example (step 2)
         "length": "court",
         "plan": plan,
     }

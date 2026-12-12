@@ -27,8 +27,9 @@
 - `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
   checks the API keys with a few tokens.
 - `uv run python -m app.scenario.cli contenu --enonces docs/recette/contenu/ENONCES-Q2.md
-  [--reel] [--budget 2] [--seulement maths-lycee,svt] [--sortie D]` (Q2): whole lessons written
-  to be read (banc_contenu.py); simulated models without `--reel`.
+  [--reel] [--budget 2] [--seulement maths-lycee,svt] [--sortie D | --dossier q3-2026-12-13]`
+  (Q2; Q3: `--dossier`, a folder name under docs/recette/contenu/): whole lessons written to be
+  read (banc_contenu.py); simulated models without `--reel`.
 - `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
@@ -537,7 +538,16 @@ def _contenu(args: argparse.Namespace) -> int:
     if not statements:
         print(f"aucun énoncé lu dans {bc.resolve(args.enonces)}", file=sys.stderr)
         return 1
-    out = bc.resolve(args.sortie) if args.sortie else bc.default_out()
+    if args.sortie:
+        out = bc.resolve(args.sortie)
+    elif args.dossier:  # Q3: a folder name under docs/recette/contenu/ (two runs side by side)
+        try:
+            out = bc.folder(args.dossier)
+        except ValueError as err:
+            print(err, file=sys.stderr)
+            return 1
+    else:
+        out = bc.default_out()
     print(
         f"{len(statements)} leçon(s), {'modèle réel (payant)' if args.reel else 'modèles simulés'}"
         f" ; coût estimé ≈ {bc.ESTIMATE_USD:.2f} $ par leçon, ≈ "
@@ -638,6 +648,9 @@ def main(argv: list[str] | None = None) -> int:
     content.add_argument("--budget", type=float, default=2.0, help="dollars, never exceeded")
     content.add_argument("--seulement", default="", help="ids or starts of ids, comma separated")
     content.add_argument("--sortie", type=Path, default=None, help="default: q2-<date>")
+    content.add_argument(
+        "--dossier", default="", help="Q3: folder name under docs/recette/contenu/"
+    )
     from app.voice import cli as voice_cli
 
     voice_cli.add_parser(sub)
