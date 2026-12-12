@@ -24,6 +24,7 @@ import asyncio
 import json
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from app.generation import coherence, referent, traces
@@ -1341,8 +1342,11 @@ def speech_of(reply: dict) -> str:
 
 
 def _context(case: Case, state: PresentationState) -> Any:
+    from app.generation import sais_pas
     from app.generation.parole import Context
 
+    # « je sais pas » to the question awaited, as the route reads it (V2b)
+    dont_know = bool(state.question) and sais_pas.dont_know(case.heard)
     return Context(
         heard=case.heard,
         statement=STATEMENT,
@@ -1351,11 +1355,52 @@ def _context(case: Case, state: PresentationState) -> Any:
         sentence=state.dites[-1] if state.dites else "",
         board=[(v.id, v.sens, v.type) for v in state.tableau],
         state=state,
+        dont_know=dont_know,
     )
 
 
+@dataclass
+class _Failing:
+    """A model whose call fails (a replayed escalation that failed for real)."""
+
+    why: str
+    ttft_s: float = 0.0
+
+    async def complete(self, request: Any) -> Any:
+        await asyncio.sleep(self.ttft_s)
+        raise RuntimeError(self.why)
+
+
+def replayed(reply: dict, scale: float = 1.0) -> tuple[Any, Any, Any]:
+    """V2b: the models of one case replayed from the answers of a real bench (fixture): the
+    speech (its text, when its first words came), the actions of Haiku and the escalation
+    (its answer, or the error it gave), each at its real pace (`scale`: faster in the tests)."""
+    from app.providers.simulated import ScriptedLLM
+
+    speech = ScriptedLLM(replies=[reply["parole"]], ttft_s=reply.get("parole_s", 0.0) * scale)
+    acting = ScriptedLLM(
+        replies=[json.dumps(reply.get("actions", {}), ensure_ascii=False)],
+        ttft_s=reply.get("actions_s", 0.0) * scale,
+    )
+    esc = reply.get("escalade")
+    escalade: Any = None
+    if isinstance(esc, dict) and "erreur" in esc:
+        escalade = _Failing(esc["erreur"], esc.get("s", 0.0) * scale)
+    elif isinstance(esc, dict):
+        escalade = ScriptedLLM(
+            replies=[json.dumps(esc.get("actions", {}), ensure_ascii=False)],
+            ttft_s=esc.get("s", 0.0) * scale,
+        )
+    return speech, acting, escalade
+
+
 async def play_parole(
-    case: Case, models: Any, before: list[Turn], real: bool, book: dict | None = None
+    case: Case,
+    models: Any,
+    before: list[Turn],
+    real: bool,
+    book: dict | None = None,
+    replay: dict | None = None,
 ) -> tuple[Any, PresentationState]:
     """V2: one case on the speech path. Simulated: (a) says what the case's last decision said,
     (b) decides what it carried out (the first, often wrong decision of the decision path has
@@ -1373,7 +1418,11 @@ async def play_parole(
             }
         )
     speech, acting, escalade = models
-    if not real:
+    if replay is not None:
+        said, does, esc = replayed(replay, replay.get("_scale", 1.0))
+        speech, acting = (speech[0], said), (acting[0], does)
+        escalade = (escalade[0], esc) if escalade and esc is not None else escalade
+    elif not real:
         from app.generation.actes import from_legacy
         from app.providers.simulated import ScriptedLLM
 
@@ -1440,15 +1489,16 @@ def failures_parole(case: Case, outcome: Any, state: PresentationState) -> list[
     if found.reponse == "preciser" and len(found.quick) < 2:  # R2 (revue): by construction
         bad.append("question « X ou Y ? » sans ses 2 réponses rapides")
     acted = outcome.acted
-    if acted is not None and acted.calls > (2 if acted.escalated else 1):
+    if acted is not None and acted.calls > (2 if acted.escalated or acted.tried else 1):
         bad.append(f"redemandée ({acted.calls} appels pour les actions)")
     return bad
 
 
 async def run_parole(
-    real: bool = False, only: str = "", out=None
+    real: bool = False, only: str = "", out=None, replay: dict | None = None
 ) -> list[tuple[Case, list[str], Any]]:
-    """V2: every case (or those whose name contains `only`) on the speech path."""
+    """V2: every case (or those whose name contains `only`) on the speech path; `replay`
+    (V2b): the answers of a real bench, by case name, replayed instead of the models."""
     out = out or sys.stdout
     from app.config import get_settings
     from app.providers.llm import get_llm
@@ -1478,10 +1528,13 @@ async def run_parole(
         chain = [head, *head.suite]
         if only and not any(only in c.name for c in chain):
             continue
+        if replay is not None and not any(c.name in replay for c in chain):
+            continue
         before: list[Turn] = []
         book: dict = {}
         for case in chain:
-            outcome, state = await play_parole(case, models, before, real, book)
+            again = replay.get(case.name) if replay is not None else None
+            outcome, state = await play_parole(case, models, before, real, book, again)
             found = outcome.decision
             referent.count(book)
             referent.record(book, case.heard, found, _step(state), PLAN_IDS)
@@ -1506,7 +1559,8 @@ async def run_parole(
     failed = [r for r in results if r[1]]
     print(
         f"\n{len(results) - len(failed)}/{len(results)} cas tenus, 0 redemandé, {calls} appels, "
-        f"coût {cost:.4f} $ ({'modèles réels' if real else 'simulé'}, mode parole)",
+        f"coût {cost:.4f} $ ({'modèles réels' if real else 'rejeu' if replay else 'simulé'}, "
+        "mode parole)",
         file=out,
     )
     return results
@@ -1524,7 +1578,16 @@ def main(argv: list[str] | None = None) -> int:
         default="decision",
         help="decision : une décision JSON (défaut) ; parole : la parole et les actions (V2)",
     )
+    parser.add_argument(
+        "--rejeu",
+        default="",
+        help="mode parole : rejoue les réponses d'un banc réel (fichier JSON, sans appel)",
+    )
     args = parser.parse_args(argv)
+    if args.rejeu:
+        replay = json.loads(Path(args.rejeu).read_text(encoding="utf-8"))["cas"]
+        results = asyncio.run(run_parole(only=args.cas, replay=replay))
+        return 1 if any(bad for _, bad, _ in results) else 0
     play_all = run_parole if args.mode == "parole" else run
     results = asyncio.run(play_all(real=args.reel, only=args.cas))
     return 1 if any(bad for _, bad, _ in results) else 0

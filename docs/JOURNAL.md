@@ -1416,3 +1416,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Coût : `/flux/fin` → `/cout` `stt_flux`, `/admin` « minutes envoyées ».
 - Revue R2 (I1) : `/voix/reveil` appelé au début de parole.
 - Tests : `test_stt1_flux.py` 14, `test_stt1_admin.py` 1, Vitest `lib/micro` 15, e2e `stt1-flux` 1/1 (+ `micro`, `s13y`, `lecon-nouvelle`, `reponses`, `b0h-admin`).
+
+## V2b — Banc réel V2 : 3 échecs corrigés (12/12/2026, branche `v2b-parole`)
+- Banc réel de 7 h 05 (`--mode parole --cas r2`, 6/9) : causes trouvées et reproduites par un rejeu aux délais réels.
+- Parole vide : (b) écrivait avant la 1re phrase de (a), qui s'arrêtait sans rien dire. La 1re phrase est toujours dite ; les actions sont annoncées une fois la 1re phrase connue (rien d'écrit sous un « X ou Y ? »).
+- Demande claire d'une autre notion : prompts de (a) et (b) ; règle du code `named_choice` (un choix déjà nommé par l'élève + `replanifier` = programme gardé, question non dite).
+- 2 appels et 4,05 s : escalade Sonnet échouée sous un « X ou Y ? ». (b) attend la 1re phrase de (a) avant d'escalader : pas d'escalade sous un « X ou Y ? » à deux sens ; une escalade échouée est notée. « Étape 0 » ignorée.
+- « Je sais pas » : l'écriture est mise de côté, la parole porte l'indice et sa question.
+- Fixture `tests/fixtures/v2b_banc_reel.json`, banc `--rejeu` : 9/9, 0 redemandé, 18 appels. Tests : pytest 2833 + 3 sautés (`test_v2b_parole.py` 7), ruff OK. Aucun appel réel.

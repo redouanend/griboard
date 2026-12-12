@@ -40,8 +40,11 @@ PAROLE_SYSTEM = (
     "- N'annonce jamais une action au tableau (écrire, effacer, montrer, surligner), un retour, "
     "un changement de programme ni un numéro d'étape : le système s'en charge et le dit "
     "lui-même. Tu parles seulement du contenu.\n"
-    "- Si sa demande a deux sens possibles, demande-lui lequel, en une question qui nomme les "
-    "deux : « Tu veux dire X, ou Y ? ».\n"
+    "- Si sa demande a vraiment deux sens possibles (un mot qui n'existe pas dans le cours ou "
+    "mal entendu, comme « la dérivée double »), demande-lui lequel, en une question qui nomme "
+    "les deux : « Tu veux dire X, ou Y ? ». Une demande claire n'a qu'un sens : « explique-moi "
+    "la dérivée seconde », « explique plutôt les intégrales » demandent cette notion-là : "
+    "réponds-y tout de suite (une phrase sur ce qu'elle est), sans demander lequel.\n"
     "- S'il dit qu'il ne sait pas : un indice nouveau (jamais un indice déjà donné), puis une "
     "question courte pour le relancer ; jamais la réponse.\n"
     "- Si un verdict de sa réponse est donné, il est déjà établi et déjà annoncé : ne le "
@@ -313,7 +316,9 @@ async def speak(
         return kept
 
     def full() -> bool:
-        return len(out.said) >= MAX_SENTENCES or bool(stop and stop())
+        # V2b: a mini-step that begins stops the speech after its sentence in progress, never
+        # before its first one (a real sentence never gets an empty answer)
+        return len(out.said) >= MAX_SENTENCES or bool(out.said and stop and stop())
 
     try:
         with call_context(priority=Priority.LIVE):

@@ -60,10 +60,12 @@ ACTES_SYSTEM = (
     "<tableau> pour `cible` ; jamais un acte absent de <actions>.\n"
     "- `naviguer` : seulement s'il le demande (revenir à une étape, passer à la suite, une "
     "pause, reprendre, répéter, plus lentement, plus vite). `etape` : le numéro de l'étape "
-    "voulue (avec « etape »).\n"
+    "voulue (avec « etape », jamais 0) ; sinon, pas de `naviguer`.\n"
     "- `replanifier` : seulement s'il veut apprendre autre chose ou autrement que le programme "
     "(une autre notion : `titre` et 3 à 5 étapes dans `plan`) ; `connu` : ce qu'il dit déjà "
-    "savoir ; `sauter` : les étapes à laisser de côté.\n"
+    "savoir ; `sauter` : les étapes à laisser de côté. Une demande claire d'une autre notion "
+    "(« explique-moi la dérivée seconde ») : `replanifier`. Un mot à deux sens (« la dérivée "
+    "double ») : rien (le tuteur lui demande lequel).\n"
     "- `attendre_reponse` : la leçon attend sa réponse (une question lui est posée) ; `pause` "
     "true s'il demande d'attendre ; `reponses_rapides` : 2 réponses courtes (30 caractères au "
     "plus) quand on lui propose un choix.\n"
@@ -324,6 +326,12 @@ REPAIR_CHOICE = "question « X ou Y ? » : {what} mis de côté, attendre"
 REPAIR_WAITS = "question posée : attendre"
 REPAIR_WRITE_ASK = "question finale retirée (la mini-étape écrite prend la parole)"
 REPAIR_REPLAN_ASK = "question finale retirée (nouveau programme : il commence sans attendre)"
+REPAIR_CHOICE_NAMED = (
+    "question « X ou Y ? » sur une demande claire (« {what} ») : nouveau programme gardé"
+)
+REPAIR_DONT_KNOW_WRITE = "« je sais pas » : l'indice est dit (écriture mise de côté)"
+NOTE_NO_ESCALATION = "escalade évitée : question « X ou Y ? » (le programme attend sa réponse)"
+NOTE_ESCALATION_FAILED = "escalade échouée ({why}) : actions de Haiku gardées"
 
 
 def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
@@ -343,6 +351,8 @@ def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
         out.naviguer = Naviguer(vers="etape", etape=hints.step)
         if was != hints.step:
             done.append(REPAIR_STEP.format(n=hints.step))
+    elif out.naviguer and out.naviguer.vers == "etape" and not out.naviguer.etape:
+        out.naviguer = None  # V2b: no step named, nothing asked: not a repair, a slip
     elif out.naviguer and out.naviguer.vers == "etape" and not 1 <= out.naviguer.etape <= steps:
         done.append(REPAIR_STEP_OUT.format(n=out.naviguer.etape))
         out.naviguer = None
@@ -379,6 +389,11 @@ def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
             Acte(nom="ecrire", type="exemple", quoi=f"Un exemple chiffré : {title}".strip(" :"))
         )
         done.append(REPAIR_EXAMPLE)
+    # 4b. « je sais pas » (V2b): the speech carries the new hint and its question, which awaits
+    # the answer; a mini-step would cut both (the hint said, never written)
+    if ctx.dont_know and out.writes is not None:
+        out.tableau = [a for a in out.tableau if a.nom != "ecrire"]
+        done.append(REPAIR_DONT_KNOW_WRITE)
     # 5. « efface tout le tableau » (R10)
     if hints.wipe and not any(a.nom == "effacer_tout" for a in out.tableau):
         out.tableau = [a for a in out.tableau if a.nom != "effacer"] + [Acte(nom="effacer_tout")]
@@ -414,6 +429,11 @@ def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
 
 def choice_of(question: str) -> list[str]:
     """The two choices of « Tu veux dire X, ou Y ? » (2 short quick answers), [] otherwise."""
+    return [_short(c) for c in choices(question)]
+
+
+def choices(question: str) -> list[str]:
+    """The two choices of « Tu veux dire X, ou Y ? », whole; [] otherwise."""
     flat = " ".join(question.split())
     head = re.sub(
         r"^.*?\b(?:tu veux (?:dire |parler de |que je |qu'on )?|tu parles de |c'est |plutôt )",
@@ -430,8 +450,31 @@ def choice_of(question: str) -> list[str]:
         part = part.strip(" ,.;:«»\"'")
         if not part:
             return []
-        out.append(_short(part[:1].upper() + part[1:]))
+        out.append(part[:1].upper() + part[1:])
     return out if out[0].casefold() != out[1].casefold() else []
+
+
+def named_choice(question: str, heard: str) -> str:
+    """V2b: the choice of « X ou Y ? » the student had already named (all its words are in
+    his request: « explique-moi la dérivée seconde » → « la dérivée seconde, ou … ? »): the
+    request was clear, not a request with two meanings; "" otherwise."""
+    said = f" {_words(heard)} "
+    for choice in choices(question):
+        core = re.sub(r"^(?:(?:la|le|les|l|un|une|des|du|de|d) )+", "", _words(choice))
+        if len(core) >= 4 and coherence.keywords(core) and f" {core} " in said:
+            return choice
+    return ""
+
+
+def _words(text: str) -> str:
+    """Flat words only (no punctuation): « la dérivée seconde » in « explique-moi la … »."""
+    return " ".join(re.sub(r"[^\w]|_", " ", coherence.flat(text)).split())
+
+
+def choice_waits(sentence: str, heard: str) -> bool:
+    """V2b: the speech asks « X ou Y ? » on a request that really has two meanings: the lesson
+    waits for his choice (a new programme, a going back or a writing is set aside)."""
+    return asks_choice(sentence) and not named_choice(sentence, heard)
 
 
 QUICK_LEN = 30  # characters of a quick answer, at most (`judge.QUICK_LEN`)
@@ -450,15 +493,25 @@ def asks_choice(sentence: str) -> bool:
     return flat.rstrip().endswith("?") and " ou " in f" {flat} "
 
 
-def agree(actes: Actes, said: list[str]) -> tuple[Actes, list[str], list[str]]:
+def agree(actes: Actes, said: list[str], heard: str = "") -> tuple[Actes, list[str], list[str]]:
     """The actions and the sentences said, in agreement: (actions, sentences to say, repairs).
-    The last sentence (held until now when it is a question) may be taken out."""
+    The last sentence (held until now when it is a question) may be taken out or replaced."""
     out = actes.model_copy(deep=True)
     sentences = list(said)
     done: list[str] = []
     last = sentences[-1] if sentences else ""
+    named = named_choice(last, heard) if heard and asks_choice(last) else ""
     if last.rstrip().endswith("?") and not out.refus:
-        if out.writes is not None and not asks_choice(last):
+        if out.replanifier is not None and named:
+            # V2b: « explique-moi la dérivée seconde » asked back « la dérivée seconde, ou … ? »:
+            # the request was clear, the new programme begins (the question never said)
+            if len(sentences) > 1:
+                sentences = sentences[:-1]
+            else:
+                sentences = [f"D'accord, {named[:1].lower()}{named[1:]}."]
+            out.attendre_reponse = None
+            done.append(REPAIR_CHOICE_NAMED.format(what=named[:40]))
+        elif out.writes is not None and not asks_choice(last):
             if len(sentences) > 1:  # the mini-step speaks next: nothing awaits this question
                 sentences = sentences[:-1]
                 done.append(REPAIR_WRITE_ASK)
@@ -506,6 +559,7 @@ class Acted:
     cause: str = ""
     model: str = ""
     escalated: bool = False  # decided again by ROLE_ACTIONS_ESCALADE (a new programme)
+    tried: bool = False  # the escalation was asked after Haiku (it may have failed)
     calls: int = 0
     escalation: Any = None  # (spec, usage, cost) of the escalation, for the journal
 
@@ -557,23 +611,39 @@ async def decide_actes(
     spec: ModelSpec,
     llm: Any,
     escalade: tuple[ModelSpec, Any] | None = None,
+    first_sentence: Any = None,
 ) -> Acted:
     """(b): the actions, repaired by the code. Sonnet (`escalade`) only for a new programme:
-    at once when the code finds another notion, else when Haiku asks `replanifier`."""
+    at once when the code finds another notion, else when Haiku asks `replanifier` — unless
+    the speech's first sentence (`first_sentence()`, awaited then) asks « X ou Y ? » on a
+    request with two meanings: the programme is then set aside anyway (V2b: one call)."""
     t0 = time.monotonic()
     hints = hints_of(ctx)
     out = Acted(model=spec.name)
     first_spec, first_llm = escalade if escalade and hints.other_notion else (spec, llm)
     out.escalated = first_spec is not spec
     found = await _ask(first_llm, _request(ctx, hints, first_spec), first_spec, out)
+    skipped = False
+    failed = ""
     if found is not None and escalade and not out.escalated and found.replanifier is not None:
+        if first_sentence is not None and choice_waits(await first_sentence(), ctx.heard):
+            skipped = True
+    if (
+        found is not None
+        and escalade
+        and not out.escalated
+        and found.replanifier is not None
+        and not skipped
+    ):
         esc_spec, esc_llm = escalade
+        out.tried = True
         before = (out.usage, out.cost_usd)
         better = await _ask(esc_llm, _request(ctx, hints, esc_spec), esc_spec, out)
         out.escalation = (esc_spec, _minus(out.usage, before[0]), out.cost_usd - before[1])
         if better is not None:
             found, out.escalated = better, True
         else:
+            failed = NOTE_ESCALATION_FAILED.format(why=out.cause[:80])
             out.cause = ""  # Haiku's actions kept
     if out.escalated:
         out.model = escalade[0].name if escalade else spec.name
@@ -582,6 +652,10 @@ async def decide_actes(
         found = Actes()
     out.raw = found
     out.actes, out.repairs = repair(found, ctx, hints)
+    if skipped:
+        out.repairs.append(NOTE_NO_ESCALATION)
+    if failed:
+        out.repairs.append(failed)
     out.latency_s = round(time.monotonic() - t0, 3)
     if out.notes:
         log.warning("actions outside the contract: %s", "; ".join(out.notes))
