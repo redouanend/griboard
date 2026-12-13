@@ -56,12 +56,15 @@ class Kept:
     said: list[str] = field(default_factory=list)  # V1: sentences cut from what is said
     gutted: Gutted | None = None  # D2: before the damaged figures went whole
     why: dict[str, str] = field(default_factory=dict)  # T4: id -> `duplicate` or `axes`
+    animated: set[str] = field(default_factory=set)  # M1: ids bound to `vars` / `defs`
 
     def lines(self) -> list[str]:
-        """One line per element left out, for the journal."""
-        out = [f"figure {f!r} left out" for f in self.figures]
+        """One line per element left out, for the journal (M1: `[animated]` after an element
+        bound to a variable, or a figure holding one)."""
+        mark = {i: " [animated]" for i in self.animated}
+        out = [f"figure {f!r} left out{mark.get(f, '')}" for f in self.figures]
         out += [
-            f"{i!r} left out" + (f" ({self.why[i]})" if i in self.why else "")
+            f"{i!r} left out" + (f" ({self.why[i]})" if i in self.why else "") + mark.get(i, "")
             for i in self.dropped
             if i not in self.figures
         ]
@@ -491,6 +494,15 @@ def _dump(step: Step) -> dict:
     return step.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+def _animated(defs: dict[str, _Def], header: Header) -> set[str]:
+    """M1: the elements whose geometry uses a name of `vars` or `defs`, and their figures."""
+    from app.generation.visuel import bound_names
+
+    names = {v.name for v in header.vars or []} | {d.name for d in header.defs or []}
+    out = {i for i, d in defs.items() if bound_names(d.el) & names}
+    return out | {f for i in out if (f := figure_of(defs, i)) is not None}
+
+
 def keep_without(
     raw: Any,
     header: Header,
@@ -516,6 +528,7 @@ def keep_without(
     said: list[str] = []
     errors = list(report.errors)
     first = definitions(step)  # R11: the elements as they were, before any removal
+    linked = _animated(first, header)  # M1: measured by the visual bench
     why: dict[str, str] = {}  # T4: the elements left out for `duplicate` or `axes`
     for _ in range(ROUNDS):
         aim = targets(step, errors, t4, why)
@@ -568,8 +581,8 @@ def keep_without(
                 said += cut
                 if max_elements is not None and not figs and len(dropped) > max_elements:
                     return None
-                return Kept(again, dropped, whole, reasons, said, gutted, why)
-            return Kept(again, dropped, whole, reasons, said, why=why)
+                return Kept(again, dropped, whole, reasons, said, gutted, why, linked)
+            return Kept(again, dropped, whole, reasons, said, why=why, animated=linked)
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)
     return None

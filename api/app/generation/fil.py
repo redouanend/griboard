@@ -1185,7 +1185,15 @@ class FilGenerator:
                 return None
             step = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         log.info("lesson %s step %s: figure(s) %s drawn again", session.id, expect, gutted.figures)
-        return Kept(report, gutted.dropped, gutted.whole, kept.reasons, gutted.said, why=kept.why)
+        return Kept(
+            report,
+            gutted.dropped,
+            gutted.whole,
+            kept.reasons,
+            gutted.said,
+            why=kept.why,
+            animated=kept.animated,
+        )
 
     # --- start ------------------------------------------------------------------------------
 
