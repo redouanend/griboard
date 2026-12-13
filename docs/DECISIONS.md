@@ -806,3 +806,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 13/12 0 h 45 — X1b fusionnée
 - Seul un « non » juste après le oui en fait un refus ; « non linéaire » dans une précision reste une précision.
 - Passage en « Je participe » annoncé par une phrase courte en cache. Session X1c.
+
+## 13/12 1 h 50 — Après le banc Q4
+- Structure Q4 : prise ; exercices 2,6 → 3,3 ; notions en baisse ; adaptation réelle ≈ 1 fois sur 2.
+- Banc Sonnet (8 leçons avec erreurs) lancé par Redouane pour savoir si Haiku est la limite.
+- Q5 : erreurs typiques prévues avec chaque question (le code reconnaît l'erreur), reprise **ajoutée en tête** sans rien retirer, indice construit sur la réponse fausse ; réponse avant la question vérifiée aussi à l'oral ; juste du 1er coup = suite allégée, pas de recopie ; tolérances ; moins d'escalades à l'étape 1.
