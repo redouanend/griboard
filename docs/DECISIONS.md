@@ -832,3 +832,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Notions complexes : « les bases d'abord » imposé (prérequis, schéma du fonctionnement, exemple suivi de bout en bout, plan plus long si besoin) ; **Sonnet pour le plan des notions** (à mesurer) ; un schéma obligatoire par étape d'explication, contrôlé par le code ; l'écrit = le squelette de ce qui est dit.
 - Une réponse à une interruption qui explique dessine toujours (mini-étape ou schéma).
 - Superpositions : le code décale ce qui gêne (animé, jamais d'effacement).
+
+## 13/12 19 h 20 — Visuel comme le cône
+- Pas de bibliothèque de scènes toutes faites : **le modèle doit savoir animer seul**, selon l'utilité. Si c'est le modèle qui limite, on change de modèle et on monte les prix.
+- Banc « visuel » M1 : 6 énoncés très visuels, Haiku / Sonnet / Opus, leçons rejouables dans le navigateur, refus sur les figures animées comptés.
