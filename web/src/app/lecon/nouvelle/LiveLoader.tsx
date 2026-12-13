@@ -25,6 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
+import { fetchHello } from "@/lib/lesson/hello";
 import type { Presented } from "@/lib/lesson/presented";
 import { askedQuestion, readDecision, waitsAfter } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
@@ -293,12 +294,17 @@ export function LiveLoader() {
   }, [voices]);
   // S11d: the tutor, the spoken start, the relances
   const tutorRef = useRef("");
+  // R36 (R35 point 8): the greeting of the loading screen: true once said (the opening's
+  // « Bonjour … ! » is then only written: one « Bonjour » per lesson)
+  const greeted = useRef<Promise<boolean>>(Promise.resolve(false));
+  const helloSay = useRef<(url: string, text: string) => Promise<void>>(async () => undefined);
   const paroleMode = useRef(false); // V3: the API's interventions go through …/intervention/parole
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
   // S14d: the card « Avec qui tu veux travailler ? » holds the start while the lesson is
   // written (asked by the home page; never on a lesson taken up again)
   const [cardOpen, setCardOpen] = useState(() => !!req && !resumed && wantsCard(new URLSearchParams(params.toString())));
+  const cardAtStart = useRef(cardOpen); // R36: the tutor is chosen first: no greeting before
   const [cardSetting] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
   const [tutorPick, setTutorPick] = useState(""); // the tutor chosen on the card (the settings follow)
   // S11g2: the texts of the opening steps (from the API: the same as the ones said)
@@ -430,6 +436,15 @@ export function LiveLoader() {
         // D1: a document and no exercise chosen yet: the choice comes before any lesson (one
         // POST /generation/fil, after it); a notion named by the typed request: no choice
         const choosing = !resumed && req.lecture && req.exercice === undefined && req.mode !== "notion" ? documentChoice(req.lecture) : Promise.resolve(null);
+        // R36: « Bonjour {prénom}, je prépare ton tableau » said at once on the loading screen
+        // (a new lesson, voice on, no card of the tutors); not there in 1.5 s: nothing said
+        if (!resumed && voiceRef.current && !cardAtStart.current) {
+          greeted.current = account.then((name) => fetchHello(tutorRef.current, name ?? "")).then(async (parts) => {
+            if (!parts) return false;
+            for (const p of parts) await helloSay.current(p.url, p.text);
+            return true;
+          }).catch(() => false);
+        }
         const [, got, prenom] = await Promise.all([fonts, choosing, account]);
         if (!resumed) dispatch({ type: "mode", mode: req.deroule });
         if (got && !got.notion && got.choix.length > 1) {
@@ -596,7 +611,7 @@ export function LiveLoader() {
   // X1c: the steps of an exercise wait for the tutor's « On passe en mode où tu participes. »
   // (the model is asked at once, only their display waits)
   const gate = useRef<Promise<unknown>>(Promise.resolve());
-  const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string; absents?: string[] } = {}) => {
+  const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string; absents?: string[]; soft?: boolean } = {}) => {
     const id = now.current.id;
     if (!id || !after) return;
     dispatch({ type: "ask", at: after, hold });
@@ -639,9 +654,18 @@ export function LiveLoader() {
         keepBoardState(id, loadLesson(window.localStorage, id) ? "a_relire" : "expiree"); // SN4
       }
       await gate.current;
-      dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
+      const answer = filAnswer(kind, after, out, hold, latest.current.get(after) !== seq);
+      // R36 (R35 point 7): a change of mode refused never stops the lesson (the mode is the
+      // player's already; the step prepared next keeps its text)
+      if (extra.soft && answer.type === "failed" && out.status !== 404) {
+        console.warn(`[griboard] changement de mode après ${after} refusé (${answer.reason}) : la leçon continue`);
+        dispatch({ type: "dropped", hold });
+      } else dispatch(answer);
     } catch (e) {
-      dispatch({ type: "failed", reason: (e as Error).message, hold });
+      if (extra.soft) {
+        console.warn(`[griboard] changement de mode après ${after} : ${(e as Error).message}`);
+        dispatch({ type: "dropped", hold });
+      } else dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
 
@@ -691,6 +715,11 @@ export function LiveLoader() {
       (async () => {
         let got: StepVoice | "none" = "none"; // a failure: the step plays without sound
         try {
+          // R36: the greeting already said on the loading screen: the opening's is only written
+          if (stepId === ACCUEIL && !resumed && (await greeted.current)) {
+            if (askedVoice.current.get(stepId) === sig) setVoices((m) => new Map(m).set(stepId, "none"));
+            return;
+          }
           // S11g2: the opening steps are said by the parts of the spoken start
           const part = OPENING.has(stepId) ? (stepId === ACCUEIL ? "_debut" : "_plan") : stepId;
           // R14 (retour 82: a 500 of the proxy on « _debut » stopped the lesson): tried again
@@ -719,7 +748,7 @@ export function LiveLoader() {
         setVoices((m) => new Map(m).set(stepId, got));
       })();
     }
-  }, [sigs, voiceOn, fil.id, voiceGen]);
+  }, [sigs, voiceOn, fil.id, voiceGen, resumed]);
 
   // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
@@ -883,6 +912,9 @@ export function LiveLoader() {
     const el = audio.current;
     if (el) await spoken.around(text, () => playPhrase(el, url, tutorStarts));
   };
+  useEffect(() => {
+    helloSay.current = sayTutor; // R36: the greeting said by the tutor's player (asked earlier)
+  });
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
   const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void, read = false): Promise<boolean> => {
     const b = readSaid(said);
@@ -1724,7 +1756,7 @@ export function LiveLoader() {
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
           // during the opening, step 1 asks for its next in the new mode when it starts
-          void call(playing.current, true, { mode });
+          void call(playing.current, true, { mode, soft: true });
         },
         onStepStart: (stepId) => {
           // C4: the first word at the board (the programme or step 1), then the first of step 1

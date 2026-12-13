@@ -420,7 +420,8 @@ def speech_mode(monkeypatch: pytest.MonkeyPatch):
 
 def test_the_route_streams_sentences_actions_then_the_end(client, speech_mode) -> None:  # noqa: F811
     sid = start(client)
-    lines = lines_of(client, sid, {"after": "s1", "text": "Pourquoi on garde ça en tête ?"})
+    # R36: a question that explains draws (below): this one does not ask for an explanation
+    lines = lines_of(client, sid, {"after": "s1", "text": "Je garde ça en tête alors ?"})
     kinds = [x["type"] for x in lines]
     assert kinds[-1] == "fin" and "actions" in kinds and "phrase" in kinds
     end = lines[-1]

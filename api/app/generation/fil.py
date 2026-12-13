@@ -46,6 +46,7 @@ from app.generation import (
     forme,
     mistakes,
     montrer,
+    nommes,
     structure,
     tolerance,
 )
@@ -741,6 +742,19 @@ class FilGenerator:
                     # Q4: refused while a repair is left, then let through (situation) or
                     # mended by the code (the result boxed), never a failed lesson
                     strict = attempt < repairs and spec is self.spec and not session.mock
+                    if report.ok and not short and not lost_figure:
+                        # R36 (R35 point 5): the points named in the voice drawn in a figure;
+                        # refused once (first answer), then signalled only
+                        gone = nommes.missing(session.steps, report.step)
+                        if gone and strict and attempt == 0:
+                            short = nommes.named_error(session.steps, report.step)
+                        elif gone:
+                            log.warning(
+                                "lesson %s step %s: signalled (named_not_drawn %s)",
+                                session.id,
+                                expect,
+                                ",".join(gone),
+                            )
                     if report.ok and not short and not lost_figure:
                         # Q5 (point 7): refused on the first answer only; at a repair, the
                         # schema missing is a signal (a 2nd refusal led to escalations)
@@ -2002,6 +2016,11 @@ class FilGenerator:
         self._commit(session, after)
         asked = after
         after = chained(session, after)  # R11: a question answered meanwhile
+        if mode and after in session.ids():
+            # R36 (R35 point 7): a change of mode while a step already played is shown again
+            # (a return, « recommence ») or before the browser knew of the last one: the mode
+            # applies from the last step written (never the card « Gribou n'a pas pu finir »)
+            after = session.steps[-1].id
         if session.steps[-1].id != after:
             raise FilRequestError(f"{after!r} is not the step being played")
         session.events = list(events)

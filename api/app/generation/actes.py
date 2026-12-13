@@ -400,11 +400,11 @@ def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
         )
         done.append(REPAIR_EXAMPLE)
     # 4a. R35 (points 1 and 5, DECISIONS 13/12 19 h 15): an answer that explains draws (a
-    # schema written by the mini-step): drawings asked, or an explanation asked while a
-    # question awaited his answer (a cut during the question)
-    asked = bool(state is not None and state.question)
+    # schema written by the mini-step): drawings asked, or an explanation asked. R36
+    # (DECISIONS 13/12 20 h 30): any explanation, not only while a question awaits (the voice
+    # starts at once, the mini-step draws meanwhile)
     if (
-        (hints.drawing or (hints.explain and asked))
+        (hints.drawing or hints.explain)
         and out.writes is None
         and out.replanifier is None
         and not hints.step

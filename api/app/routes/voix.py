@@ -112,6 +112,42 @@ async def tutor_phrase(tutor_id: str, key: str, cache: str = "") -> dict | JSONR
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 
+# --- R36 (R35 point 8): « Bonjour Redouane, je prépare ton tableau » on the loading screen ------
+
+HELLO_FIXED = "je prépare ton tableau."
+HELLO_BARE = "Bonjour, je prépare ton tableau."
+
+
+@router.get("/tuteurs/{tutor_id}/bonjour", response_model=None, dependencies=[limit("voix")])
+async def tutor_hello(tutor_id: str, prenom: str = "") -> dict | JSONResponse:
+    """The greeting said while the board is prepared, in the tutor's voice (`defaut`: the
+    default tutor): « Bonjour {prénom}, » (said once per first name and voice, then from the
+    cache) and « je prépare ton tableau. » (fixed: cached per tutor); without a first name
+    (or one refused by the checks): « Bonjour, je prépare ton tableau. ». {"parts": [{"text",
+    "url", "duration", "words"}]}; a url null when that part failed. The browser says it only
+    when every part comes in 1.5 s (else nothing: never a wait)."""
+    import asyncio
+
+    from app.routes.generation import lesson_voice, tutor_voice
+    from app.safety.names import check_name
+    from app.voice.tutors import get_tutors
+
+    settings = get_settings()
+    found = get_tutors(settings)
+    tutor = found.tutors.get(found.default if tutor_id == "defaut" else tutor_id)
+    if tutor is None:
+        return JSONResponse({"detail": "unknown tutor"}, status_code=404)
+    name, refused = check_name(prenom[:60] or None)
+    name = "" if refused or not name else name
+    texts = [f"Bonjour {name},", HELLO_FIXED] if name else [HELLO_BARE]
+    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True)
+    voice.priority, voice.series = Priority.LIVE, "relances"
+    keys = [f"bonjour:{name}", "bonjour"] if name else ["bonjour"]
+    said = await asyncio.gather(*(voice.beat(k, t) for k, t in zip(keys, texts, strict=True)))
+    empty = {"url": None, "duration": 0.0, "words": None}
+    return {"parts": [{"text": t, **(s or empty)} for t, s in zip(texts, said, strict=True)]}
+
+
 # --- S12b: Gribou asks the questions -----------------------------------------------------------
 
 

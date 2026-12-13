@@ -1536,3 +1536,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Image après une coupure pendant la question : schéma ajouté par le code, mini-étape avec au moins une figure (refus une fois).
 - Non faits : points nommés (5), décalage des blocs (6), « J'écoute » en cours de leçon (non reproduit), « Bonjour » dit au chargement.
 - Tests : pytest 3043 + 3 sautés, Vitest 1322, e2e r35-essai, lecon-nouvelle, reponses, v3-parole, r27-retour, r33-ordres, sg1-gribou. Aucun appel réel.
+
+## 13/12/2026 — R36 (reste de R35), branche `r36-essai`
+- « J'écoute » en cours de leçon : cause reproduite (changement de mode sur une étape rejouée → 422 « not the step being played » → carte) ; l'API prend la dernière étape validée, le navigateur ne s'arrête jamais sur un changement de mode refusé.
+- Question de Gribou : voix attendue 4 s, puis le tuteur.
+- Toute explication en mode parole dessine (schéma ajouté par le code) ; banc parole adapté (78/78).
+- « Bonjour {prénom}, je prépare ton tableau » dit au chargement (route `/voix/tuteurs/{id}/bonjour`, cache par prénom et voix, 1,5 s max, un seul Bonjour).
+- Points nommés dans la voix d'une étape à figure : étiquette exigée (refus une fois, puis signal).
+- Non fait : décaler pour faire de la place (point 2).
+- Tests : pytest 3061 + 3 sautés, Vitest 1327, e2e r36-essai, lecon-nouvelle, reponses, v3-parole, r35-essai, sg1-gribou, s14d. Aucun appel réel.

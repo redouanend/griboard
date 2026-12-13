@@ -1464,6 +1464,13 @@ async def play_parole(
 _ORAL = {"orale": "oral", "recentrer": "oral", "tableau": "ecrit", "autrement": "ecrit"}
 
 
+def _draws(heard: str) -> bool:
+    """R36: the request explains (the speech path adds a schema written by the mini-step)."""
+    from app.generation import forme
+
+    return forme.explanation_asked(heard)
+
+
 def failures_parole(case: Case, outcome: Any, state: PresentationState) -> list[str]:
     """The properties of the case on the speech path ([]: all hold): the words said, the
     actions done, and never a decision asked again."""
@@ -1475,7 +1482,12 @@ def failures_parole(case: Case, outcome: Any, state: PresentationState) -> list[
     if found.ok != e.ok:
         return [f"ok={found.ok} ({found.cause})"]
     said = _low(found.said())
-    if e.forme and _ORAL.get(found.forme, found.forme) not in {_ORAL.get(f, f) for f in e.forme}:
+    formes = e.forme
+    if formes == ("orale",) and _draws(case.heard):
+        # R36 (DECISIONS 13/12 20 h 30): on the speech path, an answer that explains draws (a
+        # mini-step with a schema, the voice starting at once)
+        formes = ("tableau",)
+    if formes and _ORAL.get(found.forme, found.forme) not in {_ORAL.get(f, f) for f in formes}:
         bad.append(f"forme {found.forme}")
     if e.resume and found.resume not in e.resume:
         bad.append(f"reprise {found.resume}")
