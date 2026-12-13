@@ -802,3 +802,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - En « J'écoute », l'exo est proposé ; accepté → la leçon passe en « Je participe ».
 - « oui, mais plus difficile / sur les fractions » = un oui, la précision va à l'énoncé. Session X1b.
 - Sonnet partout : non viable (≈ 0,07 $/min contre ≈ 0,058 €/min payés en Essentiel) ; banc Haiku/Sonnet seulement pour savoir si le modèle limite, après les bancs Q4.
+
+## 13/12 0 h 45 — X1b fusionnée
+- Seul un « non » juste après le oui en fait un refus ; « non linéaire » dans une précision reste une précision.
+- Passage en « Je participe » annoncé par une phrase courte en cache. Session X1c.
