@@ -627,7 +627,7 @@ class _Resolver:
         box = self._box(d)
         out: dict[str, Any] = {"box": _rect(box)}
         at = d.el.at
-        if at is None:  # cahier: a block laid out by the code
+        if at is None or d.id in self.p.unanchored:  # cahier: a block laid out by the code
             out["block"] = "section" if d.id in self.p.tl.sections else "text"
             if d.id in self.p.aside_cards:  # the card of an aside block (S08i), drawn by its first
                 out["aside"] = _rect(self.p.aside_cards[d.id])

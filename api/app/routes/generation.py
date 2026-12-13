@@ -1775,6 +1775,7 @@ SEEN_STAGES = {"mot": "1er mot joué", "etape1": "1er mot de l'étape 1"}
 START_STAGES = (  # (key in /cout, stage of the clock)
     ("document_s", "document reçu"),
     ("pages_s", "pages lues"),
+    ("generation_s", "génération"),  # R34: the start call sent (after the reading)
     ("plan_s", "plan"),
     ("first_beat_s", "1er temps"),
     ("first_voice_s", "1re voix prête"),
@@ -3417,10 +3418,17 @@ async def fil_voice(session_id: str, step_id: str) -> dict:
     `{"type": "none"}`: the step was not said (voice off)."""
     _fil(session_id)
     voice = _VOICE.get(session_id)
+    t0 = time.monotonic()
     found = await voice.step_voice(step_id[:40]) if voice is not None else None
+    waited = time.monotonic() - t0
+    if waited > VOICE_LATE_S:  # R34 (point 5): the browser plays it without sound past 15 s
+        log.warning("fil %s: voice of %s late: %.1f s", session_id, step_id[:40], waited)
     if found is None:
         return {"type": "none", "step": step_id[:40]}
     return {"type": "voice", **found}
+
+
+VOICE_LATE_S = 15.0  # R34: the browser's STEP_VOICE_WAIT_MS
 
 
 @router.get("/fil/{session_id}/gribou/{step_id}", dependencies=[limit("voix")])

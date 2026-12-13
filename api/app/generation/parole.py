@@ -210,6 +210,7 @@ WAIT = "« on attend »"
 VERDICT = "verdict contredit"
 SAME_HINT = "indice déjà donné"
 OFF_TOPIC = "« ce n'est pas la question » à « je sais pas »"
+REASSURED = "rassure (déjà dit avant lui)"  # R34
 AFTER_QUESTION = "après la question (la parole s'arrête sur la question)"
 _ANNOUNCES = (
     coherence._WRITE,
@@ -251,6 +252,10 @@ def filtered(sentence: str, ctx: Context, index: int) -> tuple[str, str]:
     if ctx.dont_know:
         if sais_pas.off_topic(sentence):
             return "", OFF_TOPIC
+        if index == 0:  # R34 (point 1): the reassurance is already said: the hint at once
+            sentence = sais_pas.without_reassurance(sentence)
+            if not sentence:
+                return "", REASSURED
         if not sentence.rstrip().endswith("?") and sais_pas.same_advice(sentence, ctx.hints_given):
             new = sais_pas.unused_hint(ctx.hints, ctx.hints_given)
             return (new, "") if new else ("", SAME_HINT)

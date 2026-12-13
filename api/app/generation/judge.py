@@ -808,6 +808,8 @@ async def _dont_know(
         relance = _spoken(out.relance) if out is not None else ""
         if gribou:
             relance = without_reaction(relance)
+        # R34 (point 1): one reassurance only (Gribou's or the tutor's cached phrase): the hint
+        relance = sais_pas.without_reassurance(relance)
         if not relance or sais_pas.off_topic(relance):
             refused.append(relance)
             continue

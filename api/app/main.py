@@ -1,6 +1,7 @@
 """FastAPI application entry point."""
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -48,6 +49,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from app.warm import warm
 
     warming = asyncio.create_task(warm())
+    # R34 (point 6): a held event loop is said in the log (the slow start of 13/12)
+    watching = asyncio.create_task(logs.watch_loop(logging.getLogger("app.loop")))
     prices = None
     if get_settings().stripe_provider.strip().lower() == "stripe":
         # C1 (review I1): the Stripe prices compared with the grid (in the background)
@@ -59,6 +62,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     finally:
         if not warming.done():
             warming.cancel()
+        watching.cancel()
         if sweeper is not None:
             sweeper.cancel()
         if prices is not None and not prices.done():

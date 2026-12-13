@@ -256,6 +256,7 @@ class _Pass:
         self.figures: dict[str, Rect] = {}  # figure id -> its box on the notebook
         self.fig_of: dict[str, str] = {}  # element id -> its figure
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
+        self.unanchored: set[str] = set()  # R34: labels whose anchor was never drawn
         self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
         self.aside_cards: dict[str, Rect] = {}  # aside text or list -> its card (S08i)
         self.shown: dict[str, float] = {}  # figure -> its reduction as placed (S08l, S08n)
@@ -468,6 +469,8 @@ class _Pass:
             if zone == "aparte" or (not self.cahier and getattr(d.el, "aside", False)):
                 return ASIDE_TEXT_W
             return FIGURE_COL[1] if zone == "visuel" else TEXT_COL[1]
+        if d.id in self.unanchored:  # R34: written in the text column
+            return TEXT_COL[1]
         if isinstance(at, Anchor):
             return ANCHOR_MAX_W
         if isinstance(at, Center):
@@ -835,6 +838,16 @@ class _Pass:
         at = getattr(el, "at", None)
         if isinstance(at, Anchor):
             self.sizes[d.id] = self._size(d, ANCHOR_MAX_W)
+            target = self.drawn.get(at.near)
+            if at.box is None and fig is None and (target is None or target.el.type == "note"):
+                # R34 (essai du 13/12, point 8): near an element never drawn (a cell left out,
+                # an element dropped), it was drawn at the origin, over the top left corner:
+                # written as the next block of the text column instead, never out of a zone
+                self.unanchored.add(d.id)
+                self.flow_ids.add(d.id)
+                size = self.sizes[d.id] = self._size(d, TEXT_COL[1])
+                box = self.boxes[d.id] = flow.text(size)
+                return "text", box
             return "", None
         if isinstance(at, Center):
             ox, oy = self.origin(d.id)

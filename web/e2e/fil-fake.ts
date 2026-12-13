@@ -23,6 +23,8 @@ export interface Fake {
   failStatus?: number; // S13z: they fail with this HTTP error instead of an error answer
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
+  voiceHang?: string[]; // R34: GET …/voix/{step} of these steps never answers (a synthesis stuck at the provider)
+  suiteDelay?: Record<string, number>; // R34: /suite after this step answers this many ms later (a real step: 15-25 s)
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
   voiceFails?: Record<string, number>; // R14: GET …/voix/{part} answers a bare 500 this many times
   state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
@@ -124,6 +126,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S11c: GET …/voix/{step}, apart from the calls that write the lesson
         const voiced = (w.__voix = ((w.__voix as string[] | undefined) ?? []).concat(said[1])) as string[];
         void voiced;
+        if (fake.voiceHang?.includes(said[1])) return new Promise<Response>(() => undefined);
         const fails = fake.voiceFails ?? {};
         if ((fails[said[1]] ?? 0) > 0) {
           fails[said[1]] -= 1;
@@ -386,6 +389,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "step", step, plan, ...(fake.ancre ? { ancre: fake.ancre } : {}) });
       }
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
+      if (fake.suiteDelay?.[after]) await new Promise((r) => setTimeout(r, fake.suiteDelay![after]));
       if (fake.failAfter === after && failed < (fake.failTimes ?? 2)) {
         failed += 1;
         if (fake.failStatus) return new Response("Internal Server Error", { status: fake.failStatus });

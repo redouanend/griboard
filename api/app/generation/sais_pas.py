@@ -39,7 +39,8 @@ _OFF_TOPIC = _rx(
 SAME_HINT = 0.6  # word overlap from which two hints are the same advice
 
 # the answer explained, the second time (the solution of the step is then shown and said)
-EXPLAINED = "Pas de souci, je te montre la réponse et je t'explique."
+# R34 (point 1): no reassurance of its own: Gribou (or the tutor's `ne_sais_pas`) said it
+EXPLAINED = "Je te montre la réponse et je t'explique."
 
 
 def _words(text: str) -> str:
@@ -94,6 +95,47 @@ def unused_hint(hints: list[str], given: list[str]) -> str:
 NOTE_FIRST = (
     "L'élève dit qu'il ne sait pas : c'est sa réponse à la question (verdict `faux`, jamais "
     "`hors_sujet`, jamais « ce n'est pas la question »). La relance donne un **indice "
-    "nouveau** qui l'aide à démarrer, sans la réponse."
+    "nouveau** qui l'aide à démarrer, sans la réponse. Une phrase pour le rassurer est déjà "
+    "dite juste avant toi : commence **directement par l'indice** (jamais « pas de souci », "
+    "« on y va doucement », « ce n'est pas grave »)."
 )
 NOTE_GIVEN = "Indices déjà donnés (n'en redis aucun, pas même reformulé) :\n{lines}"
+
+
+# R34 (essai du 13/12, point 1): « pas de souci, on y va doucement » said by Gribou (or the
+# tutor's cached `ne_sais_pas`) and again by the model: its leading reassurance is taken out
+_REASSURE = _rx(
+    r"^(?:(?:alors|bon|ok|okay|d accord|tres bien|entendu|bien sur|oh|ah)\s*)*"
+    r"(?:pas de (?:souci|soucis|probleme|panique|stress)|aucun (?:souci|probleme)|"
+    r"(?:ce n est|c est) pas grave|pas grave|t inquiete(?: pas)?|ne t inquiete pas|"
+    r"ca arrive(?: a tout le monde)?|"
+    r"(?:c est|cest) (?:tout a fait )?normal(?: de ne pas savoir(?: encore)?)?|"
+    r"(?:on|nous) (?:y )?(?:va|allons|vas) (?:y aller )?"
+    r"(?:doucement|tranquillement|ensemble|pas a pas)|"
+    r"on va (?:y aller|le voir|le faire|chercher|regarder(?: ca)?) "
+    r"(?:doucement|tranquillement|ensemble|pas a pas)|"
+    r"on (?:cherche|regarde(?: ca)?|reprend) ensemble|prenons (?:le|notre) temps|"
+    r"on prend (?:le|notre) temps|d accord|ok|okay|entendu|tres bien|bien sur|"
+    r"aucune inquietude|pas de panique|respire)"
+    r"(?:\s*(?:alors|du tout|hein|ensemble|doucement))*$"
+)
+_CLAUSE = _rx(r"^\s*([^,.;:!?…]*)([,.;:!?…]+)\s*")
+
+
+def without_reassurance(text: str) -> str:
+    """The sentence without its leading reassurance (« Pas de souci, on y va doucement. Regarde
+    la pente… » → « Regarde la pente… »); '' when it was only that."""
+    rest = text
+    while rest.strip():
+        m = _CLAUSE.match(rest)
+        if m is None:  # the last clause, without punctuation
+            return "" if _REASSURE.match(_words(rest)) else _upper(rest)
+        if not _REASSURE.match(_words(m.group(1))):
+            break
+        rest = rest[m.end() :]
+    return _upper(rest.strip()) if rest is not text else text
+
+
+def _upper(text: str) -> str:
+    text = text.strip()
+    return text[:1].upper() + text[1:]

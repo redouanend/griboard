@@ -68,3 +68,23 @@ class StartClock:
         extra = f" ({detail})" if detail else ""
         self.log.info("start %s: %s at %.1f s%s", self.lesson, stage, elapsed, extra)
         return elapsed
+
+
+LOOP_TICK_S = 0.5  # R34: how often the event loop is looked at
+LOOP_LATE_S = 1.0  # R34: a wake-up later than this is logged (the loop was held)
+
+
+async def watch_loop(log: logging.Logger, tick: float = LOOP_TICK_S) -> None:
+    """R34 (essai du 13/12, point 6): 42 s between a lesson asked and its generation begun,
+    nothing in the log to say why. The event loop held by synchronous work (a thread taking
+    the GIL, a blocking call) delays every request at once: each time it wakes up late, one
+    line with how long it was held."""
+    import asyncio
+
+    loop = asyncio.get_running_loop()
+    while True:
+        before = loop.time()
+        await asyncio.sleep(tick)
+        late = loop.time() - before - tick
+        if late > LOOP_LATE_S:
+            log.warning("event loop held %.1f s (every request waited)", late)
