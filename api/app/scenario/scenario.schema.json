@@ -4669,6 +4669,13 @@
             }
           ],
           "default": null
+        },
+        "erreurs": {
+          "items": {
+            "$ref": "#/$defs/TypicalError"
+          },
+          "maxItems": 3,
+          "type": "array"
         }
       },
       "required": [
@@ -6092,6 +6099,32 @@
         "id"
       ],
       "title": "TreeNode",
+      "type": "object"
+    },
+    "TypicalError": {
+      "additionalProperties": false,
+      "description": "Q5 (DECISIONS 13/12 1 h 50, point 1): a typical wrong answer to a question: the answer\nor its form (`reponse`: a value, a choice, an expression), its cause in one sentence, the\nway to take it up in one sentence. Recognised by the code in the student's answer.",
+      "properties": {
+        "reponse": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "cause": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "reprise": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reponse"
+      ],
+      "title": "TypicalError",
       "type": "object"
     },
     "Use": {

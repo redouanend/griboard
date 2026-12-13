@@ -202,7 +202,7 @@ def test_a_right_number_is_written_before_the_next_step_without_a_call(client) -
         f"/generation/fil/{sid}/suite", json={"after": qid, "events": [event]}
     ).json()
     first = again["step"]["beats"][0]
-    assert first["say"] == "C'est bien ça : j'écris le résultat."
+    assert first["say"] == "Du premier coup ! J'écris le résultat."  # Q5 (point 5)
     assert first["do"][0]["el"]["id"] == f"res_{qid}"
     assert len(generator.records) == calls  # no call
     # once only, and the step committed is the one the browser got

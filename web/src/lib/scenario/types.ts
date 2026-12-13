@@ -1495,6 +1495,10 @@ export interface Question {
    */
   solution: [Beat, ...Beat[]];
   genre?: ("predire" | "calcul" | "qcm" | "completer" | "methode") | null;
+  /**
+   * @maxItems 3
+   */
+  erreurs?: TypicalError[];
 }
 /**
  * Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked).
@@ -1538,6 +1542,19 @@ export interface TextAnswer {
    * @maxItems 5
    */
   criteria: [string, ...string[]];
+}
+/**
+ * Q5 (DECISIONS 13/12 1 h 50, point 1): a typical wrong answer to a question: the answer
+ * or its form (`reponse`: a value, a choice, an expression), its cause in one sentence, the
+ * way to take it up in one sentence. Recognised by the code in the student's answer.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TypicalError".
+ */
+export interface TypicalError {
+  reponse: string;
+  cause?: string;
+  reprise?: string;
 }
 /**
  * A wanted overlap between two elements (everything else must not overlap).

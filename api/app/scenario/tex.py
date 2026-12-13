@@ -111,6 +111,9 @@ _REL = {
     "parallel": (0.617, 0.746, 0.186), "mid": (0.403, 0.746, 0.186), "ll": (0.8, 0.498, 0),
     "gg": (0.8, 0.498, 0), "leqslant": (0.5, 0.581, 0.015), "geqslant": (0.5, 0.581, 0.015),
     "triangleq": (0.778, 0.86, 0), "longleftrightarrow": (1.8, 0.492, 0),
+    # Q5 (point 7): the equilibrium of chemistry (MathJax draws it)
+    "rightleftharpoons": (1.0, 0.716, 0.083), "leftrightharpoons": (1.0, 0.716, 0.083),
+    "rightharpoonup": (1.0, 0.511, 0), "leftharpoonup": (1.0, 0.511, 0),
 }  # fmt: skip
 # big operators: text (w, h, d), display (w, h, d), limits above/below in display style
 _BIG = {

@@ -312,9 +312,11 @@ def test_the_gap_is_named_with_the_students_words_and_the_right_answer() -> None
              Event("s2", "reponse", "isoler x", True)]  # fmt: skip
     note = adapt_note(_session(wrong), "s2", "s3")
     assert FIL_COMPUTE_STEP in note
-    assert '"développer"' in note and "« isoler x »" in note and "lacune probable" in note
+    # Q5: the error recognised by the code (a distractor), the right answer, the take-up
+    assert '"développer"' in note and "« isoler x »" in note and "erreur prévue" in note
+    assert "Tout à l'heure" in note and "en entier" in note
     quick = adapt_note(_session([Event("s2", "reponse", "isoler x", True)]), "s2", "s3")
-    assert "aller plus vite" in quick
+    assert "**acquis**" in quick
     method = adapt_note(_session([]), "s1", "s2")
     assert FIL_METHOD_STEP in method
 
@@ -350,5 +352,5 @@ def test_the_erring_student_shows_the_rewritten_step(tmp_path) -> None:
                        student="erreurs"))  # fmt: skip
     text = (tmp_path / "maths-college.md").read_text(encoding="utf-8")
     assert "**Statut** : valide" in text
-    assert "**Élève simulé (erreur)**" in text and "**réécrite**" in text
+    assert "**Élève simulé (erreur)**" in text and "**reprise ajoutée en tête**" in text
     assert "(methode)" in text  # the question of method of the plan

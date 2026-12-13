@@ -559,6 +559,20 @@ class SimulatedLLM(_Paced):
             elif first_step.get("question"):  # R7: the introduction never asks (the code's plan)
                 first_step = _as_explain(first_step)
             return json.dumps({"header": raw["header"], "steps": [first_step]}, ensure_ascii=False)
+        from app.generation.prompts import REPRISE_MARK
+
+        if REPRISE_MARK in last:  # Q5: the take-up alone, quoting the student's answer
+            said = re.search(r'réponse "([^"]{0,200})"', last)
+            given = said.group(1) if said else "ça"
+            return json.dumps(
+                {
+                    "reprise": [
+                        {"say": f"Tu as répondu {given} C'est une erreur fréquente."},
+                        {"say": "Regardons-la sous un autre angle, avec une image simple."},
+                    ]
+                },
+                ensure_ascii=False,
+            )
         if "refusé l'en-tête de ta réponse" in last:  # C5: the header alone
             return json.dumps({"header": raw["header"]}, ensure_ascii=False)
         part = re.search(r"refusé l'étape (\S+), seulement dans ([^\n]*)\.", last)

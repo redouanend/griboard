@@ -213,6 +213,42 @@ def given_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
     return out
 
 
+# a question that asks which one is the thing it names (« Lequel est un atome ? »)
+_WHICH = _rx(r"\b(?:lequel|laquelle|lesquel(?:le)?s|quel(?:le)?s?)\b")
+
+
+def choice_problems(step: dict) -> list[Problem]:
+    """Q5 (point 4): the right choice of a QCM repeats a content word of the question that no
+    wrong choice holds (« Lequel est un atome ? » with « un atome de carbone (C) »): the
+    answer is read in the choices themselves."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    found = _answer_texts(q)
+    answer = q.get("answer")
+    if found is None or not isinstance(answer, dict) or answer.get("type") != "choice":
+        return []
+    if not _WHICH.search(flat(q["ask"])):
+        return []  # « Que manque-t-il ? » may name what the answer is about
+    right = keywords(found[0])
+    others = set().union(*(keywords(w) for w in found[1])) if found[1] else set()
+    shared = {w for w in (right & keywords(q["ask"])) - others if not w.isdigit()}
+    if not shared:
+        return []
+    return [
+        Problem(
+            "choice_given",
+            str(step.get("id") or ""),
+            "question",
+            (),
+            f"answer_given: the right choice {_quote(found[0], 60)} repeats « "
+            f"{', '.join(sorted(shared))} » of the question, which no other choice holds: the"
+            " answer is read in the choices; word the choices alike (each with that word, or"
+            " none)",
+        )
+    ]
+
+
 # --- 1 bis. Q3: the value of a number answer given before its question ---------------------
 
 # a number as written on the board or said (« 0,5 », « 0{,}5 », « 18 000 », « 2.5 »)
@@ -277,6 +313,27 @@ def _flat_symbol(text: str) -> str:
     return re.sub(r"[\s(){}\\]", "", text).replace("mathrm", "").replace("text", "")
 
 
+# Q5 (point 4): an operation said between two numbers (« 9 moins 2,1 », « 6,9 divisé par 220 »)
+_SAID_OP = _rx(r"(\d)\s+(fois|multiplie par|plus|moins|divise par|sur)\s+(?=[(\s]*-?\d)")
+_SAID_SQUARE = _rx(r"(\d)\s+au carre\b")
+_OPS_WORDS = {
+    "fois": "*",
+    "multiplie par": "*",
+    "plus": "+",
+    "moins": "-",
+    "divise par": "/",
+    "sur": "/",
+}
+
+
+def spoken_ops(text: str) -> str:
+    """A sentence said with its operations between numbers written as symbols (« 9 moins
+    2.1 » → « 9 - 2.1 »), for the same reading as the board; '' when it says none."""
+    text = _SAID_SQUARE.sub(r"\1^2", text)
+    out = _SAID_OP.sub(lambda m: f"{m.group(1)} {_OPS_WORDS[m.group(2)]} ", text)
+    return out if out != text or "^2" in out else ""
+
+
 def value_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
     """Q3 (DECISIONS 12/12 20 h 30): the value of a `number` answer written or said before its
     question in the step: stated (« $u_1 = 4$ », « u un vaut quatre » with its symbol), or one
@@ -301,8 +358,10 @@ def value_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
             continue
         plain = _plain_numbers(p.text if p.where == "say" else p.text)
         why = ""
-        if p.where != "say":
-            for m in _ARITH.finditer(plain):
+        # Q5 (point 4): the voice too, its operations said in words (« 9 moins 2,1 »)
+        arith = plain if p.where != "say" else spoken_ops(flat(plain))
+        if arith:
+            for m in _ARITH.finditer(arith):
                 got = _computed(m.group(0))
                 if got is not None and _close(got, float(value), tol):
                     why = "one operation away (a calculation with numbers only)"
@@ -604,10 +663,13 @@ _WRITTEN_NUMBER = _rx(r"(?<![_^\w.,{])(\d+(?:[.,]\d+)?)(?![\w}]|[.,]\d|\s*\))")
 ONE_OP_MAX_NUMBERS = 12  # more numbers before the question: not compared (too many pairs)
 
 
-def _board_numbers(step: dict, skip_first: int, before_question: bool = True) -> list[float]:
-    """The numbers written on the board by the beats of the step (not said), in order."""
+def _board_numbers(
+    step: dict, skip_first: int, before_question: bool = True, said: bool = False
+) -> list[float]:
+    """The numbers written on the board by the beats of the step (Q5: `said`, and said by
+    its voice), in order."""
     out: list[float] = []
-    for p in pieces(step, said=False, maths=True):
+    for p in pieces(step, said=said, maths=True):
         if p.beat < skip_first:
             continue
         for m in _WRITTEN_NUMBER.finditer(_plain_numbers(p.text)):
@@ -657,7 +719,7 @@ def one_op_problems(step: dict, skip_first: bool | int = False) -> list[Problem]
         return []
     tol = answer.get("tol") if isinstance(answer.get("tol"), int | float) else 0.0
     tol = max(float(tol), 1e-9)
-    found = one_operation(_board_numbers(step, int(skip_first)), float(value), tol)
+    found = one_operation(_board_numbers(step, int(skip_first), said=True), float(value), tol)
     if found is None:
         return []
     a, sign, b = found
@@ -865,7 +927,11 @@ def problems(
     """The controls on a raw step (P3, Q3, Q4; `earlier`: the texts of the earlier steps by
     id, for `strike`, unknown when None). `skip_first`: the first beat was already played
     (C4, R11: never written again), its sentences are not checked."""
-    found = [*given_problems(step, skip_first), *value_problems(step, skip_first)]
+    found = [
+        *given_problems(step, skip_first),
+        *value_problems(step, skip_first),
+        *choice_problems(step),  # Q5
+    ]
     seen = {(p.beat, p.ids) for p in found}
     bare = [p for p in bare_value_problems(step, skip_first) if (p.beat, p.ids) not in seen]
     return [

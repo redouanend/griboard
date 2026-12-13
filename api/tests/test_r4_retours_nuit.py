@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.generation.fil import (
-    CHOICE_SAY,
+    FIRST_CHOICE_SAY,
     FilSession,
     _with_result,
     cut_step,
@@ -168,7 +168,8 @@ def test_a_right_choice_is_written_before_the_next_step() -> None:
         written={},
     )
     out = _with_result(session, "s5", nxt)
-    assert out.beats[0].say == CHOICE_SAY and out.beats[0].do[0].el.id == "res_s5"
+    # Q5 (point 5): right first time, a short validation and the answer written
+    assert out.beats[0].say == FIRST_CHOICE_SAY and out.beats[0].do[0].el.id == "res_s5"
     # R9 (feedback 59): a wrong choice is corrected instead (its right answer written)
     session.events = [SimpleNamespace(step="s5", kind="reponse", correct=False, verdict=None)]
     out = _with_result(session, "s5", nxt)
