@@ -503,12 +503,51 @@ FIL_SHOW = (
     "(équation, récurrence, démonstration courte) et la méthode générale jusqu'au résultat ; "
     "un « Mot nouveau » n'est jamais un mot vu au lycée.\n"
     "**Durée** : rien pour remplir (« À retenir » qui répète, annonce sans contenu) : le temps "
-    "gagné va au fond."
+    "gagné va au fond.\n"
+    # Q7 (trial of 13/12, 19 h, point 3): the board is the skeleton of the speech
+    "**L'écrit est le squelette de l'oral** : chaque temps écrit le mot-clé, la structure ou "
+    "le schéma **de la phrase qu'il dit** (« le retriever cherche les 3 passages les plus "
+    "proches » → écrit « Retriever → 3 passages proches »), jamais un autre contenu ni la "
+    "phrase entière ; un texte écrit sans aucun mot de sa phrase est refusé.\n"
+    # Q7 (point 2): transitions
+    "**Transitions** : le dernier temps de chaque étape (d'une étape `question` : le dernier "
+    "temps de sa solution) annonce l'étape suivante du plan en une phrase qui la nomme "
+    "(« Maintenant qu'on a les bases, voyons comment ça marche. »), sauf la dernière étape."
 )
 FIL_SHOW_AGAIN = (
     "Rappel : un objet visuel construit pendant la voix, l'image fil rouge qui revient, des "
     "gestes qui relient (jamais sur ce qu'on vient d'écrire), une opération par ligne avec "
-    "son pourquoi ; vrai sans exception, avec sa condition."
+    "son pourquoi ; vrai sans exception ; l'écrit = le mot-clé de la phrase dite."
+)
+# Q7 (DECISIONS 13/12 19 h 15, points 8 and 10): a notion, « les bases d'abord », imposed by the
+# plan (`pedagogie.roles`) and told once with the start (the conversation keeps it)
+FIL_NOTION = (
+    "**Notion : les bases d'abord** (surtout hors maths : RAG, finance, data science, histoire "
+    "d'un concept). Plan imposé : **étape 1 = les prérequis en mots simples** (ce qu'il faut "
+    "savoir avant, chaque mot technique dit simplement) ; **étape 2 = le schéma du "
+    "fonctionnement** (pipeline, architecture, flux de données, acteurs ; en maths l'image "
+    "centrale) construit pas à pas, une boîte ou une flèche par temps (`parts` puis "
+    "`reveal`), qui revient ensuite ; **étape 3 = un exemple concret suivi de bout en bout** "
+    "sur ce schéma (une vraie question qui traverse le RAG, un vrai jeu de données, de vrais "
+    "nombres) ; puis approfondir, faire chercher, « À retenir ». Un sujet riche prend "
+    "`length` `long` (7 étapes ou plus) : jamais une notion légère.\n"
+    "**Un schéma par étape d'explication** (sauf l'étape 1 et « À retenir ») : un nouveau, ou "
+    "un ajout dans celui du tableau (`in`, `reveal`) ; une étape sans schéma est refusée. "
+    "Types pour une notion non mathématique :\n"
+    '- boîtes et flèches (pipeline) : `{"type":"figure","id":"rag","w":900,"h":260,'
+    '"large":true,"items":'
+    '[{"type":"flow","id":"fl","x":0,"y":0,"dir":"right","boxes":[{"id":"q","text":"Question"},'
+    '{"id":"r","text":"Retriever"},{"id":"g","text":"LLM + passages"}],"arrows":[{"a":"q","b":"r",'
+    '"label":"cherche"},{"a":"r","b":"g","label":"donne"}]}]}` dessiné avec `"parts": ["q"]` '
+    'puis `{"do":"reveal","id":"fl","parts":["a0","r"]}` ;\n'
+    "- chronologie : un `timeline` (événements datés, périodes) ;\n"
+    "- tableau comparatif : `table` `grid` (`head` : critère, A, B ; une ligne par critère) ;\n"
+    "- cycle : un `flow` dont la dernière flèche revient à la 1re boîte (`row` / `col` en "
+    "carré)."
+)
+# Q7 (point 2): the next step of the plan, announced by the last beat (with each step)
+FIL_ANNOUNCE = (
+    "Ton dernier temps annonce l'étape suivante, « {title} », en une phrase qui la nomme."
 )
 FIL_MODES = {
     "interactif": "interactif (« Je participe » : une question courte par étape)",
@@ -647,7 +686,37 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
+    if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
+        start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
+
+
+# Q7 (DECISIONS 13/12 19 h 15, point 2): the plan of a notion written by ROLE_PLAN_NOTION in
+# parallel with the start (step 1, the bases, is written meanwhile by ROLE_SCENARIO)
+PLAN_NOTION_MARK = "Plan de la notion seulement"
+FIL_PLAN_NOTION = (
+    PLAN_NOTION_MARK + " : écris **uniquement l'en-tête** de la leçon (titre, niveau, "
+    "`length`, objectifs, plan entier), sans aucune étape : uniquement le JSON "
+    '{{"header": {{...}}}}. Les étapes seront écrites ensuite d\'après ton plan ; '
+    "l'étape 1 (les bases) est déjà en cours d'écriture.\n"
+    "Plan : **au moins {plan_court} étapes** (`court`), **{plan_moyen}** (`moyen`) ou "
+    "**{plan_long}** (`long`), une idée chacune ; titres de 80 caractères au plus (un groupe "
+    "de mots) ; chaque étape a `id` (`s1`, `s2`…), `title`, `kind` (`explain` ou `question`) "
+    'et `dur` ; l\'étape 2 déclare `"objet": "nouveau:schema"` (le schéma du '
+    'fonctionnement) et les étapes qui le reprennent `"objet": "reprend:schema"`.\n'
+    "Mode : {mode}."
+)
+
+
+def fil_plan_notion_message(req: LessonRequest, mode: str) -> str:
+    """Q7: the request for the header and plan of a notion alone (FIL_PLAN_NOTION)."""
+    plan = FIL_PLAN_NOTION.format(
+        mode=FIL_MODES[mode],
+        plan_court=MIN_PLAN_LENGTH["court"],
+        plan_moyen=MIN_PLAN_LENGTH["moyen"],
+        plan_long=MIN_PLAN_LENGTH["long"],
+    )
+    return lesson_message(req) + "\n\n" + plan + "\n" + FIL_NOTION
 
 
 # S13i: the level is found by the model (no field on the form); licence and master go deeper,
@@ -897,7 +966,7 @@ def adapt_note(session, after: str, expect: str) -> str:
     """Q4: what the plan imposes on the step written next (question of method, the student's
     calculation, the final result of a sub-question, the object), and the answer just given
     (a wrong one, even corrected: the gap named; right first time: faster)."""
-    from app.generation import structure
+    from app.generation import pedagogie, structure
     from app.generation.fil import wrong
 
     lines: list[str] = []
@@ -919,9 +988,18 @@ def adapt_note(session, after: str, expect: str) -> str:
         left = structure.unknowns_note(plan, session.request.statement, session.steps, expect)
         if left:
             lines.append(left)
+    if session.header.mode == "notion" and not getattr(session, "mock", False):
+        role = pedagogie.role_note(plan, expect)  # Q7: bases, schema, example
+        if role:
+            lines.append(role)
     objet = structure.objets(plan, session.steps).get(expect)
     if objet and not is_mini(expect):
         lines.append(structure.objet_note(objet))
+    if not is_mini(expect):  # Q7 (point 2): the last beat announces the next step
+        mains = [p for p in plan if not is_mini(p.id)]
+        ids = [p.id for p in mains]
+        if expect in ids and ids.index(expect) < len(ids) - 1:
+            lines.append(FIL_ANNOUNCE.format(title=mains[ids.index(expect) + 1].title))
     asked = next((s for s in session.steps if s.id == after), None)
     if asked is not None and asked.question is not None:
         here = [e for e in session.events if e.step == after]

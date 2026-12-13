@@ -94,6 +94,7 @@ import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, st
 import { LAST_TRACED, oralTimes, postOralTrace } from "@/lib/lesson/oral";
 import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { ACK_SITUATIONS, AckGate, ackDelay, ackKind, ackSituation } from "@/lib/lesson/accuse";
+import { PREPARE, prepareDelays, WaitPhrases } from "@/lib/lesson/transition";
 import { useStreamMicro } from "@/lib/micro/flux";
 import { Reread } from "./Reread";
 
@@ -851,6 +852,18 @@ export function LiveLoader() {
   // said within the second, with no call when the moment comes
   const acks = useRef(new Map<Situation, { text: string; url: string }>());
   const ackGate = useRef(new AckGate());
+  // Q7 (point 2): « Je prépare la réponse… », its variants fetched with the acknowledgements
+  const prepares = useRef(new Map<string, { text: string; url: string }>());
+  useEffect(() => {
+    prepares.current = new Map();
+    if (!tutor || !voiceOn) return;
+    for (let i = 0; i < (tutor.relances?.[PREPARE] ?? 0); i++) {
+      void fetchPhrase(tutor.id, `${PREPARE}.${i}`).then((b: { url?: unknown; text?: unknown } | null) => {
+        if (typeof b?.url !== "string" || typeof b.text !== "string") return;
+        prepares.current.set(`${PREPARE}.${i}`, { text: b.text, url: b.url });
+      });
+    }
+  }, [tutor, voiceOn]); // fetched once per tutor
   useEffect(() => {
     acks.current = new Map();
     if (!tutor || !voiceOn) return;
@@ -1192,6 +1205,7 @@ export function LiveLoader() {
     const ack = kind ? acks.current.get(ackSituation(kind)) : undefined;
     let acked = false;
     let ackTimer: number | undefined;
+    const preparing = new WaitPhrases(); // Q7
     if (ack && voiceRef.current && ackGate.current.may(kind)) {
       ackTimer = window.setTimeout(() => {
         ackTimer = undefined;
@@ -1201,11 +1215,19 @@ export function LiveLoader() {
           oralTimes.mark("accuse"); // F1: the first reaction heard
           await sayUrl(ack.url, ack.text);
         });
+        // Q7: the first sentence still late after the acknowledgement: « Je prépare la
+        // réponse… » (at 4 s, then 9 s from the end of the speech; a variant never twice in a row)
+        preparing.start(prepareDelays(true, oralTimes.elapsed()), () => {
+          const key = tutor ? picker.current.key(tutor, PREPARE) : null;
+          const phrase = key ? prepares.current.get(key) : undefined;
+          if (phrase) first = first.then(() => sayUrl(phrase.url, phrase.text));
+        }, () => gen === handGen.current);
       }, ackDelay(oralTimes.elapsed()));
     }
     const stopAck = () => {
       if (ackTimer !== undefined) window.clearTimeout(ackTimer);
       ackTimer = undefined;
+      preparing.stop(); // Q7: the answer itself is there
     };
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board, undefined, false, shown);

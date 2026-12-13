@@ -104,6 +104,7 @@ class ContentFigures:
     niveau: str = ""  # Q6: the level found (the model's, or the class the statement states)
     visuel: dict = field(default_factory=dict)  # M1: visuel.Visual of the lesson
     modele: str = ""  # M1: the model of `--modele` (empty: the configured roles)
+    plan_notion: str = ""  # Q7: the plan of a notion by ROLE_PLAN_NOTION (used, wait, cost)
 
 
 def resolve(path: Path) -> Path:
@@ -462,6 +463,8 @@ def lesson_markdown(
     ]
     if figures.problems:
         out += ["- Rythme et étiquettes : " + " ; ".join(figures.problems)]
+    if figures.plan_notion:  # Q7
+        out += ["- Plan de la notion : " + figures.plan_notion]
     if figures.signals:  # Q3: signalled by the code, never refused
         out += ["- Usage du tableau (signalé) : " + " ; ".join(figures.signals)]
     return "\n".join(out) + "\n"
@@ -486,6 +489,21 @@ def visual_lines(v: dict) -> list[str]:
     out.append(f"- Éléments animés retirés par le code : {len(v.get('dropped_animated', []))}")
     out += [f"  - {_short(line, 300)}" for line in v.get("dropped_animated", [])]
     return out
+
+
+def plan_notion_line(info: dict) -> str:
+    """Q7: the plan of a notion by ROLE_PLAN_NOTION in one line ('' when not asked)."""
+    if not info:
+        return ""
+    used = "utilisé" if info.get("utilise") else f"non utilisé ({info.get('raison', '?')})"
+    parts = [str(info.get("modele", "?")), used]
+    if "fin_s" in info:
+        parts.append(f"prêt en {info['fin_s']:.1f} s")
+    if "attente_s" in info:
+        parts.append(f"en-tête attendu {info['attente_s']:.1f} s de plus")
+    if "cout_usd" in info:
+        parts.append(f"{info['cout_usd']:.4f} $")
+    return ", ".join(parts)
 
 
 # Q6 (point 3): the level asked by the bench (column `niveau`) and the levels it accepts
@@ -590,6 +608,7 @@ async def write_lesson(
     escalade = model or settings.role_escalade
     backup = registry.get(escalade) if escalade else None
     figure = settings.role_figure.strip()
+    plan_notion = settings.role_plan_notion.strip()
     generator = FilGenerator(
         main,
         backup if backup is not None and backup.name != main.name else None,
@@ -597,6 +616,9 @@ async def write_lesson(
         journal=MemoryJournal(),
         max_repairs=settings.max_reprises,
         redraw_spec=registry.get(figure) if figure else None,
+        # Q7: the plan of a notion (ROLE_PLAN_NOTION), in parallel with the start
+        plan_spec=registry.get(plan_notion) if plan_notion else None,
+        plan_wait_s=settings.plan_notion_attente_s,
     )
     tutor = get_tutors(settings).get(None)
     generator.tone = tutor.tone() if tutor else ""
@@ -700,6 +722,7 @@ async def write_lesson(
         signals=[_short(p, 200) for p in signals],
         niveau=(session.header.niveau or "") if session.header else "",
         modele=model,
+        plan_notion=plan_notion_line(session.plan_notion),
     )
     scenario = whole_scenario(lesson)
     figures.visuel = visuel.with_records(visuel.measure(scenario), scenario, records).to_dict()

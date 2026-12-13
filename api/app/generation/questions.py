@@ -33,6 +33,15 @@ def _mini(step_id: str) -> bool:
     return re.fullmatch(_MINI, step_id) is not None
 
 
+def example_index(count: int) -> int:
+    """Q7 (« les bases d'abord »): the index of the example in a notion's plan of `count` steps
+    (mini-steps aside): 2 from `pedagogie.BASES_MIN` steps on (bases, schema, example), else 1
+    (bases, then the schema with its example)."""
+    from app.generation.pedagogie import BASES_MIN
+
+    return 2 if count >= BASES_MIN else 1
+
+
 def exempt(
     plan: list[PlanItem], step_id: str, every: bool = False, example_first: bool = False
 ) -> bool:
@@ -40,7 +49,8 @@ def exempt(
     titled so) never get a question; mini-steps neither (answers to the student). E2: `every`
     (the mock exam): a question on every step of the plan. Q3 (DECISIONS 12/12 20 h 30):
     `example_first` (a notion): the student is made to search only once an example was done,
-    so the step after the introduction (the example) asks nothing either."""
+    so the step after the introduction (the example) asks nothing either; Q7: in a plan of
+    bases, schema and example, neither do the schema and the example."""
     ids = [p.id for p in plan if not _mini(p.id)]
     if step_id not in ids:
         return True
@@ -48,7 +58,7 @@ def exempt(
         return False
     if step_id in (ids[0], ids[-1]):
         return True
-    if example_first and len(ids) > 3 and step_id == ids[1]:
+    if example_first and len(ids) > 3 and step_id in ids[1 : example_index(len(ids)) + 1]:
         return True
     item = next(p for p in plan if p.id == step_id)
     return "retenir" in item.title.casefold()

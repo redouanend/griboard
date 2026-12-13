@@ -400,6 +400,15 @@ PAD_FIGURE = {
 }
 
 
+def _pad_figure(sid: str) -> dict:
+    """Q7: a small figure of its own (ids of the step) for a step asked to draw a schema."""
+    tag = re.sub(r"[^a-z0-9]", "", sid.lower())
+    fig = copy.deepcopy(PAD_FIGURE) | {"id": f"f_pad{tag}"}
+    for item in fig["items"]:
+        item["id"] = f"{item['id']}{tag}"
+    return fig
+
+
 def _two_figures(raw: dict) -> None:
     """S13z2: a simulated cahier lesson with fewer than 2 figures gets a small one in its last
     step (kept after Q3, which dropped the count: the simulated lessons stay the same)."""
@@ -566,6 +575,11 @@ class SimulatedLLM(_Paced):
             return simulated_recap()
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
+        from app.generation.prompts import PLAN_NOTION_MARK
+
+        if PLAN_NOTION_MARK in first:  # Q7: the plan of a notion alone (its header)
+            raw = _long_enough(json.loads(self.scenario_text(first, cahier=CAHIER_MARK in system)))
+            return json.dumps({"header": raw["header"]}, ensure_ascii=False)
         if FIL_MARK in first:
             return self._fil(first, last, len(request.messages), CAHIER_MARK in system)
         if len(request.messages) > 1:
@@ -655,6 +669,16 @@ class SimulatedLLM(_Paced):
             step = _as_explain(step)
         elif want == "question":
             step = _with_short_question(step, before, "methode" if METHOD_MARK in last else None)
+        if "schema_missing" in last:  # Q7: a schema asked in a notion's step: one is drawn
+            step = copy.deepcopy(step)
+            beats = step.setdefault("beats", [{"say": PAD_SAY}])
+            beats[0] = {
+                **beats[0],
+                "do": [
+                    *(beats[0].get("do") or []),
+                    {"do": "draw", "el": _pad_figure(str(step.get("id")))},
+                ],
+            }
         if FINAL_MARK in last:  # Q4: the result of the sub-question boxed
             step = _boxed(step)
         asked = UNKNOWNS_MARK.search(last)

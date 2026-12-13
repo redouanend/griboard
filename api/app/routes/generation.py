@@ -711,6 +711,7 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
     main = registry.get(settings.role_scenario)
     backup = registry.get(settings.role_escalade)
     figure = settings.role_figure.strip()
+    plan_notion = settings.role_plan_notion.strip()
     return FilGenerator(
         main,
         backup if backup.name != main.name else None,
@@ -718,6 +719,9 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
         journal=journal_for(settings),
         max_repairs=settings.max_reprises,
         redraw_spec=registry.get(figure) if figure else None,  # D2
+        # Q7: the plan of a notion (ROLE_PLAN_NOTION), in parallel with the start
+        plan_spec=registry.get(plan_notion) if plan_notion else None,
+        plan_wait_s=settings.plan_notion_attente_s,
         starts=starts_for(settings),  # R26
     )
 

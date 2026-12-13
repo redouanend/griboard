@@ -26,6 +26,8 @@ export const SITUATIONS = [
   "propose_exo",
   // X1c: a yes in « J'écoute » turns the lesson to « Je participe »: said before the statement
   "passe_participe",
+  // Q7: said in a silence: the rest of the lesson not ready, an answer being prepared
+  "transition", "prepare_reponse",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

@@ -93,6 +93,10 @@ quelle_etape = ["Quelle étape ?", "Tu veux revenir à quelle étape ?", "À que
 # X1: the practice exercise offered at the end of each board (before « autre chose »)
 propose_exo = ["Tu veux faire un exercice d'entraînement pour vérifier que c'est compris ?", "On en fait un petit pour s'entraîner ? Tu veux bien ?", "Tu veux t'entraîner sur un exercice du même genre ?"]
 passe_participe = ["On passe en mode où tu participes.", "Pour cet exercice, on passe en mode où tu participes : c'est toi qui cherches.", "On passe en mode « Je participe » : à toi de chercher."]
+# Q7 (point 2): said in a silence, what the tutor is doing (the rest of the lesson not ready;
+# an answer to an intervention being prepared, the acknowledgement already said)
+transition = ["Je prépare la prochaine étape…", "Bon, maintenant regardons la suite… je la prépare.", "Une seconde, je te dessine ça…", "Attends, je prépare le schéma…", "Je mets en place la suite au tableau…", "Un instant, j'organise la prochaine étape…"]
+prepare_reponse = ["Je prépare la réponse…", "Une seconde, je te dessine ça…", "Je réfléchis à la meilleure façon de te l'expliquer…", "Attends, je prépare un schéma pour ta question…", "Je cherche un bon exemple…", "Un instant, je mets ma réponse en forme…"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -156,6 +160,10 @@ quelle_etape = ["Quelle étape ?", "On retourne où ? Quelle étape ?", "À quel
 # X1: the practice exercise offered at the end of each board (before « autre chose »)
 propose_exo = ["Un petit exercice d'entraînement pour vérifier ? Tu es partant ?", "On s'entraîne sur un exercice ? Tu veux ?", "Allez, un exercice pour t'entraîner ? Tu veux ?"]
 passe_participe = ["Super, on passe en mode où tu participes !", "Allez, on passe en mode « Je participe » : à toi de jouer !", "On passe en mode où tu participes, c'est toi qui cherches !"]
+# Q7 (point 2): said in a silence, what the tutor is doing (the rest of the lesson not ready;
+# an answer to an intervention being prepared, the acknowledgement already said)
+transition = ["Je prépare la prochaine étape, tu vas voir !", "Allez, regardons la suite… je la prépare !", "Une seconde, je te dessine ça !", "Attends, je prépare le schéma, ça vaut le coup !", "Je mets la suite en place au tableau !", "Deux secondes, la prochaine étape arrive !"]
+prepare_reponse = ["Je prépare la réponse !", "Une seconde, je te dessine ça !", "Je cherche la meilleure façon de te l'expliquer !", "Attends, je te prépare un schéma !", "Je cherche un bon exemple, tu vas voir !", "Deux secondes, ma réponse arrive !"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -219,6 +227,10 @@ quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Tu veux quelle étape 
 # X1: the practice exercise offered at the end of each board (before « autre chose »)
 propose_exo = ["Tu veux un exercice d'entraînement ?", "Un exercice pour vérifier ? Tu veux ?", "On fait un exercice d'entraînement ?"]
 passe_participe = ["On passe en mode où tu participes.", "On passe en mode « Je participe ».", "Mode « Je participe » : à toi."]
+# Q7 (point 2): said in a silence, what the tutor is doing (the rest of the lesson not ready;
+# an answer to an intervention being prepared, the acknowledgement already said)
+transition = ["Je prépare la suite…", "Une seconde, je dessine ça…", "Je prépare le schéma…", "Étape suivante, je la prépare…", "Un instant, la suite arrive…", "Je mets la suite en place…"]
+prepare_reponse = ["Je prépare la réponse…", "Une seconde, je dessine ça…", "Je prépare un schéma…", "Je cherche un exemple…", "Un instant, la réponse arrive…", "Je mets ça en forme…"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -282,6 +294,10 @@ quelle_etape = ["Quelle étape ?", "À quelle étape ?", "Quelle étape veux-tu 
 # X1: the practice exercise offered at the end of each board (before « autre chose »)
 propose_exo = ["Veux-tu faire un exercice d'entraînement pour vérifier ta compréhension ?", "Souhaites-tu un exercice d'entraînement ?", "Veux-tu t'exercer sur un exercice du même type ?"]
 passe_participe = ["Nous passons en mode où tu participes.", "Pour cet exercice, nous passons en mode « Je participe ».", "Nous passons maintenant en mode où c'est toi qui cherches."]
+# Q7 (point 2): said in a silence, what the tutor is doing (the rest of the lesson not ready;
+# an answer to an intervention being prepared, the acknowledgement already said)
+transition = ["Je prépare la prochaine étape…", "Bien, regardons la suite ; je la prépare…", "Un instant, je dessine cela…", "Je prépare le schéma de la suite…", "Je mets en place la prochaine étape au tableau…", "Un moment, j'organise la suite…"]
+prepare_reponse = ["Je prépare la réponse…", "Un instant, je dessine cela…", "Je réfléchis à la façon la plus claire de te l'expliquer…", "Je prépare un schéma pour ta question…", "Je cherche un exemple parlant…", "Un moment, je mets ma réponse en forme…"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

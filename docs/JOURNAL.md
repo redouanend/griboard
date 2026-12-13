@@ -1536,3 +1536,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Image après une coupure pendant la question : schéma ajouté par le code, mini-étape avec au moins une figure (refus une fois).
 - Non faits : points nommés (5), décalage des blocs (6), « J'écoute » en cours de leçon (non reproduit), « Bonjour » dit au chargement.
 - Tests : pytest 3043 + 3 sautés, Vitest 1322, e2e r35-essai, lecon-nouvelle, reponses, v3-parole, r27-retour, r33-ordres, sg1-gribou. Aucun appel réel.
+## Q7 — Notions comprises, transitions, écrit = squelette de l'oral (13/12/2026, branche `q7-pedagogie`)
+- Essai de 19 h (points 2, 3, 8, 10), DECISIONS 13/12 19 h 15, précision de Redouane 19 h 10 (deux familles de phrases en cache).
+- `generation/pedagogie.py` : rôles d'une notion par position (bases, schéma, exemple), schéma par étape d'explication (refus une fois puis signal), écrit = squelette de l'oral (signal, refus si 2 temps), annonce de l'étape suivante, fusion du plan de Sonnet.
+- `ROLE_PLAN_NOTION` (`sonnet-bas`) en parallèle du départ, `PLAN_NOTION_ATTENTE_S` 10 s ; mesuré dans le journal, `/cout` → `plan_notion`, banc.
+- Prompts : `FIL_NOTION`, `FIL_PLAN_NOTION`, `FIL_ANNOUNCE`, `FIL_SHOW` complété ; questions après l'exemple (étape 3) ; `nouveau:schema` à l'étape 2.
+- Site : `transition` (2 s puis 8 s) et `prepare_reponse` (après l'accusé F1), 6 variantes par tuteur ; `transition.ts`.
+- Banc : `ENONCES-Q7.md` (4 notions hors maths), signaux `schema`, `ecrit_oral`, `transition`.
+- Tests : pytest 3050 + 3 sautés, Vitest 1317, e2e `q7-transition` 2/2, `lecon-nouvelle` 21/21, `reponses` 13/13, `f1-fluidite` 3/3 ; bancs simulés 24/24 et 4/4, 0 refus. Aucun appel réel.
