@@ -836,3 +836,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 13/12 19 h 20 — Visuel comme le cône
 - Pas de bibliothèque de scènes toutes faites : **le modèle doit savoir animer seul**, selon l'utilité. Si c'est le modèle qui limite, on change de modèle et on monte les prix.
 - Banc « visuel » M1 : 6 énoncés très visuels, Haiku / Sonnet / Opus, leçons rejouables dans le navigateur, refus sur les figures animées comptés.
+
+## 13/12 20 h 30 — R35 fusionnée
+- Toute réponse qui explique dessine (mini-étape ou schéma), pas seulement pendant une question.
+- Question de Gribou : sa voix attendue 4 s, puis le tuteur la dit.
