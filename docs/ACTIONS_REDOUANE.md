@@ -301,6 +301,10 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Refuser le micro (icône du cadenas → Micro → Bloquer, recharger) : l'écoute continue est coupée (🎙️ barré), ✋, 🎤 et la barre marchent toujours.
 - [ ] Mesure courte (≈ 0,10 $, Haiku) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` puis lire la table **« Interventions (S13) »** de `SYNTHESE-FIL.md` (énoncé 1 : hors sujet → `recentrer` ; énoncé 2 : calcul → `tableau` ; délai < 2–3 s ; suite `garder`).
 
+## Avant la bêta (13/12 5 h)
+- [ ] **Mistral** (console.mistral.ai) : moyen de paiement et crédit (la clé a répondu 402 le 12/12), `MISTRAL_API_KEY` dans le `.env` (jamais dans le chat) et `STT_PROVIDER=mistral` : micro de Firefox, Brave et Safari.
+- [ ] Essai réel complet : `git pull`, `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05`, `INTERVENTION_MODE=parole` dans `.env`, relancer API et site, puis « prêt » dans le chat.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Voix payantes remises** : vider `VOIX_TUTEURS` (et `GRIBOU_VOIX`) dans le `.env` du VPS, recharger le crédit Speechify, puis `uv run python -m app.scenario.cli voix relances --budget 0.30` et `voix normaliser`. (Le 11/12, crédit Speechify épuisé : voix gratuite `pocket-estelle` en attendant.)

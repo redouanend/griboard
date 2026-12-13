@@ -811,3 +811,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Structure Q4 : prise ; exercices 2,6 → 3,3 ; notions en baisse ; adaptation réelle ≈ 1 fois sur 2.
 - Banc Sonnet (8 leçons avec erreurs) lancé par Redouane pour savoir si Haiku est la limite.
 - Q5 : erreurs typiques prévues avec chaque question (le code reconnaît l'erreur), reprise **ajoutée en tête** sans rien retirer, indice construit sur la réponse fausse ; réponse avant la question vérifiée aussi à l'oral ; juste du 1er coup = suite allégée, pas de recopie ; tolérances ; moins d'escalades à l'étape 1.
+
+## 13/12 5 h — Après Q5, route vers le lancement
+- Q5 : coût 0,81 → 0,52 $ (24 leçons), 1 escalade, 0 échec ; erreurs reconnues 15/16, étape prévue gardée 16/16 ; note des relecteurs ≈ 3/5 (bruit d'un passage à l'autre) : **on reste sur Haiku** ; la boucle banc + relecture IA a donné ce qu'elle pouvait.
+- Suite : **essai réel complet de Redouane** (parole + entraînement), puis **Q6** (calculs revérifiés par le code, sous-questions couvertes, niveau collège, défauts de l'essai), **V4** (bascule « parler d'abord »), montée en charge (rappels R1 : appels simultanés, limite par personne, leçons en mémoire d'un processus ; `/cout` fermé en production), **N1** avant l'ouverture payante.
+- **Lancement : bêta fermée gratuite** (10-20 élèves, ≈ 1 semaine), **puis payant**.
+- **Micro : Mistral (Voxtral) pour Firefox, Brave et Safari** quand la reconnaissance du navigateur manque ou échoue (≈ 0,004 $ par minute parlée) ; Chrome et Edge restent gratuits.
