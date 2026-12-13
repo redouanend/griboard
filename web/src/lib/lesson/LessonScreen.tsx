@@ -225,7 +225,7 @@ export interface LiveHooks {
    * steps to the plan (the lesson goes on); false when it could not. X1b: `wish`, the student's
    * words after the yes (« oui, mais plus difficile » → « plus difficile »), a datum for the
    * statement; in « J'écoute » the lesson goes on in « Je participe ». */
-  onPractice?: (wish: string) => Promise<boolean>;
+  onPractice?: (wish: string, before?: Promise<unknown>) => Promise<boolean>;
 }
 
 /** V3: what the lesson screen does while the speech path speaks: the sentence being said shown
@@ -2417,15 +2417,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // adds its steps to the plan and the lesson goes on; « non » or silence: « Tu as besoin
   // d'autre chose ? »; « arrête » / « c'est bon »: the end; anything else: an intervention
   // X1b (DECISIONS 12/12 23 h 25): « oui, mais plus difficile » is a yes, its wish sent with it;
-  // « oui » in « J'écoute »: the lesson goes on in « Je participe » (told as a mode change)
+  // « oui » in « J'écoute »: the lesson goes on in « Je participe » (told as a mode change, and
+  // said by the tutor: X1c)
   const answerPractice = async (found: "oui" | "non", wish = "") => {
     setQuickHand(null);
     const listening = live?.mode === "expose";
-    if (found === "oui" && (await Promise.resolve(live?.onPractice?.(wish)).catch(() => false))) {
-      if (listening) showNotice(settingNotice("mode", "interactif"));
+    // X1c (DECISIONS 13/12 0 h 45): in « J'écoute », the tutor says the turn (cached
+    // `passe_participe`) before the statement: its steps are asked at once, shown once said
+    let said: () => void = () => undefined;
+    const announced = listening ? new Promise<void>((r) => (said = r)) : undefined;
+    if (found === "oui" && (await Promise.resolve(live?.onPractice?.(wish, announced)).catch(() => false))) {
+      if (listening) {
+        showNotice(settingNotice("mode", "interactif"));
+        await say("passe_participe");
+      }
+      said();
       p.setPlaying(true); // the lesson goes on with the exercise (played once its steps come)
       return;
     }
+    said();
     askAnythingElse();
   };
   useEffect(() => {

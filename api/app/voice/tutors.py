@@ -63,6 +63,7 @@ SITUATIONS = (
     "fait_programme",
     "quelle_etape",  # R33: an order to go back cut before its step: « Quelle étape ? »
     "propose_exo",  # X1: a practice exercise offered at the end of each board
+    "passe_participe",  # X1c: a yes in « J'écoute » turns the lesson to « Je participe »
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

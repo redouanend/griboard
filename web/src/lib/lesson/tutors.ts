@@ -24,6 +24,8 @@ export const SITUATIONS = [
   "quelle_etape",
   // X1: a practice exercise offered at the end of each board (before « autre chose »)
   "propose_exo",
+  // X1c: a yes in « J'écoute » turns the lesson to « Je participe »: said before the statement
+  "passe_participe",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 
