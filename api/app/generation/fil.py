@@ -39,7 +39,16 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import calculs, controls, demandes, mistakes, montrer, structure, tolerance
+from app.generation import (
+    calculs,
+    controls,
+    demandes,
+    mistakes,
+    montrer,
+    pedagogie,
+    structure,
+    tolerance,
+)
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -68,6 +77,7 @@ from app.generation.prompts import (
     fil_next_message,
     fil_other_message,
     fil_part_repair_message,
+    fil_plan_notion_message,
     fil_repair_message,
     fil_start_message,
     is_mini,
@@ -296,6 +306,9 @@ class FilSession:
     # X1: the practice exercises asked at the end of the board, in order: each {"label",
     # "ids" (statement, method, calculation, « À retenir »), "title" (its section)}
     practice: list[dict] = field(default_factory=list)
+    # Q7: the plan of a notion by ROLE_PLAN_NOTION: model, its times, the wait it added to the
+    # header, whether it was used and why not (`/cout` → `plan_notion`); {} when not asked
+    plan_notion: dict = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -379,6 +392,11 @@ class FilGenerator:
     # R26: the exact time lost by a start refused, when step 1 is ready (/admin); None: kept
     # nowhere but in `/cout` → `depart`
     starts: Starts | None = None
+    # Q7 (DECISIONS 13/12 19 h 15): the header and plan of a notion written by this model
+    # (ROLE_PLAN_NOTION) in parallel with the start, waited for at most `plan_wait_s` from the
+    # start's sending; None: the plan of the start (as before)
+    plan_spec: ModelSpec | None = None
+    plan_wait_s: float = 10.0
 
     def _beat(self, raw: Any) -> None:
         if self.on_beat is None:
@@ -747,6 +765,29 @@ class FilGenerator:
                                     expect,
                                     missing.split(":")[0],
                                 )
+                    # Q7: what was already played (C4, F1) is never asked again
+                    played = max(
+                        int(first_beat is not None), len(flux.sent) if flux is not None else 0
+                    )
+                    if report.ok and not short and not lost_figure and not session.mock:
+                        # Q7 (point 8): one schema per explanation step of a notion, refused
+                        # on the first answer only, then signalled
+                        missing = pedagogie.schema_error(header, report.step)
+                        if missing and strict and attempt == 0:
+                            short = missing
+                        elif missing:
+                            log.warning(
+                                "lesson %s step %s: signalled (schema_missing)",
+                                session.id,
+                                expect,
+                            )
+                    if report.ok and not short and strict and attempt == 0:
+                        # Q7 (point 3): the board is the skeleton of the speech: two beats
+                        # written off their sentence, asked again once (those beats only)
+                        off = pedagogie.skeleton_problems(report.step, played)
+                        if off:
+                            report.errors += off
+                            report.ok = False
                     if report.ok and not short and header.mode == "exercise" and not session.mock:
                         short = structure.result_error(
                             header.plan, session.request.statement, report.step
@@ -792,10 +833,7 @@ class FilGenerator:
                             report,
                             last=attempt > 0 or spec is not self.spec,
                             # F1: every beat already sent in the stream is played too
-                            played=max(
-                                int(first_beat is not None),
-                                len(flux.sent) if flux is not None else 0,
-                            ),
+                            played=played,
                         )
                         p3_lines += p3_cut
                     if report.ok:  # Q6 (point 4): a text written twice: the 2nd left out
@@ -821,7 +859,11 @@ class FilGenerator:
                             structure.objets(header.plan, session.steps).get(expect),
                             report.step,
                         )
-                        signals = [*montrer.step_warnings(report.step), objet]
+                        signals = [
+                            *montrer.step_warnings(report.step),
+                            objet,
+                            pedagogie.skeleton_warning(report.step, played),  # Q7
+                        ]
                         for warning in [*report.warnings, *filter(None, signals)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
                         # Q5 (point 6): the tolerance covers the rounding, never an error
@@ -1288,6 +1330,9 @@ class FilGenerator:
 
         with call_context(priority=self.priority, on_wait=on_wait):
             producer = asyncio.create_task(produce())
+        plan_task: asyncio.Task | None = None  # Q7: the plan of a notion, in parallel
+        if self._plans_notion(session):
+            plan_task = asyncio.create_task(self._notion_plan(session))
         raw_step: Any = None
         final: LLMResponse | None = None
         reason = ""
@@ -1334,6 +1379,9 @@ class FilGenerator:
                         )
                         fixing.add_done_callback(lambda _t: parts.put_nowait(("fixed", None)))
                         continue
+                    if plan_task is not None:  # Q7: the plan of the notion, merged
+                        header = await self._with_notion_plan(session, header, plan_task, sent)
+                        plan_task = None
                     fitted = self._fitted(session, header)
                     if fitted is None:
                         short = header  # the stream is read to its end, then one repair
@@ -1364,6 +1412,10 @@ class FilGenerator:
                         early = True
                         break
         finally:
+            if plan_task is not None and not plan_task.done():  # Q7: no header came
+                plan_task.cancel()
+                session.plan_notion.setdefault("utilise", False)
+                session.plan_notion.setdefault("raison", "pas d'en-tête du départ")
             if not early and not producer.done():
                 producer.cancel()
             if not early:
@@ -1466,6 +1518,103 @@ class FilGenerator:
             "lesson": session.id,
             "first_step_s": round(time.monotonic() - t0, 3),
         }
+
+    # --- Q7: the plan of a notion by ROLE_PLAN_NOTION ----------------------------------------
+
+    def _plans_notion(self, session: FilSession) -> bool:
+        req = session.request
+        return (
+            self.plan_spec is not None
+            and req.mode == "notion"
+            and not session.mock
+            and getattr(req, "exam", "") != "blanc"
+        )
+
+    async def _notion_plan(self, session: FilSession) -> Header | None:
+        """Q7: the header and plan of the notion alone (one call, no thinking), checked like a
+        start header; None when it fails (logged, the start's plan is kept)."""
+        spec = self.plan_spec
+        assert spec is not None
+        session.plan_notion = {"modele": spec.name}
+        name = "plan_notion"
+        user = LLMMessage("user", fil_plan_notion_message(session.request, session.mode))
+        try:
+            with call_context(priority=self.priority):
+                req = self._request(
+                    spec, [user], forced=False, cap=HEADER_FIX_MAX_TOKENS, session=session
+                )
+                response = await self.llm_for(spec).complete(replace(req, no_thinking=True))
+        except ProviderError as err:
+            problem = Problem("provider", "", "", (), str(err)[:300])
+            await self._log(
+                session, spec, name, "", None, "erreur", [problem], reason=str(err),
+                role=name,
+            )  # fmt: skip
+            session.plan_notion["raison"] = "erreur du fournisseur"
+            return None
+        session.plan_notion.update(_call_times(name, response))
+        session.plan_notion.pop("appel", None)
+        try:
+            data, _ = extract_json_fixed(response.text)
+            raw = data.get("header", data) if isinstance(data, dict) else None
+            if not isinstance(raw, dict):
+                raise ValueError("no header")
+            try:
+                header = validate_header(clip_raw_plan(raw))
+            except ScenarioInvalid:
+                header, _fixes = mended_header(clip_raw_plan(raw), session.request.mode)
+        except (ExtractError, ValueError, ScenarioInvalid) as err:
+            problem = Problem("schema", "", "", (), f"plan of the notion: {err}"[:300])
+            await self._log(session, spec, name, "", response, "invalide", [problem], role=name)
+            session.plan_notion["raison"] = "en-tête invalide"
+            return None
+        await self._log(session, spec, name, "", response, "valide", role=name)
+        session.plan_notion["cout_usd"] = round(cost(spec, response.usage), 6)
+        return header
+
+    async def _with_notion_plan(
+        self, session: FilSession, header: Header, task: asyncio.Task, sent: float
+    ) -> Header:
+        """Q7: the start's header with the plan of ROLE_PLAN_NOTION from step 2 on (step 1, the
+        bases, is the start's: it is being written), when it comes within `plan_wait_s` of the
+        start's sending; else the start's plan (the reason kept in `session.plan_notion`)."""
+        info = session.plan_notion
+        info.setdefault("modele", self.plan_spec.name if self.plan_spec else "")
+        waited = time.monotonic()
+        if header.mode != "notion":
+            task.cancel()
+            info.update(utilise=False, raison="le départ n'est pas une notion")
+            return header
+        left = max(0.0, self.plan_wait_s - (time.monotonic() - sent))
+        planned: Header | None = None
+        try:
+            planned = await asyncio.wait_for(asyncio.shield(task), left)
+        except TimeoutError:
+            task.cancel()
+            info["raison"] = f"pas prêt en {self.plan_wait_s:g} s"
+        except Exception:  # noqa: BLE001 - never a failed start for the plan
+            log.exception("lesson %s: plan of the notion", session.id)
+            info["raison"] = "erreur"
+        info["attente_s"] = round(time.monotonic() - waited, 3)
+        info["entete_s"] = round(time.monotonic() - sent, 3)
+        merged = pedagogie.merged_plan(header, planned) if planned is not None else None
+        if planned is not None and merged is None:
+            info["raison"] = "plan trop court"
+        if merged is None or fit_plan(merged)[0] is None:
+            info.setdefault("raison", "plan refusé par le code")
+            info["utilise"] = False
+            log.info("lesson %s: plan of the notion not used (%s)", session.id, info["raison"])
+            return header
+        info["utilise"] = True
+        info.pop("raison", None)
+        log.info(
+            "lesson %s: plan of the notion by %s (%d steps, header waited %.2f s more)",
+            session.id,
+            info["modele"],
+            plan_count(merged.plan),
+            info["attente_s"],
+        )
+        return merged
 
     async def _start_again(
         self, session: FilSession, user: LLMMessage
@@ -1602,6 +1751,8 @@ class FilGenerator:
             fitted, notes = structure.structured(
                 fitted, session.request.statement, mode=session.mode, mock=session.mock
             )
+            fitted, more = structure.notion_schema(fitted, session.mock)  # Q7
+            notes = [*notes, *more]
             for line in notes:
                 log.info("lesson %s: plan: %s", session.id, line)
             if notes:
@@ -2656,6 +2807,7 @@ class FilGenerator:
             "start_calls": list(session.start_calls),  # C5
             "unknown_fields": unknown_count(self.records),  # P1
             "depart": start_refusals(self.records, session),  # F2
+            "plan_notion": dict(session.plan_notion),  # Q7: ROLE_PLAN_NOTION, cost and wait
         }
 
 

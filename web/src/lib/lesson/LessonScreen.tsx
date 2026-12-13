@@ -100,6 +100,7 @@ import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } fro
 import { LIVE_STALL_MS } from "./startWatch";
 import { JUMP_BACK_LABEL, jumpFrom, jumpLeft, jumpOffered, type JumpBack } from "./jump-back";
 import { carryOnBack, NO_CARRIED, stepsFrom, withCarried, zoneElements, type Carried } from "./retour";
+import { TRANSITION, transitionDelays, WaitPhrases } from "./transition";
 export { LIVE_STALL_MS };
 // S13s: at the start (the plan or step 1 late), after ≈ 1 s of silence, ONE sentence at most:
 // the hook on the subject, or a generic waiting sentence when it is late; then silence with a
@@ -1044,6 +1045,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (handWas.current && !hand) handEnded.current = performance.now(); // Gribou lets the rest of the answer be said
     handWas.current = hand;
   }, [hand]);
+  // Q7 (point 2): the rest of the lesson not ready (the player waits at the missing step, after
+  // the opening): « Je prépare la prochaine étape… » at 2 s, a second at 8 s, never more; never
+  // during an intervention (its own phrases), a stop card or the opening (S13s)
+  const midWait = liveWaiting && !atOpening && !liveStop && !hand && !handUp;
+  const midWaitNow = useRef(false);
+  useEffect(() => {
+    midWaitNow.current = midWait;
+    if (!midWait) return;
+    const phrases = new WaitPhrases();
+    phrases.start(transitionDelays(), () => void Promise.resolve(live?.onRelance?.(TRANSITION)).catch(() => undefined), () => midWaitNow.current);
+    return () => phrases.stop();
+  }, [midWait]); // eslint-disable-line react-hooks/exhaustive-deps -- one series per wait
   const [handReply, setHandReply] = useState("");
   const [raisedAsk, setRaisedAsk] = useState(false); // S13d: « Tu as une question ? » waits for the student
   const [mood, setMood] = useState<Mood>("");

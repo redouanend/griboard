@@ -25,7 +25,7 @@ import re
 from typing import Any
 
 from app.generation.plan_fit import plan_count
-from app.generation.questions import exempt
+from app.generation.questions import example_index, exempt
 from app.scenario.models import PlanItem
 
 _rx = re.compile  # patterns only
@@ -176,8 +176,9 @@ def _notion(plan: list[PlanItem], need: int, notes: list[str]) -> list[PlanItem]
     have = len(_askable(out, True))
     if have >= need:
         return out
-    # « À toi » steps: the first right after the example (step 2), the next before « À retenir »
-    example = mains[1]
+    # « À toi » steps: the first right after the example (step 2; Q7: step 3 after the bases
+    # and the schema), the next before « À retenir »
+    example = mains[example_index(len(mains))]
     at = out.index(example) + 1
     added = []
     while len(_askable(out, True)) < need:
@@ -195,6 +196,29 @@ def _notion(plan: list[PlanItem], need: int, notes: list[str]) -> list[PlanItem]
         f" ({need} au moins)"
     )
     return out
+
+
+def notion_schema(header: Any, mock: bool = False) -> tuple[Any, list[str]]:
+    """Q7 (« les bases d'abord »): the schema of how a notion works is its running image, drawn
+    new at step 2 (`nouveau:schema` when the plan declares none there; a figure declared new at
+    step 1 is then only the image of the bases), taken up later (`objets`). Any mode."""
+    from app.generation.pedagogie import SCHEMA_ID, schema_step
+
+    if mock or getattr(header, "mode", "") != "notion":
+        return header, []
+    second = schema_step(list(header.plan))
+    if second is None or (second.objet or "").startswith("nouveau:"):
+        return header, []
+    first = next(p for p in header.plan if not _mini(p.id))
+    plan = []
+    for p in header.plan:
+        if p.id == second.id:
+            p = p.model_copy(update={"objet": f"nouveau:{SCHEMA_ID}"})
+        elif p.id == first.id and (p.objet or "").startswith("nouveau:"):
+            p = p.model_copy(update={"objet": None})
+        plan.append(p)
+    note = f"notion : schéma du fonctionnement déclaré à `{second.id}` (`nouveau:{SCHEMA_ID}`)"
+    return header.model_copy(update={"plan": plan}), [note]
 
 
 def structured(header: Any, statement: str, *, mode: str, mock: bool) -> tuple[Any, list[str]]:

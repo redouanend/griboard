@@ -1520,3 +1520,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Collège : `niveau` `college` (schéma, types, prompts), `generation/niveau.py` (classe dite dans l'énoncé), colonne « niveau trouvé » au banc, Gribou par défaut.
 - Doublons retirés par le code (`controls.without_duplicates`) ; citation d'un geste à travers le LaTeX simple (`marks.tex_piece`) ; bonne option dite avant la question (`said_choice_problems`) ; pas de réécriture d'un résultat déjà encadré.
 - Tests : pytest 3038 + 3 sautés (`test_q6_contenu.py` 14), Vitest 1312, ruff OK ; bancs simulés 24/24 et 8/8, 0 refus. Aucun appel réel.
+
+## Q7 — Notions comprises, transitions, écrit = squelette de l'oral (13/12/2026, branche `q7-pedagogie`)
+- Essai de 19 h (points 2, 3, 8, 10), DECISIONS 13/12 19 h 15, précision de Redouane 19 h 10 (deux familles de phrases en cache).
+- `generation/pedagogie.py` : rôles d'une notion par position (bases, schéma, exemple), schéma par étape d'explication (refus une fois puis signal), écrit = squelette de l'oral (signal, refus si 2 temps), annonce de l'étape suivante, fusion du plan de Sonnet.
+- `ROLE_PLAN_NOTION` (`sonnet-bas`) en parallèle du départ, `PLAN_NOTION_ATTENTE_S` 10 s ; mesuré dans le journal, `/cout` → `plan_notion`, banc.
+- Prompts : `FIL_NOTION`, `FIL_PLAN_NOTION`, `FIL_ANNOUNCE`, `FIL_SHOW` complété ; questions après l'exemple (étape 3) ; `nouveau:schema` à l'étape 2.
+- Site : `transition` (2 s puis 8 s) et `prepare_reponse` (après l'accusé F1), 6 variantes par tuteur ; `transition.ts`.
+- Banc : `ENONCES-Q7.md` (4 notions hors maths), signaux `schema`, `ecrit_oral`, `transition`.
+- Tests : pytest 3050 + 3 sautés, Vitest 1317, e2e `q7-transition` 2/2, `lecon-nouvelle` 21/21, `reponses` 13/13, `f1-fluidite` 3/3 ; bancs simulés 24/24 et 4/4, 0 refus. Aucun appel réel.

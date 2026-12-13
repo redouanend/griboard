@@ -12,6 +12,8 @@ Signals:
 - `organigramme`: a flowchart whose boxes only copy a list or a text of the lesson;
 - `sous_questions`: numbered sub-questions of the statement that no step of the plan names;
 - `reponse_avant`: the answer of a question already on the board in an earlier step.
+Q7: `schema` (an explanation step of a notion without schema), `ecrit_oral` (beats that write
+off their sentence), `transition` (a last sentence that does not announce the next step).
 Raw JSON only, no call, never Python's evaluation (the controls' restricted reading).
 """
 
@@ -274,4 +276,34 @@ def usage_warnings(header: Any, steps: list[Any], statement: str = "") -> list[s
     before = answers_before(raw)
     if before:
         out.append(f"reponse_avant: answer already on the board before {'; '.join(before)}")
+    out += _q7_warnings(header, raw)
+    return out
+
+
+def _q7_warnings(header: Any, raw: list[dict]) -> list[str]:
+    """Q7: an explanation step of a notion without schema, beats written off their sentence,
+    steps whose last sentence does not announce the next one."""
+    from app.generation import pedagogie
+
+    out: list[str] = []
+    if not isinstance(header, dict) and getattr(header, "mode", "") == "notion":
+        bare = [str(s.get("id")) for s in raw if pedagogie.schema_error(header, s)]
+        if bare:
+            out.append(f"schema: no schema in {', '.join(bare)}")
+    off = [
+        f"{s.get('id')}{pedagogie.skeleton_beats(s)}" for s in raw if pedagogie.skeleton_beats(s)
+    ]
+    if off:
+        out.append(f"ecrit_oral: written off the speech in {', '.join(off)}")
+    mains = [s for s in raw if not re.fullmatch(r"q\d+t?", str(s.get("id")))]
+    titles = {str(p.get("id")): str(p.get("title") or "") for p in _dump(header).get("plan") or []}
+    silent = [
+        str(s.get("id"))
+        for s, nxt in zip(mains, mains[1:], strict=False)
+        if not pedagogie.announces(s, titles.get(str(nxt.get("id")), ""))
+    ]
+    if silent:
+        out.append(
+            f"transition: the last sentence does not announce the next step in {', '.join(silent)}"
+        )
     return out

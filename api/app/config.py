@@ -144,6 +144,12 @@ class Settings(BaseSettings):
     # D2: a figure too damaged by the last resort (R11) is drawn again by one short call of
     # this model (1 500 tokens at most); empty: the figure goes whole (« sans dessin »)
     role_figure: str = "haiku"
+    # Q7 (DECISIONS 13/12 19 h 15): the header and plan of a notion written by this model, in
+    # parallel with the start (ROLE_SCENARIO writes step 1 meanwhile); waited for at most
+    # PLAN_NOTION_ATTENTE_S from the start's sending, else the plan of ROLE_SCENARIO is kept.
+    # Empty: the plan of ROLE_SCENARIO (as before Q7).
+    role_plan_notion: str = "sonnet-bas"
+    plan_notion_attente_s: float = 10.0
     # S13r: the start of a lesson (header + step 1) without thinking (Haiku): the header came
     # at 16.5 s, after the thinking; off: the model thinks first (adaptive, its effort)
     debut_sans_reflexion: bool = True
