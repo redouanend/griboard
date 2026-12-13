@@ -426,7 +426,8 @@ def _boxed(step: dict) -> dict:
 
 
 # Q6: the quantities asked and not boxed (the note of the last step, or the refusal)
-UNKNOWNS_MARK = re.compile(r"(?:l'énoncé demande encore|the statement asks for) (.+?)(?: :|, with)")
+_rx_sim = re.compile  # patterns only
+UNKNOWNS_MARK = _rx_sim(r"(?:l'énoncé demande encore|the statement asks for) (.+?)(?: :|, with)")
 
 
 def _unknowns_boxed(step: dict, names: list[str]) -> dict:
