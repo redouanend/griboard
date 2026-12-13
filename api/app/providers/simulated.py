@@ -425,6 +425,26 @@ def _boxed(step: dict) -> dict:
     return step
 
 
+# Q6: the quantities asked and not boxed (the note of the last step, or the refusal)
+UNKNOWNS_MARK = re.compile(r"(?:l'énoncé demande encore|the statement asks for) (.+?)(?: :|, with)")
+
+
+def _unknowns_boxed(step: dict, names: list[str]) -> dict:
+    """Q6: a simulated last step boxes « <quantity> = 1 » for each quantity asked."""
+    step = copy.deepcopy(step)
+    acts = []
+    for k, name in enumerate(n.strip() for n in names if n.strip()):
+        el_id = f"{step['id']}_q{k}"
+        acts += [
+            {"do": "draw", "el": {"type": "text", "id": el_id, "text": f"{name} = 1"}},
+            {"do": "box", "id": el_id},
+        ]
+    if acts:
+        beat = {"say": "Voici chaque résultat demandé, encadré.", "do": acts}
+        step["beats"] = [*step.get("beats", []), beat]
+    return step
+
+
 def _situation(raw: dict) -> None:
     """Q4: a simulated exercise draws a figure at step 1 (its situation)."""
     header, steps = raw["header"], raw["steps"]
@@ -629,6 +649,9 @@ class SimulatedLLM(_Paced):
             step = _with_short_question(step, before, "methode" if METHOD_MARK in last else None)
         if FINAL_MARK in last:  # Q4: the result of the sub-question boxed
             step = _boxed(step)
+        asked = UNKNOWNS_MARK.search(last)
+        if asked:  # Q6: the quantities asked, each boxed « grandeur = valeur »
+            step = _unknowns_boxed(step, asked.group(1).split(", "))
         return json.dumps({"step": _pad(step)}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:

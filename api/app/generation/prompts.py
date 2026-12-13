@@ -496,7 +496,9 @@ FIL_SHOW = (
     "sur tout ce que montre la figure, sinon dis où (« pour x positif »). Tu dis ce que "
     "l'élève voit, jamais ce que tu ne traces pas (« je ne trace aucune droite » est une "
     "consigne, pas une phrase).\n"
-    "**Attendus par niveau** : collège, lycée : la notion telle qu'au programme de la classe "
+    "**Attendus par niveau** : collège (`college`, 6e-3e) : le vocabulaire de la classe, "
+    "des phrases courtes et des exemples concrets, aucune notation de lycée (ni dérivée, ni "
+    "vecteur, ni Δ, ni limite, ni Σ) ; lycée : la notion telle qu'au programme de la classe "
     "(Terminale : écriture vectorielle, référentiel, hypothèses) ; supérieur : l'outil formel "
     "(équation, récurrence, démonstration courte) et la méthode générale jusqu'au résultat ; "
     "un « Mot nouveau » n'est jamais un mot vu au lycée.\n"
@@ -913,6 +915,10 @@ def adapt_note(session, after: str, expect: str) -> str:
         n = structure.final_steps(plan, session.request.statement).get(expect)
         if n:
             lines.append(FIL_FINAL_STEP.format(n=n))
+        # Q6 (point 2): the quantities asked and not boxed yet, told to the last step
+        left = structure.unknowns_note(plan, session.request.statement, session.steps, expect)
+        if left:
+            lines.append(left)
     objet = structure.objets(plan, session.steps).get(expect)
     if objet and not is_mini(expect):
         lines.append(structure.objet_note(objet))

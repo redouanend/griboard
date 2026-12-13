@@ -40,9 +40,9 @@ export function gribouAsks(
   return setting.gribouChoisi ? setting.gribou : gribouByLevel(niveau);
 }
 
-/** S13u: who asks by default: Gribou in lycée (or when the model gave no level). */
+/** S13u: who asks by default: Gribou in lycée (Q6: and collège), or when no level is given. */
 export function gribouByLevel(niveau?: string | null): boolean {
-  return !niveau || niveau === "lycee";
+  return !niveau || niveau === "lycee" || niveau === "college";
 }
 
 /** Picks `entree.<i>` and `<verdict>.<i>`, never the variant said just before. */

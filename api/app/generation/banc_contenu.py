@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -82,6 +83,7 @@ class ContentFigures:
     cost_usd: float = 0.0
     problems: list[str] = field(default_factory=list)
     signals: list[str] = field(default_factory=list)  # Q3: the use of the board (montrer.py)
+    niveau: str = ""  # Q6: the level found (the model's, or the class the statement states)
 
 
 def resolve(path: Path) -> Path:
@@ -362,7 +364,8 @@ def lesson_markdown(
         f"- **Énoncé** : {statement.text}",
         f"- **Domaine / niveau demandé** : {statement.domain}, {statement.level} "
         f"({'notion' if statement.mode == 'notion' else 'exercice'})",
-        f"- **Niveau trouvé par le modèle** : {header.get('niveau') or '–'} · longueur "
+        f"- **Niveau trouvé par le modèle** : {header.get('niveau') or '–'} "
+        f"({level_check(statement.level, header.get('niveau'))}) · longueur "
         f"{header.get('length') or '–'}",
         f"- **Statut** : {figures.status}" + (f" ({figures.reason})" if figures.reason else ""),
     ]
@@ -442,25 +445,46 @@ def lesson_markdown(
     return "\n".join(out) + "\n"
 
 
+# Q6 (point 3): the level asked by the bench (column `niveau`) and the levels it accepts
+LEVELS = {
+    "college": ("college",),
+    "lycee": ("lycee",),
+    "superieur": ("prepa_bts_but", "licence", "master"),
+}
+
+
+def level_check(asked: str, found: str | None) -> str:
+    """« attendu » when the level found is the one asked (collège, lycée, supérieur), else
+    « ≠ <asked> »; « – » for a level the bench does not know."""
+    key = "".join(c for c in unicodedata.normalize("NFKD", asked.casefold()) if c.isalpha())
+    want = LEVELS.get(key)
+    if want is None:
+        return "–"
+    if not found:
+        return "non donné"
+    return "attendu" if found in want else f"≠ {asked}"
+
+
 def summary_markdown(statements: list[ContentStatement], state: dict[str, dict]) -> str:
     out = [
         "# Banc de contenu Q2 : synthèse",
         "",
         "_Écrit par `cli contenu`. Une ligne par leçon ; lire chaque `<id>.md` pour noter._",
         "",
-        "| id | domaine | niveau | statut | étapes | questions | durée (min) | refus | "
-        "escalades | signaux | coût ($) |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| id | domaine | niveau | niveau trouvé | statut | étapes | questions | durée (min) |"
+        " refus | escalades | signaux | coût ($) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     total = 0.0
     for s in statements:
         f = state.get(s.id)
         if f is None:
-            out.append(f"| {s.id} | {s.domain} | {s.level} | à faire | | | | | | | |")
+            out.append(f"| {s.id} | {s.domain} | {s.level} | | à faire | | | | | | | |")
             continue
         total += f["cost_usd"]
         out.append(
-            f"| [{s.id}]({s.id}.md) | {s.domain} | {s.level} | {f['status']} | {f['steps']} | "
+            f"| [{s.id}]({s.id}.md) | {s.domain} | {s.level} | {f.get('niveau') or '–'} "
+            f"({level_check(s.level, f.get('niveau'))}) | {f['status']} | {f['steps']} | "
             f"{f['questions']} | {f['minutes_plan']:.1f} | {f['refusals']} | "
             f"{f['escalations']} | {len(f.get('signals', []))} | {f['cost_usd']:.4f} |"
         )
@@ -604,6 +628,7 @@ async def write_lesson(
         cost_usd=round(sum(r.cost_usd for r in records), 6),
         problems=[_short(p, 200) for p in problems[:8]],
         signals=[_short(p, 200) for p in signals],
+        niveau=(session.header.niveau or "") if session.header else "",
     )
     return lesson, figures, records
 

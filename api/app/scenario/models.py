@@ -1293,7 +1293,7 @@ class Header(_Model):
     length: Literal["court", "moyen", "long"] | None = None
     # S13i: the student's level, found by the model from the statement and the document
     # (French curricula); licence and master raise the length (prompts.level_header)
-    niveau: Literal["lycee", "prepa_bts_but", "licence", "master"] | None = None
+    niveau: Literal["college", "lycee", "prepa_bts_but", "licence", "master"] | None = None
     # S13p: the request completed by the model (4 to 7 sub-notions a good lesson of this level
     # covers, in order; for an exercise, what each question asks to know how to do): the plan
     # covers them, the tutor announces them

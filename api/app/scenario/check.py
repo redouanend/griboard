@@ -29,7 +29,7 @@ from .layout import (
     reserved_areas,
 )
 from .library import SymbolError, anchors_of, expand
-from .marks import live_piece, loose_piece, piece_error, whole_piece
+from .marks import live_piece, loose_piece, piece_error, tex_piece, whole_piece
 from .mend import mend, mend_header, rename_duplicates
 from .models import (
     TEXT_TYPES,
@@ -551,6 +551,8 @@ def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
         # S08p: found when spaces, typographic quotes and bold marks are ignored;
         # S11d: or with a live value written with another format
         exact = loose_piece(texts, act.text) or live_piece(texts, act.text)
+        # Q6 (point 5): or with simple LaTeX, thin spaces and `**` left out
+        exact = exact or tex_piece(texts, act.text)
     elif msg and "cuts a formula" in msg:
         exact = whole_piece(texts, act.text, act.nth)  # S11d: the whole formula
     if exact is not None and piece_error(texts, exact, act.nth) is None:

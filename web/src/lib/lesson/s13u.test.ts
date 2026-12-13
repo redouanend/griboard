@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, sanitizeSettings } from "./settings";
 describe("S13u Gribou asks by level", () => {
   it("Gribou asks in lycée (or level unknown), the tutor in higher education", () => {
     expect(gribouByLevel("lycee")).toBe(true);
+    expect(gribouByLevel("college")).toBe(true); // Q6
     expect(gribouByLevel(null)).toBe(true);
     for (const n of ["prepa_bts_but", "licence", "master"]) expect(gribouByLevel(n)).toBe(false);
     expect(gribouAsks("interactif", DEFAULT_SETTINGS, "licence")).toBe(false);

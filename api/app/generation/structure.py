@@ -108,6 +108,23 @@ def _askable(plan: list[PlanItem], example_first: bool) -> list[str]:
 def _exercise(plan: list[PlanItem], statement: str, notes: list[str]) -> list[PlanItem]:
     taken = {p.id for p in plan}
     out = list(plan)
+    # Q6 (point 2): a step titled with a sub-question the statement does not have goes
+    numbers = {n for n, _ in subquestion_texts(statement)}
+    if numbers:
+        invented = [
+            p
+            for k, p in enumerate(out)
+            if k > 0
+            and not _mini(p.id)
+            and not is_retenir(p)
+            and title_number(p.title) not in (None, *numbers)
+        ]
+        if invented and len(out) - len(invented) >= 3:
+            out = [p for p in out if p not in invented]
+            notes.append(
+                "sous-question(s) absente(s) de l'énoncé retirée(s) du plan : "
+                + ", ".join(f"`{p.id}`" for p in invented)
+            )
     # 1. each numbered sub-question has its step (added before « À retenir »)
     named = {title_number(p.title) for p in out}
     end = len(out) - 1 if len(out) > 1 and (is_retenir(out[-1]) or len(out) > 2) else len(out)
@@ -357,3 +374,172 @@ def objet_warning(objet: str | None, step: Any) -> str:
     if f"'in': '{fig}'" in text or fig in _figures(raw):
         return ""
     return f"objet: step `{raw.get('id')}` takes `{fig}` up by no new drawing (`in`)"
+
+
+# --- Q6 (point 2): the quantities the statement asks for, boxed before « À retenir » --------
+
+# a clause that asks for something (« Calculer V(X) », « en déduire Aⁿ », « Quel est le pH »)
+_ASK = _rx(
+    r"(?i)\b(?:calcule[rz]?|d[ée]termine[rz]?|donne[rz]?|exprime[rz]?|en\s+d[ée]dui(?:re|s|sez)"
+    r"|trouve[rz]?|quel(?:le)?s?\s+(?:est|sont|vaut)|que\s+vaut|r[ée]soudre|r[ée]sous|r[ée]solvez"
+    r"|estime[rz]?)\b"
+)
+_ASK_END = _rx(
+    r"(?<=[.!?;])\s|(?<![−\-+*/=(×])\s(?=\d{1,2}\s*[)°]\s)"
+    r"|\bpuis\b|\bsachant\b|\bavec\b|\bsi\b"
+)
+_SYMBOLS = [
+    _rx(r"\b[A-Z]\s*\(\s*[A-Za-z](?:\s*[=<>≤≥]\s*\d+)?\s*\)"),  # E(X), V(X), P(X = 2)
+    _rx(r"\b[A-Za-z](?:\s*\^\s*\{?\s*[a-z0-9]+\s*\}?|[ⁿ²³])"),  # Aⁿ, A^n
+    _rx(r"\b[A-Za-z]{1,2}_\{?[A-Za-z0-9]{1,4}\}?"),  # u_n, U_R, R_eq
+    _rx(r"\bpH\b"),
+]
+# the physical quantities asked by their name, with their usual symbol
+_NAMED = {
+    "poids": "P",
+    "masse": "m",
+    "résistance": "R",
+    "intensité": "I",
+    "tension": "U",
+    "concentration": "C",
+    "vitesse": "v",
+    "énergie": "E",
+    "puissance": "P",
+    "accélération": "a",
+    "durée": "t",
+    "période": "T",
+    "fréquence": "f",
+}
+_EQUATION_LETTER = _rx(r"(?<![A-Za-z])([a-z])(?![A-Za-z(])")
+
+
+def _norm_symbol(text: str) -> str:
+    text = text.replace("ⁿ", "^n").replace("²", "^2").replace("³", "^3")
+    return re.sub(r"[\s${}\\]", "", text).replace("^", "").replace("_", "")
+
+
+def asked_quantities(statement: str) -> list[str]:
+    """The quantities a statement asks for (« Donner E(X) et V(X) » → E(X), V(X) ; « Résoudre
+    3(x − 2) = 5x + 4 » → x ; « Calculer le poids sur la Lune » → poids), in order, 8 at most.
+    Patterns only: a quantity asked in other words is not found (never refused for it)."""
+    text = statement or ""
+    out: list[str] = []
+    for m in _ASK.finditer(text):
+        rest = text[m.end() : m.end() + 160]
+        stop = _ASK_END.search(rest)
+        clause = rest[: stop.start()] if stop else rest
+        found: list[str] = []
+        if m.group(0).casefold().startswith(("résou", "resou", "résol", "resol")):
+            if "=" in clause:  # the unknown of the equation (one letter)
+                letters = {x for x in _EQUATION_LETTER.findall(clause.split("$")[0] + clause)}
+                letters -= {"e"}  # e: a constant or a word
+                if len(letters) == 1:
+                    found.append(letters.pop())
+        else:
+            for pat in _SYMBOLS:
+                found += [s.group(0) for s in pat.finditer(clause)]
+            low = clause.casefold()
+            for name in [] if found else _NAMED:  # a symbol named: its name is not counted
+                if re.search(rf"\b{name}\b", low):
+                    found.append(name)
+        for q in found:
+            if _norm_symbol(q) not in {_norm_symbol(o) for o in out}:
+                out.append(q)
+    return out[:8]
+
+
+def _boxed_texts(steps: list[Any]) -> list[str]:
+    """The texts of the elements boxed by the steps (beats and solutions)."""
+    out: list[str] = []
+    for st in steps:
+        raw = _dump(st)
+        beats = list(raw.get("beats") or [])
+        q = raw.get("question")
+        if isinstance(q, dict):
+            beats += q.get("solution") or []
+        ids = set(_boxes(beats))
+        for b in beats:
+            for a in (b.get("do") or []) if isinstance(b, dict) else []:
+                el = a.get("el") if isinstance(a, dict) and a.get("do") == "draw" else None
+                if isinstance(el, dict) and el.get("id") in ids:
+                    text = el.get("tex") or el.get("text") or ""
+                    if isinstance(text, str):
+                        out.append(text)
+    return out
+
+
+def _shows(quantity: str, text: str) -> bool:
+    """A boxed text gives the quantity a result (« V(X) = 2,91 », « x = −5 », « P ≈ 16 N »,
+    « le poids … »)."""
+    if quantity in _NAMED:
+        if re.search(rf"\b{quantity}\b", text.casefold()):
+            return True
+        quantity = _NAMED[quantity]
+    norm = _norm_symbol(text)
+    sym = re.escape(_norm_symbol(quantity))
+    pattern = rf"(?<![A-Za-z0-9]){sym}(?:[A-Za-z0-9]{{0,4}})?(?:=|≈|approx|≃)"
+    return re.search(pattern, norm) is not None
+
+
+def _asks(quantity: str, steps: list[Any]) -> bool:
+    """A question of the steps asks for the quantity (« Que vaut x ? »): its answer is the
+    student's, then boxed by the code (`fil._with_result`)."""
+    sym = _norm_symbol(_NAMED.get(quantity, quantity))
+    for st in steps:
+        q = _dump(st).get("question")
+        if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+            continue
+        kind = (q.get("answer") or {}).get("type") if isinstance(q.get("answer"), dict) else None
+        if kind not in ("number", "expr"):
+            continue
+        ask = q["ask"]
+        if quantity in _NAMED and re.search(rf"\b{quantity}\b", ask.casefold()):
+            return True
+        words = [_norm_symbol(w) for w in re.split(r"[\s,;:?!.]+|\$", ask)]
+        if sym in words or any(w.startswith(sym + "=") for w in words):
+            return True
+    return False
+
+
+def _covered(quantity: str, texts: list[str], steps: list[Any]) -> bool:
+    return any(_shows(quantity, t) for t in texts) or _asks(quantity, steps)
+
+
+def end_step(plan: list[PlanItem]) -> str | None:
+    """The last step before « À retenir » (the last step when there is none)."""
+    mains = [p for p in plan if not _mini(p.id)]
+    if len(mains) < 2:
+        return None
+    return mains[-2].id if is_retenir(mains[-1]) else mains[-1].id
+
+
+def unboxed(plan: list[PlanItem], statement: str, steps: list[Any], step: Any) -> list[str]:
+    """At the step before « À retenir », the quantities asked by the statement that no boxed
+    result shows yet ([] at other steps)."""
+    if _dump(step).get("id") != end_step(plan):
+        return []
+    texts = _boxed_texts(steps)
+    return [q for q in asked_quantities(statement) if not _covered(q, texts, steps)]
+
+
+def unknowns_error(step_id: Any, missing: list[str]) -> str:
+    return (
+        f"unknowns: step `{step_id}` ends the exercise before « À retenir »: the statement asks"
+        f" for {', '.join(missing)}, with no boxed result yet. Write each one « grandeur ="
+        " valeur » (with its unit) and box it (`box`) in this step"
+    )
+
+
+def unknowns_note(plan: list[PlanItem], statement: str, steps: list[Any], expect: str) -> str:
+    """The step written next is the last before « À retenir »: the quantities left to box."""
+    if expect != end_step(plan):
+        return ""
+    texts = _boxed_texts(steps)
+    left = [q for q in asked_quantities(statement) if not _covered(q, texts, steps)]
+    if not left:
+        return ""
+    return (
+        "Dernière étape avant « À retenir » : l'énoncé demande encore "
+        + ", ".join(left)
+        + " : écris chacun « grandeur = valeur » (avec son unité) et encadre-le (`box`)."
+    )
