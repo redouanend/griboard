@@ -840,3 +840,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 13/12 20 h 30 — R35 fusionnée
 - Toute réponse qui explique dessine (mini-étape ou schéma), pas seulement pendant une question.
 - Question de Gribou : sa voix attendue 4 s, puis le tuteur la dit.
+
+## 13/12 21 h 30 — R36 fusionnée
+- « Bonjour {prénom}, » préparé dès que l'élève donne son prénom (≈ 0,0005 $ par élève et par voix) : prochaine session.
+- Un seul Bonjour : une fois dit au chargement, l'accueil n'a plus de voix.
+- Déplacer un bloc déjà écrit (geste animé « déplacer ») : session dédiée **après le banc visuel** (le choix du modèle peut changer ce qu'il faut).
