@@ -190,3 +190,87 @@ async def acceptance(num: str) -> JSONResponse:
 async def symbols() -> JSONResponse:
     """The built-in symbol library, drawn (dev page /dev/symboles)."""
     return JSONResponse({"symbols": await run_in_threadpool(catalogue)})
+
+
+# --- M1: the lessons of the content bench, replayed on /dev/banc (never in production) -------
+
+
+def _bench_closed() -> JSONResponse | None:
+    from app.config import production
+
+    if production(get_settings()):
+        return JSONResponse({"detail": "not found"}, status_code=404)
+    return None
+
+
+def _bench_lessons(folder: Path) -> list[dict[str, Any]]:
+    from app.generation import banc_contenu as bc
+
+    try:
+        state = json.loads((folder / bc.STATE_FILE).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        state = {}
+    if not isinstance(state, dict):
+        state = {}
+    out = []
+    for path in sorted(folder.glob(f"*{bc.SCENARIO_SUFFIX}")):
+        lesson_id = path.name[: -len(bc.SCENARIO_SUFFIX)]
+        if not re.fullmatch(bc._ID, lesson_id):
+            continue
+        figures = state.get(lesson_id) if isinstance(state.get(lesson_id), dict) else {}
+        out.append(
+            {
+                "id": lesson_id,
+                "statut": figures.get("status", ""),
+                "modele": figures.get("modele", ""),
+                "visuel": figures.get("visuel") or {},
+            }
+        )
+    return out
+
+
+@router.get("/banc")
+async def bench_folders() -> JSONResponse:
+    """M1 (dev page /dev/banc): the folders of docs/recette/contenu/ holding whole lessons
+    (`<id>.scenario.json`), newest first; read only. 404 in production."""
+    from app.generation import banc_contenu as bc
+
+    if (closed := _bench_closed()) is not None:
+        return closed
+    root = bc.OUT_ROOT
+    folders = [p for p in root.iterdir() if p.is_dir()] if root.is_dir() else []
+    folders.sort(key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+    out = []
+    for folder in folders:
+        try:
+            bc.folder(folder.name)  # the same names as `--dossier` only
+        except ValueError:
+            continue
+        lessons = await run_in_threadpool(_bench_lessons, folder)
+        if lessons:
+            out.append({"nom": folder.name, "lecons": lessons})
+    return JSONResponse({"dossiers": out})
+
+
+@router.get("/banc/{dossier}/{lecon}")
+async def bench_lesson(dossier: str, lecon: str) -> JSONResponse:
+    """M1: one whole lesson of the bench (its scenario, played by the normal player without
+    voice nor call). Controlled names only (a folder name, a lesson id). 404 in production."""
+    from app.generation import banc_contenu as bc
+
+    if (closed := _bench_closed()) is not None:
+        return closed
+    try:
+        folder = bc.folder(dossier)
+    except ValueError:
+        return JSONResponse({"detail": "unknown folder"}, status_code=404)
+    if not re.fullmatch(bc._ID, lecon):
+        return JSONResponse({"detail": "unknown lesson"}, status_code=404)
+    path = folder / f"{lecon}{bc.SCENARIO_SUFFIX}"
+    if not path.is_file():
+        return JSONResponse({"detail": f"no lesson {lecon!r} in {dossier!r}"}, status_code=404)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as err:
+        return JSONResponse({"detail": f"{path.name}: invalid JSON: {err}"}, status_code=422)
+    return JSONResponse(data)

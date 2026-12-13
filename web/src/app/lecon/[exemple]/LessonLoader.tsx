@@ -33,7 +33,8 @@ async function prepare(raw: unknown, font: string): Promise<Ready> {
   return body;
 }
 
-export function LessonLoader({ name }: { name: string }) {
+// M1: `source`, another address of the scenario (a lesson of the bench on /dev/banc)
+export function LessonLoader({ name, source: from }: { name: string; source?: string }) {
   const [prepared, setPrepared] = useState<Ready | null>(null);
   const [error, setError] = useState("");
   const [params, setParams] = useState<URLSearchParams | null>(null);
@@ -45,7 +46,7 @@ export function LessonLoader({ name }: { name: string }) {
     (async () => {
       try {
         setParams(new URLSearchParams(window.location.search));
-        const src = await fetch(lessonSource(name) ?? "");
+        const src = await fetch(from ?? lessonSource(name) ?? "");
         const raw = await src.json();
         if (!src.ok) throw new Error(raw.detail ?? `erreur ${src.status}`);
         source.current = raw;
@@ -61,7 +62,7 @@ export function LessonLoader({ name }: { name: string }) {
     return () => {
       live = false;
     };
-  }, [name]);
+  }, [name, from]);
   // S08n: another font chosen in the settings: the notebook is laid out again with it
   const onFont = useCallback((key: string) => {
     if (!source.current || key === font.current) return;

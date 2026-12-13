@@ -30,7 +30,8 @@
   [--reel] [--budget 2] [--seulement maths-lycee,svt] [--sortie D | --dossier q3-2026-12-13]`
   (Q2; Q3: `--dossier`, a folder name under docs/recette/contenu/; Q4: `--eleve erreurs`, a
   student who errs, on the 8 lessons of ELEVE-ERREURS.md): whole lessons written to be read
-  (banc_contenu.py); simulated models without `--reel`.
+  (banc_contenu.py); simulated models without `--reel`. M1: `--modele haiku|sonnet|opus`
+  (scenario and escalation, this bench only; out `visuel-<modele>-<date>`).
 - `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
@@ -550,12 +551,17 @@ def _contenu(args: argparse.Namespace) -> int:
         except ValueError as err:
             print(err, file=sys.stderr)
             return 1
+    elif args.modele:  # M1: visuel-<modele>-<date>
+        out = bc.out_for_model(args.modele)
     else:
         out = bc.default_out()
+    estimate = bc.MODEL_ESTIMATES.get(args.modele, bc.ESTIMATE_USD)
+    if args.modele:
+        print(f"modèle du scénario et de l'escalade pour ce banc : {args.modele}")
     print(
         f"{len(statements)} leçon(s), {'modèle réel (payant)' if args.reel else 'modèles simulés'}"
-        f" ; coût estimé ≈ {bc.ESTIMATE_USD:.2f} $ par leçon, ≈ "
-        f"{bc.ESTIMATE_USD * len(statements):.2f} $ en tout"
+        f" ; coût estimé ≈ {estimate:.3f} $ par leçon, ≈ "
+        f"{estimate * len(statements):.2f} $ en tout"
         + (
             f" (plafond {args.budget:.2f} $)"
             if args.reel
@@ -570,7 +576,9 @@ def _contenu(args: argparse.Namespace) -> int:
             out,
             _llm_for(not args.reel),
             budget_usd=args.budget,
+            estimate_usd=estimate,
             student=args.eleve,
+            model=args.modele,
         )
     )
     print(f"synthèse : {out / bc.SUMMARY_FILE}" + ("" if complete else " (arrêté)"))
@@ -670,6 +678,12 @@ def main(argv: list[str] | None = None) -> int:
         choices=("juste", "erreurs"),
         default="juste",
         help="Q4: « erreurs », a student who errs (the 8 lessons of ELEVE-ERREURS.md)",
+    )
+    content.add_argument(
+        "--modele",
+        choices=("", "haiku", "sonnet", "opus"),
+        default="",
+        help="M1: the model of the scenario and the escalation, this bench only",
     )
     from app.voice import cli as voice_cli
 

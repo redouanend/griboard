@@ -1520,3 +1520,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Collège : `niveau` `college` (schéma, types, prompts), `generation/niveau.py` (classe dite dans l'énoncé), colonne « niveau trouvé » au banc, Gribou par défaut.
 - Doublons retirés par le code (`controls.without_duplicates`) ; citation d'un geste à travers le LaTeX simple (`marks.tex_piece`) ; bonne option dite avant la question (`said_choice_problems`) ; pas de réécriture d'un résultat déjà encadré.
 - Tests : pytest 3038 + 3 sautés (`test_q6_contenu.py` 14), Vitest 1312, ruff OK ; bancs simulés 24/24 et 8/8, 0 refus. Aucun appel réel.
+
+## M1 — Banc « visuel » : quel modèle anime seul ? (13/12/2026, branche `m1-visuel`)
+- Décision de Redouane (13/12 19 h 20) : leçons aussi visuelles que le cône, faites par le modèle seul ; changer de modèle si c'est lui qui limite.
+- `ENONCES-VISUEL.md` : 6 énoncés (cône, cuve couchée, voiture, sécante → tangente, oscillateur amorti, RAG).
+- `cli contenu` écrit `<id>.scenario.json` ; `--modele haiku|sonnet|opus` (scénario et escalade, ce banc seulement ; sortie `visuel-<modele>-<date>`).
+- Mesures (`generation/visuel.py`) : figures, figures animées, courbes liées, gestes, refus sur figure animée par genre, éléments animés retirés (`drop.Kept` marque `[animated]`).
+- Exemples faits main (`cone-cahier`, `reservoir`, `02-cone`) passés par les mêmes contrôles : aucun refus, aucune animation perdue.
+- Page `/dev/banc` (API `/scenario/banc…`, lecture seule, 404 en production) : liste et rejoue une leçon avec le lecteur normal, sans voix ni appel.
+- Tests : pytest 3050 + 3 sautés (`test_m1_visuel.py` 12), Vitest 1315, e2e `m1-banc` 2/2 et `lecon-cahier` 17/17. Aucun appel réel.
