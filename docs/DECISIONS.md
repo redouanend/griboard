@@ -817,3 +817,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Suite : **essai réel complet de Redouane** (parole + entraînement), puis **Q6** (calculs revérifiés par le code, sous-questions couvertes, niveau collège, défauts de l'essai), **V4** (bascule « parler d'abord »), montée en charge (rappels R1 : appels simultanés, limite par personne, leçons en mémoire d'un processus ; `/cout` fermé en production), **N1** avant l'ouverture payante.
 - **Lancement : bêta fermée gratuite** (10-20 élèves, ≈ 1 semaine), **puis payant**.
 - **Micro : Mistral (Voxtral) pour Firefox, Brave et Safari** quand la reconnaissance du navigateur manque ou échoue (≈ 0,004 $ par minute parlée) ; Chrome et Edge restent gratuits.
+
+## 13/12 17 h — R34 fusionnée
+- Voix d'une étape attendue 15 s au plus, puis l'étape joue (sous-titres pour les temps sans voix).
+- 2 places réservées aux appels en direct par fournisseur (jusqu'à 6 simultanés).
+- Deux textes identiques au tableau : le code retire le 2e (Q6).
