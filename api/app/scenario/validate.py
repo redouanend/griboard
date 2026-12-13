@@ -1025,7 +1025,9 @@ class _Pass:
 
     # -- ink --
     def ink(self, el_id: str, env: dict[str, float], step: int, beat: str) -> Ink | None:
-        d = self.drawn[el_id]
+        d = self.drawn.get(el_id)
+        if d is None:  # an anchor (`at.near`) never drawn, e.g. a cell of a table left out
+            return None
         el = d.el
         if el_id in self.boxes:
             box = self.boxes[el_id]

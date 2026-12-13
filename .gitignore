@@ -74,3 +74,5 @@ docs/design/references/*.png
 # 11/12: kept out of the public repository
 docs/recherche/controle-conversationnel-chatgpt-1012.txt
 docs/recette/comparaison/journal.jsonl
+# Q2+: content bench outputs written on the PC (copies kept under docs/recette/contenu/archives/)
+docs/recette/contenu/q*-20*/
