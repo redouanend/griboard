@@ -1503,3 +1503,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Décisions de Redouane (13/12 1 h 50) : erreurs typiques prévues avec chaque question et reconnues par le code ; la reprise ajoutée en tête de l'étape préparée, jamais à sa place ; 1er indice construit sur la réponse fausse ; réponse avant la question aussi à la voix et dans les choix ; juste du 1er coup : validation courte, rien de recopié ; tolérance d'arrondi, erreur barrée jamais acceptée ; moins d'escalades à l'étape 1 (schéma manquant et `repeated_beat` en signal, gabarit de circuit, `\rightleftharpoons`).
 - Code : `question.erreurs` (`models.TypicalError`), `generation/mistakes.py`, `generation/reprise.py`, `generation/tolerance.py`, `scenario/rounding.py` ; `fil.py` (reprise en tête, `Written.base`, échos), `judge.error_hint`, `controls` (voix, choix), `prompts` (`FIL_REPRISE`, `FIL_GAP`, `FIL_QUICK`, gabarit de circuit) ; banc et simulateur.
 - Tests : pytest 3009 + 3 sautés (`test_q5_remediation.py` 33), ruff OK ; bancs simulés 24/24 et 8/8 valides. Aucun appel réel.
+
+## R34 — Essai du 13/12 : entraînement bloqué, départ lent, doublons (13/12/2026, branche `r34-essai`)
+- Entraînement bloqué : la voix de l'étape entière `s8` ne revenait jamais ; le tableau attendait sa voix → « délai dépassé : 45 s ». Reproduit en e2e, corrigé : 15 s d'attente au plus (`STEP_VOICE_WAIT_MS`), puis l'étape joue avec le son des temps déjà dits (`lateVoice`), la voix tardive prise si l'étape n'a pas commencé ; journal `voice of sN late`.
+- Départ lent : génération 5,6 s, 42,1 s avant la marque `génération` (boucle d'événements tenue, extrait de journal incomplet) ; guetteur `event loop held` et `generation_s` ajoutés.
+- Parole lente : 2 places réservées aux appels en direct (`PriorityGate`, `LIVE_RESERVE`).
+- « Pas de souci » en double : réassurance de tête retirée de la relance (jugement et parole), consigne et `EXPLAINED` revus.
+- Textes à l'origine : étiquette près d'un élément jamais dessiné (ou d'une fiche) écrite dans la colonne.
+- Sous-titres : non reproduits (2 e2e de garde). Contenu : `FIL_SHOW` + mouvement → v(t), aire = distance, x(t).
+- Tests : pytest 3024 + 3 sautés, Vitest 1312, e2e 9 fichiers verts un par un. Aucun appel réel.
+

@@ -75,7 +75,7 @@ import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { cachedOnly, GRIBOU_FALLBACK, isReaction, REACT_WAIT_MS, readingMs, TUTOR_FALLBACK } from "@/lib/lesson/reaction";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
-import { readRhythm, readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
+import { lateVoice, orLate, readRhythm, readStepVoice, stepSig, STEP_VOICE_WAIT_MS, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
 import { fetchAgain, passingStatus, sendSoft, twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
@@ -534,14 +534,28 @@ export function LiveLoader() {
   const wholeVoice = async (id: string, step: unknown) => {
     const sig = stepSig(step as Parameters<typeof stepSig>[0]);
     const stepId = String((step as { id?: unknown }).id ?? "");
-    let got: StepVoice | "none" = "none";
     askedVoice.current.set(stepId, sig);
-    try {
-      // R14: a 5xx or a network cut tried again twice, then the step plays without sound
-      const res = await fetchAgain(() => fetch(`/api/generation/fil/${id}/voix/${encodeURIComponent(stepId)}`));
-      if (res.ok) got = readStepVoice(await res.json(), sig);
-    } catch {
-      // network error: the step plays without sound, the lesson goes on
+    const fetched = (async (): Promise<StepVoice | "none"> => {
+      try {
+        // R14: a 5xx or a network cut tried again twice, then the step plays without sound
+        const res = await fetchAgain(() => fetch(`/api/generation/fil/${id}/voix/${encodeURIComponent(stepId)}`));
+        return res.ok ? readStepVoice(await res.json(), sig) : "none";
+      } catch {
+        return "none"; // network error: the step plays without sound, the lesson goes on
+      }
+    })();
+    // R34 (point 5): a voice that does not come never holds the board: after STEP_VOICE_WAIT_MS
+    // the step plays with the sound of its beats already said (F1), the others with subtitles
+    const got = await orLate(fetched, STEP_VOICE_WAIT_MS);
+    if (got === "late") {
+      console.warn(`[griboard] voix ${stepId} : en retard, l'étape continue sans elle`);
+      const old = voicesNow.current.get(stepId);
+      if (askedVoice.current.get(stepId) === sig) setVoices((m) => new Map(m).set(stepId, lateVoice(step as Parameters<typeof stepSig>[0], sig, old)));
+      void fetched.then((v) => {
+        // taken when it comes, if the step has not started yet (never changed under the student)
+        if (askedVoice.current.get(stepId) === sig && !shown.current.has(stepId)) setVoices((m) => new Map(m).set(stepId, v));
+      });
+      return;
     }
     setVoices((m) => new Map(m).set(stepId, got));
   };
@@ -681,9 +695,21 @@ export function LiveLoader() {
           const part = OPENING.has(stepId) ? (stepId === ACCUEIL ? "_debut" : "_plan") : stepId;
           // R14 (retour 82: a 500 of the proxy on « _debut » stopped the lesson): tried again
           // twice; still failing, this time is shown with its subtitles only
-          const res = await fetchAgain(() => fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(part)}`), {
+          const asking = fetchAgain(() => fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(part)}`), {
             onRetry: (reason, n) => console.warn(`[griboard] voix ${part} : nouvel essai ${n} (${reason})`),
           });
+          // R34 (point 5): a step's voice that does not come never holds the board (the
+          // opening's parts excepted: « Bonjour » and the programme have their own waits)
+          const res = OPENING.has(stepId) ? await asking : await orLate(asking, STEP_VOICE_WAIT_MS);
+          if (res === "late") {
+            console.warn(`[griboard] voix ${part} : en retard, l'étape continue sans elle`);
+            if (askedVoice.current.get(stepId) === sig) setVoices((m) => new Map(m).set(stepId, "none"));
+            void asking.then(async (late) => {
+              const v = late.ok ? readStepVoice(await late.json(), sig) : "none";
+              if (v !== "none" && askedVoice.current.get(stepId) === sig && !shown.current.has(stepId)) setVoices((m) => new Map(m).set(stepId, v));
+            }).catch(() => undefined);
+            return;
+          }
           if (res.ok) got = readStepVoice(await res.json(), sig);
           else if (passingStatus(res.status)) console.warn(`[griboard] voix ${part} : sans voix (erreur ${res.status})`);
         } catch {

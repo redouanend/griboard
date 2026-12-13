@@ -121,6 +121,45 @@ export function stepSig(step: StepLike): string {
   return JSON.stringify(says);
 }
 
+/** R34 (essai du 13/12, point 5): how long a step waits for its voice before it plays
+ * without it (its subtitles shown): a voice that never comes (a synthesis stuck at the provider)
+ * held the board until « la suite n'est pas arrivée à temps ». The voice coming later is still
+ * taken while the step has not started. */
+export const STEP_VOICE_WAIT_MS = 15_000;
+
+/** R34: the voice of `step` when its own is late: the beats of `old` (the voice of the same step
+ * made of fewer beats, F1) whose text is unchanged keep their sound, the others have none;
+ * "none" when nothing can be kept. */
+export function lateVoice(step: StepLike, sig: string, old: StepVoice | "none" | undefined): StepVoice | "none" {
+  if (!old || old === "none") return "none";
+  let said: unknown;
+  try {
+    said = JSON.parse(old.sig);
+  } catch {
+    return "none";
+  }
+  if (!Array.isArray(said)) return "none";
+  const end = said.indexOf("|");
+  const texts = (end < 0 ? said : said.slice(0, end)) as unknown[];
+  const beats = step.beats.map((b, i) => (texts[i] === b.say ? (old.beats[i] ?? null) : null));
+  if (!beats.some(Boolean)) return "none";
+  return { sig, beats, solution: (step.question?.solution ?? []).map(() => null) };
+}
+
+/** R34: `p`, or "late" once `ms` have passed (`p` goes on). */
+export function orLate<T>(p: Promise<T>, ms: number): Promise<T | "late"> {
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => resolve("late"), ms);
+    p.then((v) => {
+      clearTimeout(id);
+      resolve(v);
+    }, (e) => {
+      clearTimeout(id);
+      reject(e);
+    });
+  });
+}
+
 /** The answer of GET …/voix/{step} as a StepVoice ("none": the step was not said). */
 export function readStepVoice(body: unknown, sig: string): StepVoice | "none" {
   const b = (body ?? {}) as { type?: string; beats?: unknown; solution?: unknown; announce?: unknown };

@@ -45,7 +45,9 @@ def test_the_nine_real_answers_of_17h39_hold_in_replay() -> None:
     assert double.decision.resume == "attendre" and len(double.decision.quick) == 2
     assert any(parole.AFTER_QUESTION in r for r in double.repairs)
     hint = by["r29-sais-pas-indice-auto"]
-    assert hint.said[-1] == "Combien vaut le taux ?" and len(hint.said) == 4
+    # R34 (point 1): its leading reassurance taken out, the hint said at once
+    assert hint.said[-1] == "Combien vaut le taux ?" and len(hint.said) == 3
+    assert hint.said[0].startswith("Pense à la formule")
     assert hint.decision.resume == "attendre" and hint.decision.forme == "orale"
 
 

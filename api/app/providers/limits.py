@@ -70,13 +70,17 @@ def current_context() -> CallContext:
     return _CONTEXT.get() or CallContext()
 
 
+LIVE_RESERVE = 2  # R34: slots past the cap for the live exchanges only (Priority.LIVE)
+
+
 class PriorityGate:
     """At most `capacity` holders; waiters are served by (priority, arrival)."""
 
-    def __init__(self, capacity: int) -> None:
+    def __init__(self, capacity: int, live_reserve: int = 0) -> None:
         if capacity < 1:
             raise ValueError("capacity must be >= 1")
         self.capacity = capacity
+        self.live_reserve = max(0, live_reserve)  # R34: slots past the cap, live calls only
         self.active = 0
         self._seq = itertools.count()
         self._waiters: list[list[Any]] = []  # heap of [priority, seq, future, on_wait, place]
@@ -97,6 +101,11 @@ class PriorityGate:
         if self.active < self.capacity and not self._waiters:
             self.active += 1
             return
+        if int(priority) <= Priority.LIVE and self.active < self.capacity + self.live_reserve:
+            # R34 (point 7): a live exchange never waits for a slot held by a lesson being
+            # written ahead (a slot is never taken back): it has slots of its own past the cap
+            self.active += 1
+            return
         future = asyncio.get_running_loop().create_future()
         entry = [int(priority), next(self._seq), future, on_wait, 0]
         heapq.heappush(self._waiters, entry)
@@ -113,6 +122,13 @@ class PriorityGate:
             raise
 
     def release(self) -> None:
+        if self.active > self.capacity:
+            # R34: a slot past the cap goes to a live exchange waiting, else it is given back
+            while self._waiters and self._waiters[0][2].done():
+                heapq.heappop(self._waiters)
+            if not self._waiters or self._waiters[0][0] > Priority.LIVE:
+                self.active -= 1
+                return
         while self._waiters:
             entry = heapq.heappop(self._waiters)
             if not entry[2].done():
@@ -226,7 +242,7 @@ class CallLimiter:
         self.max_retries = max_retries
         self.backoff_base_s = backoff_base_s
         self.backoff_max_s = backoff_max_s
-        self.gate = PriorityGate(max_concurrency)
+        self.gate = PriorityGate(max_concurrency, LIVE_RESERVE)
         self.rate = rate or RateWindow()
 
     @classmethod

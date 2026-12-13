@@ -66,7 +66,9 @@ def test_the_nine_real_answers_replayed_hold_without_asking_again() -> None:
     assert not any("étape 0" in r for r in asked.repairs)
     # 4. « je sais pas »: the hint is said, with its question that awaits the answer
     hint = by["r29-sais-pas-indice-auto"]
-    assert len(hint.said) == 3 and hint.said[-1].endswith("?")
+    # R34 (point 1): its leading « pas de souci » is taken out (Gribou said its phrase)
+    assert len(hint.said) == 2 and hint.said[-1].endswith("?")
+    assert any(parole.REASSURED in r for r in hint.repairs)
     assert hint.decision.forme == "orale" and hint.decision.resume == "attendre"
     assert actes_mod.REPAIR_DONT_KNOW_WRITE in hint.repairs
 

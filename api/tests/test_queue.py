@@ -8,7 +8,14 @@ import pytest
 
 from app.config import Settings
 from app.generation.queue import StudentBusy, StudentSlots
-from app.providers.limits import CallLimiter, Priority, PriorityGate, RateWindow, call_context
+from app.providers.limits import (
+    LIVE_RESERVE,
+    CallLimiter,
+    Priority,
+    PriorityGate,
+    RateWindow,
+    call_context,
+)
 from app.providers.llm import LimitedLLM, LLMMessage, LLMRequest
 from app.providers.simulated import ScriptedLLM, SimulatedLLM
 
@@ -137,8 +144,8 @@ def test_student_slots() -> None:
 
 
 async def test_light_load_priorities_hold_under_saturation() -> None:
-    """60 simulated calls on 4 slots: every call finishes, never more than 4 at once, and
-    the live exchanges wait less than the library batch."""
+    """60 simulated calls on 4 slots: every call finishes, never more than 4 at once (R34: plus
+    the 2 slots kept for the live exchanges), and the live exchanges wait less than the batch."""
     random.seed(1)
     inner = SimulatedLLM(ttft_s=0.005, tokens_per_s=100_000)
     inner.reply_for = lambda request: "x" * 2000  # type: ignore[method-assign]
@@ -173,6 +180,37 @@ async def test_light_load_priorities_hold_under_saturation() -> None:
     priorities = [random.choice(list(Priority)) for _ in range(60)]
     await asyncio.gather(*(one(p) for p in priorities))
     assert sum(len(v) for v in waits.values()) == 60
-    assert peak <= 4
+    assert peak <= 4 + LIVE_RESERVE
     mean = {p: sum(v) / len(v) for p, v in waits.items() if v}
     assert mean[Priority.LIVE] < mean[Priority.LIBRARY]
+
+
+async def test_r34_a_live_call_never_waits_for_slots_held_by_lessons() -> None:
+    """R34 (essai du 13/12, point 7): the 4 slots held by lessons written ahead: a live call
+    (the intervention) takes one of its own at once; past the cap, the slot is given back."""
+    gate = PriorityGate(4, LIVE_RESERVE)
+    for _ in range(4):
+        await gate.acquire(Priority.LESSON)
+    await asyncio.wait_for(gate.acquire(Priority.LIVE), 0.1)  # never queued
+    assert gate.active == 5
+    lesson = asyncio.create_task(gate.acquire(Priority.LESSON))
+    await asyncio.sleep(0)
+    assert not lesson.done()  # the lessons stay at 4
+    gate.release()  # the live slot: given back, the lesson still waits
+    await asyncio.sleep(0)
+    assert gate.active == 4 and not lesson.done()
+    gate.release()  # a lesson's slot: to the lesson waiting
+    await asyncio.wait_for(lesson, 0.1)
+    assert gate.active == 4
+
+
+async def test_r34_past_the_cap_a_freed_slot_goes_to_a_live_call_waiting() -> None:
+    gate = PriorityGate(1, 1)
+    await gate.acquire(Priority.LESSON)
+    await gate.acquire(Priority.LIVE)  # its reserved slot
+    live = asyncio.create_task(gate.acquire(Priority.LIVE))
+    await asyncio.sleep(0)
+    assert not live.done()
+    gate.release()
+    await asyncio.wait_for(live, 0.1)
+    assert gate.active == 2
