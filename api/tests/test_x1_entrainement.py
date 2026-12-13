@@ -6,6 +6,9 @@ board; another one may follow. Simulated models only."""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from app.generation import demandes
@@ -224,28 +227,12 @@ def test_the_zone_is_written_by_the_code_when_the_step_has_no_section(client) ->
 # --- X1b: « oui, mais plus difficile »: a yes, the wish to the statement ---------------------
 
 
-@pytest.mark.parametrize(
-    ("words", "found", "wish"),
-    [
-        ("oui", "oui", ""),
-        ("Oui, mais plus difficile", "oui", "plus difficile"),
-        ("oui sur les fractions", "oui", "sur les fractions"),
-        ("vas-y mais avec des décimaux", "oui", "avec des décimaux"),
-        ("Ouais, par contre avec des nombres négatifs !", "oui", "avec des nombres négatifs"),
-        ("oui encore plus dur", "oui", "plus dur"),
-        ("d'accord, un exercice sur les vitesses", "oui", "un exercice sur les vitesses"),
-        ("non mais explique-moi la dérivée", "autre", ""),
-        ("non merci", "non", ""),
-        ("oui mais pourquoi on dérive ?", "autre", ""),
-        ("oui mais c'est quoi une dérivée", "autre", ""),
-        ("oui mais pas maintenant", "autre", ""),
-        ("oui mais non", "autre", ""),
-        ("oui mais", "autre", ""),
-        ("euh sur les fractions", "autre", ""),
-        ("plus difficile", "autre", ""),
-        ("c'est bon", "fin", ""),
-    ],
-)
+_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "entrainement_reponses.json").read_text(encoding="utf-8")
+)["cas"]
+
+
+@pytest.mark.parametrize(("words", "found", "wish"), _CASES)  # X1c: the same file as the site
 def test_practice_reply(words: str, found: str, wish: str) -> None:
     assert demandes.practice_reply(words) == (found, wish)
 
@@ -297,3 +284,25 @@ def test_the_same_rule_as_the_site() -> None:
 
     fin = (Path(__file__).parents[2] / "web/src/lib/lesson/fin.ts").read_text(encoding="utf-8")
     assert "export function practiceReply" in fin and f"WISH_MAX = {demandes.WISH_MAX}" in fin
+
+
+# --- X1c: the tutor says the turn to « Je participe » -----------------------------------------
+
+
+def test_passe_participe_is_a_phrase_of_every_tutor() -> None:
+    """X1c (DECISIONS 13/12 0 h 45): 3 variants per tutor, a situation of the API and the site."""
+    import tomllib
+
+    from app.voice.tutors import SITUATIONS, get_tutors
+
+    assert "passe_participe" in SITUATIONS
+    config = tomllib.loads(
+        (Path(__file__).parents[1] / "config" / "tuteurs.toml").read_text(encoding="utf-8")
+    )
+    for tutor in config["tuteur"].values():
+        phrases = tutor["relances"]["passe_participe"]
+        assert len(phrases) == 3 and all("particip" in p or "cherche" in p for p in phrases)
+        assert all(not p.endswith("?") for p in phrases)  # said, never a question
+    assert all(len(t.relances["passe_participe"]) == 3 for t in get_tutors().tutors.values())
+    site = (Path(__file__).parents[2] / "web/src/lib/lesson/tutors.ts").read_text(encoding="utf-8")
+    assert '"passe_participe"' in site

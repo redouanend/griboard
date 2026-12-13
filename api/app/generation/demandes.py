@@ -257,10 +257,16 @@ def practice_answer(heard: str) -> str:
 # mais avec des décimaux » are a yes; the words after the yes (the student's wish, a datum,
 # never an instruction) go to the model that writes the statement. « non mais… » stays a no.
 _WISH_LEAD = _rx(r"^(?:(?:mais|par contre|alors|et|du coup)\b[\s,.!…:;-]*)+", re.I)
+# X1c (DECISIONS 13/12 0 h 45): only a no right after the yes makes it a refusal (« oui mais pas
+# maintenant », « oui non en fait »); a « non » further in is part of the wish (« oui avec une
+# fonction non linéaire »). A question anywhere stays an intervention.
+_WISH_REFUSAL = _rx(
+    r"^(?:(?:mais|par contre|alors|et|du coup|en fait|enfin|euh+)(?![\w'-])[\s,.!…:;-]*)*"
+    r"(?:non|nan|nope|pas|plus tard|une autre fois|attends|arrete|stop|laisse tomber)(?![\w'-])"
+)
 _WISH_NOT = _rx(
-    r"\b(?:non|nan|pas maintenant|plus tard|une autre fois|pas d'exercice|pas envie|pourquoi|"
-    r"comment|c'est quoi|qu'est-ce|est-ce que|explique|reexplique|j'ai pas compris|"
-    r"je comprends pas|je n'ai pas compris|attends|arrete|stop)\b"
+    r"\b(?:pourquoi|comment|c'est quoi|qu'est-ce|est-ce que|explique|reexplique|"
+    r"j'ai pas compris|je comprends pas|je n'ai pas compris)\b"
 )
 _QUESTION_MARK = _rx(r"[?？]")
 WISH_MAX = 200
@@ -271,7 +277,8 @@ def practice_reply(heard: str) -> tuple[str, str]:
     """X1b: `practice_answer` and the student's wish: ("oui", "plus difficile") for « oui, mais
     plus difficile »: a yes followed by words that ask for another exercise (its difficulty,
     its numbers, its subject); ("oui", "") for a plain yes. A question (« oui mais pourquoi… ? »),
-    a no after the yes (« oui mais pas maintenant ») stays "autre" (an intervention)."""
+    a no right after the yes (« oui mais pas maintenant », X1c) stays "autre" (an intervention);
+    a no further in is part of the wish (« oui avec une fonction non linéaire »)."""
     found = practice_answer(heard)
     if found != "autre":
         return found, ""
@@ -298,7 +305,12 @@ def practice_wish(heard: str) -> str:
     if not k:
         return ""
     rest = " ".join(words[k:])
-    if _WISH_NOT.search(rest) or _PRACTICE_NO.match(rest) or _PRACTICE_STOP.match(rest):
+    if (
+        _WISH_REFUSAL.match(rest)
+        or _WISH_NOT.search(rest)
+        or _PRACTICE_NO.match(rest)
+        or _PRACTICE_STOP.match(rest)
+    ):
         return ""
     tokens = list(_TOKEN.finditer(heard))
     # the student's own words (accents, capitals) when the cut is found again in them

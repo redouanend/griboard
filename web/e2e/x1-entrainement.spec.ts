@@ -4,7 +4,8 @@
 // blank zone under everything; at its end another one is offered. « Non merci »: « Tu as besoin
 // d'autre chose ? » then the end card. Fake API in the browser (no model called); the layout by
 // the real API of the e2e (simulated providers). X1b: « oui » in « J'écoute » turns the lesson to
-// « Je participe »; « oui, mais plus difficile » is a yes, its wish sent with it.
+// « Je participe »; « oui, mais plus difficile » is a yes, its wish sent with it. X1c: the tutor
+// says it (cached `passe_participe`) before the statement.
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, calls, fakeFil, reservoir, type Step } from "./fil-fake";
@@ -125,7 +126,16 @@ test("X1: « Oui » typed in the answer box, the same as the button", async ({ p
 
 test("X1b: « oui, mais plus difficile » typed: a yes, its wish sent with the exercise, « Je participe »", async ({ page }) => {
   test.setTimeout(300_000);
-  await fakeFil(page, { raw: await reservoir(page), practice });
+  // X1c: the tutor's phrase `passe_participe`, held 1.5 s: the statement waits for it
+  const said: { key: string; statementDrawn: number }[] = [];
+  await page.route("**/api/voix/tuteurs/*/dire/passe_participe.*", async (route) => {
+    await new Promise((r) => setTimeout(r, 1_500));
+    const statementDrawn = await frame(page).locator('g[data-el="x1enonce_1"]').count();
+    said.push({ key: route.request().url().split("/dire/")[1], statementDrawn });
+    await route.fulfill({ json: { text: "On passe en mode où tu participes.", url: null } });
+  });
+  const tutor = { id: "ines", name: "Inès", gender: "f", color: "#7a4", relances: { passe_participe: 3 } };
+  await fakeFil(page, { raw: await reservoir(page), practice, tutor });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&deroule=expose");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
@@ -141,4 +151,9 @@ test("X1b: « oui, mais plus difficile » typed: a yes, its wish sent with the e
   const asked = sent.filter((c) => c.kind === "entrainement");
   expect(asked.length).toBe(1);
   expect(asked[0].precision).toBe("plus difficile");
+  // X1c: « On passe en mode où tu participes. » said once, before the statement is drawn
+  await expect(frame(page).locator('g[data-el="x1enonce_1"]')).toBeVisible({ timeout: 60_000 });
+  expect(said.length).toBe(1);
+  expect(said[0].key).toMatch(/^passe_participe\.[0-2]$/);
+  expect(said[0].statementDrawn).toBe(0);
 });

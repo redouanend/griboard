@@ -579,6 +579,9 @@ export function LiveLoader() {
   useTabTitle(fil.header?.title);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
+  // X1c: the steps of an exercise wait for the tutor's « On passe en mode où tu participes. »
+  // (the model is asked at once, only their display waits)
+  const gate = useRef<Promise<unknown>>(Promise.resolve());
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string; absents?: string[] } = {}) => {
     const id = now.current.id;
     if (!id || !after) return;
@@ -601,6 +604,7 @@ export function LiveLoader() {
           const action = filTemps("suite", after, line);
           if (!action || action.type !== "temps") return;
           if (voiceRef.current) await wholeVoice(id, action.step);
+          await gate.current;
           if (latest.current.get(after) !== seq) return;
           partial = true;
           dispatch(action);
@@ -620,6 +624,7 @@ export function LiveLoader() {
         setError(EXPIRED); // S11g: never started again by itself
         keepBoardState(id, loadLesson(window.localStorage, id) ? "a_relire" : "expiree"); // SN4
       }
+      await gate.current;
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
     } catch (e) {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
@@ -1357,9 +1362,10 @@ export function LiveLoader() {
   /** X1: « oui » to the practice exercise offered at the end of the board: the API adds its
    * steps after the last one (a new revision); the statement asked at once (/suite). */
   // X1b: `wish` (« plus difficile ») goes with it; the API turns « J'écoute » into « Je participe »
-  const practice = async (wish = ""): Promise<boolean> => {
+  const practice = async (wish = "", before?: Promise<unknown>): Promise<boolean> => {
     const at = playing.current;
     if (!now.current.id || !at) return false;
+    gate.current = (before ?? Promise.resolve()).catch(() => undefined); // X1c
     const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at, ...(wish ? { precision: wish } : {}) }).catch(() => ({ type: "error" }) as Record<string, unknown>);
     if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
     if (out.mode === "interactif" || out.mode === "expose") dispatch({ type: "mode", mode: out.mode });

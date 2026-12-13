@@ -1,0 +1,32 @@
+{
+  "note": "X1b, X1c: the student's answer to « Tu veux un exercice d'entraînement ? », read by the code. The same cases for the API (test_x1_entrainement.py) and the site (fin.test.ts). [words, found, wish]",
+  "cas": [
+    ["oui", "oui", ""],
+    ["Oui, mais plus difficile", "oui", "plus difficile"],
+    ["oui sur les fractions", "oui", "sur les fractions"],
+    ["vas-y mais avec des décimaux", "oui", "avec des décimaux"],
+    ["Ouais, par contre avec des nombres négatifs !", "oui", "avec des nombres négatifs"],
+    ["oui encore plus dur", "oui", "plus dur"],
+    ["d'accord, un exercice sur les vitesses", "oui", "un exercice sur les vitesses"],
+    ["oui avec une fonction non linéaire", "oui", "avec une fonction non linéaire"],
+    ["oui sur les nombres non entiers", "oui", "sur les nombres non entiers"],
+    ["Oui, mais sans les fractions, pas trop dur", "oui", "sans les fractions, pas trop dur"],
+    ["oui avec des valeurs qui ne sont pas entières", "oui", "avec des valeurs qui ne sont pas entières"],
+    ["non mais explique-moi la dérivée", "autre", ""],
+    ["non merci", "non", ""],
+    ["oui mais pourquoi on dérive ?", "autre", ""],
+    ["oui mais c'est quoi une dérivée", "autre", ""],
+    ["oui mais c'est quoi une fonction non linéaire ?", "autre", ""],
+    ["oui avec une fonction, explique-moi comment on fait", "autre", ""],
+    ["oui mais pas maintenant", "autre", ""],
+    ["oui non en fait", "autre", ""],
+    ["oui, enfin non", "autre", ""],
+    ["oui mais en fait non", "autre", ""],
+    ["ouais plus tard", "autre", ""],
+    ["oui mais non", "autre", ""],
+    ["oui mais", "autre", ""],
+    ["euh sur les fractions", "autre", ""],
+    ["plus difficile", "autre", ""],
+    ["c'est bon", "fin", ""]
+  ]
+}

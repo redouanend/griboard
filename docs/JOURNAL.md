@@ -1493,3 +1493,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Décisions de Redouane (12/12 23 h 25) : en « J'écoute », « oui » à l'exercice fait passer la leçon en « Je participe » ; « oui, mais plus difficile » / « oui sur les fractions » est un oui, la précision passée au modèle qui écrit l'énoncé ; « non mais… » reste un non suivi d'une intervention.
 - Lecture par le code, même règle site (`fin.practiceReply`) et API (`demandes.practice_reply`) ; précision envoyée avec `POST …/entrainement` (`precision`) ou rendue par l'étape 0 (`entrainement_precision`), dite à l'étape de l'énoncé entre balises de données (`FIL_PRACTICE_WISH`).
 - Tests : pytest 2965 + 3 sautés (`test_x1_entrainement.py` 44), Vitest 1299, tsc, eslint, build OK, e2e `x1-entrainement` 4/4 et `lecon-nouvelle` 21/21. Aucun appel réel.
+
+## X1c — Entraînement : deux détails (13/12/2026, branche `x1c-entrainement`)
+- Décisions de Redouane (13/12 0 h 45) : seul un non juste après le oui en fait un refus (« oui mais pas maintenant », « oui non en fait ») ; un « non » plus loin reste une précision (« oui avec une fonction non linéaire ») ; une question reste une intervention. En « J'écoute », le oui qui change le mode est annoncé par une phrase en cache `passe_participe` avant l'énoncé.
+- Même règle site (`fin.ts`) et API (`demandes.py`), mêmes cas dans un seul fichier (`api/tests/fixtures/entrainement_reponses.json`) ; 3 variantes par tuteur dans `tuteurs.toml` ; l'énoncé est demandé tout de suite, affiché après la phrase (`LiveLoader.gate`).
+- Tests : pytest 2976 + 3 sautés, Vitest 1309, tsc, eslint, build OK, e2e `x1-entrainement` 4/4 et `lecon-nouvelle` 21/21. Aucun appel réel.
