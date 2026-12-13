@@ -822,3 +822,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Voix d'une étape attendue 15 s au plus, puis l'étape joue (sous-titres pour les temps sans voix).
 - 2 places réservées aux appels en direct par fournisseur (jusqu'à 6 simultanés).
 - Deux textes identiques au tableau : le code retire le 2e (Q6).
+
+## 13/12 18 h — Q6 fusionnée
+- La classe dite par l'élève prime sur le niveau deviné par le modèle.
+- Calcul écrit faux au-delà d'une demi-unité du dernier chiffre affiché.
