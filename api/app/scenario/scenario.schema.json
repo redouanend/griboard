@@ -3052,6 +3052,7 @@
           "anyOf": [
             {
               "enum": [
+                "college",
                 "lycee",
                 "prepa_bts_but",
                 "licence",

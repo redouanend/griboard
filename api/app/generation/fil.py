@@ -39,7 +39,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import controls, demandes, mistakes, montrer, structure, tolerance
+from app.generation import calculs, controls, demandes, mistakes, montrer, structure, tolerance
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -53,6 +53,7 @@ from app.generation.journal import (
 )
 from app.generation.known import skipped, useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
+from app.generation.niveau import with_stated_level
 from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
@@ -752,6 +753,13 @@ class FilGenerator:
                         )
                         if short and not strict:
                             report, short = await self._boxed(session, header, report, short)
+                    if report.ok and not short:  # Q6 (point 1): the calculations checked
+                        report, short = await self._calculated(
+                            session, header, report, first=attempt == 0
+                        )
+                    if report.ok and not short and header.mode == "exercise":
+                        # Q6 (point 2): the quantities asked boxed before « À retenir »
+                        short = self._unknowns(session, header, report.step, attempt == 0)
                     if report.ok and not short and session.mode == "interactif":  # R7
                         # Q4: a question of method in form, labelled so by the code
                         report.step = with_genre(with_declared_genre(header.plan, report.step))
@@ -790,6 +798,9 @@ class FilGenerator:
                             ),
                         )
                         p3_lines += p3_cut
+                    if report.ok:  # Q6 (point 4): a text written twice: the 2nd left out
+                        report, dup_lines = await self._deduplicated(session, header, report)
+                        p3_lines += dup_lines
                     if report.ok and report.step.question is not None:
                         # R13 (point 81): never a letter that the board does not show
                         report.step, left = self._named(session, expect, report.step)
@@ -1039,6 +1050,68 @@ class FilGenerator:
             if again.ok and short_step_error(again.step) == "":
                 return step, [f"sentence cut (repeat): {t!r}" for t in cut_lines]
         return raw, [f"signalé (repeated_beat) : {p.msg[:160]}" for p in repeats[:2]]
+
+    async def _deduplicated(
+        self, session: FilSession, header: Header, report: Any
+    ) -> tuple[Any, list[str]]:
+        """Q6 (point 4): the texts already on the board under another id left out by the code
+        (with their gestures), never a refusal; the step unchanged when it would not stay
+        valid (logged)."""
+        raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if is_mini(str(raw.get("id"))):  # a page of its own (R18): never compared
+            return report, []
+        board = [_dump(s) for s in session.steps if not is_mini(s.id)]
+        step, lines = controls.without_duplicates(raw, board)
+        if not lines:
+            return report, []
+        again = await asyncio.to_thread(validate_step, step, header, session.steps)
+        if again.ok and short_step_error(again.step) == "":
+            return again, lines
+        log.warning("lesson %s step %s: signalled (duplicate text)", session.id, raw.get("id"))
+        return report, []
+
+    async def _calculated(
+        self, session: FilSession, header: Header, report: Any, *, first: bool
+    ) -> tuple[Any, str]:
+        """Q6 (point 1): a calculation written whose result is wrong at its rounding, or an
+        expected answer that is the struck error: refused at the first answer; then the code
+        writes the right number (the struck answer: signalled), never a lost step."""
+        raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        error = calculs.calc_error(raw)
+        struck = calculs.answer_struck(raw)
+        if first and (error or struck):
+            return report, error or struck
+        sid = raw.get("id")
+        if struck:
+            log.warning("lesson %s step %s: signalled (answer_struck)", session.id, sid)
+        if error:
+            fixed, lines = calculs.corrected(raw)
+            again = await asyncio.to_thread(validate_step, fixed, header, session.steps)
+            if lines and again.ok:
+                for line in lines:
+                    log.warning("lesson %s step %s: %s", session.id, sid, line)
+                    again.fixes.append((sid, "calcul", line))
+                return again, ""
+            log.warning("lesson %s step %s: signalled (calculation)", session.id, sid)
+        return report, ""
+
+    def _unknowns(self, session: FilSession, header: Header, step: Any, first: bool) -> str:
+        """Q6 (point 2): the step before « À retenir » refused (once) when a quantity the
+        statement asks for (V(X), x, Aⁿ, pH…) has no boxed result yet; then signalled."""
+        missing = structure.unboxed(
+            header.plan, session.request.statement, [*session.steps, step], step
+        )
+        if not missing:
+            return ""
+        if first and not session.mock:
+            return structure.unknowns_error(_dump(step).get("id"), missing)
+        log.warning(
+            "lesson %s step %s: signalled (unknowns: %s)",
+            session.id,
+            _dump(step).get("id"),
+            ", ".join(missing),
+        )
+        return ""
 
     async def _boxed(
         self, session: FilSession, header: Header, report: Any, error: str
@@ -1449,7 +1522,7 @@ class FilGenerator:
         if not isinstance(raw, dict):
             return None, [Problem("schema", "", "", (), "header: unreadable JSON")]
         try:
-            return level_header(validate_header(clip_raw_plan(raw))), []
+            return self._leveled(session, validate_header(clip_raw_plan(raw))), []
         except ScenarioInvalid:
             pass
         try:
@@ -1459,7 +1532,16 @@ class FilGenerator:
         session.header_fixes = [f[2] for f in fixes]
         for fix in fixes:
             log.warning("lesson %s header: %s", session.id, fix[2])
-        return level_header(header), []
+        return self._leveled(session, header), []
+
+    @staticmethod
+    def _leveled(session: FilSession, header: Header) -> Header:
+        """Q6 (point 3): the class the statement states (collège, lycée), then the length of
+        the level (S13i)."""
+        header, line = with_stated_level(header, session.request.statement)
+        if line:
+            log.warning("lesson %s header: %s", session.id, line)
+        return level_header(header)
 
     async def _fix_header(
         self, session: FilSession, user: LLMMessage, answer: str, problems: list[Problem]
@@ -1558,7 +1640,7 @@ class FilGenerator:
             return None, None, f"{self.spec.name}: erreur du fournisseur ({err})"
         try:
             data, _ = extract_json_fixed(response.text)
-            header = level_header(validate_header(clip_raw_plan(data["header"])))
+            header = self._leveled(session, validate_header(clip_raw_plan(data["header"])))
         except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
             problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
             await self._log(session, self.spec, name, "", response, "invalide", [problem])
@@ -3279,7 +3361,8 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     # Q5 (point 5): a short validation; the result written only when nothing shows it yet
     # (never copied under a result the step writes, never a method chosen in a QCM)
     method = getattr(question, "genre", None) == "methode"
-    if method or _result_written(question, step):
+    # Q6 (point 7): never written again when the same result is already boxed on the board
+    if method or _result_written(question, step) or _boxed_on_board(session, question):
         say = FIRST_SAY if first_time else HELPED_SAY
         beat = type(step.beats[0]).model_validate({"say": say})
         return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
@@ -3334,6 +3417,44 @@ def _result_written(question: Any, step: Step) -> bool:
                     return True
             elif want_words <= controls.keywords(text):
                 return True
+    return False
+
+
+def _boxed_on_board(session: FilSession, question: Any) -> bool:
+    """Q6 (point 7): the result of `question` is already boxed on the board, the same (its
+    value's digits, or the words of the right choice), in the beats of the steps played."""
+    if question.answer.type == "number":
+        wants = {
+            re.sub(r"\D", "", _number_fr(v)) for v in (_rounded(question), question.answer.value)
+        } - {""}
+        want_words: set[str] = set()
+    else:
+        wants = set()
+        choice = (question.choices or [""])[question.answer.index]
+        want_words = controls.keywords(re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice))
+    if not wants and not want_words:
+        return False
+    for st in getattr(session, "steps", None) or []:
+        raw = _dump(st)
+        beats = [b for b in raw.get("beats") or [] if isinstance(b, dict)]
+        boxed = {
+            str(a.get("id"))
+            for b in beats
+            for a in b.get("do") or []
+            if isinstance(a, dict) and a.get("do") == "box"
+        }
+        for b in beats:
+            for a in b.get("do") or []:
+                el = a.get("el") if isinstance(a, dict) and a.get("do") == "draw" else None
+                if not isinstance(el, dict) or str(el.get("id")) not in boxed:
+                    continue
+                text = el.get("tex") or el.get("text")
+                if not isinstance(text, str):
+                    continue
+                if wants and _digits(text) in wants:
+                    return True
+                if want_words and want_words <= controls.keywords(text):
+                    return True
     return False
 
 

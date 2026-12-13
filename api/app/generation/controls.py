@@ -249,6 +249,61 @@ def choice_problems(step: dict) -> list[Problem]:
     ]
 
 
+CHOICE_SHARE = 0.6  # Q6: share of the right choice's key words that a sentence gives it by
+
+
+def said_choice_problems(step: dict, skip_first: bool | int = False) -> list[Problem]:
+    """Q6 (point 6, bench Q5 of 13/12): a sentence said before a question with choices that
+    gives the right choice: its value (a number of the choice said or written), or its exact
+    approach (most of the words that set it apart from the wrong choices, and of its words:
+    « On isole U_R en retirant la tension de la LED » before « on fait quoi ? »). Refused
+    once, then signalled (`choice_given`, as Q5)."""
+    q = step.get("question")
+    if not isinstance(q, dict) or not isinstance(q.get("ask"), str):
+        return []
+    answer = q.get("answer")
+    found = _answer_texts(q)
+    if found is None or not isinstance(answer, dict) or answer.get("type") != "choice":
+        return []
+    right = keywords(found[0])
+    wrongs = [keywords(w) for w in found[1]]
+    others = set().union(*wrongs) if wrongs else set()
+    own = right - others
+    numbers = {w for w in own if w.isdigit() and len(w) >= 2}
+    words = {w for w in own if not w.isdigit()}
+    out = []
+    for p in pieces(step):
+        if p.beat < int(skip_first) or p.text.rstrip().endswith("?"):
+            continue
+        said = keywords(p.text)
+        why = ""
+        if numbers and numbers <= said:
+            why = "its value"
+        elif (
+            words
+            and len(right) >= 2
+            and len(words & said) >= math.ceil(CHOICE_SHARE * len(words))
+            and len(right & said) >= max(2, math.ceil(CHOICE_SHARE * len(right)))
+            and not any(w and (w - right) and (w - right) <= said for w in wrongs)
+        ):
+            why = "its approach"
+        if why:
+            how = "said" if p.where == "say" else f"written (`{p.el}`)"
+            out.append(
+                Problem(
+                    "choice_given",
+                    str(step.get("id") or ""),
+                    f"beats[{p.beat}]",
+                    (p.el,) if p.el else (),
+                    f"answer_given: the right choice {_quote(found[0], 60)} is already {how}"
+                    f" before the question ({why}): {_quote(p.text)}. Set the situation and"
+                    " the data only; the student picks the approach, the solution gives it",
+                )
+            )
+            break  # one sentence is enough to ask again
+    return out
+
+
 # --- 1 bis. Q3: the value of a number answer given before its question ---------------------
 
 # a number as written on the board or said (« 0,5 », « 0{,}5 », « 18 000 », « 2.5 »)
@@ -932,6 +987,8 @@ def problems(
         *value_problems(step, skip_first),
         *choice_problems(step),  # Q5
     ]
+    if not found:  # Q6: the right choice said (its value, its approach) before the question
+        found += said_choice_problems(step, skip_first)
     seen = {(p.beat, p.ids) for p in found}
     bare = [p for p in bare_value_problems(step, skip_first) if (p.beat, p.ids) not in seen]
     return [
@@ -1048,3 +1105,122 @@ def cut(step: dict, found: list[Problem]) -> tuple[dict, list[str], set[str]] | 
     if not lines:
         return None
     return out, lines, whole
+
+
+# --- Q6 (point 4): the same text written twice under two ids -----------------------------------
+
+DUPLICATE_MIN = 4  # characters of a normalised text below which two texts are never compared
+_TARGETS = ("id", "target", "el")
+
+
+def _norm_text(el: dict) -> str:
+    text = el.get("tex") if el.get("type") == "math" else el.get("text")
+    if not isinstance(text, str):
+        return ""
+    text = flat(text.replace("**", " ").replace("{,}", ","))
+    text = re.sub(r"\\[,;! ]|[\s  ~]+", " ", text)
+    return " ".join(text.split()).strip(" .;:!")
+
+
+def _top_draws(step: dict, solution: bool = True) -> list[tuple[dict, dict, list]]:
+    """(element, its beat, the beat's actions) of each element drawn at the top of a step."""
+    beats = list(step.get("beats") or [])
+    q = step.get("question")
+    if solution and isinstance(q, dict):
+        beats += q.get("solution") or []
+    out = []
+    for beat in beats:
+        acts = beat.get("do") if isinstance(beat, dict) else None
+        for act in acts or []:
+            el = act.get("el") if isinstance(act, dict) and act.get("do") == "draw" else None
+            if not isinstance(el, dict) or el.get("type") not in ("text", "math"):
+                continue
+            # a text of a column only: never a label of a figure, a cell, an engine's part
+            if el.get("id") and not any(el.get(k) for k in ("in", "of", "at", "near")):
+                out.append((el, beat, acts))
+    return out
+
+
+def _aims(act: dict, el_id: str) -> bool:
+    if act.get("do") == "draw":
+        return False
+    if any(str(act.get(k) or "").split(".")[0] == el_id for k in _TARGETS):
+        return True
+    return el_id in [str(i).split(".")[0] for i in act.get("ids") or []]
+
+
+def _redirect(node: Any, old: str, new: str) -> Any:
+    if isinstance(node, dict):
+        return {k: _redirect(v, old, new) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_redirect(v, old, new) for v in node]
+    if node == old:
+        return new
+    if isinstance(node, str) and node.startswith(old + "."):
+        return new + node[len(old) :]
+    return node
+
+
+def without_duplicates(step: dict, earlier: list[dict]) -> tuple[dict, list[str]]:
+    """Q6 (point 4): a text (or formula) of the step whose normalised text is already on the
+    board under another id (earlier steps, or earlier in this step) is left out by the code
+    with its gestures; what was placed by it is placed by the first one. Never a refusal."""
+    seen: dict[str, str] = {}
+    for st in earlier:
+        for el, _, _ in _top_draws(st, solution=False):
+            key = _norm_text(el)
+            if len(key) >= DUPLICATE_MIN:
+                seen.setdefault(key, str(el["id"]))
+    out = copy.deepcopy(step)
+    lines: list[str] = []
+    gone: dict[str, str] = {}
+    every = list(out.get("beats") or [])
+    if isinstance(out.get("question"), dict):
+        every += out["question"].get("solution") or []
+    boxed = {
+        str(a.get("id") or "").split(".")[0]
+        for beat in every
+        if isinstance(beat, dict)
+        for a in beat.get("do") or []
+        if isinstance(a, dict) and a.get("do") == "box"
+    }
+    for el, _, _acts in _top_draws(out):
+        key = _norm_text(el)
+        if len(key) < DUPLICATE_MIN or el["id"] in boxed:  # a result boxed: kept (Q4)
+            continue
+        first = seen.get(key)
+        if first is None:
+            seen[key] = str(el["id"])
+            continue
+        if first == el["id"]:
+            continue
+        gone[str(el["id"])] = first
+    if not gone:
+        return step, []
+    beats = list(out.get("beats") or [])
+    q = out.get("question")
+    if isinstance(q, dict):
+        beats += q.get("solution") or []
+    for old, new in gone.items():
+        for beat in beats:
+            if not isinstance(beat, dict):
+                continue
+            beat["do"] = [
+                a
+                for a in beat.get("do") or []
+                if not (
+                    isinstance(a, dict)
+                    and (
+                        (
+                            a.get("do") == "draw"
+                            and isinstance(a.get("el"), dict)
+                            and a["el"].get("id") == old
+                        )
+                        or _aims(a, old)
+                    )
+                )
+            ]
+        lines.append(f"texte en double retiré : `{old}` (déjà écrit sous `{new}`)")
+    for old, new in gone.items():
+        out = _redirect(out, old, new)
+    return out, lines

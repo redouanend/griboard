@@ -19,7 +19,7 @@ export interface Header {
   title: string;
   mode: "exercise" | "notion" | "exam";
   length?: ("court" | "moyen" | "long") | null;
-  niveau?: ("lycee" | "prepa_bts_but" | "licence" | "master") | null;
+  niveau?: ("college" | "lycee" | "prepa_bts_but" | "licence" | "master") | null;
   /**
    * @maxItems 8
    */

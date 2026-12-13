@@ -89,6 +89,72 @@ def loose_piece(texts: list[str], piece: str) -> str | None:
     return None
 
 
+_rx_marks = re.compile  # patterns only
+# Q6 (point 5): what a quoted piece may differ by from the text (simple LaTeX, spaces)
+_TEX_DROP = _rx_marks(
+    r"\\(?:text|mathrm|mathbf|operatorname|mbox)\s*(?=\{)|\\[,;:! ]|\\quad|[${}~]|\*\*"
+)
+_TEX_SAME = {
+    "\\times": "×",
+    "\\cdot": "·",
+    "\\approx": "≈",
+    "\\to": "→",
+    "\\le": "≤",
+    "\\ge": "≥",
+    "\\leq": "≤",
+    "\\geq": "≥",
+    "\\neq": "≠",
+    "−": "-",
+}
+
+
+def _tex_loose(text: str) -> tuple[str, list[int]]:
+    """The text with simple LaTeX (`$`, braces, `\\,`, `\\text{}`, `{,}`), `**` and every
+    space (thin, non-breaking) left out, straight quotes; and for each character
+    kept its position in `text`."""
+    out, pos, i = [], [], 0
+    text = text.translate(_QUOTES)
+    while i < len(text):
+        m = _TEX_DROP.match(text, i)
+        if m and m.end() > i:
+            i = m.end()
+            continue
+        same = next((k for k in _TEX_SAME if text.startswith(k, i)), None)
+        glued = text[i + len(same) : i + len(same) + 1].isalpha() if same else False
+        if same is not None and not (same[0] == "\\" and glued):
+            out.append(_TEX_SAME[same])
+            pos.append(i)
+            i += len(same)
+            continue
+        ch = text[i]
+        if not ch.isspace():
+            out.append(ch)
+            pos.append(i)
+        i += 1
+    return "".join(out), pos
+
+
+def tex_piece(texts: list[str], piece: str) -> str | None:
+    """Q6 (point 5): the piece as written in the flat texts when it differs only by simple
+    LaTeX, spaces (thin, non-breaking) or `**` (`'12 s'` in « $t = 12\\,\\text{s}$ »),
+    widened to the formulas it cuts; None if it is not there either."""
+    target, _ = _tex_loose(piece)
+    if not target:
+        return None
+    for t in texts:
+        f = flat(t)
+        loose, pos = _tex_loose(f)
+        i = loose.find(target)
+        if i < 0:
+            continue
+        lo, hi = pos[i], pos[i + len(target) - 1] + 1
+        for m in re.finditer(_MARKUP, f):
+            if lo < m.end() and hi > m.start():
+                lo, hi = min(lo, m.start()), max(hi, m.end())
+        return f[lo:hi]
+    return None
+
+
 def whole_piece(texts: list[str], piece: str, nth: int) -> str | None:
     """S11d: the piece widened to the formulas or live values it cuts (`2x + 3 = 7` in
     `$2x + 3 = 7$`), as written in the flat text; None if it cuts nothing or is not found."""

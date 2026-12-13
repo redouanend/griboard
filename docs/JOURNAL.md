@@ -1513,3 +1513,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Sous-titres : non reproduits (2 e2e de garde). Contenu : `FIL_SHOW` + mouvement → v(t), aire = distance, x(t).
 - Tests : pytest 3024 + 3 sautés, Vitest 1312, e2e 9 fichiers verts un par un. Aucun appel réel.
 
+## Q6 — Contenu vérifié par le code, collège, doublons (13/12/2026, branche `q6-contenu`)
+- Décisions de Redouane (13/12 5 h et 17 h) : rester sur Haiku ; progrès par des vérifications du code.
+- Calculs : `generation/calculs.py` (égalités recalculées par l'évaluateur restreint, refus puis correction du nombre ; réponse attendue = erreur barrée refusée).
+- Couverture : `structure.asked_quantities` / `unboxed` / `unknowns_note` (grandeurs encadrées avant « À retenir ») ; sous-question inventée retirée du plan.
+- Collège : `niveau` `college` (schéma, types, prompts), `generation/niveau.py` (classe dite dans l'énoncé), colonne « niveau trouvé » au banc, Gribou par défaut.
+- Doublons retirés par le code (`controls.without_duplicates`) ; citation d'un geste à travers le LaTeX simple (`marks.tex_piece`) ; bonne option dite avant la question (`said_choice_problems`) ; pas de réécriture d'un résultat déjà encadré.
+- Tests : pytest 3038 + 3 sautés (`test_q6_contenu.py` 14), Vitest 1312, ruff OK ; bancs simulés 24/24 et 8/8, 0 refus. Aucun appel réel.

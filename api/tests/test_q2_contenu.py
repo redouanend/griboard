@@ -106,7 +106,7 @@ def test_stops_before_the_budget(tmp_path):
     assert not done
     assert (out / "maths-lycee.md").exists() and not (out / "svt-college.md").exists()
     assert said[-1].startswith("arrêt avant svt-college")
-    assert "| svt-college | SVT | collège | à faire |" in (out / "SYNTHESE.md").read_text(
+    assert "| svt-college | SVT | collège | | à faire |" in (out / "SYNTHESE.md").read_text(
         encoding="utf-8"
     )
     # a later run with a bigger budget goes on where it stopped
