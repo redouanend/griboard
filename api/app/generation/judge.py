@@ -26,7 +26,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence, demandes, referent, sais_pas, traces
+from app.generation import coherence, demandes, forme, referent, sais_pas, traces
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.journal import NOTE_PREFIX
@@ -1742,6 +1742,8 @@ def _decision(
         wrong = wrong or demandes.quick_ask_error(out)
         # R28 (retour 1): an example asked is written, worked with numbers (SOFT)
         wrong = wrong or demandes.example_form_error(out, heard)
+        # R35 (point 1): an explanation asked (« avec des schémas ») is answered, drawn (SOFT)
+        wrong = wrong or forme.choice_error(out, heard) or forme.drawn_error(out, heard)
         # R16: a request without an object refers to the tutor's last answer when it is recent
         last = state.dernier if state is not None else None
         about = referent.about(heard, out.porte, last)

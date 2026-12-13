@@ -44,9 +44,18 @@ function asksATask(t: string): boolean {
 // an expression with a letter and operations: « 4x+3 », « 2a-b », « x^2 - 4 », « a+b »
 const EXPRESSION = /(\d[a-z]\b\s*[-+*/^]\s*[\da-z(]|\b[a-z]\s*[-+*/^]\s*\d|\b[a-z]\s*[+*^]\s*[a-z]\b|\d\s*[-+*/]\s*\d*[a-z]\b(?!['\w]))/;
 
+// R35 (essai de 19 h, point 1): the form of an explanation (« avec des schémas », « en
+// dessinant », « trace des schémas ») is no exercise: taken out before the mode is guessed
+const DRAWINGS = "(?:schemas?|dessins?|croquis|figures?|illustrations?|diagrammes?|graphiques?|images?)";
+const FORM = new RegExp(`(?:\\b(?:avec|en|par) (?:des |un |une |plein de |quelques )?${DRAWINGS}\\b|\\ben (?:dessinant|schematisant|illustrant|tracant)\\b|\\b(?:fais|fait|faire|dessine|dessiner|trace|tracer|montre|ajoute|mets)(?:-moi| moi)? (?:des |un |une |le |les )?${DRAWINGS}\\b)`, "g");
+/** The request without the form of its explanation. */
+export function withoutForm(text: string): string {
+  return plain(text).replace(FORM, " ").replace(/\s+/g, " ").replace(/^[\s,;]+|[\s,;]+$/g, "");
+}
+
 /** The mode guessed from a typed (or pasted) text. */
 export function guessMode(text: string): Mode {
-  const t = plain(text);
+  const t = withoutForm(text);
   if (!t) return DEFAULT_MODE;
   if (STARTS_AS_EXERCISE.test(t)) return "exercise";
   if (EXAM.test(t)) return "exam";

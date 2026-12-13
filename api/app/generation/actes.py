@@ -23,7 +23,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence, demandes, referent
+from app.generation import coherence, demandes, forme, referent
 from app.generation.extract import extract_json
 from app.generation.parole import Context, lesson_lines
 from app.generation.settle import other_notion_asked, step_asked, wipe_all_asked
@@ -259,6 +259,8 @@ class Hints:
     recent: bool = False  # the last answer of the tutor is at most 2 tours old
     example: bool = False  # « un exemple » (R28)
     wipe: bool = False  # « efface tout le tableau » (R10)
+    explain: bool = False  # R35: an explanation asked (« explique-moi X », « c'est quoi »)
+    drawing: bool = False  # R35: drawings asked (« avec des schémas », « en dessinant »)
 
     def lines(self) -> list[str]:
         out = []
@@ -277,6 +279,10 @@ class Hints:
             )
         if self.wipe:
             out.append("Effacer tout le tableau demandé")
+        if self.drawing:
+            out.append("Schéma demandé : un schéma écrit au tableau (`ecrire`, type schema)")
+        elif self.explain:
+            out.append("Explication demandée : elle s'accompagne d'un schéma (`ecrire`)")
         return out
 
 
@@ -292,6 +298,8 @@ def hints_of(ctx: Context) -> Hints:
         recent=last is not None and bool(last.tuteur) and last.tours <= referent.RECENT,
         example=demandes.example_asked(ctx.heard),
         wipe=wipe_all_asked(ctx.heard),
+        explain=forme.explanation_asked(ctx.heard) and not ctx.dont_know,
+        drawing=forme.drawing_asked(ctx.heard) and not ctx.dont_know,
     )
 
 
@@ -319,6 +327,8 @@ REPAIR_OBJECTLESS = "demande sur la dernière réponse : ni retour ni nouveau pr
 REPAIR_WRITE_LAST = "`ecrire` reprend la dernière réponse"
 REPAIR_EXAMPLE = "exemple demandé : écrit au tableau"
 REPAIR_WIPE = "effacer tout le tableau (demandé)"
+REPAIR_DRAW = "explication demandée : un schéma écrit au tableau"
+REPAIR_EXPLAIN_ASK = "question « X ou Y ? » sur une demande d'explication : retirée"
 REPAIR_PAUSE = "pause gardée (reprendre retiré)"
 REPAIR_REFUS = "refus : aucune action"
 NOTE_OTHER = "autre notion probable sans nouveau programme (accepté)"
@@ -389,6 +399,21 @@ def repair(actes: Actes, ctx: Context, hints: Hints) -> tuple[Actes, list[str]]:
             Acte(nom="ecrire", type="exemple", quoi=f"Un exemple chiffré : {title}".strip(" :"))
         )
         done.append(REPAIR_EXAMPLE)
+    # 4a. R35 (points 1 and 5, DECISIONS 13/12 19 h 15): an answer that explains draws (a
+    # schema written by the mini-step): drawings asked, or an explanation asked while a
+    # question awaited his answer (a cut during the question)
+    asked = bool(state is not None and state.question)
+    if (
+        (hints.drawing or (hints.explain and asked))
+        and out.writes is None
+        and out.replanifier is None
+        and not hints.step
+        and not (out.naviguer and out.naviguer.vers in ("etape", "precedente", "suivante"))
+        and not ctx.dont_know
+    ):
+        what = forme.without_form(ctx.heard).strip(" ?!.") or ctx.step_title
+        out.tableau.append(Acte(nom="ecrire", type="schema", quoi=f"Un schéma : {what}"[:300]))
+        done.append(REPAIR_DRAW)
     # 4b. « je sais pas » (V2b): the speech carries the new hint and its question, which awaits
     # the answer; a mini-step would cut both (the hint said, never written)
     if ctx.dont_know and out.writes is not None:
@@ -474,6 +499,8 @@ def _words(text: str) -> str:
 def choice_waits(sentence: str, heard: str) -> bool:
     """V2b: the speech asks « X ou Y ? » on a request that really has two meanings: the lesson
     waits for his choice (a new programme, a going back or a writing is set aside)."""
+    if heard and forme.no_choice(heard, sentence):
+        return False  # R35 (point 1): an explanation asked has one meaning
     return asks_choice(sentence) and not named_choice(sentence, heard)
 
 
@@ -501,6 +528,15 @@ def agree(actes: Actes, said: list[str], heard: str = "") -> tuple[Actes, list[s
     done: list[str] = []
     last = sentences[-1] if sentences else ""
     named = named_choice(last, heard) if heard and asks_choice(last) else ""
+    if heard and asks_choice(last) and forme.no_choice(heard, last) and not out.refus:
+        # R35 (point 1): « explique le RAG avec des schémas » is never asked back « X ou Y ? »
+        # (des exercices ?): the question is taken out, the explanation goes on
+        sentences = sentences[:-1] or ["D'accord, je te l'explique."]
+        last = sentences[-1]
+        named = ""
+        if out.attendre_reponse is not None and not out.attendre_reponse.pause:
+            out.attendre_reponse = None
+        done.append(REPAIR_EXPLAIN_ASK)
     if last.rstrip().endswith("?") and not out.refus:
         if out.replanifier is not None and named:
             # V2b: « explique-moi la dérivée seconde » asked back « la dérivée seconde, ou … ? »:

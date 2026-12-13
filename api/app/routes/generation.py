@@ -2748,6 +2748,11 @@ async def _answered(
         titles = generator.without_known(session, body.after, found.known, found.plan, found.drop)
         if titles is not None:
             found.plan, found.resume, found.skip = titles, "replanifier", True
+    if found.ok and found.forward and _forward_reached(session, found):
+        # R35 (point 7): « recommence » then « va à l'étape 2 »: a step already played is gone
+        # back to (the board of every step before it drawn again), never skipped to (the step
+        # played was cut there, empty, and the plan written again)
+        found.back_to, found.forward = found.forward, 0
     ahead = _step_ahead(session, found) if playing else None
     if ahead:
         # C2: « va à l'étape 5 » past the step played: the steps before it are skipped (struck
@@ -2902,6 +2907,19 @@ def _step_ahead(session: FilSession, found: Decision) -> list[str] | None:
     if not 0 < found.forward <= len(main):
         return None
     return [p.title for p in main[found.forward - 1 :]] or None
+
+
+def _reached(session: FilSession, step_id: str) -> bool:
+    """R35 (point 7): the step was already played (committed: the browser has it), so going
+    « forward » to it after a « recommence » is a going back to a step already seen."""
+    return any(s.id == step_id for s in session.steps)
+
+
+def _forward_reached(session: FilSession, found: Decision) -> bool:
+    if session.header is None:
+        return False
+    main = [p.id for p in session.header.plan if not is_mini(p.id)]
+    return 0 < found.forward <= len(main) and _reached(session, main[found.forward - 1])
 
 
 def _step_back(session: FilSession, found: Decision) -> str | None:
@@ -3144,8 +3162,8 @@ async def fil_order(session_id: str, body: OrderBody) -> dict:
             out["revenir"] = main[here]
         elif n > len(main):
             out["impossible"] = f"Il n'y a pas d'étape {n} dans cette leçon."
-        elif here < 0 or n - 1 > here:  # a step not begun: a jump forward, the tutor decides
-            return {"type": "modele"}
+        elif (here < 0 or n - 1 > here) and not _reached(session, main[n - 1]):
+            return {"type": "modele"}  # a step not begun: a jump forward, the tutor decides
         else:
             out["revenir"] = main[n - 1]
     elif name == "precedente":
