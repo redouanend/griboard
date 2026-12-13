@@ -826,3 +826,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 13/12 18 h — Q6 fusionnée
 - La classe dite par l'élève prime sur le niveau deviné par le modèle.
 - Calcul écrit faux au-delà d'une demi-unité du dernier chiffre affiché.
+
+## 13/12 19 h 15 — Essai de 19 h
+- Transitions : la fin de chaque étape annonce la suivante (modèle) ; si la suite tarde > 2 s, phrases en cache variées.
+- Notions complexes : « les bases d'abord » imposé (prérequis, schéma du fonctionnement, exemple suivi de bout en bout, plan plus long si besoin) ; **Sonnet pour le plan des notions** (à mesurer) ; un schéma obligatoire par étape d'explication, contrôlé par le code ; l'écrit = le squelette de ce qui est dit.
+- Une réponse à une interruption qui explique dessine toujours (mini-étape ou schéma).
+- Superpositions : le code décale ce qui gêne (animé, jamais d'effacement).
