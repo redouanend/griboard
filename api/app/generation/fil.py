@@ -39,7 +39,16 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import calculs, controls, demandes, mistakes, montrer, structure, tolerance
+from app.generation import (
+    calculs,
+    controls,
+    demandes,
+    forme,
+    mistakes,
+    montrer,
+    structure,
+    tolerance,
+)
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -1255,7 +1264,10 @@ class FilGenerator:
     async def _start(self, session: FilSession) -> AsyncIterator[dict]:
         t0 = time.monotonic()
         alone = get_settings().premier_temps_seul  # C4
-        user = LLMMessage("user", fil_start_message(session.request, session.mode))
+        start = fil_start_message(session.request, session.mode)
+        if note := forme.lesson_note(session.request.statement):  # R35 (point 1): drawings asked
+            start += "\n" + note
+        user = LLMMessage("user", start)
         llm = self.llm_for(self.spec)
         parts: asyncio.Queue = asyncio.Queue()
         on_wait = lambda position: parts.put_nowait(("wait", position))  # noqa: E731
@@ -2181,6 +2193,10 @@ class FilGenerator:
             # R28 (retour 1): an example asked is a worked example with numbers, checked
             message += "\n" + demandes.EXAMPLE_NOTE
             check = _with_example(check)
+        elif purpose == "question" and forme.explanation_asked(f"{text} {hint}"):
+            # R35 (points 1 and 5, DECISIONS 13/12 19 h 15): an answer that explains draws
+            message += "\n" + forme.DRAW_NOTE
+            check = _with_drawing(check)
         user = LLMMessage("user", message)
         # A2: the zone of the answer is written level with what it explains
         dumped = [_dump(st) for st in session.steps]
@@ -3012,6 +3028,24 @@ def _with_example(check):
 
     def both(step: Step) -> str:
         return check(step) or demandes.example_error(step)
+
+    return both
+
+
+def _with_drawing(check):
+    """R35: the check of a mini-step, then « at least one figure drawn », refused once only
+    (then logged: never an answer lost for a drawing missing)."""
+    refused: list[bool] = []
+
+    def both(step: Step) -> str:
+        if found := check(step):
+            return found
+        if (missing := forme.drawing_error(step)) and not refused:
+            refused.append(True)
+            return missing
+        if missing:
+            log.warning("mini-step %s explains without a figure (kept)", getattr(step, "id", ""))
+        return ""
 
     return both
 

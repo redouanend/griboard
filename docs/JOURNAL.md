@@ -1529,3 +1529,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Exemples faits main (`cone-cahier`, `reservoir`, `02-cone`) passés par les mêmes contrôles : aucun refus, aucune animation perdue.
 - Page `/dev/banc` (API `/scenario/banc…`, lecture seule, 404 en production) : liste et rejoue une leçon avec le lecteur normal, sans voix ni appel.
 - Tests : pytest 3050 + 3 sautés (`test_m1_visuel.py` 12), Vitest 1315, e2e `m1-banc` 2/2 et `lecon-cahier` 17/17. Aucun appel réel.
+## R35 — Essai de 19 h : bogues, en partie (13/12/2026, branche `r35-essai`)
+- Explication « avec des schémas » jamais prise pour des exercices : `forme.py` (lecture par le code), accueil (`withoutForm`), note au départ, « X ou Y ? » retiré en mode parole, refus SOFT en mode décision.
+- Questions de Gribou muettes : la question pas prête était seulement écrite (S13i) ; attendue 12 s, puis voix du tuteur, écrite en dernier recours.
+- « Recommence » puis « étape 2 » : une étape déjà jouée est un retour, plus un saut en avant qui coupait l'étape 1 et réécrivait le plan.
+- Image après une coupure pendant la question : schéma ajouté par le code, mini-étape avec au moins une figure (refus une fois).
+- Non faits : points nommés (5), décalage des blocs (6), « J'écoute » en cours de leçon (non reproduit), « Bonjour » dit au chargement.
+- Tests : pytest 3043 + 3 sautés, Vitest 1322, e2e r35-essai, lecon-nouvelle, reponses, v3-parole, r27-retour, r33-ordres, sg1-gribou. Aucun appel réel.

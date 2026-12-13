@@ -199,6 +199,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         if (/pr[ée]c[ée]dente|d'avant/i.test(t)) return json(here > 0 ? { type: "ordre", ordre: "precedente", revenir: main[here - 1] } : { type: "ordre", ordre: "precedente", impossible: "On est déjà à la première étape." });
         if (/[ée]tape/i.test(t) && n) return json(Number(n[1]) - 1 <= here ? { type: "ordre", ordre: "etape", revenir: main[Number(n[1]) - 1] } : { type: "modele" });
         if (/suivante|suite/i.test(t)) return json({ type: "modele" });
+        // R35: « Recommence » alone (or « depuis le début »): the step being played, from its start
+        if (/^(?:on )?recommencer?(?: depuis le d[ée]but| du d[ée]but)?[\s.!]*$/i.test(t)) return json(here >= 0 ? { type: "ordre", ordre: "etape", revenir: main[here] } : { type: "modele" });
         // R25: « recommence la vallée »: asked only when nothing on the board is named so
         if (/^(?:recommence|refais|r[ée][ée]cris|redessine)\s/i.test(t)) return json(here >= 0 ? { type: "ordre", ordre: "redessiner", revenir: main[here] } : { type: "modele" });
         return json({ type: "ordre", ordre: "autre" });

@@ -177,6 +177,10 @@ export function wordsOf(s: Said): GribouLine["words"] {
  * once the opening phrase is said, it is never awaited (Gribou cuts in, no blank): not there,
  * Gribou goes on with the question written in its bubble (S13h waited ≈ 3 s, then the tutor). */
 export const QUESTION_LATE_MS = 0;
+/** R35 (essai de 19 h, point 6): with the voice on, a question of Gribou is never only written.
+ * Not ready after the opening phrase: it is awaited this long (its bubble shows it written
+ * meanwhile), then asked again once (`again`: the tutor's voice); written only after that. */
+export const QUESTION_VOICE_WAIT_MS = 12000;
 
 export interface AskHooks {
   // Gribou's opening phrase (cached, loaded in advance); R17: false, cut by another voice
@@ -187,6 +191,12 @@ export interface AskHooks {
   wait: (ms: number) => Promise<void>;
   // R17 (feedback 89): the lesson is still at this question; false: nothing more is said
   still?: () => boolean;
+  // R35: the voice is on: the question is said, never only written (awaited, then `again`)
+  voiced?: () => boolean;
+  // R35: the question asked again when its sound is missing (another voice)
+  again?: () => Promise<Said | null>;
+  // R35: shown written while its voice is awaited (the student reads meanwhile)
+  waiting?: () => void;
 }
 
 /** The opening phrase, then the question prepared in advance (`ready`): said by Gribou if it
@@ -201,8 +211,16 @@ export async function askQuestion(ready: Promise<Said | null>, h: AskHooks, late
   const entered = await h.entry();
   if (!still()) return "rien";
   if (entered === false) return "coupee"; // another voice plays: never said over it
-  const said = got !== undefined ? got : late > 0 ? await Promise.race([ready.catch(() => null), h.wait(late).then(() => null)]) : null;
+  let said = got !== undefined ? got : late > 0 ? await Promise.race([ready.catch(() => null), h.wait(late).then(() => null)]) : null;
   if (!still()) return "rien";
+  if (!h.usable(said) && h.voiced?.()) {
+    // R35: the voice is on: the question is awaited (shown written meanwhile), then asked again
+    h.waiting?.();
+    said = got !== undefined ? got : await Promise.race([ready.catch(() => null), h.wait(QUESTION_VOICE_WAIT_MS).then(() => null)]);
+    if (!still()) return "rien";
+    if (!h.usable(said) && h.again) said = await h.again().catch(() => null);
+    if (!still()) return "rien";
+  }
   if (h.usable(said)) {
     const ok = await h.gribou(said!);
     if (ok === false) return still() ? "coupee" : "rien";

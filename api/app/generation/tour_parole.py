@@ -182,6 +182,8 @@ async def run(
     for sentence in said:
         if sentence not in yielded:  # the question held, or the sentence put in its place
             yield "phrase", sentence
+    if not said and register_draw(final, acted.repairs):
+        final.tableau = [a for a in final.tableau if a.nom != "ecrire"]  # R35: nothing said
     repairs = [*acted.repairs, *agreed]
     repairs += [f"phrase retirée : {why}" for _, why in spoken.dropped]
     found = to_decision(ctx, final, said, spoken, acted, repairs)
@@ -207,6 +209,13 @@ async def run(
         ms=ms,
     )
     yield "fin", outcome
+
+
+def register_draw(actes: Actes, repairs: list[str]) -> bool:
+    """R35: the schema was added by the code (not asked by (b))."""
+    from app.generation.actes import REPAIR_DRAW
+
+    return REPAIR_DRAW in repairs and actes.writes is not None
 
 
 def _as_told(acted: Acted, first: str, heard: str) -> Acted:

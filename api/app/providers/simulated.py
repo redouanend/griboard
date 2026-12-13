@@ -200,13 +200,13 @@ EVAL_GRADE = {
 FIL_MARK = "Leçon au fil"  # app/generation/prompts.FIL_START
 
 
-def mini_step(sid: str, example: bool = False) -> dict:
+def mini_step(sid: str, example: bool = False, drawing: bool = False) -> dict:
     """The simulated answer to a student's question (a short `explain` step). R28: an example
     asked writes a calculation with its numbers."""
     text = "Réponse à ta question : on garde la même méthode."
     if example:
         text = "Exemple : f(x) = x², a = 1 ; ((1+h)² − 1)/h = 2 + h, qui tend vers 2."
-    return {
+    out = {
         "id": sid,
         "kind": "explain",
         "beats": [
@@ -225,6 +225,12 @@ def mini_step(sid: str, example: bool = False) -> dict:
             }
         ],
     }
+    if drawing:  # R35: an answer that explains draws a figure
+        figure = copy.deepcopy(PAD_FIGURE) | {"id": f"{sid}_f"}
+        for item in figure["items"]:
+            item["id"] = f"{sid}_{item['id']}"
+        out["beats"][0]["do"].append({"do": "draw", "el": figure})
+    return out
 
 
 def other_step(sid: str, tried: str) -> dict:
@@ -617,7 +623,8 @@ class SimulatedLLM(_Paced):
         m = m or re.search(r"mini-étape `(q\d+)`", last)
         if m:
             example = "exemple chiffré complet" in last  # R28
-            return json.dumps({"step": mini_step(m.group(1), example)}, ensure_ascii=False)
+            drawing = "dessine au moins un schéma" in last or "draw at least one figure" in last
+            return json.dumps({"step": mini_step(m.group(1), example, drawing)}, ensure_ascii=False)
         m = re.search(r"écris l'étape `([^`]+)`", last) or re.search(
             r"refusé l'étape (\S+)\.", last
         )

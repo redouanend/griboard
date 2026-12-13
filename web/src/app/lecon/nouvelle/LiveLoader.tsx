@@ -982,6 +982,20 @@ export function LiveLoader() {
         return gribouSays({ text: ask, url: null }, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion"));
       },
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+      // R35 (point 6): voice on, a question of Gribou is always said: awaited (written in its
+      // bubble meanwhile), then asked again in the tutor's voice; written only after that
+      voiced: () => voiceRef.current,
+      waiting: () => {
+        const ask = now.current.steps.find((st) => st.id === stepId)?.question?.ask ?? "";
+        console.warn(`[griboard] question de Gribou ${stepId} : voix pas prête, on l'attend`);
+        if (ask) show({ text: ask, words: null, clock: () => 0, read: true });
+      },
+      again: async () => {
+        const url = `/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}?par=tuteur`;
+        const got = readSaid(await fetchSaid(url, GRIBOU_QUESTION_WAIT_MS));
+        if (!got?.url) console.warn(`[griboard] question de Gribou ${stepId} : sans voix, écrite seulement`);
+        return got;
+      },
     });
   };
   /** S13h: Gribou's short reaction to a verdict (cached), in its voice. R31: from the cache
