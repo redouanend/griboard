@@ -23,6 +23,8 @@ export interface Fake {
   failStatus?: number; // S13z: they fail with this HTTP error instead of an error answer
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
+  hello?: { seconds: number; delay?: number }; // R36: GET /api/voix/tuteurs/{id}/bonjour answers (after `delay` ms); else 404
+  modeRefused?: boolean; // R36: /suite with a mode answers the error line of an older API (« 's1' is not the step being played »)
   voiceHang?: string[]; // R34: GET …/voix/{step} of these steps never answers (a synthesis stuck at the provider)
   suiteDelay?: Record<string, number>; // R34: /suite after this step answers this many ms later (a real step: 15-25 s)
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
@@ -115,6 +117,16 @@ export async function fakeFil(page: Page, fake: Fake) {
         // R32: a sound for the opening phrase (the reactions « cache seul » stay without one)
         if (fake.gribouSound && phrase[1] === "entree") return json({ text, url: `${wav(fake.gribouSound)}#gribou`, duration: fake.gribouSound, words: null });
         return json({ text, url: null, duration: 0, words: null });
+      }
+      // R36: the greeting of the loading screen (none by default: the opening's « Bonjour » said)
+      const hello = url.match(/\/api\/voix\/tuteurs\/([^/?]+)\/bonjour(?:\?prenom=([^&]*))?$/);
+      if (hello) {
+        w.__hello = ((w.__hello as string[] | undefined) ?? []).concat(decodeURIComponent(hello[2] ?? ""));
+        if (!fake.hello) return json({ detail: "unknown tutor" }, 404);
+        const name = decodeURIComponent(hello[2] ?? "");
+        const texts = name ? [`Bonjour ${name},`, "je prépare ton tableau."] : ["Bonjour, je prépare ton tableau."];
+        if (fake.hello.delay) await new Promise((r) => setTimeout(r, fake.hello!.delay));
+        return json({ parts: texts.map((text) => ({ text, url: `${wav(fake.hello!.seconds)}#bonjour`, duration: fake.hello!.seconds, words: null })) });
       }
       if (!url.includes("/api/generation/fil")) return orig(input, init);
       if (/\/accroche(\?|$)/.test(url)) {
@@ -390,6 +402,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         }
         return json({ type: "step", step, plan, ...(fake.ancre ? { ancre: fake.ancre } : {}) });
       }
+      if (fake.modeRefused && body.mode) return json({ type: "error", status: 422, reason: `'${after}' is not the step being played` });
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
       if (fake.suiteDelay?.[after]) await new Promise((r) => setTimeout(r, fake.suiteDelay![after]));
       if (fake.failAfter === after && failed < (fake.failTimes ?? 2)) {

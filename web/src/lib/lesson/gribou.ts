@@ -179,8 +179,9 @@ export function wordsOf(s: Said): GribouLine["words"] {
 export const QUESTION_LATE_MS = 0;
 /** R35 (essai de 19 h, point 6): with the voice on, a question of Gribou is never only written.
  * Not ready after the opening phrase: it is awaited this long (its bubble shows it written
- * meanwhile), then asked again once (`again`: the tutor's voice); written only after that. */
-export const QUESTION_VOICE_WAIT_MS = 12000;
+ * meanwhile), then asked again once (`again`: the tutor's voice); written only after that.
+ * R36 (décision 20 h 30): 4 s instead of 12. */
+export const QUESTION_VOICE_WAIT_MS = 4000;
 
 export interface AskHooks {
   // Gribou's opening phrase (cached, loaded in advance); R17: false, cut by another voice

@@ -1544,3 +1544,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Site : `transition` (2 s puis 8 s) et `prepare_reponse` (après l'accusé F1), 6 variantes par tuteur ; `transition.ts`.
 - Banc : `ENONCES-Q7.md` (4 notions hors maths), signaux `schema`, `ecrit_oral`, `transition`.
 - Tests : pytest 3050 + 3 sautés, Vitest 1317, e2e `q7-transition` 2/2, `lecon-nouvelle` 21/21, `reponses` 13/13, `f1-fluidite` 3/3 ; bancs simulés 24/24 et 4/4, 0 refus. Aucun appel réel.
+
+## 13/12/2026 — R36 (reste de R35), branche `r36-essai`
+- « J'écoute » en cours de leçon : cause reproduite (changement de mode sur une étape rejouée → 422 « not the step being played » → carte) ; l'API prend la dernière étape validée, le navigateur ne s'arrête jamais sur un changement de mode refusé.
+- Question de Gribou : voix attendue 4 s, puis le tuteur.
+- Toute explication en mode parole dessine (schéma ajouté par le code) ; banc parole adapté (78/78).
+- « Bonjour {prénom}, je prépare ton tableau » dit au chargement (route `/voix/tuteurs/{id}/bonjour`, cache par prénom et voix, 1,5 s max, un seul Bonjour).
+- Points nommés dans la voix d'une étape à figure : étiquette exigée (refus une fois, puis signal).
+- Non fait : décaler pour faire de la place (point 2).
+- Tests : pytest 3061 + 3 sautés, Vitest 1327, e2e r36-essai, lecon-nouvelle, reponses, v3-parole, r35-essai, sg1-gribou, s14d. Aucun appel réel.
