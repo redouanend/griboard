@@ -127,10 +127,12 @@ async def test_prepared_step_kept_when_the_answer_is_right() -> None:
     assert not again["rewritten"] and len(g.records) == calls and first["step"]["id"] == "s3"
 
 
-async def test_prepared_step_thrown_away_after_a_wrong_answer_after_2_hints() -> None:
+async def test_prepared_step_kept_after_a_wrong_answer_after_2_hints() -> None:
+    """Q5 (DECISIONS 13/12 1 h 50, point 2): ajouter, jamais remplacer: the step prepared
+    before the wrong answers is kept whole, a take-up written alone is added at its head."""
     g, session, _ = await started()
     for after in ("s1", "s2", "s3"):
-        await g.next_step(session, after, [])
+        prepared = await g.next_step(session, after, [])
     calls = len(g.records)
     events = [
         Event("s3", "reponse", "3", False),
@@ -140,9 +142,11 @@ async def test_prepared_step_thrown_away_after_a_wrong_answer_after_2_hints() ->
         Event("s3", "solution"),
     ]
     out = await g.next_step(session, "s3", events)
-    assert out["rewritten"] and out["step"]["id"] == "s4" and session.discarded == 1
-    assert len(g.records) == calls + 1
-    assert g.records[-1].step == "s4" and g.records[-1].attempt == "suite"
+    assert out["rewritten"] and out["step"]["id"] == "s4" and session.discarded == 0
+    said = [b["say"] for b in out["step"]["beats"]]
+    kept = [b["say"] for b in prepared["step"]["beats"]]
+    assert said[-len(kept) :] == kept  # the prepared step, whole, at the end
+    assert len(g.records) > calls and all("remediation" in r.attempt for r in g.records[calls:])
 
 
 async def test_rewrite_message_has_the_student_events() -> None:

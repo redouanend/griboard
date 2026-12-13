@@ -152,11 +152,27 @@ def _struck_texts(question: dict) -> list[str]:
 
 
 def wrong_answer(question: dict) -> str:
-    """Q4: a typical wrong answer to a question, taken from the lesson itself (no call): the
-    first wrong choice (the distractors are frequent errors of the level), the number of the
-    error the solution crosses out, else the opposite value (a sign error)."""
+    """Q4: a typical wrong answer to a question, taken from the lesson itself (no call). Q5
+    (DECISIONS 13/12 1 h 50, point 1): from its typical errors first (`erreurs`, completed by
+    the code with the distractors and the struck error: `mistakes.completed`), never a sentence
+    of the solution (the struck text is read for its value or its formula only); else the
+    first wrong choice, the number the solution crosses out, the opposite value."""
+    from app.generation import mistakes
+
     answer = question.get("answer") or {}
     kind = answer.get("type")
+    for e in mistakes.completed(question):
+        if kind == "choice":
+            choices = question.get("choices") or []
+            i = mistakes._choice_of(e, choices)
+            if i is not None and i != answer.get("index"):
+                return choices[i]
+            continue
+        if kind == "number" and mistakes._number(e.reponse) is None:
+            continue
+        if kind == "expr" and len(e.reponse) > 60:
+            continue
+        return e.reponse
     if kind == "choice":
         choices = question.get("choices") or []
         i = answer.get("index", 0)
@@ -175,7 +191,11 @@ def wrong_answer(question: dict) -> str:
                     return f"{got:g}".replace(".", ",")
         return f"{-value:g}".replace(".", ",") if value else "1"
     if kind == "expr":
-        return struck[0].strip("$ ") if struck else "0"
+        for text in struck:  # Q5: a formula only, never the sentence that refutes it
+            side = text.strip("$ ").split("=")[-1].strip(" ?.")
+            if side and len(side) <= 60 and not re.search(r"[a-zA-Zé]{4,}", side):
+                return side
+        return "0"
     return "l'inverse, je crois"
 
 
@@ -298,6 +318,15 @@ def _beats(beats: list[dict], indent: str = "") -> list[str]:
     return out
 
 
+def _by_code(say: str) -> bool:
+    """A sentence the code says before a step (the echo, the right answer), not a take-up."""
+    from app.generation import fil
+
+    said = (fil.RESULT_SAY, fil.CHOICE_SAY, fil.FIRST_SAY, fil.HELPED_SAY)
+    said += (fil.FIRST_RESULT_SAY, fil.FIRST_CHOICE_SAY)
+    return say in said or say.startswith(("La bonne réponse", "Voici la bonne réponse"))
+
+
 def expected(question: dict) -> str:
     answer = question.get("answer", {})
     kind = answer.get("type")
@@ -364,14 +393,28 @@ def lesson_markdown(
         if tried:  # Q4: the simulated student erred here
             out += [
                 "",
-                f"**Élève simulé (erreur)** : réponse « {tried['given']} » (fausse) → indice 1"
-                f" vu : « {tried['hint']} » → réponse juste. Étape suivante "
-                + ("**réécrite**" if tried["rewritten"] else "**pas réécrite**")
+                f"**Élève simulé (erreur)** : réponse « {tried['given']} » (fausse"
+                + (f", erreur {tried['error']}" if tried.get("error") else "")
+                + f") → indice 1 vu : « {tried['hint']} » → réponse juste. Étape suivante "
+                + ("**reprise ajoutée en tête**" if tried["rewritten"] else "**inchangée**")
                 + " après l'erreur.",
             ]
             if tried.get("prepared"):
-                out += ["", "Étape suivante préparée avant la réponse (remplacée) :"]
-                out += [f"  - « {say} »" for say in tried["prepared"]]
+                # Q5 (point 2): the prepared step is kept; what the take-up added before it
+                nxt = steps[n] if n < len(steps) else {}
+                says = [b.get("say", "") for b in nxt.get("beats", [])]
+                k = len(says) - len(tried["prepared"])
+                if k > 0 and says[k:] == tried["prepared"]:
+                    out += ["", "Ajouté en tête de l'étape suivante (préparée, gardée entière) :"]
+                    out += [f"  - « {say} »" for say in says[:k]]
+                    if not [s for s in says[:k] if not _by_code(s)]:
+                        out += [
+                            "",
+                            "(Aucune reprise écrite : l'étape préparée jouée telle quelle.)",
+                        ]
+                else:
+                    out += ["", "Étape suivante préparée avant la réponse :"]
+                    out += [f"  - « {say} »" for say in tried["prepared"]]
     out += ["", "## Contrôles et coût", ""]
     refused = [r for r in records if getattr(r, "outcome", "") != "valide"]
     if refused:
@@ -436,6 +479,7 @@ async def write_lesson(
     (wrong, the 1st hint, then right): the next step prepared before the answer, then asked
     again after it (rewritten), both kept for the lesson file."""
     from app.config import get_settings
+    from app.generation import mistakes
     from app.generation.fil import Event, FilGenerator, FilSession
     from app.generation.journal import MemoryJournal
     from app.generation.judge import expected_text
@@ -485,15 +529,25 @@ async def write_lesson(
             # prepared while the question plays (as the site does), then the wrong answer
             ready = await generator.next_step(session, playing["id"], list(events))
             given = wrong_answer(q)
+            said = WRONG_ANSWER.format(given=given)
             events += [
-                Event(playing["id"], "reponse", WRONG_ANSWER.format(given=given), False, "faux"),
+                Event(playing["id"], "reponse", said, False, "faux"),
                 Event(playing["id"], "indice"),
                 Event(playing["id"], "reponse", right, True, "juste"),
             ]
             prepared = ready.get("step") if ready.get("type") == "step" else None
+            question = Question.model_validate(q)
+            found = mistakes.recognised(question, said)
             tried[playing["id"]] = {
                 "given": given,
-                "hint": (q.get("hints") or [""])[0],
+                # Q5 (point 3): the first hint starts from the error recognised
+                "hint": mistakes.hint(question, found) or (q.get("hints") or [""])[0],
+                "error": (
+                    f"prévue : « {found.error.reponse} »"
+                    + (f" ({found.error.cause})" if found.error.cause else "")
+                    if found.error is not None
+                    else "non prévue"
+                ),
                 "prepared": [b.get("say", "") for b in (prepared or {}).get("beats", [])],
             }
         elif q:  # read from start to end: answered right first time

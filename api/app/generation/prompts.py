@@ -429,13 +429,17 @@ FIL_QUESTION_RULE = (
     "vaut $u_1$ ? »). Supérieur : plus d'une opération, jamais recopier ni lire une valeur. "
     "Un calcul n'est jamais un QCM (`calcul`) ; les distracteurs sont de vraies erreurs "
     "fréquentes du niveau, de même nature que la réponse. Pas de temps qui annonce seulement "
-    "(« À toi de jouer. », « Tu as tout ce qu'il faut au tableau »)."
+    "(« À toi de jouer. », « Tu as tout ce qu'il faut au tableau »). **Erreurs typiques** "
+    '(`question.erreurs`, 2 ou 3) : `[{"reponse": la réponse fausse ou sa forme (une valeur, '
+    'un choix, une expression), "cause": d\'où elle vient en une phrase, "reprise": comment la '
+    "reprendre en une phrase}]` ; les distracteurs d'un QCM et l'erreur barrée de la solution "
+    "en font partie ; le code reconnaît celle de l'élève."
 )
 # Q3: the rule in full with the start (the conversation keeps it), one line with each question
 FIL_QUESTION_AGAIN = (
     "Étape `question` : tu ne poses pas la question de la boîte ; jamais sa réponse avant elle "
     "(ni valeur, ni mot de la bonne option, ni seule dernière opération) ; un calcul n'est "
-    "jamais un QCM."
+    "jamais un QCM ; 2 ou 3 `erreurs` typiques (reponse, cause, reprise)."
 )
 # S14f: a new word pinned in the right margin (optional field `word` of the step)
 FIL_WORD = (
@@ -831,16 +835,43 @@ def fil_next_message(session, after: str, expect: str) -> str:
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 
-# Q4 (DECISIONS 12/12 22 h, point 4): the next step adapted to the answer given
+# Q4 (DECISIONS 12/12 22 h, point 4): the next step adapted to the answer given; Q5
+# (DECISIONS 13/12 1 h 50, points 1 and 2): the error recognised by the code (its cause, its way
+# back), the take-up added at the head, the planned step kept whole
 FIL_GAP = (
-    "L'élève s'est trompé à `{step}` (même s'il a corrigé ensuite) : il a répondu {given}, la "
-    "bonne réponse est « {right} ». Commence cette étape en **nommant la lacune probable** "
-    "(l'idée fausse que sa réponse montre, en une phrase, sans le juger), puis reprends-la "
-    "autrement (une autre image, un petit exemple de plus) avant d'avancer."
+    "L'élève s'est trompé à `{step}` (même s'il a corrigé ensuite), la bonne réponse est "
+    "« {right} » :\n{lines}\nCommence cette étape par **1 ou 2 temps de reprise** : cite sa "
+    "réponse{when}, dis d'où elle vient (la cause ci-dessus, sinon celle que montre **sa** "
+    "réponse, jamais une autre erreur), puis un autre angle (une autre image, un contre-exemple "
+    "chiffré, un mini-exemple aux nombres différents) ; ensuite l'étape prévue au plan **en "
+    "entier** (ses sous-questions, ses objectifs, ses résultats), sans rien en retirer."
 )
+# Q5 (point 5): right first time, nothing to recall
 FIL_QUICK = (
-    "L'élève a répondu juste du 1er coup, sans indice, à `{step}` : ce point est acquis, la "
-    "suite peut aller plus vite dessus (moins de détail, pas de rappel)."
+    "L'élève a répondu juste du 1er coup, sans indice, à `{step}` : ce point est **acquis**. "
+    "Allège : pas de rappel de ce qu'il sait, pas de réécriture de son résultat, va droit à ce "
+    "qui est nouveau."
+)
+# Q5 (point 2): the take-up written alone, added by the code at the head of the step prepared
+REPRISE_MARK = "Écris **seulement la reprise**"
+FIL_REPRISE = (
+    "L'élève vient de se tromper à la question de `{step}` (« {ask} ») ; la bonne réponse est "
+    "« {right} »{after}.\n{lines}\n"
+    "L'étape suivante `{expect}` est déjà écrite (ta réponse précédente) et sera jouée **telle "
+    "quelle**, juste après ce que tu écris maintenant ; le code dit déjà {code} avant toi.\n"
+    + REPRISE_MARK
+    + ", 1 ou 2 temps placés **en tête** de `{expect}` :\n"
+    "- le 1er temps **cite sa réponse** ({cite}) et dit **d'où elle vient** (la cause "
+    "ci-dessus ; une erreur non prévue : ce que montre sa réponse à elle, jamais une autre "
+    "erreur) ;\n"
+    "- puis **un autre angle** que la solution : une autre image, un contre-exemple chiffré, "
+    "ou un mini-exemple aux nombres différents et compatibles avec les conditions du cours ;\n"
+    "- jamais une phrase de la solution recopiée, jamais la réponse ni le calcul de la "
+    "question de `{expect}`, rien de ce que `{expect}` dit déjà ; ton : une erreur fréquente, "
+    "sans juger ni féliciter.\n"
+    "Tu peux écrire au tableau (texte, formule, dans une figure déjà là avec `in`) : ids neufs "
+    "qui commencent par `rp_`. Rends uniquement ce JSON :\n"
+    '{{"reprise": [{{"say": "…", "do": [ … ]}}]}}'
 )
 FIL_METHOD_STEP = (
     "Cette étape est la **question de méthode** du plan : `question.genre` `methode`, « À ton "
@@ -865,7 +896,6 @@ def adapt_note(session, after: str, expect: str) -> str:
     (a wrong one, even corrected: the gap named; right first time: faster)."""
     from app.generation import structure
     from app.generation.fil import wrong
-    from app.generation.judge import expected_text
 
     lines: list[str] = []
     plan = session.header.plan
@@ -890,15 +920,64 @@ def adapt_note(session, after: str, expect: str) -> str:
         here = [e for e in session.events if e.step == after]
         bad = [e for e in here if wrong(e)]
         if bad:
-            given = " puis ".join(json.dumps(e.text, ensure_ascii=False) for e in bad[:3])
-            right = expected_text(asked.question)
-            lines.append(FIL_GAP.format(step=after, given=given, right=right))
+            lines.append(gap_note(asked.question, after, here))
         else:
             answers = [e for e in here if e.kind == "reponse"]
             helped = any(e.kind in ("indice", "ne_sais_pas", "solution") for e in here)
             if answers and answers[0].correct and not helped:
                 lines.append(FIL_QUICK.format(step=after))
     return "".join("\n" + line for line in lines)
+
+
+def _corrected(here) -> bool:
+    """A right answer came after the last wrong one (the student corrected himself)."""
+    from app.generation.fil import wrong
+
+    last_bad = max((i for i, e in enumerate(here) if wrong(e)), default=-1)
+    return any(e.kind == "reponse" and e.correct for e in here[last_bad + 1 :])
+
+
+def gap_note(question, step: str, here) -> str:
+    """Q5: the wrong answers of `step` read by the code (typical error or not), for a step
+    written after them (FIL_GAP)."""
+    from app.generation import mistakes
+    from app.generation.fil import wrong
+    from app.generation.judge import expected_text
+
+    texts = [e.text for e in here if wrong(e)]
+    lines = "\n".join("- " + line for line in mistakes.gap_lines(question, texts))
+    when = ""
+    if _corrected(here):
+        when = " (« Tout à l'heure, tu as répondu … » : il a corrigé depuis)"
+    return FIL_GAP.format(step=step, right=expected_text(question), lines=lines, when=when)
+
+
+def reprise_message(question, step: str, expect: str, here) -> str:
+    """Q5 (point 2): the take-up alone, asked after the step `expect` was written."""
+    from app.generation import mistakes
+    from app.generation.fil import wrong
+    from app.generation.judge import expected_text
+
+    texts = [e.text for e in here if wrong(e)]
+    lines = "\n".join("- " + line for line in mistakes.gap_lines(question, texts))
+    corrected = _corrected(here)
+    after = " ; il a trouvé ensuite, avec l'indice" if corrected else ""
+    cite = (
+        "« Tout à l'heure, tu as répondu … » : il a corrigé depuis"
+        if corrected
+        else "« Tu as répondu … »"
+    )
+    ask = " ".join(question.ask.split())[:200]
+    return FIL_REPRISE.format(
+        step=step,
+        ask=_tag(ask, "question"),
+        right=expected_text(question),
+        after=after,
+        lines=_tag(lines, "eleve"),
+        expect=expect,
+        cite=cite,
+        code="« C'est bien ça »" if corrected else "« La bonne réponse, c'était … »",
+    )
 
 
 # X1 (DECISIONS 12/12 20 h 30): the practice exercise at the end of the board, a short note
@@ -1035,8 +1114,9 @@ def _fil_next(session, after: str, expect: str) -> str:
     played = f"L'étape `{after}` est en train d'être jouée."
     if after in questions:
         played += (
-            " Si l'élève n'a pas encore répondu, suppose une réponse juste du 1er coup (la"
-            " suite peut alors aller plus vite sur ce point)."
+            " Si l'élève n'a pas encore répondu, suppose une réponse juste du 1er coup : point"
+            " acquis (pas de rappel ; ne réécris pas son résultat en tête, le code l'écrit s'il"
+            " manque)."
         )
     if hidden:
         played += f" Solution non montrée : {', '.join(hidden)}."
@@ -1149,7 +1229,65 @@ def fil_part_repair_message(
     )
     return FIL_PART_FIX.format(
         step=step_id, where=where, lines=lines, what=what, shape=shape, extra=extra
-    )
+    ) + circuit_note(errors)
+
+
+# Q5 (point 7): a short circuit, valid (tested), shown with a repair of an electric schema
+CIRCUIT_EXAMPLE = json.dumps(
+    {
+        "type": "figure",
+        "id": "circ",
+        "w": 420,
+        "h": 260,
+        "items": [
+            {
+                "type": "use",
+                "id": "gen",
+                "symbol": "lib:source_tension",
+                "x": 60,
+                "y": 130,
+                "rotate": -90,
+            },
+            {"type": "use", "id": "r", "symbol": "lib:resistance", "x": 210, "y": 40},
+            {"type": "use", "id": "d", "symbol": "lib:led", "x": 360, "y": 130, "rotate": 90},
+            {"type": "line", "id": "w1", "from": "gen.b", "x2": 60, "y2": 40},
+            {"type": "line", "id": "w2", "x1": 60, "y1": 40, "to": "r.a"},
+            {"type": "line", "id": "w3", "from": "r.b", "x2": 360, "y2": 40},
+            {"type": "line", "id": "w4", "x1": 360, "y1": 40, "to": "d.anode"},
+            {"type": "line", "id": "w5", "from": "d.cathode", "x2": 360, "y2": 220},
+            {"type": "line", "id": "w6", "x1": 360, "y1": 220, "x2": 60, "y2": 220},
+            {"type": "line", "id": "w7", "x1": 60, "y1": 220, "to": "gen.a"},
+            {
+                "type": "text",
+                "id": "l_r",
+                "text": "R = 220 Ω",
+                "at": {"near": "r", "side": "below"},
+            },
+        ],
+    },
+    ensure_ascii=False,
+    separators=(",", ":"),
+)
+CIRCUIT_NOTE = (
+    "Gabarit d'un circuit (exemple court et valide, à adapter) : dipôles `lib:` placés, chaque "
+    'fil (`line`) part ou arrive sur une borne (`from` / `to` : `"id.borne"`, bornes `a`/`b`, '
+    "`anode`/`cathode`, `plus`/`moins`), coins en coordonnées, étiquettes avec `at` près du "
+    "dipôle ; JSON simple, sans commentaire :\n" + CIRCUIT_EXAMPLE
+)
+_rx_electric = re.compile  # patterns only
+_ELECTRIC = _rx_electric(
+    r"\bcircuit|lib:(?:resistance|led|diode|pile_elec|source_tension|lampe_elec|fil_elec|"
+    r"condensateur|bobine|interrupteur|generateur)",
+    re.I,
+)
+
+
+def circuit_note(errors: list[Problem]) -> str:
+    """Q5 (point 7): the circuit template, for a repair of an electric schema (a `circuit`
+    error, or an error about an electric symbol or an unreadable circuit); '' otherwise."""
+    if any(e.type == "circuit" or _ELECTRIC.search(e.msg or "") for e in errors):
+        return "\n\n" + CIRCUIT_NOTE
+    return ""
 
 
 def fil_repair_message(errors: list[Problem], step_id: str) -> str:
@@ -1159,5 +1297,9 @@ def fil_repair_message(errors: list[Problem], step_id: str) -> str:
     lines = "\n".join(str(e) for e in errors)
     return (
         f"Le validateur a refusé l'étape {step_id}.\n\n"
-        "Erreurs (type, étape.temps, éléments, message → suggestion) :\n" + lines + "\n\n" + body
+        "Erreurs (type, étape.temps, éléments, message → suggestion) :\n"
+        + lines
+        + "\n\n"
+        + body
+        + circuit_note(errors)
     )

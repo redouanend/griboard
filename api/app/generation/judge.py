@@ -691,7 +691,7 @@ async def judge(
         return found
     found = by_code(question, given)
     if found is not None:
-        return found
+        return error_hint(question, given, found, wrong)
     system = JUDGE_SYSTEM + ("\n" + JUDGE_GRIBOU if gribou else "")
     request = request_for(
         spec, system, [LLMMessage("user", judge_message(statement, question, given, wrong))]
@@ -728,7 +728,7 @@ async def judge(
             notes=notes[:MAX_NOTES],
             cause=why,
         )
-    return Judgement(
+    judged = Judgement(
         out.verdict,
         "modele",
         _spoken(out.ce_qui_manque) if out.verdict != "juste" else "",
@@ -738,6 +738,28 @@ async def judge(
         usage,
         notes=notes[:MAX_NOTES],
     )
+    return error_hint(question, given, judged, wrong)
+
+
+def error_hint(question, given: str, found: Judgement, wrong: int = 0) -> Judgement:
+    """Q5 (DECISIONS 13/12 1 h 50, point 3): the first wrong answer at a question, recognised as
+    one of its typical errors (`mistakes.recognised`): the relance said and shown starts from
+    it (« Tu as trouvé « 4 » : tu as additionné au lieu de multiplier. »), never a reaction
+    before it; otherwise unchanged (the prepared hint follows, as before)."""
+    from app.generation import mistakes
+
+    if found.verdict != "faux" or wrong > 0:
+        return found
+    try:
+        said = mistakes.hint(question, mistakes.recognised(question, given))
+    except Exception:  # noqa: BLE001 - a hint never stops a judgement
+        log.exception("typical error: not read")
+        return found
+    if not said:
+        return found
+    found.relance = said
+    found.missing = said
+    return found
 
 
 async def _dont_know(

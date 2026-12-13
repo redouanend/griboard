@@ -23,6 +23,7 @@ import sympy as sp
 from . import expr as ex
 from .checks import Env, compare, numeric, symbolic
 from .report import Problem
+from .rounding import asked_places, rounds_to
 from .units import unit_known
 
 # --- Units ---------------------------------------------------------------------------------
@@ -56,6 +57,11 @@ def answer_problems(question, step_id: str, header, values) -> list[Problem]:
         if a.expr is not None:
             tol = a.tol if a.tol is not None else 0.01 * abs(a.value)
             msg, computed = compare(a.expr, a.value, tol, Env(header, values))
+            # Q5 (point 6): the value rounded as the question asks (0,013 at 2 significant
+            # figures for 0,01253) is the right one, never refused
+            places = asked_places(question.ask, a.value)
+            if msg is not None and computed is not None and rounds_to(computed, a.value, places):
+                msg = None
             if msg is not None:
                 out.append(f"answer {msg} ({a.expr})")
                 if computed is not None:

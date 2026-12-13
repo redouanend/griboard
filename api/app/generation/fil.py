@@ -39,7 +39,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from app.config import get_settings
-from app.generation import controls, demandes, montrer, structure
+from app.generation import controls, demandes, mistakes, montrer, structure, tolerance
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.flux import BeatStream, Flux, with_sent_beats
@@ -75,6 +75,7 @@ from app.generation.prompts import (
     level_header,
     plan_count,
     plan_need,
+    reprise_message,
     short_step_error,
     situation_error,
     system_prompt,
@@ -113,6 +114,9 @@ MINI_DUR = 20.0  # plan duration of a mini-step (s)
 # step answer is far shorter, and a long escalation costs and waits less
 STEP_MAX_TOKENS = 8000
 START_MAX_TOKENS = 12000  # header (whole plan) + step 1
+REPRISE_MAX_TOKENS = 2000  # Q5: the take-up alone (1 or 2 beats)
+# Q4, Q5: problems let through (signalled) at the last attempt, never a refusal there
+LET_THROUGH = ("one_op", "strike", "choice_given")
 FIRST_WAIT_S = 90.0  # C4: a /suite asked while step 1 is still written waits this long for it
 
 
@@ -175,6 +179,10 @@ class Written:
     task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
     rev: int = 0  # R2: the plan revision it was written for (`FilSession.plan_rev`)
     flux: Flux | None = None  # F1: its beats sent as they are written (None: whole only)
+    # Q5: a step taken up after a wrong answer: the step prepared before it (never thrown
+    # away, the take-up is added at its head) and whether a later take-up replaced this one
+    base: asyncio.Task | None = None
+    superseded: bool = False
 
 
 @dataclass
@@ -724,7 +732,20 @@ class FilGenerator:
                     # mended by the code (the result boxed), never a failed lesson
                     strict = attempt < repairs and spec is self.spec and not session.mock
                     if report.ok and not short and not lost_figure:
-                        short = situation_error(header, session.steps, report.step, strict)
+                        # Q5 (point 7): refused on the first answer only; at a repair, the
+                        # schema missing is a signal (a 2nd refusal led to escalations)
+                        short = situation_error(
+                            header, session.steps, report.step, strict and attempt == 0
+                        )
+                        if not short and strict and attempt > 0:
+                            missing = situation_error(header, session.steps, report.step, True)
+                            if missing:
+                                log.warning(
+                                    "lesson %s step %s: signalled (%s)",
+                                    session.id,
+                                    expect,
+                                    missing.split(":")[0],
+                                )
                     if report.ok and not short and header.mode == "exercise" and not session.mock:
                         short = structure.result_error(
                             header.plan, session.request.statement, report.step
@@ -742,6 +763,16 @@ class FilGenerator:
                         short = question_error(
                             header.plan, session.steps, report.step, every=session.mock
                         )
+                        if not short and report.step.question is not None:
+                            # Q5 (point 1): typical errors carried by the question (asked by
+                            # the prompt, completed by the code): signalled, never refused (a
+                            # refusal costs a call and delays the step)
+                            if mistakes.missing_errors(report.step.question):
+                                log.warning(
+                                    "lesson %s step %s: signalled (question_errors)",
+                                    session.id,
+                                    expect,
+                                )
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         kind = "question" if short.startswith("question_") else "length"
                         report.errors.append(Problem(kind, expect, "", (), short))
@@ -782,6 +813,11 @@ class FilGenerator:
                         signals = [*montrer.step_warnings(report.step), objet]
                         for warning in [*report.warnings, *filter(None, signals)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
+                        # Q5 (point 6): the tolerance covers the rounding, never an error
+                        report.step, tol_line = tolerance.fitted(report.step, header)
+                        if tol_line:
+                            log.info("lesson %s step %s: %s", session.id, expect, tol_line)
+                            report.fixes.append((expect, "question", tol_line))
                         dropped = ghosts + (kept.lines() if kept is not None else []) + p3_lines
                         for line in dropped:  # R5: never a silent removal
                             log.warning("lesson %s step %s: dropped %s", session.id, expect, line)
@@ -924,14 +960,33 @@ class FilGenerator:
         if not found:
             return report, []
         lines: list[str] = []
-        if last and any(p.type in ("one_op", "strike") for p in found):
+        if last and any(p.type == "repeat" for p in found):
+            # Q5 (point 7): a beat said twice is cut by the code, else let through and
+            # signalled: never a refusal (it led to the escalations of step 1's repairs)
+            repeats = [p for p in found if p.type == "repeat"]
+            found = [p for p in found if p.type != "repeat"]
+            raw, cut_repeats = await self._without_repeats(session, header, raw, repeats)
+            lines += cut_repeats
+            if not found:
+                again = await asyncio.to_thread(validate_step, raw, header, session.steps)
+                if again.ok:
+                    return again, lines
+                report.errors += again.errors
+                report.ok = False
+                return report, []
+        if last and any(p.type in LET_THROUGH for p in found):
             # Q4: one operation away: let through and signalled (never cut: a datum would go);
-            # a `strike` on a right sentence: the strike left out by the code
-            lines = [f"signalé (one_op) : {p.msg[:160]}" for p in found if p.type == "one_op"]
+            # a `strike` on a right sentence: the strike left out by the code; Q5: a right
+            # choice that repeats the question's word, signalled
+            lines += [
+                f"signalé ({p.type}) : {p.msg[:160]}"
+                for p in found
+                if p.type in ("one_op", "choice_given")
+            ]
             if any(p.type == "strike" for p in found):
                 raw = controls.without_strikes(raw, found)
                 lines.append("strike retiré (sur un texte qui n'est pas l'erreur)")
-            found = [p for p in found if p.type not in ("one_op", "strike")]
+            found = [p for p in found if p.type not in LET_THROUGH]
             again = await asyncio.to_thread(validate_step, raw, header, session.steps)
             if not again.ok:
                 report.errors += again.errors
@@ -956,7 +1011,7 @@ class FilGenerator:
                     if again.ok
                     else []
                 )
-                if again.ok and not [p for p in left if p.type not in ("one_op", "strike")]:
+                if again.ok and not [p for p in left if p.type not in (*LET_THROUGH, "repeat")]:
                     if short_step_error(again.step) == "" and (
                         session.mode != "interactif"
                         or not question_error(
@@ -969,6 +1024,21 @@ class FilGenerator:
         report.errors += found
         report.ok = False
         return report, []
+
+    async def _without_repeats(
+        self, session: FilSession, header: Header, raw: dict, repeats: list[Problem]
+    ) -> tuple[dict, list[str]]:
+        """Q5 (point 7): the beats said twice cut by the code when the step stays valid; else
+        the step unchanged and the repeat signalled (never refused)."""
+        done = controls.cut(raw, repeats)
+        if done is not None:
+            step, cut_lines, whole = done
+            if whole:
+                leave_out(step, whole)
+            again = await asyncio.to_thread(validate_step, step, header, session.steps)
+            if again.ok and short_step_error(again.step) == "":
+                return step, [f"sentence cut (repeat): {t!r}" for t in cut_lines]
+        return raw, [f"signalé (repeated_beat) : {p.msg[:160]}" for p in repeats[:2]]
 
     async def _boxed(
         self, session: FilSession, header: Header, report: Any, error: str
@@ -1659,6 +1729,152 @@ class FilGenerator:
         user = LLMMessage("user", fil_next_message(session, after, expect))
         return await self._next(session, after, user, expect, flux)
 
+    # --- Q5: the take-up of a wrong answer, added at the head of the prepared step ----------
+
+    @staticmethod
+    def _takes_up(session: FilSession, after: str, old: Written, signature: tuple) -> bool:
+        """Q5 (point 2): what changed since the step after `after` was prepared is only wrong
+        answers at `after` (a question of its own): that step is kept, a take-up added."""
+        if old.rev != session.plan_rev or old.signature == signature:
+            return False
+        base = old.base or old.task
+        if base.done() and (base.cancelled() or base.exception() is not None):
+            return False
+        asked = session.find_step(after)
+        if asked is None or asked.question is None or session.mock:
+            return False
+
+        def kept(sig: tuple) -> tuple:
+            return tuple(x for x in sig if ":faux:" not in x)
+
+        if kept(old.signature) != kept(signature):
+            return False
+        new = list(signature)
+        for x in old.signature:
+            if x in new:
+                new.remove(x)
+        return bool(new) and all(x.startswith(f"{after}:faux:") for x in new)
+
+    async def _remediated(self, session: FilSession, after: str, expect: str, base):
+        """Q5 (point 2): the step prepared (`base`, awaited, never written again) with the
+        take-up of the wrong answers at `after` at its head (1 or 2 beats); the step as it
+        was when no take-up can be written. Same result as `_next`."""
+        step, header, user, text = await asyncio.shield(base)
+        asked = session.find_step(after)
+        here = [e for e in session.events if e.step == after]
+        if asked is None or asked.question is None or not any(wrong(e) for e in here):
+            return step, header, user, text
+        with on_pages(session.pages, session.anchors):
+            combined = await self._take_up(session, after, expect, step, header, user, text)
+        if combined is None:
+            return step, header, user, text
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = {}
+        data = data if isinstance(data, dict) else {}
+        data["step"] = _dump(combined)
+        return combined, header, user, compact(data)
+
+    async def _take_up(
+        self,
+        session: FilSession,
+        after: str,
+        expect: str,
+        step: Step,
+        header: Header,
+        user: LLMMessage,
+        text: str,
+    ) -> Step | None:
+        """The take-up asked (one repair), checked, put at the head of `step`; None when it
+        cannot be written (the step is played as prepared)."""
+        from app.generation import reprise
+
+        asked = session.find_step(after)
+        assert asked is not None and asked.question is not None
+        question = asked.question
+        here = [e for e in session.events if e.step == after]
+        bad = [e for e in here if wrong(e)]
+        given = bad[-1].text if bad else ""
+        prepared = _dump(step)
+        spec = self.spec
+        llm: LimitedLLM = self.llm_for(spec)
+        convo = [
+            *session.turns,
+            user,
+            LLMMessage("assistant", text),
+            LLMMessage("user", reprise_message(question, after, expect, here)),
+        ]
+        beats: list[dict] = []
+        for attempt in range(2):
+            name = f"{expect}:remediation" + (f"_{attempt}" if attempt else "")
+            try:
+                request = self._request(
+                    spec, convo, forced=False, cap=REPRISE_MAX_TOKENS, session=session
+                )
+                response = await llm.complete(request)
+            except ProviderError as err:
+                await self._log(session, spec, name, expect, None, "erreur", reason=str(err))
+                break
+            try:
+                beats = reprise.read(response.text)
+            except (ExtractError, ValueError) as err:
+                found = [Problem("schema", expect, "", (), f"unreadable: {err}")]
+                await self._log(session, spec, name, expect, response, "illisible", found)
+                convo += [
+                    LLMMessage("assistant", response.text or "{}"),
+                    LLMMessage("user", reprise.message(found)),
+                ]
+                continue
+            combined, found = await self._joined(session, header, prepared, beats, question, given)
+            outcome = "valide" if combined is not None else "invalide"
+            await self._log(session, spec, name, expect, response, outcome, found)
+            if combined is not None:
+                return combined
+            convo += [
+                LLMMessage("assistant", response.text),
+                LLMMessage("user", reprise.message(found)),
+            ]
+        if not beats:
+            return None
+        # the last resort: said only, the answer quoted by the code
+        spoken = reprise.said_only(beats, question, given)
+        if not spoken:
+            return None
+        combined, found = await self._joined(session, header, prepared, spoken, question, given)
+        if combined is None:
+            log.warning("lesson %s step %s: take-up left out (%s)", session.id, expect, found[:2])
+        else:
+            log.warning("lesson %s step %s: take-up said only (code)", session.id, expect)
+        return combined
+
+    async def _joined(
+        self,
+        session: FilSession,
+        header: Header,
+        prepared: dict,
+        beats: list[dict],
+        question: Any,
+        given: str,
+    ) -> tuple[Step | None, list[Problem]]:
+        """The prepared step with `beats` at its head, validated, the take-up checked and the
+        prepared step whole behind it; (None, the problems) otherwise."""
+        from app.generation import reprise
+
+        beats = beats[: reprise.BEATS_MAX + 1]
+        raw = copy.deepcopy(prepared)
+        raw["beats"] = [*copy.deepcopy(beats), *raw.get("beats", [])]
+        report = await asyncio.to_thread(validate_step, raw, header, session.steps)
+        if not report.ok:
+            return None, list(report.errors)
+        combined = _dump(report.step)
+        found = reprise.problems(beats, combined, question, given)
+        kept = reprise.kept_problems(prepared, combined, len(beats))
+        found += [Problem("reprise", str(raw.get("id")), "", (), f"kept: {k}") for k in kept]
+        if found:
+            return None, found
+        return report.step, []
+
     async def next_step(
         self,
         session: FilSession,
@@ -1700,6 +1916,19 @@ class FilGenerator:
         signature = (*matters(events), *(f"absent:{a}" for a in session.absent))
         old = session.written.get(after)
         rewritten = False
+        if old is not None and self._takes_up(session, after, old, signature):
+            # Q5 (point 2): a wrong answer at `after` only: the prepared step is kept whole,
+            # the take-up written alone and added at its head (never a step written again)
+            base = old.base or old.task
+            if old.base is not None:
+                old.superseded = True
+                old.task.cancel()
+            else:
+                old.superseded = True
+            task = asyncio.create_task(self._remediated(session, after, nxt.id, base))
+            session.written[after] = Written(signature, task, session.plan_rev, None, base)
+            rewritten = True
+            old = session.written[after]
         # C3: written for an older plan revision: never played, written again for this one
         if old is not None and (old.signature != signature or old.rev != session.plan_rev):
             old.task.cancel()
@@ -1741,16 +1970,22 @@ class FilGenerator:
                 return {"type": "stale"}
             raise
         except FilError as err:
+            if old.superseded:  # Q5: the later call (the take-up) reports it
+                return {"type": "stale"}
             session.written.pop(after, None)
             return {"type": "error", "reason": str(err)}
         except Exception:
             # S13z: any other failure (provider, bug): the failed task is not kept, so that
             # the next call writes the step again instead of failing on the same task
+            if old.superseded:
+                return {"type": "stale"}
             session.written.pop(after, None)
             raise
         finally:
             if unlisten is not None:
                 unlisten()
+        if old.superseded:  # Q5: a later call takes it up (the take-up added): out of date
+            return {"type": "stale"}
         step = _with_result(session, after, step)
         return {
             "type": "step",
@@ -2983,10 +3218,12 @@ def wrong_answered(session: FilSession, after: str) -> bool:
     return last.correct is False or (last.correct is None and last.verdict == "faux")
 
 
-def correction_beat(question: Any, after: str) -> dict:
+def correction_beat(question: Any, after: str, explain: bool = True) -> dict:
     """R9 (feedback 59): after a wrong answer, the next step starts by writing the question
     again (its « À toi » box went away with the step) and the right answer under it, with one
-    sentence of explanation said. Written by the code, no call."""
+    sentence of explanation said. Written by the code, no call. Q5: `explain` false when the
+    step holds the take-up of the error (it says why, from the student's own answer: the
+    solution's first sentence often refutes another error)."""
     written, said = correct_answer(question)
     ask = re.sub(r"\s+", " ", question.ask).strip()
     lines = [
@@ -2994,7 +3231,7 @@ def correction_beat(question: Any, after: str) -> dict:
         {"do": "draw", "el": {"type": "text", "id": f"res_{after}", "text": written}},
     ]
     first = f"La bonne réponse, c'était {said}." if said else "Voici la bonne réponse."
-    why = _explanation(question)
+    why = _explanation(question) if explain else ""
     say = f"{first} {why}".strip() if why and why not in first else first
     return {"say": say[:300], "do": lines}
 
@@ -3019,22 +3256,85 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     final = final and after in structure.final_steps(head.plan, request.statement)
     final = final or after in practice_finals(session)  # X1: the practice's result boxed
     box = [{"do": "box", "id": el_id}] if final else []
+    taken_up = _taken_up(step)
     if wrong_answered(session, after):
         # R9 (feedback 59): a wrong answer is corrected on the board before going on
-        fixed = correction_beat(question, after)
+        fixed = correction_beat(question, after, explain=not taken_up)
         fixed["do"] = [*fixed["do"], *box]
         beat = type(step.beats[0]).model_validate(fixed)
         return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
     if question.answer.type not in ("number", "choice"):
         return step
-    right = any(e.step == after and e.kind == "reponse" and e.correct for e in session.events)
-    shown = any(e.step == after and e.kind == "solution" for e in session.events)
+    here = [e for e in session.events if e.step == after]
+    right = any(e.kind == "reponse" and e.correct for e in here)
+    shown = any(e.kind == "solution" for e in here)
     if not right or shown:
         return step
+    answers = [e for e in here if e.kind == "reponse"]
+    first_time = (
+        bool(answers)
+        and bool(answers[0].correct)
+        and not any(e.kind in ("indice", "ne_sais_pas") for e in here)
+    )
+    # Q5 (point 5): a short validation; the result written only when nothing shows it yet
+    # (never copied under a result the step writes, never a method chosen in a QCM)
+    method = getattr(question, "genre", None) == "methode"
+    if method or _result_written(question, step):
+        say = FIRST_SAY if first_time else HELPED_SAY
+        beat = type(step.beats[0]).model_validate({"say": say})
+        return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
     el = result_element(question, el_id)
     say = RESULT_SAY if question.answer.type == "number" else CHOICE_SAY
+    if first_time:
+        say = FIRST_RESULT_SAY if question.answer.type == "number" else FIRST_CHOICE_SAY
     beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}, *box]})
     return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
+
+
+# Q5 (point 5): right first time, a short validation (and the result when nothing shows it)
+FIRST_SAY = "Du premier coup, c'est ça."
+HELPED_SAY = "C'est bien ça."
+FIRST_RESULT_SAY = "Du premier coup ! J'écris le résultat."
+FIRST_CHOICE_SAY = "Du premier coup ! J'écris la réponse."
+
+
+def _taken_up(step: Step) -> bool:
+    """Q5: the step starts with a take-up of the error (its elements `rp_…`, or its first
+    sentence quoting the answer)."""
+    head = _dump(step.beats[0]) if step.beats else {}
+    text = json.dumps(head, ensure_ascii=False)
+    return '"rp_' in text or "tu as répondu" in text.casefold()
+
+
+def _result_written(question: Any, step: Step) -> bool:
+    """Q5 (point 5): the step already writes the result of `question` (its value's digits, or
+    the words of the right choice) in its first beats: the code copies nothing under it."""
+    if question.answer.type == "number":
+        wants = {
+            re.sub(r"\D", "", _number_fr(v)) for v in (_rounded(question), question.answer.value)
+        }
+        wants -= {""}
+        if not wants:
+            return False
+    else:
+        choice = (question.choices or [""])[question.answer.index]
+        want_words = controls.keywords(re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice))
+        if not want_words:
+            return False
+    for beat in step.beats[:2]:
+        for act in beat.do:
+            el = getattr(act, "el", None)
+            if getattr(act, "do", "") != "draw" or el is None:
+                continue
+            text = getattr(el, "text", None) or getattr(el, "tex", None)
+            if not isinstance(text, str):
+                continue
+            if question.answer.type == "number":
+                if _digits(text) in wants:
+                    return True
+            elif want_words <= controls.keywords(text):
+                return True
+    return False
 
 
 def _kept(session: FilSession, after: str, step: Step) -> Step:
@@ -3045,7 +3345,8 @@ def _kept(session: FilSession, after: str, step: Step) -> Step:
         _, header, user, text = written.task.result()
         done = asyncio.get_running_loop().create_future()
         done.set_result((step, header, user, text))
-        session.written[after] = Written(written.signature, done, written.rev)
+        # Q5: the step prepared before a take-up stays its base (a later wrong answer)
+        session.written[after] = Written(written.signature, done, written.rev, None, written.base)
     return step
 
 

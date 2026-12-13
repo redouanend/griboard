@@ -1070,6 +1070,40 @@ def read_genre(value):
     return key if key in GENRES else None
 
 
+ERRORS_MAX = 3  # Q5: typical errors carried by a question
+
+
+class TypicalError(_Model):
+    """Q5 (DECISIONS 13/12 1 h 50, point 1): a typical wrong answer to a question: the answer
+    or its form (`reponse`: a value, a choice, an expression), its cause in one sentence, the
+    way to take it up in one sentence. Recognised by the code in the student's answer."""
+
+    reponse: _text(120)
+    cause: Annotated[str, StringConstraints(max_length=200)] = ""
+    reprise: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+def _errors_read(value):
+    """Typical errors read without ever failing: each entry with a `reponse` text kept (texts
+    cut to their length), the others dropped, 3 at most."""
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        if isinstance(item, TypicalError):
+            out.append(item)
+            continue
+        if not isinstance(item, dict) or not isinstance(item.get("reponse"), str | int | float):
+            continue
+        reponse = str(item["reponse"]).strip()[:120]
+        if not reponse:
+            continue
+        cause = item.get("cause") if isinstance(item.get("cause"), str) else ""
+        reprise = item.get("reprise") if isinstance(item.get("reprise"), str) else ""
+        out.append(TypicalError(reponse=reponse, cause=cause[:200], reprise=reprise[:200]))
+    return out[:ERRORS_MAX]
+
+
 class Question(_Model):
     ask: _text(300)
     at: Place | None = None  # none: next block of the text column (cahier)
@@ -1080,6 +1114,14 @@ class Question(_Model):
     # R7: the kind of a short question of the « Je participe » mode (predict what comes next,
     # a small calculation, a quick 3-choice MCQ, complete the board); absent: found by the code
     genre: Genre | None = None
+    # Q5: 2 or 3 typical errors (the distractors of a QCM, the error struck by the solution);
+    # unreadable entries dropped, never a refused step
+    erreurs: list[TypicalError] = Field(default_factory=list, max_length=ERRORS_MAX)
+
+    @field_validator("erreurs", mode="before")
+    @classmethod
+    def _errors_never_fail(cls, value):
+        return _errors_read(value)
 
     @field_validator("genre", mode="before")
     @classmethod
