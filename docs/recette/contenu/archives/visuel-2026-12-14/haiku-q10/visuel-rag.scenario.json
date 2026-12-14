@@ -1,0 +1,844 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Comment fonctionne un RAG (retrieval-augmented generation) ?",
+  "mode": "notion",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Pourquoi un modèle a besoin de documents externes",
+   "Découper les documents en morceaux (chunks)",
+   "Transformer texte en vecteurs (embeddings) et chercher par similarité",
+   "Assembler la question et les passages trouvés pour le modèle",
+   "Lire la réponse finale et ce qu'elle cite"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème : un modèle qui ne sait pas tout",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2",
+    "title": "Découper les documents en morceaux",
+    "kind": "explain",
+    "dur": 40.0,
+    "objet": "nouveau:schema"
+   },
+   {
+    "id": "s3",
+    "title": "Chercher les morceaux pertinents",
+    "kind": "explain",
+    "dur": 45.0
+   },
+   {
+    "id": "s3_a",
+    "title": "À toi : Chercher les morceaux pertinents",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s4",
+    "title": "Donner la question et les passages au modèle",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "La réponse et ses sources",
+    "kind": "question",
+    "dur": 30.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 20.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Idée du RAG : avant de répondre, on va chercher dans nos documents les passages utiles, puis on les donne au modèle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idee",
+        "text": "**Idée** : chercher d'abord, répondre ensuite."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_idee",
+       "text": "chercher d'abord"
+      }
+     ]
+    },
+    {
+     "say": "Idée du RAG : avant de répondre, on va chercher dans nos documents les passages utiles, puis on les donne au modèle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_idee",
+        "w": 560.0,
+        "h": 420.0,
+        "with": "t_idee",
+        "large": false,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "robot",
+        "items": [
+         {
+          "width": 2.5,
+          "dash": false,
+          "x1": 0.0,
+          "y1": -104.0,
+          "x2": 0.0,
+          "y2": -92.0,
+          "type": "line",
+          "id": "robot__1"
+         },
+         {
+          "width": 2.0,
+          "dash": false,
+          "fill": "#E25A4E",
+          "fill_opacity": 1.0,
+          "type": "circle",
+          "id": "robot__2",
+          "cx": 0.0,
+          "cy": -106.0,
+          "r": 4.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#AEB8C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "robot__3",
+          "x": -20.0,
+          "y": -92.0,
+          "w": 40.0,
+          "h": 30.0,
+          "rx": 6.0
+         },
+         {
+          "width": 2.0,
+          "dash": false,
+          "fill": "#9ED0F5",
+          "fill_opacity": 1.0,
+          "type": "circle",
+          "id": "robot__4",
+          "cx": -8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "dash": false,
+          "fill": "#9ED0F5",
+          "fill_opacity": 1.0,
+          "type": "circle",
+          "id": "robot__5",
+          "cx": 8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "dash": false,
+          "x1": -8.0,
+          "y1": -69.0,
+          "x2": 8.0,
+          "y2": -69.0,
+          "type": "line",
+          "id": "robot__6"
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#AEB8C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "robot__7",
+          "x": -18.0,
+          "y": -58.0,
+          "w": 36.0,
+          "h": 34.0,
+          "rx": 4.0
+         },
+         {
+          "width": 1.5,
+          "dash": false,
+          "fill": "#DCEBF5",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "robot__8",
+          "x": -8.0,
+          "y": -50.0,
+          "w": 16.0,
+          "h": 10.0,
+          "rx": 2.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill_opacity": 1.0,
+          "type": "polygon",
+          "id": "robot__9",
+          "points": [
+           [
+            -18.0,
+            -52.0
+           ],
+           [
+            -30.0,
+            -40.0
+           ],
+           [
+            -30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill_opacity": 1.0,
+          "type": "polygon",
+          "id": "robot__10",
+          "points": [
+           [
+            18.0,
+            -52.0
+           ],
+           [
+            30.0,
+            -40.0
+           ],
+           [
+            30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "x1": -9.0,
+          "y1": -24.0,
+          "x2": -9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__11"
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "x1": 9.0,
+          "y1": -24.0,
+          "x2": 9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__12"
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "x1": -15.0,
+          "y1": 0.0,
+          "x2": -5.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__13"
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "x1": 5.0,
+          "y1": 0.0,
+          "x2": 15.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__14"
+         }
+        ],
+        "dx": 200.0,
+        "dy": 380.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "anchors": {
+         "feet": [
+          200.0,
+          380.0
+         ],
+         "head": [
+          200.0,
+          303.0
+         ],
+         "head_top": [
+          200.0,
+          270.0
+         ],
+         "hand": [
+          230.0,
+          352.0
+         ],
+         "hand_left": [
+          170.0,
+          352.0
+         ],
+         "chest": [
+          200.0,
+          335.0
+         ]
+        },
+        "in": "f_idee",
+        "sym": "robot"
+       },
+       "fade": true
+      }
+     ]
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le schéma se lit de gauche à droite.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Découper les documents en morceaux",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_schema",
+        "text": "**Découpage** : document → morceaux (chunks).",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_schema",
+       "text": "morceaux (chunks)",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Pourquoi découper ? Si l'on cherche dans un livre entier, on récupère trop de texte inutile. Un morceau court répond à une seule idée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_pourquoi",
+        "text": "Pourquoi : un morceau court = une seule idée.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, chaque morceau passe dans un modèle d'embedding, qui le transforme en une liste de nombres.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "t_pourquoi",
+       "text": "une seule idée",
+       "nth": 1
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_sens",
+        "text": "Sens proche → vecteurs proches.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Voyons maintenant comment, pour une question donnée, on retrouve les morceaux pertinents : c'est l'étape Chercher les morceaux pertinents.",
+     "do": []
+    }
+   ],
+   "overlaps": [],
+   "word": {
+    "term": "chunk",
+    "definition": "Petit morceau d'un document, de quelques phrases seulement."
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Prenons une vraie question : quelle est la politique de remboursement ? Le retriever compare cette question à chaque morceau, par le sens.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "schema",
+        "w": 560.0,
+        "h": 200.0,
+        "with": "t_sens",
+        "large": false,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "schema",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#EAF2F8",
+        "fill_opacity": 1.0,
+        "type": "rect",
+        "id": "b_q",
+        "x": 20.0,
+        "y": 90.0,
+        "w": 140.0,
+        "h": 50.0,
+        "rx": 6.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "schema",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#EAF2F8",
+        "fill_opacity": 1.0,
+        "type": "rect",
+        "id": "b_c",
+        "x": 210.0,
+        "y": 90.0,
+        "w": 140.0,
+        "h": 50.0,
+        "rx": 6.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "in": "schema",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#E9F7EF",
+        "fill_opacity": 1.0,
+        "type": "rect",
+        "id": "b_r",
+        "x": 400.0,
+        "y": 90.0,
+        "w": 140.0,
+        "h": 50.0,
+        "rx": 6.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "schema",
+        "width": 3.0,
+        "dash": false,
+        "x1": 160.0,
+        "y1": 115.0,
+        "x2": 210.0,
+        "y2": 115.0,
+        "type": "arrow",
+        "id": "a_qc",
+        "head": "end",
+        "style": "plain"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "schema",
+        "width": 3.0,
+        "dash": false,
+        "x1": 350.0,
+        "y1": 115.0,
+        "x2": 400.0,
+        "y2": 115.0,
+        "type": "arrow",
+        "id": "a_cr",
+        "head": "end",
+        "style": "plain"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "schema",
+        "checks": [],
+        "type": "text",
+        "id": "l_q",
+        "text": "Question",
+        "at": {
+         "center": [
+          90.0,
+          172.9
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "schema",
+        "checks": [],
+        "type": "text",
+        "id": "l_c",
+        "text": "Morceaux (chunks)",
+        "at": {
+         "center": [
+          280.0,
+          172.9
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "schema",
+        "checks": [],
+        "type": "text",
+        "id": "q_txt",
+        "text": "politique de remboursement ?",
+        "at": {
+         "center": [
+          190.6,
+          53.4
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_q",
+        "text": "Question : politique de remboursement ?",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Chaque morceau reçoit un score de similarité : plus le sens est proche, plus le score est haut.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_scores",
+        "text": "Scores : A 0,91 · B 0,22 · C 0,35",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le score de A est le plus haut : c'est le morceau sur les retours, qui répond à la question.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_scores",
+       "text": "A 0,91",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "On garde les deux meilleurs, A et C : la question et ces deux passages partent ensuite au modèle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "schema",
+        "checks": [],
+        "type": "text",
+        "id": "pick_ac",
+        "text": "A, C",
+        "at": {
+         "near": "b_r",
+         "side": "above",
+         "gap": 10.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Ces passages sont les candidats retenus. Il reste à voir comment le retriever calcule ces scores, c'est l'étape Chercher les morceaux pertinents.",
+     "do": []
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "a_qc",
+      "b_q"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_qc",
+      "b_c"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_cr",
+      "b_c"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_cr",
+      "b_r"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ],
+   "word": {
+    "term": "similarité",
+    "definition": "Mesure de la proximité de sens entre deux textes."
+   }
+  },
+  {
+   "id": "s3_a",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Le schéma a déjà la question, les morceaux et la flèche qui les relie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "schema",
+        "checks": [],
+        "type": "text",
+        "id": "t_vec",
+        "text": "vecteur",
+        "at": {
+         "center": [
+          460.1,
+          171.1
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "a_qc",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Chaque morceau et la question ont été transformés en vecteurs, c'est-à-dire en listes de nombres.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "t_vec",
+       "text": "vecteur",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Un score est un nombre qui dit à quel point deux textes se ressemblent.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour choisir les morceaux, le retriever compare quoi ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "les mots exacts communs",
+     "le sens, via la proximité des vecteurs",
+     "la longueur des morceaux"
+    ],
+    "hints": [
+     "Pense aux vecteurs : deux textes au sens proche ont des vecteurs proches."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser aux mots exacts communs. Mais « rembourser » et « rendre l'argent » n'ont aucun mot commun, et pourtant ils disent la même chose.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err",
+         "text": "Mots exacts communs ?",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "C'est donc la proximité des vecteurs, c'est-à-dire du sens, qui compte. Maintenant on connaît le choix des morceaux : passons à donner la question et les passages au modèle.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_bonne",
+         "text": "Proximité des vecteurs = proximité du sens.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "mark",
+        "id": "t_bonne",
+        "text": "Proximité des vecteurs",
+        "nth": 1
+       },
+       {
+        "do": "tick",
+        "id": "t_bonne",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "les mots exacts communs",
+      "cause": "on croit que seuls les mots identiques comptent",
+      "reprise": "deux textes peuvent dire la même chose avec d'autres mots"
+     },
+     {
+      "reponse": "la longueur des morceaux",
+      "cause": "on confond la taille du texte avec son contenu",
+      "reprise": "un long morceau peut ne rien dire de la question"
+     }
+    ]
+   },
+   "overlaps": []
+  }
+ ]
+}

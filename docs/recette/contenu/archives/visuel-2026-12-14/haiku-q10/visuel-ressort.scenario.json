@@ -1,0 +1,1065 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "L'oscillateur amorti : masse, ressort et frottement",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Identifier les forces : ressort, frottement, poids",
+   "Écrire l'équation du mouvement avec la 2e loi de Newton",
+   "Reconnaître le régime amorti et la forme de x(t)"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le système et ses forces",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Mise en équation",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s3",
+    "title": "Le régime amorti",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "Forme de la courbe x(t)",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "s",
+    "init": 0.0,
+    "min": 0.0,
+    "max": 10.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "m",
+    "value": 0.2,
+    "unit": "kg"
+   },
+   {
+    "name": "k",
+    "value": 20.0,
+    "unit": "N/m"
+   }
+  ],
+  "defs": [
+   {
+    "name": "x",
+    "expr": "0.1 * exp(-0.5 * t) * cos(3 * t)",
+    "unit": "m"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une masse est accrochée à un ressort horizontal, et une force de frottement freine son mouvement. On cherche comment elle oscille.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le système"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Masse $m = 0{,}2$ kg, ressort $k = 20$ N/m, frottement visqueux."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 900.0,
+        "h": 320.0,
+        "large": true
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "fill": "#7F8C8D",
+        "type": "rect",
+        "id": "mur",
+        "x": 40.0,
+        "y": 80.0,
+        "w": 20.0,
+        "h": 160.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "scene",
+        "fill": "#AED6F1",
+        "type": "rect",
+        "id": "masse",
+        "x": 300.0,
+        "y": 120.0,
+        "w": 80.0,
+        "h": 80.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Trois forces agissent : le ressort, qui tire la masse vers sa position d'équilibre, le frottement, qui s'oppose à la vitesse, et le poids, compensé par la réaction du support.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "x1": 300.0,
+        "y1": 160.0,
+        "x2": 240.0,
+        "y2": 160.0,
+        "type": "arrow",
+        "id": "f_ress",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "l_ress",
+        "text": "$F_{\\text{ress}}$",
+        "at": {
+         "near": "f_ress",
+         "side": "left",
+         "gap": 16.0,
+         "box": null
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "x1": 380.0,
+        "y1": 160.0,
+        "x2": 420.0,
+        "y2": 160.0,
+        "type": "arrow",
+        "id": "f_frot",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "l_frot",
+        "text": "$f$",
+        "at": {
+         "near": "f_frot",
+         "side": "above"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "word": {
+    "term": "Frottement visqueux",
+    "definition": "Force proportionnelle à la vitesse, qui freine le mouvement."
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Le ressort tire la masse vers sa position d'équilibre, pendant que le frottement la freine. On veut une relation qui lie ces forces au mouvement.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Quelle démarche ?"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 340.0,
+        "y1": 100.0,
+        "x2": 340.0,
+        "y2": 260.0,
+        "type": "line",
+        "id": "eq_line"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "type": "text",
+        "id": "l_eq",
+        "text": "équilibre",
+        "at": {
+         "near": "eq_line",
+         "side": "above",
+         "gap": 28.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le point de repère est l'équilibre. On mesure le déplacement x à partir de ce point, vers la droite ou vers la gauche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "scene",
+        "x1": 340.0,
+        "y1": 250.0,
+        "x2": 380.0,
+        "y2": 250.0,
+        "type": "arrow",
+        "id": "x_arrow"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1976B0",
+        "in": "scene",
+        "type": "text",
+        "id": "l_x",
+        "text": "$x$",
+        "at": {
+         "near": "x_arrow",
+         "side": "below",
+         "gap": 10.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les forces ont un sens et une intensité, et la masse a une accélération. Il faut une démarche qui relie les deux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rappel",
+        "text": "Forces : ressort, frottement, poids. Mouvement : accélération."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour écrire l'équation du mouvement, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Énergie seule",
+     "Additionner les normes",
+     "2e loi : ΣF = m·a"
+    ],
+    "hints": [
+     "Cherche la démarche qui relie les forces à l'accélération."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à l'énergie seule. Mais elle ne donne pas l'accélération directement : c'est un bilan, pas une équation du mouvement.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "Énergie seule ? Pas d'accélération."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche : la deuxième loi de Newton. La somme des forces est égale à m fois l'accélération.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "f_newton",
+         "tex": "\\sum \\vec{F} = m\\,\\vec{a}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_newton"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Énergie seule",
+      "cause": "on pense que l'énergie suffit parce qu'elle parle aussi de ressort",
+      "reprise": "l'énergie ne donne pas l'accélération directement, la 2e loi de Newton oui"
+     },
+     {
+      "reponse": "Additionner les normes",
+      "cause": "on oublie que les forces ont un sens, gauche ou droite",
+      "reprise": "les forces se combinent avec leur signe, pas en valeur absolue"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "eq_line",
+      "masse"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "eq_line",
+      "x_arrow"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Appliquons la deuxième loi à la masse : le ressort tire avec moins k fois x, le frottement freine avec moins f fois la vitesse.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Mise en équation",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_eq1",
+        "tex": "m\\,\\ddot{x} = -k\\,x - f\\,\\dot{x}",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "On divise tout par m, pour garder l'accélération seule à gauche. Les deux coefficients deviennent des rapports.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_eq2",
+        "tex": "\\ddot{x} + \\frac{f}{m}\\,\\dot{x} + \\frac{k}{m}\\,x = 0",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le mouvement se lit aussi sur une courbe : à droite, le déplacement x en fonction du temps t.",
+     "do": []
+    },
+    {
+     "say": "Le rapport k sur m fixe la vitesse des oscillations, par la racine.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 10.0,
+       "dur": 8.0,
+       "ease": "linear"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_w0",
+        "tex": "\\omega_0 = \\sqrt{\\dfrac{k}{m}}",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut $\\omega_0$ en rad/s ?",
+    "answer": {
+     "type": "number",
+     "value": 10.0,
+     "tol": 0.0,
+     "unit": "rad/s",
+     "expr": "sqrt(k / m)"
+    },
+    "hints": [
+     "Ne prends pas k sur m tout seul : la pulsation a une racine carrée."
+    ],
+    "solution": [
+     {
+      "say": "Piège classique : on lit 100 rad/s, mais c'est k sur m, pas une pulsation. Il manque la racine.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_2",
+         "text": "100 rad/s : racine oubliée",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La racine de vingt sur zéro virgule deux donne dix rad par seconde. Reste à voir ce que le frottement change : c'est le régime amorti.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "sqrt(20/0.2)",
+           "value": 10.0
+          }
+         ],
+         "type": "math",
+         "id": "f_w0v",
+         "tex": "\\omega_0 = \\sqrt{\\frac{20}{0{,}2}} = \\sqrt{100} = 10\\ \\text{rad/s}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_w0v",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "100 rad/s",
+      "cause": "on oublie la racine carrée et on garde k sur m",
+      "reprise": "la pulsation est la racine carrée de k sur m"
+     },
+     {
+      "reponse": "0,1 rad/s",
+      "cause": "on inverse k et m",
+      "reprise": "k est au numérateur, m au dénominateur"
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\omega_0 = \\sqrt{\\frac{20}{0{,}2}} = \\sqrt{100} = 10\\ \\text{rad/s}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ici, le frottement est faible devant le ressort. On anime le temps et on regarde la masse bouger.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Le régime amorti"
+      },
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 10.0,
+       "dur": 8.0,
+       "ease": "linear"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "scene",
+        "type": "text",
+        "id": "t_x_live",
+        "text": "x = {{x:2}} m",
+        "at": {
+         "near": "masse",
+         "side": "right",
+         "gap": 48.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le frottement retire de l'énergie à chaque aller-retour. Il ne bloque pas le mouvement tout de suite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_regime",
+        "tex": "\\text{frottement faible} \\Rightarrow \\text{pseudo-périodique}",
+        "size": "s"
+       },
+       "fade": false
+      },
+      {
+       "do": "box",
+       "id": "f_regime"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec un frottement faible, la masse oscille-t-elle encore après son lâcher ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Oui, avec une amplitude qui diminue",
+     "Non, elle s'arrête net"
+    ],
+    "hints": [
+     "Pense à ce que le frottement retire à chaque aller-retour, et pas à ce qu'il fait d'un coup."
+    ],
+    "solution": [
+     {
+      "say": "Piège classique : on pense que le frottement arrête tout de suite la masse. Mais un frottement faible ne prend qu'une petite part d'énergie à chaque passage.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_3",
+         "text": "Arrêt immédiat ? Non.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne réponse : la masse oscille encore, avec une amplitude qui diminue peu à peu, comme sur la courbe x de t.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_ok_3",
+         "text": "Oui : l'amplitude diminue peu à peu.",
+         "size": "m",
+         "bold": true
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_ok_3"
+       }
+      ]
+     }
+    ],
+    "genre": "predire"
+   },
+   "word": {
+    "term": "Régime pseudo-périodique",
+    "definition": "Mouvement qui oscille avec une amplitude qui diminue peu à peu."
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Réponse :** Oui, avec une amplitude qui diminue"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Traçons maintenant la courbe de x en fonction de t, à droite de la scène. Le temps avance et la courbe se dessine avec la masse.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Forme de la courbe x(t)",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_courbe",
+        "text": "Courbe : déplacement $x$ en fonction du temps $t$.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_courbe",
+        "w": 586.0,
+        "h": 448.0,
+        "with": "t_courbe",
+        "large": false,
+        "fit": 0.955,
+        "shift": [
+         26.0,
+         35.0
+        ]
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "f_courbe",
+        "width": 2.0,
+        "dash": false,
+        "type": "axes",
+        "id": "ax",
+        "x": 60.0,
+        "y": 20.0,
+        "w": 460.0,
+        "h": 300.0,
+        "xr": [
+         0.0,
+         10.0
+        ],
+        "yr": [
+         -0.12,
+         0.12
+        ],
+        "xlabel": "t (s)",
+        "ylabel": "x (m)",
+        "ticks": true,
+        "grid": false
+       },
+       "fade": true
+      },
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 10.0,
+       "dur": 8.0,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "La masse s'éloigne et revient, et la courbe garde ces allers-retours. Son enveloppe, en pointillés, rétrécit à chaque passage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "role": "water",
+        "in": "f_courbe",
+        "width": 3.0,
+        "dash": false,
+        "type": "curve",
+        "id": "x_curve",
+        "on": "ax",
+        "fn": "0.1 * exp(-0.5 * x) * cos(3 * x)",
+        "var": "x",
+        "domain": [
+         0.0,
+         "t"
+        ]
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "f_courbe",
+        "type": "point",
+        "id": "x_dot",
+        "x": "t",
+        "y": "x",
+        "r": 5.0,
+        "on": "ax"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "f_courbe",
+        "width": 2.0,
+        "dash": true,
+        "type": "curve",
+        "id": "env",
+        "on": "ax",
+        "fn": "0.1 * exp(-0.5 * x)",
+        "var": "x",
+        "domain": [
+         0.0,
+         10.0
+        ]
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Piège classique : on imagine une droite qui descend, car la masse « ralentit ». Or la courbe oscille bien, et seule son amplitude baisse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_err_4",
+        "text": "Une droite ? Non, la courbe oscille.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "strike",
+       "ids": [
+        "t_err_4"
+       ]
+      }
+     ]
+    },
+    {
+     "say": "La bonne réponse : l'enveloppe est une exponentielle décroissante, et x de t égale A e puissance moins lambda t, fois cos de oméga t.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "role": "result",
+        "checks": [],
+        "type": "math",
+        "id": "f_env",
+        "tex": "x(t) = A\\,e^{-\\lambda t}\\cos(\\omega t)",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "box",
+       "id": "f_env",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle courbe borne les oscillations de $x(t)$ ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Une exponentielle décroissante",
+     "Une droite horizontale",
+     "Une droite qui descend"
+    ],
+    "hints": [
+     "Regarde les pointillés : leur hauteur change-t-elle avec le temps ?"
+    ],
+    "solution": [
+     {
+      "say": "Piège classique : une droite qui descend ne tient pas, la courbe oscille et ne fait pas une simple pente.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_4b",
+         "text": "Une droite qui descend ? Non.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4b"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne réponse : une exponentielle décroissante borne les oscillations, comme les pointillés le montrent.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "checks": [],
+         "type": "text",
+         "id": "t_ok_4",
+         "text": "Une exponentielle décroissante.",
+         "size": "m",
+         "bold": true,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_ok_4",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Une droite horizontale",
+      "cause": "on croit que la masse garde la même amplitude",
+      "reprise": "le frottement retire de l'énergie, donc l'amplitude diminue"
+     },
+     {
+      "reponse": "Une droite qui descend",
+      "cause": "on confond oscillation amortie et simple pente",
+      "reprise": "la courbe oscille, seule son enveloppe descend"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "ax",
+      "x_curve"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ax",
+      "env"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "x_curve",
+      "x_dot"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "env",
+      "x_curve"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "env",
+      "x_dot"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Exact, bien vu ! Je note la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s4",
+        "text": "**Réponse :** Une exponentielle décroissante"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pourquoi l'amplitude baisse-t-elle ? Le frottement prend un peu d'énergie à chaque aller-retour, donc chaque passage est un peu plus petit.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_intu",
+        "text": "Intuition : chaque aller-retour perd un peu d'énergie.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_intu",
+       "text": "perd un peu d'énergie"
+      }
+     ]
+    },
+    {
+     "say": "Retenez la méthode, pas seulement le résultat : elle sert pour un autre ressort ou un autre frottement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_retenir",
+        "text": "**À retenir** : forces → 2e loi $\\sum F = m\\,a$ → pulsation $\\omega_0$ → régime selon le frottement → enveloppe de $x(t)$.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "box",
+       "id": "t_retenir"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

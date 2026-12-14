@@ -1,0 +1,959 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "D'où vient la dérivée ? La sécante devient tangente",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Taux d'accroissement comme pente d'une sécante",
+   "Faire tendre h vers 0",
+   "Reconnaître la tangente et le nombre dérivé",
+   "Calculer f'(1) pour f(x) = x²"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Une courbe et deux points",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "La sécante qui se rapproche",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "À ton avis, que vaut la pente quand h → 0 ?",
+    "kind": "question",
+    "dur": 30.0
+   },
+   {
+    "id": "s4",
+    "title": "Calcul du taux d'accroissement",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "Le nombre dérivé f'(1)",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "h",
+    "init": 1.0,
+    "min": 0.01,
+    "max": 1.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 1.0
+   },
+   {
+    "name": "fa",
+    "value": 1.0
+   }
+  ],
+  "defs": [
+   {
+    "name": "x2",
+    "expr": "a + h"
+   },
+   {
+    "name": "taux",
+    "expr": "((a + h)^2 - a^2) / h"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Prenons la courbe de f(x) = x². On veut savoir à quelle vitesse elle monte au point d'abscisse 1.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Une courbe et deux points"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Courbe de $f(x) = x^2$, point d'abscisse $a = 1$."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fig",
+        "w": 560.0,
+        "h": 508.0,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         35.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "type": "axes",
+        "id": "ax",
+        "x": 40.0,
+        "y": 20.0,
+        "w": 480.0,
+        "h": 360.0,
+        "xr": [
+         -0.5,
+         3.0
+        ],
+        "yr": [
+         -0.5,
+         9.0
+        ],
+        "xlabel": "x",
+        "ylabel": "y"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fig",
+        "type": "curve",
+        "id": "cv",
+        "on": "ax",
+        "fn": "x^2",
+        "domain": [
+         -0.5,
+         2.8
+        ]
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Je place le point A d'abscisse 1, sur la courbe, puisque f(1) = 1.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "fig",
+        "type": "point",
+        "id": "a",
+        "x": 1.0,
+        "y": 1.0,
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "type": "text",
+        "id": "lbla",
+        "text": "A(1 ; 1)",
+        "at": {
+         "near": "a",
+         "side": "above",
+         "gap": 48.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un second point B, à une distance h après A, sur la même courbe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_h",
+        "text": "Point B d'abscisse $1 + h$, avec $h$ petit."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Regarde le point B, placé à une distance h après A, sur la même courbe. Sa hauteur vaut le carré de son abscisse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fig",
+        "type": "point",
+        "id": "pb",
+        "x": "x2",
+        "y": "x2^2",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "type": "text",
+        "id": "lblb",
+        "text": "B",
+        "at": {
+         "near": "pb",
+         "side": "above",
+         "gap": 30.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Relie A et B par une droite : elle coupe la courbe en deux points, c'est une sécante.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fig",
+        "width": 2.5,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "x2",
+        "y2": "x2^2",
+        "type": "line",
+        "id": "sec",
+        "on": "ax"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sur cette droite, la hauteur passe de 1 à (1 + h) au carré, et l'avance vaut h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_donnees",
+        "text": "**Données** : A(1 ; 1) et B(1 + h ; (1 + h)²)."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour la pente de cette sécante, on a donc deux points connus, il reste à choisir la démarche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pente",
+        "text": "**Cherché** : la pente de la sécante AB."
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_pente",
+       "text": "pente de la sécante AB"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver la pente de la sécante AB, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Montée divisée par avance",
+     "Moyenne des hauteurs",
+     "Produit des abscisses"
+    ],
+    "hints": [
+     "Une pente compare ce qui monte à ce qui avance."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à faire la moyenne des hauteurs de A et de B : ça ne donne pas la pente, car ce n'est pas une montée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "Moyenne des hauteurs de A et B"
+        }
+       }
+      ]
+     },
+     {
+      "say": "Ce n'est pas la bonne démarche : la pente est la montée divisée par l'avance. Voyons ensuite comment la sécante qui se rapproche donne la tangente.",
+      "do": [
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "m_meth",
+         "tex": "\\text{pente} = \\frac{f(B) - f(A)}{B - A}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "m_meth"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Moyenne des hauteurs",
+      "cause": "on confond la pente avec la hauteur moyenne des deux points",
+      "reprise": "une pente se mesure par la montée rapportée à l'avance, pas par une moyenne"
+     },
+     {
+      "reponse": "Produit des abscisses",
+      "cause": "on mélange les coordonnées avec une formule de produit",
+      "reprise": "la pente compare deux différences, pas deux nombres multipliés"
+     }
+    ]
+   },
+   "word": {
+    "term": "sécante",
+    "definition": "droite qui coupe une courbe en deux points"
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Je fixe h à 0,5 : le point B glisse sur la courbe, jusqu'à l'abscisse 1,5.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.5,
+       "dur": 2.0
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "type": "text",
+        "id": "h_lbl",
+        "text": "h = {{h:2}}",
+        "at": {
+         "near": "lblb",
+         "side": "above",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'avance, de A à B, vaut h : elle se lit sur l'axe des abscisses.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "fig",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "x2",
+        "y2": 1.0,
+        "type": "line",
+        "id": "adv",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "type": "text",
+        "id": "lbl_adv",
+        "text": "avance h",
+        "at": {
+         "near": "adv",
+         "side": "left",
+         "gap": 60.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La montée, c'est la hauteur de B moins celle de A : on la lit à la verticale.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "fig",
+        "width": 2.0,
+        "dash": true,
+        "x1": "x2",
+        "y1": 1.0,
+        "x2": "x2",
+        "y2": "x2^2",
+        "type": "line",
+        "id": "mont",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "fig",
+        "type": "text",
+        "id": "lbl_mont",
+        "text": "montée",
+        "at": {
+         "near": "mont",
+         "side": "right",
+         "gap": 10.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour la pente, on divise la montée par l'avance, comme dans la formule écrite au tableau.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rapport",
+        "text": "Pente = **montée** ÷ **avance**"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_rapport",
+       "text": "montée"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec h = 0,5, quelle est la pente de la sécante AB ?",
+    "answer": {
+     "type": "number",
+     "value": 2.5,
+     "tol": 0.03,
+     "expr": "((1 + 0.5)^2 - 1) / 0.5"
+    },
+    "hints": [
+     "Calcule d'abord la montée, puis divise-la par l'avance h = 0,5."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser seulement la hauteur de B par l'avance : 2,25 ÷ 0,5 = 4,5. Ce n'est pas juste, car il faut retrancher la hauteur de A.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_2",
+         "text": "Oubli : 2,25 ÷ 0,5 = 4,5"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La montée vaut 2,25 moins 1, soit 1,25. On divise par l'avance 0,5 : la pente vaut 2,5. Reste à savoir ce qui arrive à cette pente quand h devient de plus en plus petit : c'est la question suivante, « À ton avis, que vaut la pente quand h tend vers 0 ? ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 0.5)^2 - 1) / 0.5",
+           "value": 2.5
+          }
+         ],
+         "type": "math",
+         "id": "m_calc",
+         "tex": "\\frac{1{,}25}{0{,}5} = 2{,}5"
+        }
+       },
+       {
+        "do": "box",
+        "id": "m_calc"
+       },
+       {
+        "do": "tick",
+        "id": "m_calc"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "4,5",
+      "cause": "on divise la hauteur de B seule, sans retrancher celle de A",
+      "reprise": "la montée est la différence des hauteurs, B moins A"
+     },
+     {
+      "reponse": "0,83",
+      "cause": "on divise par 1 + h au lieu de h",
+      "reprise": "l'avance est seulement h, de A à B"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\frac{1{,}25}{0{,}5} = 2{,}5"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Reprends la sécante AB et fais glisser B vers A : h diminue, de 0,5 jusqu'à 0,1.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "lblb",
+        "lbl_mont"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig",
+        "checks": [],
+        "type": "text",
+        "id": "lblb2",
+        "text": "B",
+        "at": {
+         "near": "pb",
+         "side": "right",
+         "gap": 44.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.1,
+       "dur": 3.0,
+       "ease": "smooth"
+      },
+      {
+       "do": "point",
+       "id": "pb"
+      }
+     ]
+    },
+    {
+     "say": "Le point B se colle au point A, et la droite qui les relie tourne autour de A.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_tourne",
+        "text": "B → A : la sécante tourne autour de A",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "sec",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Regarde la montée et l'avance : elles deviennent toutes deux plus petites, mais leur rapport reste à lire.",
+     "do": [
+      {
+       "do": "point",
+       "id": "mont"
+      },
+      {
+       "do": "point",
+       "id": "adv"
+      }
+     ]
+    },
+    {
+     "say": "Le taux d'accroissement est le rapport de la montée sur l'avance, et il dépend de h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_rapp_h",
+        "text": "Taux = **montée** ÷ **avance**, dépend de $h$.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quand h tend vers 0, vers quelle valeur la pente de la sécante AB se rapproche-t-elle ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "elle augmente sans fin",
+     "elle se rapproche de 2",
+     "elle reste à 2,5"
+    ],
+    "hints": [
+     "Compare la pente obtenue pour h = 0,5 à celle obtenue pour h = 0,1."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser qu'elle reste à 2,5, la pente trouvée pour h = 0,5. Ce n'est pas juste : cette valeur change dès que h change.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_3",
+         "text": "Elle reste à 2,5",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le taux vaut 2 plus h, donc quand h tend vers 0, la pente se rapproche de 2 : c'est la pente de la tangente en A. Reste à calculer ce taux pour h quelconque, c'est l'étape « Calcul du taux d'accroissement ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "m_lim",
+         "tex": "\\lim_{h \\to 0} \\frac{(1+h)^2 - 1}{h} = 2",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "m_lim",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "elle reste à 2,5",
+      "cause": "on garde la pente trouvée pour h = 0,5 sans regarder comment elle change avec h",
+      "reprise": "la pente dépend de h : regarde ce qu'elle devient quand h diminue"
+     },
+     {
+      "reponse": "elle augmente sans fin",
+      "cause": "on confond h petit avec h grand, ou on pense que la pente grandit avec la montée",
+      "reprise": "quand h diminue, la montée et l'avance diminuent ensemble, et le rapport se stabilise"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "adv",
+      "pb"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s3",
+        "tex": "\\lim_{h \\to 0} \\frac{(1+h)^2 - 1}{h} = 2"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Reprenons la formule du taux : on développe d'abord le carré de 1 + h, avec son double produit.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "m_dev",
+        "tex": "(1+h)^2 = 1 + 2h + h^2",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "m_dev",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Rappel : le carré d'une somme a trois termes, le double produit ne s'oublie pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_rappel",
+        "text": "Rappel : $(a+b)^2 = a^2 + 2ab + b^2$",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "On retranche 1, puis on divise par h : la fraction se simplifie par h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "m_simp",
+        "tex": "\\frac{(1+h)^2 - 1}{h} = \\frac{2h + h^2}{h} = 2 + h",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le taux vaut donc 2 plus h : il dépend de h, et il est écrit une fois pour toutes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fig",
+        "checks": [],
+        "type": "text",
+        "id": "t_taux_h",
+        "text": "Taux = 2 + h",
+        "at": {
+         "near": "sec",
+         "side": "right",
+         "gap": 72.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.1,
+       "dur": 1.5,
+       "ease": "smooth"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec h = 0,1, combien vaut le taux d'accroissement de f entre 1 et 1 + h ?",
+    "answer": {
+     "type": "number",
+     "value": 2.1,
+     "tol": 0.03,
+     "expr": "((1 + 0.1)^2 - 1) / 0.1"
+    },
+    "hints": [
+     "Utilise la forme simplifiée 2 + h, puis vérifie avec la montée divisée par l'avance."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que (1 + h)² vaut 1 + h², et que le taux vaut donc h : avec h = 0,1, on trouverait 0,1. Ce n'est pas juste, la pente tracée est bien proche de 2.",
+      "do": []
+     },
+     {
+      "say": "Avec h = 0,1 : (1,1)² − 1 vaut 0,21, puis 0,21 divisé par 0,1 donne 2,1. Le taux est proche de 2, comme prévu.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 0.1)^2 - 1) / 0.1",
+           "value": 2.1
+          }
+         ],
+         "type": "math",
+         "id": "m_val",
+         "tex": "\\frac{(1{,}1)^2 - 1}{0{,}1} = \\frac{0{,}21}{0{,}1} = 2{,}1",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "m_val",
+        "nth": 1
+       },
+       {
+        "do": "tick",
+        "id": "m_val",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0,1",
+      "cause": "on oublie le double produit 2h dans (1 + h)²",
+      "reprise": "développe (1 + h)² en 1 + 2h + h², puis retranche 1"
+     },
+     {
+      "reponse": "2,01",
+      "cause": "on développe bien mais on oublie de diviser le terme h² par h",
+      "reprise": "divise chaque terme par h : 2h ÷ h = 2, h² ÷ h = h"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "t_taux_h",
+      "sec"
+     ],
+     "why": "l'étiquette du taux est posée sous la sécante"
+    }
+   ]
+  }
+ ]
+}
