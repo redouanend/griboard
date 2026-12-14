@@ -25,6 +25,7 @@ import re
 import unicodedata
 from typing import Any
 
+from app.scenario.number_words import number_spans
 from app.scenario.report import Problem
 
 _rx = re.compile  # patterns only
@@ -173,33 +174,7 @@ _GREEK = (
 
 # --- numbers said in words ------------------------------------------------------------------
 
-_UNITS = {
-    "zero": 0,
-    "un": 1,
-    "une": 1,
-    "deux": 2,
-    "trois": 3,
-    "quatre": 4,
-    "cinq": 5,
-    "six": 6,
-    "sept": 7,
-    "huit": 8,
-    "neuf": 9,
-    "dix": 10,
-    "onze": 11,
-    "douze": 12,
-    "treize": 13,
-    "quatorze": 14,
-    "quinze": 15,
-    "seize": 16,
-    "vingt": 20,
-    "vingts": 20,
-    "trente": 30,
-    "quarante": 40,
-    "cinquante": 50,
-    "soixante": 60,
-}
-_SCALES = {"cent": 100, "cents": 100, "mille": 1000, "million": 10**6, "millions": 10**6}
+# R40: the reading itself is shared with the answers (`app.scenario.number_words`)
 # fractions and multiples said as words: the number they bring
 _FRACTIONS = {
     "moitie": ("2", "5"),
@@ -241,48 +216,9 @@ def _said_numbers(tokens: list[str]) -> tuple[list[str], set[int]]:
     vingt-cinq ») as digit strings, and the indexes of the tokens they used."""
     out: list[str] = []
     used: set[int] = set()
-    i = 0
-    while i < len(tokens):
-        if tokens[i] not in _UNITS and tokens[i] not in _SCALES:
-            i += 1
-            continue
-        start, total, current = i, 0, 0
-        while i < len(tokens):
-            w = tokens[i]
-            if w in _UNITS:
-                value = _UNITS[w]
-                if w in ("vingt", "vingts") and current % 100 == 4:  # quatre-vingt(s)
-                    current = current - 4 + 80
-                elif current % 100 == 60 and 10 <= value < 20:  # soixante-dix…
-                    current += value
-                elif current % 100 == 80 and value < 20:  # quatre-vingt-douze
-                    current += value
-                else:
-                    current += value
-            elif w in _SCALES:
-                scale = _SCALES[w]
-                if scale == 100:
-                    current = max(current, 1) * 100
-                else:
-                    total += max(current, 1) * scale
-                    current = 0
-            elif w == "et" and i + 1 < len(tokens) and tokens[i + 1] in _UNITS:
-                pass  # « vingt et un »
-            else:
-                break
-            i += 1
-        number = str(total + current)
-        if i + 1 < len(tokens) and tokens[i] == "virgule" and tokens[i + 1] in _UNITS:
-            # « zéro virgule vingt-cinq »: the decimals as said
-            j, dec, part = i + 1, "", 0
-            while j < len(tokens) and tokens[j] in _UNITS:
-                part += _UNITS[tokens[j]]
-                j += 1
-            dec = str(part)
-            number = f"{number},{dec}"
-            i = j
+    for start, end, number in number_spans(tokens):
         out.append(number)
-        used.update(range(start, i))
+        used.update(range(start, end))
     return out, used
 
 
