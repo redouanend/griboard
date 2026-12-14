@@ -1573,3 +1573,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Voxtral TTS : fournisseur `mistral` (`providers/mistral_tts.py`) sous `LimitedTTS`, modèle `voxtral-mini-tts-3-0`, 13 $ le million de caractères, voix prédéfinie Marie (`voice_592`). Pas de mots horodatés : repli comme Gemini (temps estimés).
 - Série « lecon-2 » : `cli voix ecoute --budget 1` (≈ 0,18 $ estimés pour les 4 voix), phrases dites de `reservoir` ; premier son, attente médiane et coût par minute mesurés par voix ; `/dev/voix` note naturel, clarté, maths bien lues.
 - Tests : pytest 3105 + 3 sautés (`test_sv2_ecoute.py` 14), Vitest 1334, ruff, tsc, eslint, build ; e2e `voix` 2/2. Aucun appel réel.
+
+## 14/12/2026 — Q8 (ce qui est écrit suit ce qui est dit ; numéro des titres), branche `s-q8-ecrit-oral`
+- Nouveau module `api/app/generation/ecrit_oral.py` : dans un temps, ce qui est écrit (texte, formule, liste) est dit dans son sens (mots, nombres en lettres ou en chiffres, lettres ou noms des grandeurs, opérations) ; un résultat chiffré dit est montré dans ce temps ou le suivant.
+- Refus avec message précis, une reprise des temps en faute (1re réponse seulement), puis signal ; remplace le refus Q7. Pendant le flux F1, un temps en faute n'est plus publié (avant : le contrôle Q7 ne refusait jamais en flux).
+- Mesure sans appel : exemples faits main et recette 0 refus ; banc visuel 2 étapes sur 142 (vraies) ; q5/q5e 6 sur 211 (4 vraies, 2 fausses) : faux refus 0,6 %.
+- Numéro des titres : le code écrit le numéro de l'étape dans le programme (« 5. Conclusion » à la 7e étape → « 7. »).
+- Bloc de prompt `FIL_ECRIT_ORAL` au départ. Tests : pytest 3116 + 3 sautés (`test_q8_ecrit_oral.py` 11), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.

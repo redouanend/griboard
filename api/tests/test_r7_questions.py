@@ -279,7 +279,8 @@ def test_the_missing_word_is_judged_by_the_code() -> None:
 
 
 def _beats(sid: str) -> list[dict]:
-    say = "On regarde ensemble ce qui est écrit au tableau pour comprendre la suite."
+    # Q8: the sentence says what the beat writes (« idée de l'étape »)
+    say = "On regarde ensemble l'idée de cette étape pour comprendre la suite."
     text = {"type": "text", "id": f"t_{sid}", "text": f"Idée de l'étape {sid}."}
     return [{"say": say, "do": [{"do": "draw", "el": text}]}, {"say": say}, {"say": say}]
 

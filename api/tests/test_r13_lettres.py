@@ -100,7 +100,8 @@ def test_choices_and_hints_too() -> None:
 
 
 def _beats(sid: str, written: str) -> list[dict]:
-    say = "On regarde ensemble ce qui est écrit au tableau pour comprendre la suite."
+    # Q8: the sentence says what the beat writes
+    say = f"{written} : on regarde ça ensemble pour comprendre la suite."
     text = {"type": "text", "id": f"t_{sid}", "text": written}
     # Q4: two beats never say the same (refused by the code)
     return [

@@ -44,6 +44,7 @@ from app.generation import (
     calculs,
     controls,
     demandes,
+    ecrit_oral,
     forme,
     mistakes,
     montrer,
@@ -869,9 +870,9 @@ class FilGenerator:
                                 unused.split(":")[0],
                             )
                     if report.ok and not short and strict and attempt == 0:
-                        # Q7 (point 3): the board is the skeleton of the speech: two beats
-                        # written off their sentence, asked again once (those beats only)
-                        off = pedagogie.skeleton_problems(report.step, played)
+                        # Q7 (point 3), Q8: what is written is said, a result said is shown;
+                        # the beats at fault asked again once, then signalled only
+                        off = ecrit_oral.problems(report.step, played, session.steps)
                         if off:
                             report.errors += off
                             report.ok = False
@@ -949,7 +950,7 @@ class FilGenerator:
                         signals = [
                             *montrer.step_warnings(report.step),
                             objet,
-                            pedagogie.skeleton_warning(report.step, played),  # Q7
+                            ecrit_oral.warning(report.step, played, session.steps),  # Q8
                         ]
                         for warning in [*report.warnings, *filter(None, signals)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
@@ -1086,6 +1087,12 @@ class FilGenerator:
         # published (it would be played before the controls of the whole step)
         dumped = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         if await asyncio.to_thread(controls.problems, dumped, len(flux.sent)):
+            return None
+        # Q8: a beat that writes what it does not say (or that leaves a result said unshown)
+        # is never published: the whole step follows, the beat asked again once
+        if not session.mock and ecrit_oral.problems(
+            dumped, len(flux.sent), session.steps, complete=False
+        ):
             return None
         step = flux.shape(report.step) if flux.shape is not None else report.step
         try:
@@ -2044,6 +2051,8 @@ class FilGenerator:
             session.replan = None
         if expect in session.numbering:  # R4: numbered in the new programme
             step = renumbered(step, session.numbering[expect])
+        else:  # Q8: « 5. Conclusion » at the 7th step: the number of the programme
+            step = ecrit_oral.numbered(step, board_number(session, header.plan, expect))
         step = practice_zone(session, expect, step)  # X1: a blank zone of the board
         return (
             step,
@@ -2068,6 +2077,8 @@ class FilGenerator:
             step = step.model_copy(update={"beats": [beat, *step.beats]})
         if expect in session.numbering:
             step = renumbered(step, session.numbering[expect])
+        elif session.header is not None:  # Q8: the number of the programme
+            step = ecrit_oral.numbered(step, board_number(session, session.header.plan, expect))
         return practice_zone(session, expect, step)
 
     async def _next_when_read(

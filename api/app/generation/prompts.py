@@ -696,6 +696,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
     start += "\n" + FIL_VARS  # M2
+    start += "\n" + FIL_ECRIT_ORAL  # Q8
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -1403,3 +1404,16 @@ def fil_repair_message(errors: list[Problem], step_id: str) -> str:
         + body
         + circuit_note(errors)
     )
+
+
+# Q8 (DECISIONS 14/12 3 h 45): what is written follows what is said (checked by the code,
+# `ecrit_oral.problems`: refused once, then signalled), told once with the start
+FIL_ECRIT_ORAL = (
+    "**L'écrit suit l'oral, dans le même temps** : chaque texte, formule ou ligne écrit "
+    "pendant un temps est **dit par sa phrase**, dans son sens, pas mot pour mot "
+    "(« le rayon vaut la moitié de la hauteur » ou « r égale h sur deux » pour "
+    "$r = \\frac{h}{2}$). À l'inverse, une phrase qui donne un résultat (« le volume vaut pi "
+    "sur douze h cube », « environ 32 cm par minute ») **l'écrit au tableau** dans ce temps, "
+    "ou au plus tard dans le suivant. Un titre de section porte le numéro de son étape dans "
+    "le plan (« 7. Conclusion » pour la 7e étape), ou pas de numéro."
+)
