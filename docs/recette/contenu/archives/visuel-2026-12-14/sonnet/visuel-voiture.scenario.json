@@ -1,0 +1,1762 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Voiture qui accélère : v(t), x(t) et l'aire sous la courbe",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Modéliser une accélération constante",
+   "Tracer la vitesse v(t) : une droite",
+   "Relier l'aire sous v(t) à la distance",
+   "Tracer la position x(t) : une parabole",
+   "Calculer la distance en 8 s, en mètres"
+  ],
+  "schema_situation": true,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2_m",
+    "title": "1) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "1) Tracer v(t)",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "2) Pourquoi l'aire donne la distance",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s4",
+    "title": "3) Distance : à ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "3) Calculer la distance en 8 s",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "4) Tracer x(t)",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s7",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "T",
+    "value": 8.0,
+    "unit": "s"
+   },
+   {
+    "name": "vf",
+    "value": 27.7778,
+    "unit": "m/s"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une voiture est arrêtée, puis elle accélère de façon régulière, c'est-à-dire que sa vitesse augmente du même nombre à chaque seconde. Voilà la situation que je dessine.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_donnees",
+        "text": "**Données** : départ à l'arrêt, 100 km/h en 8 s, accélération constante."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 900.0,
+        "h": 300.0,
+        "large": true
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 40.0,
+        "y1": 200.0,
+        "x2": 860.0,
+        "y2": 200.0,
+        "type": "line",
+        "id": "road"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "car0",
+        "items": [
+         {
+          "fill": "#6FA8DC",
+          "type": "polygon",
+          "id": "car0__1",
+          "points": [
+           [
+            -52.0,
+            -12.0
+           ],
+           [
+            -52.0,
+            -28.0
+           ],
+           [
+            -32.0,
+            -30.0
+           ],
+           [
+            -18.0,
+            -46.0
+           ],
+           [
+            18.0,
+            -46.0
+           ],
+           [
+            32.0,
+            -30.0
+           ],
+           [
+            52.0,
+            -26.0
+           ],
+           [
+            52.0,
+            -12.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car0__2",
+          "points": [
+           [
+            -14.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -31.0
+           ],
+           [
+            -26.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car0__3",
+          "points": [
+           [
+            3.0,
+            -42.0
+           ],
+           [
+            16.0,
+            -42.0
+           ],
+           [
+            27.0,
+            -31.0
+           ],
+           [
+            3.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car0__4",
+          "cx": -30.0,
+          "cy": -10.0,
+          "r": 10.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car0__5",
+          "cx": 30.0,
+          "cy": -10.0,
+          "r": 10.0
+         }
+        ],
+        "dx": 120.0,
+        "dy": 200.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "ground": [
+          120.0,
+          200.0
+         ],
+         "top": [
+          120.0,
+          154.0
+         ],
+         "front": [
+          172.0,
+          180.0
+         ],
+         "back": [
+          68.0,
+          180.0
+         ]
+        },
+        "in": "scene",
+        "sym": "voiture"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_c0",
+        "text": "départ : v = 0",
+        "at": {
+         "near": "car0",
+         "side": "above",
+         "gap": 16.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Huit secondes plus tard, la même voiture roule à cent kilomètres par heure. Entre les deux, elle a avancé : c'est cette distance qui nous intéresse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "car1",
+        "items": [
+         {
+          "fill": "#6FA8DC",
+          "type": "polygon",
+          "id": "car1__1",
+          "points": [
+           [
+            -52.0,
+            -12.0
+           ],
+           [
+            -52.0,
+            -28.0
+           ],
+           [
+            -32.0,
+            -30.0
+           ],
+           [
+            -18.0,
+            -46.0
+           ],
+           [
+            18.0,
+            -46.0
+           ],
+           [
+            32.0,
+            -30.0
+           ],
+           [
+            52.0,
+            -26.0
+           ],
+           [
+            52.0,
+            -12.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car1__2",
+          "points": [
+           [
+            -14.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -31.0
+           ],
+           [
+            -26.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car1__3",
+          "points": [
+           [
+            3.0,
+            -42.0
+           ],
+           [
+            16.0,
+            -42.0
+           ],
+           [
+            27.0,
+            -31.0
+           ],
+           [
+            3.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car1__4",
+          "cx": -30.0,
+          "cy": -10.0,
+          "r": 10.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car1__5",
+          "cx": 30.0,
+          "cy": -10.0,
+          "r": 10.0
+         }
+        ],
+        "dx": 760.0,
+        "dy": 200.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "ground": [
+          760.0,
+          200.0
+         ],
+         "top": [
+          760.0,
+          154.0
+         ],
+         "front": [
+          812.0,
+          180.0
+         ],
+         "back": [
+          708.0,
+          180.0
+         ]
+        },
+        "in": "scene",
+        "sym": "voiture"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_c1",
+        "text": "après 8 s : 100 km/h",
+        "at": {
+         "near": "car1",
+         "side": "above",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "role": "result",
+        "in": "scene",
+        "x1": 140.0,
+        "y1": 245.0,
+        "x2": 740.0,
+        "y2": 245.0,
+        "type": "arrow",
+        "id": "ar_d"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_d",
+        "text": "distance ?",
+        "at": {
+         "near": "ar_d",
+         "side": "right",
+         "gap": 10.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je cherche donc la distance parcourue pendant ces huit secondes. Pour la trouver, je vais d'abord tracer la vitesse, puis comprendre pourquoi son aire donne cette distance.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cherche",
+        "text": "**Cherché** : la distance parcourue en 8 s (en m)."
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_donnees",
+       "text": "accélération constante"
+      }
+     ]
+    },
+    {
+     "say": "Commençons par la première question : tracer la vitesse en fonction du temps.",
+     "do": []
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "car0",
+      "road"
+     ],
+     "why": "la voiture roule sur la route"
+    },
+    {
+     "ids": [
+      "car1",
+      "road"
+     ],
+     "why": "la voiture roule sur la route"
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Avant de tracer quoi que ce soit, je marque sur la scène les deux instants que l'énoncé nous donne : le départ, puis l'arrivée huit secondes plus tard.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Tracer la vitesse v(t)"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_t0",
+        "text": "t = 0 s",
+        "at": {
+         "near": "car0",
+         "side": "below",
+         "gap": 46.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_t1",
+        "text": "t = 8 s",
+        "at": {
+         "center": [
+          759.2,
+          51.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À zéro seconde, la voiture est arrêtée, donc sa vitesse vaut zéro. À huit secondes, elle roule à cent kilomètres par heure.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_val",
+        "text": "v(0) = 0 et v(8) = 100 km/h"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "lbl_c1",
+       "text": "100 km/h"
+      }
+     ]
+    },
+    {
+     "say": "Les secondes sont l'unité du temps ici, donc je convertis : cent divisé par trois virgule six donne environ vingt-sept virgule huit mètres par seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "vf",
+          "value": 27.8,
+          "tol": 0.05
+         }
+        ],
+        "type": "text",
+        "id": "t_conv",
+        "text": "100 km/h = 100 ÷ 3,6 ≈ 27,8 m/s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On connaît donc deux points de v de t, et on sait que la voiture accélère de façon régulière entre ces deux instants.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_donnees",
+       "text": "accélération constante"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour tracer v(t) entre 0 et 8 s, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Relier les 2 points",
+     "Tracer une parabole",
+     "Un palier à 100 km/h"
+    ],
+    "hints": [
+     "Si l'accélération est constante, que dire du gain de vitesse à chaque seconde ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à une parabole, mais c'est la forme de la position. Ici la vitesse gagne la même valeur chaque seconde, donc sa courbe garde toujours la même pente.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "v(t) = parabole"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La méthode : une pente constante donne une droite, donc je relie les deux points connus. Voyons-le en pratique, avec l'étape « 1) Tracer v(t) ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "vf",
+           "value": 27.8,
+           "tol": 0.05
+          }
+         ],
+         "type": "text",
+         "id": "t_meth",
+         "text": "Accélération constante : v(t) est une droite de (0 ; 0) à (8 ; 27,8)"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_meth"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Tracer une parabole",
+      "cause": "On confond v(t) avec x(t), dont la courbe est bien une parabole.",
+      "reprise": "Rappelle que la vitesse gagne la même valeur chaque seconde, donc sa courbe garde la même pente."
+     },
+     {
+      "reponse": "Un palier à 100 km/h",
+      "cause": "On prend la vitesse finale pour la vitesse pendant toute la durée.",
+      "reprise": "Au départ la voiture est arrêtée : la vitesse ne peut pas valoir 100 km/h dès t = 0."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Sur la scène, j'ajoute la vitesse finale : une flèche devant la voiture d'arrivée, qui représente la vitesse atteinte à huit secondes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "scene",
+        "x1": 814.0,
+        "y1": 170.0,
+        "x2": 890.0,
+        "y2": 170.0,
+        "type": "arrow",
+        "id": "ar_v"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_v",
+        "text": "v",
+        "at": {
+         "center": [
+          854.9,
+          51.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Entre les deux points, la courbe est une droite. Sa pente indique de combien la vitesse augmente à chaque seconde : c'est l'accélération.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pente",
+        "text": "droite : pente = accélération $a$"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La pente d'une droite, c'est la variation de vitesse divisée par la durée écoulée. Les deux valeurs nécessaires sont déjà au tableau, en mètres par seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_a",
+        "tex": "a = \\frac{\\Delta v}{\\Delta t}"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_conv",
+       "text": "27,8 m/s"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la pente de la droite v(t), c'est-à-dire l'accélération, en m/s² ?",
+    "answer": {
+     "type": "number",
+     "value": 3.47,
+     "tol": 0.08,
+     "unit": "m/s²",
+     "expr": "vf / T"
+    },
+    "hints": [
+     "Δv est la variation de vitesse en m/s, Δt la durée en s.",
+     "Pars de 0 m/s et va jusqu'à la vitesse en m/s, pas en km/h."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait diviser cent par huit, mais cent est en kilomètres par heure : on obtiendrait des km/h par seconde, pas des m/s².",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "100 / 8",
+           "value": 12.5
+          }
+         ],
+         "type": "text",
+         "id": "t_err2",
+         "text": "a = 100 ÷ 8 = 12,5"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Avec la vitesse en mètres par seconde, on divise vingt-sept virgule huit par huit : environ trois virgule cinq mètres par seconde, gagnés chaque seconde. Voyons maintenant pourquoi l'aire sous v(t) donne la distance.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "vf / T",
+           "value": 3.47,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_a_res",
+         "tex": "a = \\frac{27{,}8 - 0}{8 - 0} \\approx 3{,}47 \\text{ m/s}^2"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_a_res"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "12.5",
+      "cause": "On a divisé 100 km/h par 8 s sans convertir la vitesse en m/s.",
+      "reprise": "Convertis d'abord 100 km/h en m/s en divisant par 3,6, puis divise par 8 s."
+     },
+     {
+      "reponse": "27.8",
+      "cause": "On a donné la vitesse finale en oubliant de diviser par la durée.",
+      "reprise": "La pente est la variation de vitesse par seconde : divise 27,8 m/s par 8 s."
+     },
+     {
+      "reponse": "0.29",
+      "cause": "On a inversé le quotient : durée divisée par vitesse.",
+      "reprise": "L'accélération est Δv sur Δt, la vitesse au numérateur et la durée au dénominateur."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s2",
+        "text": "**Résultat :** 3,5 m/s²"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je trace la droite de vitesse, puis je découpe le temps en tranches. Sur chaque tranche, la vitesse change très peu : on peut la croire constante.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Pourquoi l'aire donne la distance"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "gv",
+        "w": 900.0,
+        "h": 455.0,
+        "large": true,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         15.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "gv",
+        "type": "axes",
+        "id": "axv",
+        "x": 100.0,
+        "y": 40.0,
+        "w": 600.0,
+        "h": 280.0,
+        "xr": [
+         0.0,
+         8.0
+        ],
+        "yr": [
+         0.0,
+         30.0
+        ],
+        "xlabel": "t (s)",
+        "ylabel": "v (m/s)"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "gv",
+        "type": "curve",
+        "id": "cv",
+        "on": "axv",
+        "fn": "vf / T * x",
+        "domain": [
+         0.0,
+         8.0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand la vitesse est constante, la distance parcourue est la vitesse multipliée par la durée de la tranche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_dvt",
+        "text": "v constante : d = v × Δt"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "gv",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.6,
+        "type": "polygon",
+        "id": "b1",
+        "points": [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0
+         ],
+         [
+          2.0,
+          0.0
+         ],
+         [
+          2.0,
+          0.0
+         ]
+        ],
+        "on": "axv"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "gv",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.6,
+        "type": "polygon",
+        "id": "b2",
+        "points": [
+         [
+          2.0,
+          0.0
+         ],
+         [
+          2.0,
+          "vf / T * 2"
+         ],
+         [
+          4.0,
+          "vf / T * 2"
+         ],
+         [
+          4.0,
+          0.0
+         ]
+        ],
+        "on": "axv"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Ce produit, c'est la hauteur d'une bande fois sa largeur, donc l'aire de cette bande. Je dessine les autres bandes, une par tranche de temps.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_dvt",
+       "text": "v × Δt"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "gv",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.6,
+        "type": "polygon",
+        "id": "b3",
+        "points": [
+         [
+          4.0,
+          0.0
+         ],
+         [
+          4.0,
+          "vf / T * 4"
+         ],
+         [
+          6.0,
+          "vf / T * 4"
+         ],
+         [
+          6.0,
+          0.0
+         ]
+        ],
+        "on": "axv"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "gv",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.6,
+        "type": "polygon",
+        "id": "b4",
+        "points": [
+         [
+          6.0,
+          0.0
+         ],
+         [
+          6.0,
+          "vf / T * 6"
+         ],
+         [
+          8.0,
+          "vf / T * 6"
+         ],
+         [
+          8.0,
+          0.0
+         ]
+        ],
+        "on": "axv"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "La distance totale est la somme de toutes ces bandes. Plus les tranches sont fines, plus cette somme colle à l'aire sous la courbe, entre zéro et huit secondes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_somme",
+        "text": "somme des bandes = aire sous v(t)"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Entre 0 et 8 s, quelle forme a la zone située sous la droite v(t) ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Un triangle",
+     "Un rectangle",
+     "Un trapèze"
+    ],
+    "hints": [
+     "Regarde la valeur de v à t = 0 : la droite part-elle du haut ou de l'axe ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à un rectangle de hauteur vingt-sept virgule huit, mais la vitesse n'est pas constante : elle vaut zéro au départ.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err3",
+         "text": "aire = rectangle 8 × 27,8"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La droite part de zéro et monte jusqu'à vingt-sept virgule huit : la zone est un triangle. Voyons ensuite, pour la distance, quelle méthode choisir : étape 3.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "in": "gv",
+         "width": 2.0,
+         "fill": "#AED6F1",
+         "fill_opacity": 0.35,
+         "type": "polygon",
+         "id": "tri",
+         "points": [
+          [
+           0.0,
+           0.0
+          ],
+          [
+           8.0,
+           "vf"
+          ],
+          [
+           8.0,
+           0.0
+          ]
+         ],
+         "on": "axv"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_tri",
+         "text": "zone sous v(t) : un triangle"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_tri"
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Un rectangle",
+      "cause": "On prend la vitesse finale comme si elle était constante pendant les 8 s.",
+      "reprise": "La vitesse vaut 0 au départ : la droite part de l'axe, la zone n'a donc pas de côté vertical à gauche."
+     },
+     {
+      "reponse": "Un trapèze",
+      "cause": "On imagine une vitesse de départ non nulle, comme si la voiture roulait déjà.",
+      "reprise": "La voiture part à l'arrêt : v(0) = 0, donc le côté vertical de gauche se réduit à un point."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "La zone sous la droite est un triangle. Je marque ses deux côtés utiles sur le repère : la base, qui est la durée, et la hauteur, qui est la vitesse finale.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. La distance en 8 s"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "gv",
+        "type": "text",
+        "id": "t_base",
+        "text": "base = 8 s",
+        "at": {
+         "center": [
+          785.7,
+          372.0
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "gv",
+        "checks": [
+         {
+          "expr": "vf",
+          "value": 27.8,
+          "tol": 0.05
+         }
+        ],
+        "type": "text",
+        "id": "t_haut",
+        "text": "hauteur = 27,8 m/s",
+        "at": {
+         "center": [
+          780.0,
+          175.0
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Nous avons vu que la distance égale l'aire sous la courbe. Et l'aire d'un triangle se calcule avec la base et la hauteur, sans oublier un facteur.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_regle",
+        "text": "distance = aire du triangle"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_somme",
+       "text": "aire sous v(t)"
+      }
+     ]
+    },
+    {
+     "say": "Ici, la base est une durée en secondes et la hauteur une vitesse en mètres par seconde. Leur produit sera donc bien une longueur en mètres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "gv",
+        "x1": 708.0,
+        "y1": 40.0,
+        "x2": 708.0,
+        "y2": 318.0,
+        "type": "arrow",
+        "id": "ar_h",
+        "head": "both"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour obtenir la distance, que fais-tu avec la base et la hauteur du triangle ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Base × hauteur ÷ 2",
+     "Base × hauteur",
+     "Base + hauteur"
+    ],
+    "hints": [
+     "Pense à la formule de l'aire d'un triangle, pas d'un rectangle."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait multiplier simplement la base par la hauteur, mais cela donne l'aire du rectangle entier, soit le double de notre triangle.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err4",
+         "text": "d = 8 × 27,8"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La droite ne couvre que la moitié de ce rectangle : on divise par deux. C'est la méthode, qu'on applique à l'étape « 3) Calculer la distance en 8 s ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_meth2",
+         "text": "d = base × hauteur ÷ 2"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_meth2"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Base × hauteur",
+      "cause": "On calcule l'aire du rectangle au lieu de celle du triangle.",
+      "reprise": "Le triangle est la moitié du rectangle de mêmes côtés : divise le produit par 2."
+     },
+     {
+      "reponse": "Base + hauteur",
+      "cause": "On additionne une durée et une vitesse, qui n'ont pas la même unité.",
+      "reprise": "Une aire s'obtient par un produit : secondes × m/s donnent des mètres."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Je pose la formule de l'aire du triangle avec nos deux côtés, que je remplace par les valeurs du tableau : la durée en secondes et la vitesse en mètres par seconde.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Calculer la distance"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_d1",
+        "tex": "d = \\frac{\\text{base} \\times \\text{hauteur}}{2}"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_haut",
+       "text": "27,8 m/s"
+      }
+     ]
+    },
+    {
+     "say": "Pour la base, je prends la durée entière, huit secondes. Pour la hauteur, je prends la vitesse finale en mètres par seconde, pas en kilomètres par heure.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "vf",
+          "value": 27.8,
+          "tol": 0.05
+         }
+        ],
+        "type": "text",
+        "id": "f_d2",
+        "text": "base = 8 s ; hauteur = 27,8 m/s"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_d1"
+      }
+     ]
+    },
+    {
+     "say": "Ces deux valeurs vont dans la formule : un produit divisé par deux, car le triangle est la moitié du rectangle de mêmes côtés. Les unités donnent des mètres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_d3",
+        "text": "s × m/s = m, puis ÷ 2"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la distance parcourue en 8 s, en mètres ?",
+    "answer": {
+     "type": "number",
+     "value": 111.1,
+     "tol": 2.5,
+     "unit": "m",
+     "expr": "T * vf / 2"
+    },
+    "hints": [
+     "Divise le produit 222,2 par 2.",
+     "Les unités : s × m/s donne des m."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait oublier de diviser par deux et garder deux cent vingt-deux mètres : ce serait l'aire du rectangle entier, trop grande pour notre triangle.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err5",
+         "text": "d = 222 m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err5"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On divise bien par deux : environ cent onze mètres. Passons maintenant à la position, avec l'étape « 4) Tracer x(t) ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "T * vf / 2",
+           "value": 111.1,
+           "tol": 0.2
+          }
+         ],
+         "type": "math",
+         "id": "f_d4",
+         "tex": "d = \\frac{222{,}2}{2} \\approx 111 \\text{ m}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_d4"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "222.2",
+      "cause": "On a oublié de diviser par 2 : on a pris l'aire du rectangle.",
+      "reprise": "Le triangle est la moitié du rectangle : divise 222,2 par 2."
+     },
+     {
+      "reponse": "400",
+      "cause": "On a utilisé 100 au lieu de 27,8, donc la vitesse restait en km/h.",
+      "reprise": "Convertis la vitesse en m/s : 100 ÷ 3,6, puis refais le produit divisé par 2."
+     },
+     {
+      "reponse": "13.9",
+      "cause": "On a divisé 27,8 par 2 sans multiplier par la durée de 8 s.",
+      "reprise": "Multiplie la base 8 s par la hauteur 27,8 m/s, puis divise par 2."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s5",
+        "tex": "d = \\frac{222{,}2}{2} \\approx 111 \\text{ m}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour la position, à chaque instant, x vaut l'aire du triangle sous v, de zéro jusqu'à cet instant. Je construis donc la courbe pendant que le temps avance.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. Tracer x(t)"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "gx",
+        "w": 900.0,
+        "h": 435.0,
+        "large": true,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         15.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "gx",
+        "type": "axes",
+        "id": "axx",
+        "x": 100.0,
+        "y": 40.0,
+        "w": 600.0,
+        "h": 280.0,
+        "xr": [
+         0.0,
+         8.0
+        ],
+        "yr": [
+         0.0,
+         120.0
+        ],
+        "xlabel": "t (s)",
+        "ylabel": "x (m)"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour un temps t, le triangle a pour base t et pour hauteur la vitesse à cet instant, c'est-à-dire a fois t. Son aire donne donc x en fonction de t.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_x1",
+        "tex": "x = \\frac{t \\times v(t)}{2} = \\frac{t \\times a\\,t}{2}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "En simplifiant, x vaut un demi de a fois t au carré : le temps est au carré, donc la courbe de la position n'est pas une droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_x2",
+        "tex": "x(t) = \\frac{1}{2}\\,a\\,t^2"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_x1"
+      }
+     ]
+    },
+    {
+     "say": "Je trace cette courbe entre zéro et huit secondes : elle part à plat, puis monte de plus en plus raide, jusqu'à la distance trouvée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "water",
+        "in": "gx",
+        "type": "curve",
+        "id": "cx",
+        "on": "axx",
+        "fn": "0.5 * vf / T * x^2",
+        "domain": [
+         0.0,
+         8.0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que vaut x(4), la distance parcourue après 4 s, en mètres ?",
+    "answer": {
+     "type": "number",
+     "value": 27.8,
+     "tol": 0.6,
+     "unit": "m",
+     "expr": "0.5 * vf / T * 4^2"
+    },
+    "hints": [
+     "Utilise x = un demi × a × t², avec a = 3,47 m/s² et t = 4 s.",
+     "Ne prends pas la moitié de la distance totale : la courbe n'est pas une droite."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait croire que la moitié du temps donne la moitié de la distance, soit cinquante-six mètres, mais x dépend de t au carré : la voiture est encore lente au début.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err6",
+         "text": "x(4) = 111 ÷ 2 ≈ 56 m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err6"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Avec t égal à quatre, t au carré vaut seize : un demi fois trois virgule quarante-sept fois seize donne environ vingt-huit mètres, le quart du total. Terminons par l'étape « À retenir ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "0.5 * vf / T * 4^2",
+           "value": 27.8,
+           "tol": 0.1
+          }
+         ],
+         "type": "math",
+         "id": "f_x3",
+         "tex": "x(4) = \\frac{1}{2} \\times 3{,}47 \\times 4^2 \\approx 27{,}8 \\text{ m}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_x3"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "55.6",
+      "cause": "On prend la moitié de la distance totale en croyant x proportionnel à t.",
+      "reprise": "x contient t au carré : calcule un demi × a × 4², soit le quart de la distance en 8 s."
+     },
+     {
+      "reponse": "13.9",
+      "cause": "On oublie le carré et on calcule un demi × a × 4.",
+      "reprise": "Le temps est élevé au carré : remplace t² par 16."
+     },
+     {
+      "reponse": "111.1",
+      "cause": "On reprend la distance totale en 8 s sans remplacer t par 4.",
+      "reprise": "Remplace t par 4 s dans x(t) = un demi × a × t²."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s6",
+        "tex": "x(4) = \\frac{1}{2} \\times 3{,}47 \\times 4^2 \\approx 27{,}8 \\text{ m}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour finir, je range la méthode en quatre gestes que tu pourras refaire pour tout mouvement à accélération constante, en partant de la voiture.",
+     "do": [
+      {
+       "do": "section",
+       "title": "7. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Convertir la vitesse en m/s",
+         "Pente de v(t) = accélération",
+         "Distance = aire sous v(t)",
+         "Position : x = ½ a t²"
+        ],
+        "ordered": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Première chose : on convertit les kilomètres par heure en mètres par seconde. Ensuite, la pente de la droite v de t donne l'accélération.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_conv",
+       "text": "27,8 m/s"
+      },
+      {
+       "do": "tick",
+       "id": "l_ret",
+       "text": "Convertir la vitesse en m/s"
+      }
+     ]
+    },
+    {
+     "say": "La distance est l'aire sous la courbe de vitesse, ici un triangle. Et comme sa hauteur grandit avec t, la position suit une parabole.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_somme",
+       "text": "aire sous v(t)"
+      },
+      {
+       "do": "point",
+       "id": "cx"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

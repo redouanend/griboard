@@ -1,0 +1,1634 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "RAG : le trajet d'une question, des documents à la réponse",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "licence",
+  "objectifs": [
+   "Pourquoi un modèle a besoin de documents",
+   "Découpage des documents en passages",
+   "Plongements (embeddings) et vecteurs",
+   "Recherche des passages les plus proches",
+   "Construction du prompt augmenté",
+   "Génération d'une réponse appuyée sur les sources"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème et le trajet",
+    "kind": "explain",
+    "dur": 45.0
+   },
+   {
+    "id": "s2_m",
+    "title": "1) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "1) Découper les documents",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "2) Transformer en vecteurs",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s4",
+    "title": "3) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "4) Retrouver les passages proches",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s6",
+    "title": "5) Assembler le prompt et générer",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s7",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 35.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Un modèle de langage ne connaît que ce qu'il a appris pendant son entraînement : il ignore tes documents. Le RAG résout cela en lui donnant, au moment de la question, les passages utiles.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème et le trajet"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pb",
+        "text": "**Problème** : le modèle ignore tes documents."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tu me demandes de suivre le trajet d'une question. Nos données sont donc les documents et la question, et ce que l'on cherche, c'est la route jusqu'à la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "t_donnees",
+        "items": [
+         "**Données** : documents, question",
+         "**Cherché** : le trajet jusqu'à la réponse"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voici ce trajet en cinq étapes : découper, vectoriser, chercher, assembler le prompt, générer. Commençons par le découpage des documents, point de départ de tout.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "pipe",
+        "w": 560.0,
+        "h": 791.0,
+        "with": "t_donnees",
+        "fit": 0.707,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_a_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_a_b__0",
+          "x": 171.4,
+          "y": 39.13,
+          "w": 182.74,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "pipe"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "type": "text",
+        "id": "trajet_a",
+        "text": "1. Découper",
+        "at": {
+         "center": [
+          262.76,
+          72.26
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_b_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_b_b__0",
+          "x": 167.07,
+          "y": 207.64,
+          "w": 191.38,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "pipe"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "type": "text",
+        "id": "trajet_b",
+        "text": "2. Vectoriser",
+        "at": {
+         "center": [
+          262.76,
+          240.77
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_c_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_c_b__0",
+          "x": 174.45,
+          "y": 376.15,
+          "w": 176.62,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "pipe"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "type": "text",
+        "id": "trajet_c",
+        "text": "3. Chercher",
+        "at": {
+         "center": [
+          262.76,
+          409.28
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_d_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_d_b__0",
+          "x": 150.0,
+          "y": 525.54,
+          "w": 225.53,
+          "h": 104.51,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "pipe"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "type": "text",
+        "id": "trajet_d",
+        "text": "4. Assembler le prompt",
+        "at": {
+         "center": [
+          262.76,
+          577.79
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_e_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_e_b__0",
+          "x": 179.97,
+          "y": 713.18,
+          "w": 165.58,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "pipe"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "type": "text",
+        "id": "trajet_e",
+        "text": "5. Générer",
+        "at": {
+         "center": [
+          262.76,
+          746.3
+         ],
+         "w": 200.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "width": 2.5,
+        "x1": 262.76,
+        "y1": 115.38,
+        "x2": 262.76,
+        "y2": 197.64,
+        "type": "arrow",
+        "id": "trajet_a0"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "width": 2.5,
+        "x1": 262.76,
+        "y1": 283.9,
+        "x2": 262.76,
+        "y2": 366.15,
+        "type": "arrow",
+        "id": "trajet_a1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "width": 2.5,
+        "x1": 262.76,
+        "y1": 452.41,
+        "x2": 262.76,
+        "y2": 515.54,
+        "type": "arrow",
+        "id": "trajet_a2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "pipe",
+        "width": 2.5,
+        "x1": 262.76,
+        "y1": 640.05,
+        "x2": 262.76,
+        "y2": 703.18,
+        "type": "arrow",
+        "id": "trajet_a3"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Regarde la première boîte du trajet : à sa droite, je pose un de tes documents, quarante pages de texte.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Préparer les documents"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "pipe",
+        "fill": "#AED6F1",
+        "fill_opacity": 0.5,
+        "type": "rect",
+        "id": "doc",
+        "x": 395.0,
+        "y": 30.0,
+        "w": 110.0,
+        "h": 100.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "pipe",
+        "type": "text",
+        "id": "doc_lbl",
+        "text": "40 pages",
+        "at": {
+         "near": "doc",
+         "side": "below",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le modèle ne lit qu'une quantité limitée de texte à chaque question : sa fenêtre de contexte. Quarante pages la dépassent souvent.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "pipe",
+        "width": 2.5,
+        "x1": 392.0,
+        "y1": 72.0,
+        "x2": 360.0,
+        "y2": 72.0,
+        "type": "arrow",
+        "id": "arr_doc"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ctx",
+        "text": "Fenêtre de contexte **limitée**"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et ta question ne porte que sur un petit détail, noyé quelque part dans ces quarante pages.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_det",
+        "text": "Question : un seul **détail** dans 40 pages"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "doc"
+      }
+     ]
+    },
+    {
+     "say": "Seul le bon morceau doit finir par arriver jusqu'au modèle. Il faut donc préparer le document avant toute recherche, et trois démarches sont envisageables.",
+     "do": [
+      {
+       "do": "point",
+       "id": "trajet_a_b"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "À ton avis, que fait-on d'un document trop long avant de chercher ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "L'envoyer d'un bloc",
+     "Le couper en passages",
+     "Garder juste le titre"
+    ],
+    "hints": [
+     "Le modèle doit recevoir seulement le morceau utile, pas tout le document."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à tout envoyer d'un bloc. Mais quarante pages dépassent la fenêtre, et le détail utile serait noyé dans le reste.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_faux",
+         "text": "Tout envoyer d'un bloc"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche : on découpe le document en petits passages, assez courts pour être retrouvés puis lus. Voyons cela dans l'étape « 1) Découper les documents ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_meth",
+         "text": "**Méthode** : document → petits passages"
+        }
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "L'envoyer d'un bloc",
+      "cause": "On pense qu'en donnant tout, le modèle trouvera lui-même le détail.",
+      "reprise": "Quarante pages dépassent la fenêtre de contexte, et le détail utile serait noyé."
+     },
+     {
+      "reponse": "Garder juste le titre",
+      "cause": "On croit qu'un titre résume assez le contenu du document.",
+      "reprise": "Un titre ne contient pas le détail cherché : l'information utile est perdue."
+     }
+    ]
+   },
+   "word": {
+    "term": "fenêtre de contexte",
+    "definition": "La quantité maximale de texte que le modèle peut lire en une fois."
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "On découpe donc le document en passages de cinq cents mots chacun, mis bout à bout. Chaque passage devient une petite pièce qu'on pourra retrouver seule.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Découper en passages",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_dec",
+        "text": "Passages de **500 mots**",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Ton document fait vingt mille mots. Je le dessine coupé en tranches égales, à droite du trajet, sous la page entière.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "pipe",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.5,
+        "type": "rect",
+        "id": "p2",
+        "x": 395.0,
+        "y": 200.0,
+        "w": 110.0,
+        "h": 25.0,
+        "rx": 0.0
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "pipe",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.5,
+        "type": "rect",
+        "id": "p3",
+        "x": 395.0,
+        "y": 230.0,
+        "w": 110.0,
+        "h": 25.0,
+        "rx": 0.0
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "pipe",
+        "checks": [],
+        "type": "text",
+        "id": "p_lbl",
+        "text": "20 000 mots",
+        "at": {
+         "near": "p3",
+         "side": "below",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Chaque tranche contient cinq cents mots. La règle est simple : nombre de passages égale mots du document divisé par mots par passage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_n",
+        "tex": "N = \\frac{\\text{mots du document}}{\\text{mots par passage}}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "t_dec",
+       "text": "500 mots",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Ces passages sont ceux qu'on cherchera plus tard : le modèle n'en lira que quelques-uns, pas les quarante pages.",
+     "do": [
+      {
+       "do": "point",
+       "id": "p_lbl"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Un document de 40 pages de 500 mots est coupé en passages de 250 mots : combien de passages ?",
+    "answer": {
+     "type": "number",
+     "value": 80.0,
+     "tol": 0.0,
+     "expr": "40 * 500 / 250"
+    },
+    "hints": [
+     "Compte d'abord les mots du document entier, puis divise par la taille d'un passage."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à multiplier quarante par deux cent cinquante. Mais cela donne dix mille passages, plus que de pages fois mots : impossible.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "40 * 250",
+           "value": 10000.0
+          }
+         ],
+         "type": "text",
+         "id": "t_faux2",
+         "text": "40 × 250 = 10 000",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Il faut d'abord compter les mots du document, puis diviser par la taille d'un passage : quatre-vingts passages. Passons à l'étape « 2) Transformer en vecteurs ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "40 * 500 / 250",
+           "value": 80.0
+          }
+         ],
+         "type": "math",
+         "id": "f_res",
+         "tex": "N = \\frac{40 \\times 500}{250} = 80 \\text{ passages}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_res",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "10000",
+      "cause": "On multiplie les pages par la taille d'un passage au lieu de diviser les mots totaux.",
+      "reprise": "Compte les mots du document, puis divise par 250 : on cherche combien de tranches y tiennent."
+     },
+     {
+      "reponse": "40",
+      "cause": "On divise seulement les mots d'une page par 250, sans tenir compte des 40 pages.",
+      "reprise": "Multiplie d'abord par 40 pages pour avoir tous les mots, puis divise par 250."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "p2",
+      "p3"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "N = \\frac{40 \\times 500}{250} = 80 \\text{ passages}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un ordinateur ne compare pas des phrases, il compare des nombres. Chaque passage est donc transformé en une liste de nombres, qu'on appelle un vecteur.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Transformer en vecteurs",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_vec",
+        "text": "Passage → liste de **nombres**",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Un petit modèle spécialisé lit le passage et écrit ses nombres. Je trace une flèche depuis une tranche vers son vecteur.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "vec",
+        "items": [
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#FCE3C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "vec__1",
+          "x": -10.0,
+          "y": -45.0,
+          "w": 20.0,
+          "h": 18.0,
+          "rx": 0.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#FCE3C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "vec__2",
+          "x": -10.0,
+          "y": -27.0,
+          "w": 20.0,
+          "h": 18.0,
+          "rx": 0.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#FCE3C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "vec__3",
+          "x": -10.0,
+          "y": -9.0,
+          "w": 20.0,
+          "h": 18.0,
+          "rx": 0.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#FCE3C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "vec__4",
+          "x": -10.0,
+          "y": 9.0,
+          "w": 20.0,
+          "h": 18.0,
+          "rx": 0.0
+         },
+         {
+          "width": 3.0,
+          "dash": false,
+          "fill": "#FCE3C4",
+          "fill_opacity": 1.0,
+          "type": "rect",
+          "id": "vec__5",
+          "x": -10.0,
+          "y": 27.0,
+          "w": 20.0,
+          "h": 18.0,
+          "rx": 0.0
+         }
+        ],
+        "dx": 520.0,
+        "dy": 400.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "anchors": {
+         "center": [
+          520.0,
+          400.0
+         ],
+         "top": [
+          520.0,
+          355.0
+         ],
+         "bottom": [
+          520.0,
+          445.0
+         ],
+         "c1": [
+          520.0,
+          364.0
+         ],
+         "c2": [
+          520.0,
+          382.0
+         ],
+         "c3": [
+          520.0,
+          400.0
+         ],
+         "c4": [
+          520.0,
+          418.0
+         ],
+         "c5": [
+          520.0,
+          436.0
+         ],
+         "c6": [
+          520.0,
+          436.0
+         ],
+         "c7": [
+          520.0,
+          436.0
+         ],
+         "c8": [
+          520.0,
+          436.0
+         ]
+        },
+        "in": "pipe",
+        "sym": "vecteur_colonne"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Ces nombres sont des coordonnées : chaque passage devient un point dans un espace, et sa position dépend de ce que dit le texte.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "pipe",
+        "checks": [],
+        "type": "text",
+        "id": "vec_lbl",
+        "text": "vecteur",
+        "at": {
+         "near": "vec",
+         "side": "left",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "t_vec",
+       "text": "nombres",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Où se placent leurs deux vecteurs l'un par rapport à l'autre ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Proches l'un de l'autre",
+     "Très éloignés",
+     "Exactement au même point"
+    ],
+    "hints": [
+     "La position d'un vecteur dépend du sens du texte, pas de ses mots exacts."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser qu'ils sont identiques. Mais deux passages sur le même sujet n'emploient jamais exactement les mêmes mots, donc leurs nombres diffèrent un peu.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_faux3",
+         "text": "Même sujet = même point",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Ils sont proches : c'est cette proximité qui permettra de retrouver les bons passages. Voyons maintenant l'étape « 3) À ton avis, on fait quoi ? ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "text",
+         "id": "t_ok3",
+         "text": "Même sujet → vecteurs **proches**",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_ok3",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Exactement au même point",
+      "cause": "On confond même sujet et même texte : les mots diffèrent, donc les nombres aussi.",
+      "reprise": "Deux formulations différentes donnent des nombres un peu différents : les points sont voisins, pas confondus."
+     },
+     {
+      "reponse": "Très éloignés",
+      "cause": "On croit que des mots différents donnent des vecteurs sans rapport.",
+      "reprise": "Le vecteur code le sens du texte, pas ses mots : un même sujet donne des points voisins."
+     }
+    ]
+   },
+   "overlaps": [],
+   "word": {
+    "term": "vecteur",
+    "definition": "Une liste de nombres qui sert de coordonnées pour représenter un passage."
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Réponse :** Proches l'un de l'autre"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Maintenant, ta question arrive. Elle aussi passe par le petit modèle, qui la transforme en vecteur, avec les mêmes nombres de coordonnées que les passages.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Comparer la question aux passages",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_qv",
+        "text": "Question → son **vecteur**",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Je place le vecteur de ta question dans la figure, à côté du vecteur d'un passage, pour que tu voies les deux ensemble.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "pipe",
+        "checks": [],
+        "type": "text",
+        "id": "qv_lbl",
+        "text": "question",
+        "at": {
+         "center": [
+          501.9,
+          487.6
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Nous avons quatre-vingts passages, donc quatre-vingts vecteurs, et un seul vecteur pour la question. Il faut trouver lesquels ressemblent le plus à elle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_80",
+        "text": "80 passages, **1** question",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "vec",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Plusieurs démarches sont possibles pour choisir les passages à donner au modèle, et certaines sont fautives.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "À ton avis, comment choisit-on les passages à donner au modèle ?",
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Les 3 premiers du document",
+     "Ceux qui ont les mêmes mots",
+     "Les plus proches de la question"
+    ],
+    "hints": [
+     "Souviens-toi : deux textes de même sujet ont des vecteurs voisins."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à chercher les mêmes mots exacts. Mais une reformulation change les mots tout en gardant le sens, et on la manquerait.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_faux4",
+         "text": "Mêmes mots exacts",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On mesure la distance entre le vecteur de la question et chaque vecteur de passage, puis on garde les plus proches. Voyons l'étape « 4) Retrouver les passages proches ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "text",
+         "id": "t_ok4",
+         "text": "**Méthode** : passages les plus proches",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_ok4",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Ceux qui ont les mêmes mots",
+      "cause": "On confond recherche par mots exacts et recherche par sens.",
+      "reprise": "Une reformulation change les mots mais garde le sens : les vecteurs restent proches."
+     },
+     {
+      "reponse": "Les 3 premiers du document",
+      "cause": "On suppose que l'information utile est au début du document.",
+      "reprise": "Le détail peut être n'importe où dans les quarante pages : il faut comparer tous les passages."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Pour mesurer la proximité, on utilise la similarité cosinus : elle compare la direction de deux vecteurs. Plus elle est proche de un, plus les textes se ressemblent.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. Retrouver les passages proches"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_cos",
+        "tex": "\\text{sim}(q, p) = \\frac{q \\cdot p}{\\|q\\|\\,\\|p\\|}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je calcule cette valeur entre la question et chacun des quatre-vingts passages, puis je les classe du plus proche au plus éloigné.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rang",
+        "text": "80 scores → classement"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On garde seulement les meilleurs, par exemple les trois premiers : ce sont eux que le modèle lira, pas les quarante pages entières.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_top",
+        "text": "On garde les **3** meilleurs"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_top",
+       "text": "3"
+      }
+     ]
+    },
+    {
+     "say": "Chaque passage fait cinq cents mots. La règle est simple : mots transmis égale nombre de passages gardés fois mots par passage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_mots",
+        "tex": "M = \\text{passages gardés} \\times \\text{mots par passage}",
+        "size": "s"
+       }
+      },
+      {
+       "do": "point",
+       "id": "p_lbl"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "On garde 3 passages de 500 mots : combien de mots le modèle reçoit-il, sur les 20 000 du document ?",
+    "answer": {
+     "type": "number",
+     "value": 1500.0,
+     "tol": 0.0,
+     "expr": "3 * 500"
+    },
+    "hints": [
+     "Multiplie le nombre de passages gardés par la taille d'un passage."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser vingt mille par trois. Mais le modèle ne reçoit pas un tiers du document : il reçoit seulement les passages gardés.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_faux5",
+         "text": "20 000 / 3 ≈ 6 667"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux5"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Trois passages de cinq cents mots font mille cinq cents mots, très peu face au document. Passons à l'étape « 5) Assembler le prompt et générer ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "3 * 500",
+           "value": 1500.0
+          }
+         ],
+         "type": "math",
+         "id": "f_res5",
+         "tex": "M = 3 \\times 500 = 1500 \\text{ mots}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_res5"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "6667",
+      "cause": "On divise les 20 000 mots par 3 au lieu de compter les passages gardés.",
+      "reprise": "Multiplie 3 passages par 500 mots : seuls les passages gardés sont transmis."
+     },
+     {
+      "reponse": "500",
+      "cause": "On oublie qu'il y a trois passages et on ne compte que la taille d'un seul.",
+      "reprise": "Multiplie la taille d'un passage par le nombre de passages gardés."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s5",
+        "tex": "M = 3 \\times 500 = 1500 \\text{ mots}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On arrive à l'assemblage : le modèle de langage va recevoir un message unique, le prompt, construit à partir des éléments déjà préparés par le trajet.",
+     "do": [
+      {
+       "do": "section",
+       "title": "7. Assembler le prompt et générer",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_prompt",
+        "text": "Prompt = un seul message",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le modèle de langage lit ce message et rédige sa réponse, en s'appuyant sur ce qu'il y trouve plutôt que sur sa seule mémoire.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_gen",
+        "text": "Réponse **appuyée** sur le prompt",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Une consigne s'ajoute souvent : répondre uniquement à partir des passages fournis, et dire quand l'information n'y figure pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_consigne",
+        "text": "Consigne : répondre d'après les passages",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "t_consigne",
+       "text": "d'après les passages",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Le trajet reste donc le même pour toute question, et la réponse peut citer ses sources. Place maintenant à la dernière étape, « À retenir ».",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_donnees",
+       "text": "documents, question",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Dans quel ordre le modèle de langage reçoit-il ces éléments dans le prompt ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Passages, puis question",
+     "Question seule",
+     "Réponse, puis passages"
+    ],
+    "hints": [
+     "Le modèle doit avoir le contexte avant de répondre à la question."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à envoyer la question seule. Mais le modèle ignore tes documents, il répondrait alors de mémoire, sans les sources.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_faux6",
+         "text": "Question seule",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux6"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On lui donne les passages, puis la question : il répond avec le contexte sous les yeux. Retenons-le dans « À retenir ».",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "text",
+         "id": "t_ok6",
+         "text": "Passages + question → réponse",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_ok6",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Question seule",
+      "cause": "On oublie que le modèle ignore les documents de l'élève.",
+      "reprise": "Sans passages dans le prompt, le modèle répond de mémoire : il faut lui donner le contexte."
+     },
+     {
+      "reponse": "Réponse, puis passages",
+      "cause": "On confond le prompt avec ce que le modèle produit.",
+      "reprise": "La réponse est écrite par le modèle après lecture du prompt, elle n'en fait pas partie."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s6",
+        "text": "**Réponse :** Passages, puis question"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voici la méthode à réutiliser pour tout RAG. D'abord, on découpe chaque document en passages assez courts pour tenir dans la fenêtre de contexte.",
+     "do": [
+      {
+       "do": "section",
+       "title": "8. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "t_ret",
+        "items": [
+         "Découper en passages",
+         "Vectoriser passages et question",
+         "Classer par proximité, garder les meilleurs",
+         "Assembler le prompt : passages, puis question"
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "tick",
+       "id": "trajet_a_b"
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, on transforme passages et question en vecteurs avec le même modèle, car seuls des vecteurs construits ainsi peuvent être comparés entre eux.",
+     "do": [
+      {
+       "do": "tick",
+       "id": "trajet_b_b"
+      }
+     ]
+    },
+    {
+     "say": "On calcule la similarité entre la question et chaque passage, on classe, et on ne garde que les meilleurs : c'est la recherche.",
+     "do": [
+      {
+       "do": "tick",
+       "id": "trajet_c_b"
+      }
+     ]
+    },
+    {
+     "say": "Enfin, on place ces passages puis la question dans le prompt, et le modèle génère une réponse appuyée sur ces sources, qu'il peut citer.",
+     "do": [
+      {
+       "do": "tick",
+       "id": "trajet_d_b"
+      },
+      {
+       "do": "tick",
+       "id": "trajet_e_b"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

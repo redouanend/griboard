@@ -1,0 +1,1667 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Oscillateur amorti : mouvement de la masse et courbe x(t)",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "prepa_bts_but",
+  "objectifs": [
+   "Bilan des forces sur la masse",
+   "Équation différentielle du second ordre",
+   "Équation caractéristique et discriminant",
+   "Les trois régimes d'amortissement",
+   "Allure de la courbe x(t) pseudo-périodique"
+  ],
+  "schema_situation": true,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "1) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "1) Mettre en équation",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s3",
+    "title": "2) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "3) Résoudre : les trois régimes",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "4) La courbe x(t)",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une masse est posée sur un support et reliée à un mur par un ressort. On l'écarte un peu de sa position de repos, puis on la lâche.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Masse + ressort, avec un **frottement**."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 330.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "mur",
+        "items": [
+         {
+          "fill": "#8A8F98",
+          "hatch": {
+           "angle": 45.0,
+           "gap": 9.0
+          },
+          "type": "rect",
+          "id": "mur__1",
+          "x": -2.718,
+          "y": -60.0,
+          "w": 2.718,
+          "h": 120.0
+         }
+        ],
+        "dx": 60.0,
+        "dy": 170.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "face": [
+          60.0,
+          170.0
+         ],
+         "top": [
+          58.64,
+          110.0
+         ],
+         "bottom": [
+          58.64,
+          230.0
+         ]
+        },
+        "in": "scene",
+        "sym": "mur"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "ress",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "polygon",
+          "id": "ress__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            27.0,
+            0.0
+           ],
+           [
+            36.0,
+            -10.0
+           ],
+           [
+            54.0,
+            10.0
+           ],
+           [
+            72.0,
+            -10.0
+           ],
+           [
+            90.0,
+            10.0
+           ],
+           [
+            108.0,
+            -10.0
+           ],
+           [
+            126.0,
+            10.0
+           ],
+           [
+            144.0,
+            -10.0
+           ],
+           [
+            153.0,
+            0.0
+           ],
+           [
+            180.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 76.0,
+        "dy": 170.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "left": [
+          76.0,
+          170.0
+         ],
+         "right": [
+          256.0,
+          170.0
+         ],
+         "top": [
+          166.0,
+          160.0
+         ]
+        },
+        "in": "scene",
+        "sym": "ressort"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "masse",
+        "items": [
+         {
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "masse__1",
+          "x": -30.0,
+          "y": -60.0,
+          "w": 60.0,
+          "h": 60.0,
+          "rx": 3.0
+         }
+        ],
+        "dx": 305.0,
+        "dy": 200.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "bottom": [
+          305.0,
+          200.0
+         ],
+         "center": [
+          305.0,
+          170.0
+         ],
+         "top": [
+          305.0,
+          140.0
+         ],
+         "left": [
+          275.0,
+          170.0
+         ],
+         "right": [
+          335.0,
+          170.0
+         ]
+        },
+        "in": "scene",
+        "sym": "masse"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "sol",
+        "items": [
+         {
+          "x1": -200.0,
+          "y1": 0.0,
+          "x2": 200.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "sol__1"
+         },
+         {
+          "width": 2.0,
+          "x1": -190.0,
+          "y1": 0.0,
+          "x2": -200.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__2"
+         },
+         {
+          "width": 2.0,
+          "x1": -176.0,
+          "y1": 0.0,
+          "x2": -186.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__3"
+         },
+         {
+          "width": 2.0,
+          "x1": -162.0,
+          "y1": 0.0,
+          "x2": -172.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__4"
+         },
+         {
+          "width": 2.0,
+          "x1": -148.0,
+          "y1": 0.0,
+          "x2": -158.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__5"
+         },
+         {
+          "width": 2.0,
+          "x1": -134.0,
+          "y1": 0.0,
+          "x2": -144.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__6"
+         },
+         {
+          "width": 2.0,
+          "x1": -120.0,
+          "y1": 0.0,
+          "x2": -130.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__7"
+         },
+         {
+          "width": 2.0,
+          "x1": -106.0,
+          "y1": 0.0,
+          "x2": -116.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__8"
+         },
+         {
+          "width": 2.0,
+          "x1": -92.0,
+          "y1": 0.0,
+          "x2": -102.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__9"
+         },
+         {
+          "width": 2.0,
+          "x1": -78.0,
+          "y1": 0.0,
+          "x2": -88.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__10"
+         },
+         {
+          "width": 2.0,
+          "x1": -64.0,
+          "y1": 0.0,
+          "x2": -74.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__11"
+         },
+         {
+          "width": 2.0,
+          "x1": -50.0,
+          "y1": 0.0,
+          "x2": -60.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__12"
+         },
+         {
+          "width": 2.0,
+          "x1": -36.0,
+          "y1": 0.0,
+          "x2": -46.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__13"
+         },
+         {
+          "width": 2.0,
+          "x1": -22.0,
+          "y1": 0.0,
+          "x2": -32.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__14"
+         },
+         {
+          "width": 2.0,
+          "x1": -8.0,
+          "y1": 0.0,
+          "x2": -18.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__15"
+         },
+         {
+          "width": 2.0,
+          "x1": 6.0,
+          "y1": 0.0,
+          "x2": -4.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__16"
+         },
+         {
+          "width": 2.0,
+          "x1": 20.0,
+          "y1": 0.0,
+          "x2": 10.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__17"
+         },
+         {
+          "width": 2.0,
+          "x1": 34.0,
+          "y1": 0.0,
+          "x2": 24.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__18"
+         },
+         {
+          "width": 2.0,
+          "x1": 48.0,
+          "y1": 0.0,
+          "x2": 38.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__19"
+         },
+         {
+          "width": 2.0,
+          "x1": 62.0,
+          "y1": 0.0,
+          "x2": 52.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__20"
+         },
+         {
+          "width": 2.0,
+          "x1": 76.0,
+          "y1": 0.0,
+          "x2": 66.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__21"
+         },
+         {
+          "width": 2.0,
+          "x1": 90.0,
+          "y1": 0.0,
+          "x2": 80.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__22"
+         },
+         {
+          "width": 2.0,
+          "x1": 104.0,
+          "y1": 0.0,
+          "x2": 94.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__23"
+         },
+         {
+          "width": 2.0,
+          "x1": 118.0,
+          "y1": 0.0,
+          "x2": 108.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__24"
+         },
+         {
+          "width": 2.0,
+          "x1": 132.0,
+          "y1": 0.0,
+          "x2": 122.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__25"
+         },
+         {
+          "width": 2.0,
+          "x1": 146.0,
+          "y1": 0.0,
+          "x2": 136.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__26"
+         },
+         {
+          "width": 2.0,
+          "x1": 160.0,
+          "y1": 0.0,
+          "x2": 150.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__27"
+         },
+         {
+          "width": 2.0,
+          "x1": 174.0,
+          "y1": 0.0,
+          "x2": 164.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__28"
+         },
+         {
+          "width": 2.0,
+          "x1": 188.0,
+          "y1": 0.0,
+          "x2": 178.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "sol__29"
+         }
+        ],
+        "dx": 280.0,
+        "dy": 218.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "center": [
+          280.0,
+          218.0
+         ],
+         "left": [
+          80.0,
+          218.0
+         ],
+         "right": [
+          480.0,
+          218.0
+         ]
+        },
+        "in": "scene",
+        "sym": "sol"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_k",
+        "text": "ressort : raideur k",
+        "at": {
+         "near": "ress",
+         "side": "above",
+         "gap": 64.0,
+         "box": null
+        },
+        "size": "s"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Le support frotte : quand la masse avance à la vitesse v, une force s'oppose à elle, proportionnelle à v, avec un coefficient de frottement h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "x1": 330.0,
+        "y1": 170.0,
+        "x2": 420.0,
+        "y2": 170.0,
+        "type": "arrow",
+        "id": "a_v"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_v",
+        "text": "vitesse v",
+        "at": {
+         "near": "a_v",
+         "side": "right",
+         "gap": 10.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "scene",
+        "x1": 420.0,
+        "y1": 105.0,
+        "x2": 345.0,
+        "y2": 105.0,
+        "type": "arrow",
+        "id": "a_f",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_f",
+        "text": "frottement −h·v",
+        "at": {
+         "near": "a_f",
+         "side": "above",
+         "gap": 10.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je repère la masse par son abscisse x, comptée à partir de la position d'équilibre. On cherche comment x évolue avec le temps.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "x1": 290.0,
+        "y1": 260.0,
+        "x2": 440.0,
+        "y2": 260.0,
+        "type": "arrow",
+        "id": "ax_x"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_x",
+        "text": "x",
+        "at": {
+         "near": "ax_x",
+         "side": "right",
+         "gap": 10.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "point",
+        "id": "p0",
+        "x": 290.0,
+        "y": 260.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_0",
+        "text": "x = 0 : équilibre",
+        "at": {
+         "near": "p0",
+         "side": "below",
+         "gap": 14.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_data",
+        "items": [
+         "**Données** : masse $m$, raideur $k$, frottement $h$",
+         "**Cherché** : la position x(t) de la masse et l'allure de sa courbe"
+        ]
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_enonce",
+       "text": "frottement"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "mur",
+      "sol"
+     ],
+     "why": "le support touche le mur"
+    },
+    {
+     "ids": [
+      "masse",
+      "sol"
+     ],
+     "why": "la masse repose sur le sol"
+    },
+    {
+     "ids": [
+      "a_v",
+      "masse"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ax_x",
+      "p0"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ],
+   "word": {
+    "term": "raideur",
+    "definition": "Force du ressort par mètre d'allongement : plus elle est grande, plus le ressort est dur."
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Regardons ce qui agit sur la masse. Le ressort la rappelle vers la position d'équilibre, et ce rappel est d'autant plus fort que la masse est éloignée.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Quelle méthode ?"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "scene",
+        "x1": 275.0,
+        "y1": 150.0,
+        "x2": 205.0,
+        "y2": 150.0,
+        "type": "arrow",
+        "id": "a_r",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_r",
+        "text": "rappel −k·x",
+        "at": {
+         "center": [
+          99.2,
+          267.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le frottement, lui, s'oppose toujours à la vitesse. Le poids et la réaction du support se compensent, donc seules ces deux forces agissent selon x.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "lbl_f"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_forces",
+        "text": "Deux forces selon $x$ : rappel et frottement."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ces forces font varier la vitesse de la masse. Il nous faut donc une équation qui relie ces forces au mouvement, pour en tirer x de t.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_but",
+        "text": "Forces → équation de $x(t)$"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_forces",
+       "text": "rappel et frottement"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour obtenir l'équation du mouvement, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Écrire F = 0",
+     "2e loi de Newton sur x",
+     "Utiliser x = v·t"
+    ],
+    "hints": [
+     "La masse bouge et sa vitesse change : sa vitesse est-elle constante ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait écrire que la somme des forces est nulle. Mais la masse oscille : sa vitesse change, son accélération n'est donc pas nulle.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "F = 0"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche est la deuxième loi de Newton selon x : somme des forces égale masse fois accélération. Mettons-la en équation, c'est l'étape 1.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_newton",
+         "text": "**Méthode :** 2e loi de Newton selon $x$"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_newton"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Écrire F = 0",
+      "cause": "Tu confonds équilibre et mouvement : F = 0 vaut seulement si l'accélération est nulle.",
+      "reprise": "Rappelle que la masse oscille, donc son accélération n'est pas nulle : la somme des forces vaut m·a."
+     },
+     {
+      "reponse": "Utiliser x = v·t",
+      "cause": "Cette formule suppose une vitesse constante, alors que le ressort et le frottement la font varier.",
+      "reprise": "Montre que v change à chaque instant, donc on relie plutôt forces et accélération."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Newton relie les forces au mouvement : la somme des forces selon x vaut la masse multipliée par l'accélération. C'est notre point de départ.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Mettre en équation"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_n1",
+        "tex": "\\sum F_x = m\\,a"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'accélération est la dérivée de la vitesse par rapport au temps. Je la place sur la masse, dans le sens du mouvement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "x1": 345.0,
+        "y1": 125.0,
+        "x2": 395.0,
+        "y2": 125.0,
+        "type": "arrow",
+        "id": "a_a"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_a",
+        "text": "a",
+        "at": {
+         "center": [
+          495.6,
+          111.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_a",
+        "tex": "a = \\frac{dv}{dt}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Or la vitesse est elle-même la dérivée de la position. L'accélération est donc la dérivée seconde de x, ce qui nous donnera une équation sur x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_v",
+        "tex": "v = \\frac{dx}{dt} \\quad\\text{donc}\\quad a = \\frac{d^2x}{dt^2}"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_n1"
+      }
+     ]
+    },
+    {
+     "say": "Il reste le côté des forces. Le rappel du ressort et le frottement sont les deux flèches rouges, chacune s'opposant à ce qui l'a créée.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "a_r"
+      },
+      {
+       "do": "circle",
+       "id": "a_f"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la somme des forces selon $x$, en fonction de $k$, $h$, $x$ et $v$ ?",
+    "answer": {
+     "type": "expr",
+     "value": "-k*x-h*v"
+    },
+    "hints": [
+     "Le rappel pointe vers l'équilibre et le frottement contre la vitesse : chaque force porte un signe moins."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait écrire les deux forces avec un signe plus. Mais le rappel ramène vers x égal zéro et le frottement freine : ils s'opposent à x et à v.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_2",
+         "text": "k·x + h·v"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La somme des forces vaut donc moins k x moins h v. En égalant à m fois la dérivée seconde, on obtient l'équation. Voyons comment la résoudre.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "f_eq",
+         "tex": "m\\,\\frac{d^2x}{dt^2} = -k\\,x - h\\,\\frac{dx}{dt}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_eq"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "k*x+h*v",
+      "cause": "Tu oublies le sens des forces : tu les écris positives alors qu'elles s'opposent à x et à v.",
+      "reprise": "Montre les flèches rouges : le rappel va vers l'équilibre, le frottement contre la vitesse, donc signe moins."
+     },
+     {
+      "reponse": "-k*x+h*v",
+      "cause": "Tu as pris le frottement dans le sens de la vitesse, alors qu'il la freine.",
+      "reprise": "Rappelle que le frottement s'oppose toujours à v : il vaut moins h·v."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "On a une équation différentielle du second ordre, linéaire et à coefficients constants. Je la remets sous une forme où tous les termes sont du même côté.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Comment résoudre ?"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_eq2",
+        "tex": "m\\,\\frac{d^2x}{dt^2} + h\\,\\frac{dx}{dt} + k\\,x = 0"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour ce type d'équation, on connaît les solutions : ce sont des exponentielles. On cherche donc x de t sous la forme e puissance r t, avec r à déterminer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_essai",
+        "text": "Essai : $x(t) = e^{rt}$"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_eq2"
+      }
+     ]
+    },
+    {
+     "say": "Dériver une exponentielle redonne la même exponentielle multipliée par r. Une fois injectée, elle se simplifie, et il restera une équation sur r seulement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idee",
+        "text": "Injecter dans l'équation → équation en $r$"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Une fois $e^{rt}$ injectée et simplifiée, quelle équation obtient-on pour $r$ ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Un polynôme du 2nd degré",
+     "Une équation du 1er degré",
+     "Une équation sans r"
+    ],
+    "hints": [
+     "Chaque dérivation multiplie par r : combien de fois dérive-t-on au maximum ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait croire qu'on retrouve une équation du premier degré. Mais x est dérivé deux fois, ce qui fait apparaître r au carré.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_3",
+         "text": "équation du 1er degré en r"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On obtient un polynôme du second degré en r, appelé équation caractéristique. Son discriminant décidera du mouvement. Passons à la résolution : les trois régimes.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_meth",
+         "text": "**Méthode :** équation caractéristique en $r$"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_meth"
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Une équation du 1er degré",
+      "cause": "Tu oublies que la dérivée seconde fait apparaître r au carré.",
+      "reprise": "Dérive e^{rt} deux fois : tu obtiens r²e^{rt}, donc un terme en r²."
+     },
+     {
+      "reponse": "Une équation sans r",
+      "cause": "Tu penses que l'exponentielle disparaît avec les dérivées, mais chaque dérivée garde un facteur r.",
+      "reprise": "Chaque dérivation multiplie par r, donc r reste dans l'équation après simplification."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Réponse :** Un polynôme du 2nd degré"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Injectons e puissance r t : dériver une fois multiplie par r, deux fois par r au carré. Tout se factorise par l'exponentielle, qui ne s'annule jamais.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Résoudre : les trois régimes"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_inj",
+        "tex": "\\left(m\\,r^2 + h\\,r + k\\right)e^{rt} = 0"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Comme l'exponentielle n'est jamais nulle, c'est le polynôme qui doit s'annuler. C'est l'équation caractéristique, un trinôme du second degré en r.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_car",
+        "tex": "m\\,r^2 + h\\,r + k = 0"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_inj"
+      }
+     ]
+    },
+    {
+     "say": "Le nombre de solutions dépend du discriminant, qui s'écrit h au carré moins quatre m k. Son signe décide si la masse oscille ou non.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_delta",
+        "tex": "\\Delta = h^2 - 4\\,m\\,k"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "lbl_f"
+      }
+     ]
+    },
+    {
+     "say": "Quand le frottement est faible, h au carré reste petit devant quatre m k. Le signe du discriminant change alors la nature des racines.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_reg",
+        "text": "Signe de $\\Delta$ → type de mouvement"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Si le frottement est faible ($h^2 < 4mk$), quel est le signe de $\\Delta$ ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Positif",
+     "Négatif",
+     "Nul"
+    ],
+    "hints": [
+     "Compare h² et 4mk dans la formule du discriminant."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que le discriminant est positif, parce qu'on y voit h au carré. Mais on retranche ensuite quatre m k, qui est plus grand.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_4",
+         "text": "Δ > 0"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le discriminant est négatif : deux racines complexes conjuguées, donc des oscillations amorties. Voyons à quoi ressemble la courbe x de t.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_delta_neg",
+         "text": "**Δ < 0** : racines complexes, oscillations"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_delta_neg"
+       }
+      ]
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "Positif",
+      "cause": "Tu retiens seulement le terme h au carré, toujours positif, sans comparer à 4mk.",
+      "reprise": "Écris Δ = h² − 4mk et compare : si h² est plus petit que 4mk, la différence est négative."
+     },
+     {
+      "reponse": "Nul",
+      "cause": "Tu confonds faible frottement et absence d'amortissement ou cas limite.",
+      "reprise": "Δ = 0 exige h² = 4mk exactement ; ici h² est strictement plus petit."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s4",
+        "text": "**Réponse :** Négatif"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec Δ négatif, les racines sont complexes : r égale moins alpha plus ou moins i oméga, où alpha vaut h sur deux m. La partie réelle donne l'amortissement.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. La courbe x(t)"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_r",
+        "tex": "r = -\\alpha \\pm i\\,\\omega \\quad\\text{avec}\\quad \\alpha = \\frac{h}{2m}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La solution s'écrit alors une exponentielle décroissante multipliée par un cosinus : le cosinus fait osciller, l'exponentielle réduit l'amplitude.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_x",
+        "tex": "x(t) = A\\,e^{-\\alpha t}\\cos(\\omega t + \\varphi)"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_r"
+      }
+     ]
+    },
+    {
+     "say": "Voici la courbe : les oscillations restent enfermées entre deux courbes exponentielles, qui se resserrent vers zéro. La masse revient peu à peu à l'équilibre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fig_x",
+        "w": 560.0,
+        "h": 463.0,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         90.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig_x",
+        "type": "axes",
+        "id": "ax2",
+        "x": 80.0,
+        "y": 40.0,
+        "w": 400.0,
+        "h": 240.0,
+        "xr": [
+         0.0,
+         10.0
+        ],
+        "yr": [
+         -1.2,
+         1.2
+        ],
+        "xlabel": "t",
+        "ylabel": "x"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fig_x",
+        "type": "curve",
+        "id": "c_x",
+        "on": "ax2",
+        "fn": "exp(-0.3 * x) * cos(2.5 * x)",
+        "domain": [
+         0.0,
+         10.0
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "fig_x",
+        "dash": true,
+        "type": "curve",
+        "id": "c_env",
+        "on": "ax2",
+        "fn": "exp(-0.3 * x)",
+        "domain": [
+         0.0,
+         10.0
+        ]
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Les oscillations sont régulières, mais leur amplitude suit l'enveloppe en pointillés. On parle de régime pseudo-périodique, car le mouvement n'est plus strictement périodique.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "c_env"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": null,
+        "type": "text",
+        "id": "t_pp",
+        "text": "Régime **pseudo-périodique**",
+        "at": {
+         "near": "ax2",
+         "side": "above",
+         "gap": 16.0
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Au fil du temps, que devient l'amplitude des oscillations ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Elle reste constante",
+     "Elle diminue",
+     "Elle augmente"
+    ],
+    "hints": [
+     "Regarde l'exponentielle e^{-αt} devant le cosinus : que fait-elle quand t grandit ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait croire que l'amplitude reste constante, comme sans frottement. Mais le frottement dissipe de l'énergie à chaque oscillation.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_5",
+         "text": "amplitude constante"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_5"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "L'amplitude diminue comme e puissance moins alpha t, donc tend vers zéro. Il reste à rassembler la méthode : passons à ce qu'il faut retenir.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_amp",
+         "text": "**Amplitude** $A\\,e^{-\\alpha t} \\to 0$"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_amp"
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Elle reste constante",
+      "cause": "Tu penses au cas sans frottement, où l'énergie se conserve.",
+      "reprise": "Rappelle que le frottement dissipe de l'énergie, donc l'amplitude e^{-αt} décroît."
+     },
+     {
+      "reponse": "Elle augmente",
+      "cause": "Tu oublies le signe moins dans l'exponentielle.",
+      "reprise": "L'exposant est −αt avec α positif : l'exponentielle décroît quand t grandit."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "c_x",
+      "c_env"
+     ],
+     "why": "la courbe touche son enveloppe"
+    },
+    {
+     "ids": [
+      "ax2",
+      "c_x"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ax2",
+      "c_env"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s5",
+        "text": "**Réponse :** Elle diminue"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenons la méthode, qui sert pour tout oscillateur amorti. D'abord, on applique la deuxième loi de Newton selon x, avec le rappel et le frottement.",
+     "do": [
+      {
+       "do": "section",
+       "title": "7. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Newton selon $x$ : $m\\,\\ddot{x} = -kx - h\\dot{x}$",
+         "Essai $e^{rt}$ → équation caractéristique",
+         "Signe de $\\Delta = h^2 - 4mk$",
+         "Racines → forme de $x(t)$"
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "tick",
+       "id": "l_ret",
+       "text": "Newton selon $x$"
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, on injecte une exponentielle, ce qui donne un trinôme en r. Son discriminant, h au carré moins quatre m k, décide du régime.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "x1": 345.0,
+        "y1": 125.0,
+        "x2": 395.0,
+        "y2": 125.0,
+        "type": "arrow",
+        "id": "a_a2"
+       }
+      },
+      {
+       "do": "tick",
+       "id": "l_ret",
+       "text": "Signe de"
+      }
+     ]
+    },
+    {
+     "say": "Avec Δ négatif, la solution oscille sous une enveloppe exponentielle décroissante. Avec Δ positif ou nul, la masse revient à l'équilibre sans osciller.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_reg3",
+        "text": "Δ < 0 : oscillations amorties. Δ ≥ 0 : retour sans oscillation."
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_reg3",
+       "text": "oscillations amorties"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

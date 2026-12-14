@@ -1,0 +1,705 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Pourquoi la sécante devient la tangente : f(x) = x² en x = 1",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Pente d'une sécante (taux d'accroissement)",
+   "Passer à la limite quand h tend vers 0",
+   "Nombre dérivé de x² en 1",
+   "Équation de la tangente en x = 1",
+   "Interpréter la dérivée géométriquement"
+  ],
+  "schema_situation": false,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème : sécante et tangente",
+    "kind": "explain",
+    "dur": 45.0
+   },
+   {
+    "id": "s2_m",
+    "title": "1) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "1) Pente de la sécante AM",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s3",
+    "title": "2) À ton avis, on fait quoi quand h tend vers 0 ?",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "2) Calculer la limite de la pente",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "3) Équation de la tangente en x = 1",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "h",
+    "init": 1.0,
+    "min": 0.01,
+    "max": 1.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Tu veux comprendre d'où vient la dérivée. Prenons la parabole de x au carré, et regardons ce qui se passe autour du point d'abscisse un.",
+     "do": [
+      {
+       "do": "section",
+       "title": "Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "**Données** : $f(x) = x^2$, point $A$ d'abscisse 1."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 480.0,
+        "with": "t_enonce"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax",
+        "x": 70.0,
+        "y": 50.0,
+        "w": 440.0,
+        "h": 330.0,
+        "xr": [
+         0.0,
+         2.5
+        ],
+        "yr": [
+         0.0,
+         4.5
+        ],
+        "xlabel": "x",
+        "ylabel": "y",
+        "ticks": true
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "type": "curve",
+        "id": "cv",
+        "on": "ax",
+        "fn": "x^2",
+        "domain": [
+         0.0,
+         2.0
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "role": "unknown",
+        "in": "scene",
+        "type": "point",
+        "id": "pa",
+        "x": 1.0,
+        "y": 1.0,
+        "on": "ax"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_a",
+        "text": "A",
+        "at": {
+         "near": "pa",
+         "side": "above",
+         "gap": 30.0,
+         "box": null
+        }
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Je choisis un second point M sur la courbe, un peu plus loin, d'abscisse un plus h. La droite qui passe par A et M s'appelle une sécante.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_m",
+        "text": "Sécante $(AM)$, avec $M$ d'abscisse $1 + h$."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "scene",
+        "type": "point",
+        "id": "pm",
+        "x": "1 + h",
+        "y": "(1 + h)^2",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "scene",
+        "x1": 0.8,
+        "y1": "1 - 0.2 * (2 + h)",
+        "x2": 2.0,
+        "y2": "1 + (2 + h)",
+        "type": "line",
+        "id": "sec",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_m",
+        "text": "M",
+        "at": {
+         "near": "pm",
+         "side": "right",
+         "gap": 42.0,
+         "box": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Maintenant, je rapproche M de A : h devient de plus en plus petit. Regarde la sécante pivoter autour de A.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_glisse",
+        "text": "$h$ diminue : $M$ se rapproche de $A$"
+       }
+      },
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.25,
+       "dur": 5.0
+      }
+     ]
+    },
+    {
+     "say": "Notre but est de démontrer par le calcul ce qu'on voit. D'abord la pente de la sécante, puis ce qu'elle devient quand h tend vers zéro. Commençons par la pente.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cherche",
+        "text": "**Cherché** : la droite limite de $(AM)$ quand $h \\to 0$."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_enonce",
+       "text": "d'abscisse 1"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_plan",
+        "items": [
+         "Pente de la sécante $(AM)$",
+         "Que devient-elle quand $h \\to 0$ ?",
+         "Équation de la tangente en $A$"
+        ],
+        "ordered": true
+       }
+      }
+     ]
+    }
+   ],
+   "word": {
+    "term": "sécante",
+    "definition": "Droite qui coupe une courbe en deux points."
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Reprenons notre figure. Je trace deux pointillés depuis A et depuis M jusqu'à l'axe des x, pour bien voir leurs abscisses : un, et un plus h.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1) Pente de la sécante"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 0.0,
+        "x2": 1.0,
+        "y2": 1.0,
+        "type": "line",
+        "id": "gua",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": "1 + h",
+        "y1": 0.0,
+        "x2": "1 + h",
+        "y2": "(1 + h)^2",
+        "type": "line",
+        "id": "gum",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_coord",
+        "text": "$A(1\\,;\\,1)$ et $M(1+h\\,;\\,(1+h)^2)$"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ces deux points sont connus. Or une droite est caractérisée par sa pente, et c'est ce nombre qui nous dira comment elle pivote.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "t_m",
+       "text": "Sécante"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pente",
+        "text": "Il nous faut la **pente** de $(AM)$."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour cette pente, on connaît les coordonnées des deux points. Il faut choisir comment les combiner, et plusieurs idées semblent tentantes.",
+     "do": [
+      {
+       "do": "point",
+       "id": "sec"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver la pente de la sécante, que fait-on ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Écart des y ÷ écart des x",
+     "Écart des x ÷ écart des y",
+     "f(1+h) ÷ h"
+    ],
+    "hints": [
+     "Une pente mesure de combien on monte, pour une avancée donnée vers la droite."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser l'ordonnée de M par h. Mais ce quotient ne compare pas A et M : il ignore la hauteur de A.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_faux",
+         "text": "Pente = $f(1+h) \\div h$"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Il faut comparer deux écarts : la variation des y, divisée par la variation des x entre A et M. Passons au calcul de la pente de la sécante AM.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "t_bonne",
+         "text": "Pente = écart des $y$ ÷ écart des $x$"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_bonne"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Écart des x ÷ écart des y",
+      "cause": "Il inverse le rapport : il compare l'avancée à la montée.",
+      "reprise": "Rappelle qu'une pente dit de combien on monte quand on avance de 1."
+     },
+     {
+      "reponse": "f(1+h) ÷ h",
+      "cause": "Il ne regarde que l'ordonnée de M, sans la comparer à celle de A.",
+      "reprise": "Dis que la pente compare deux écarts entre A et M, pas une seule coordonnée."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Je complète le triangle sous la sécante : un côté horizontal de A jusqu'à l'aplomb de M, puis un côté vertical qui monte jusqu'à M.",
+     "do": [
+      {
+       "do": "set",
+       "var": "h",
+       "value": 0.5
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 3.0,
+        "dash": false,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": 1.0,
+        "type": "line",
+        "id": "dx",
+        "on": "ax"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "width": 3.0,
+        "dash": false,
+        "x1": "1 + h",
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": "(1 + h)^2",
+        "type": "line",
+        "id": "dy",
+        "on": "ax"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le côté horizontal est l'écart des x : on passe de l'abscisse un à un plus h, donc il mesure exactement h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lbl_dx",
+        "text": "h",
+        "at": {
+         "near": "dx",
+         "side": "left",
+         "gap": 48.0
+        },
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "t_pente",
+       "text": "pente",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Le côté vertical est l'écart des y : on passe de l'ordonnée de A à celle de M.",
+     "do": []
+    },
+    {
+     "say": "La pente est le quotient de ces deux écarts, et les coordonnées de A et de M sont déjà notées au tableau.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_rel",
+        "tex": "m = \\frac{y_M - y_A}{x_M - x_A}",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Écris la pente $m$ de $(AM)$ sous la forme la plus simple, en fonction de $h$.",
+    "answer": {
+     "type": "expr",
+     "value": "2 + h"
+    },
+    "hints": [
+     "Développe $(1+h)^2$ avant de soustraire $y_A$, puis divise chaque terme par $h$."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que $(1+h)^2$ vaut $1 + h^2$. C'est faux : il manque le double produit, comme le montre $(1+1)^2 = 4$, qui n'est pas $1+1$. On développe donc : un plus deux h plus h carré, moins un, puis on divise par h, ce qui laisse deux plus h.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err",
+         "text": "$(1+h)^2 = 1 + h^2$",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "math",
+         "id": "f_s1",
+         "tex": "m = \\frac{(1+h)^2 - 1}{(1+h) - 1} = \\frac{2h + h^2}{h}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_s2",
+         "tex": "m = 2 + h",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_s2",
+        "nth": 1
+       }
+      ]
+     },
+     {
+      "say": "Cette pente dépend de h. Voyons maintenant, à ton avis, ce qu'on fait quand h tend vers zéro.",
+      "do": []
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "h",
+      "cause": "Il écrit (1+h)² = 1 + h², oublie le double produit 2h et trouve un numérateur h².",
+      "reprise": "Développe avec (a+b)² = a² + 2ab + b², ici le terme du milieu est 2h."
+     },
+     {
+      "reponse": "2h + h^2",
+      "cause": "Il s'arrête au numérateur sans diviser par l'écart des x, qui vaut h.",
+      "reprise": "Rappelle que la pente est un quotient : divise chaque terme de 2h + h² par h."
+     },
+     {
+      "reponse": "1 + h",
+      "cause": "Il confond (1+h)² avec 1 + h puis simplifie mal le quotient.",
+      "reprise": "Calcule (1+h)(1+h) terme à terme avant de soustraire 1."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "cv",
+      "dx"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "cv",
+      "dy"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dx",
+      "pa"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dy",
+      "pm"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dx",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dy",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dx",
+      "gua"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dx",
+      "gum"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dy",
+      "gum"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "dx",
+      "dy"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  }
+ ]
+}

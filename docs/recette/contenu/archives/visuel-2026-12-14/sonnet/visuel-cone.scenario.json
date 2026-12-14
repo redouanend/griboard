@@ -1,0 +1,1427 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Réservoir conique : à quelle vitesse monte l'eau à 2 m ?",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Schématiser la situation et les données",
+   "Choisir la grandeur qui varie avec le temps",
+   "Relier le rayon à la hauteur d'eau",
+   "Exprimer le volume en fonction de la hauteur",
+   "Dériver par rapport au temps",
+   "Calculer la vitesse et la vérifier"
+  ],
+  "schema_situation": true,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Situation et données",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s3",
+    "title": "Relier r et h",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "Volume puis dérivée",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "Calculer la vitesse",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Un réservoir en forme de cône est posé pointe en bas, comme un entonnoir. Il fait six mètres de haut et trois mètres de rayon à son sommet.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. La situation"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Réservoir **conique**, pointe en bas."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 480.0,
+        "with": "t_enonce"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "type": "ellipse",
+        "id": "rim",
+        "cx": 250.0,
+        "cy": 120.0,
+        "rx": 150.0,
+        "ry": 20.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "x1": 100.0,
+        "y1": 120.0,
+        "x2": 250.0,
+        "y2": 420.0,
+        "type": "line",
+        "id": "cone_l"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "x1": 400.0,
+        "y1": 120.0,
+        "x2": 250.0,
+        "y2": 420.0,
+        "type": "line",
+        "id": "cone_r"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Je note ces deux dimensions sur le schéma, car elles fixent la forme du cône. Elles ne changent pas pendant le remplissage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "x1": 490.0,
+        "y1": 120.0,
+        "x2": 490.0,
+        "y2": 420.0,
+        "type": "dimension",
+        "id": "dim_h"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_h",
+        "text": "6 m",
+        "at": {
+         "near": "dim_h",
+         "side": "left",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 250.0,
+        "y1": 120.0,
+        "x2": 400.0,
+        "y2": 120.0,
+        "type": "line",
+        "id": "radius"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_r",
+        "text": "3 m",
+        "at": {
+         "near": "radius",
+         "side": "right"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un robinet verse un mètre cube par minute. L'eau forme un petit cône dans la pointe, et son niveau est à deux mètres à l'instant étudié.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "tap",
+        "items": [
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "tap__1",
+          "x": -96.0,
+          "y": -40.0,
+          "w": 104.0,
+          "h": 16.0,
+          "rx": 3.0
+         },
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "tap__2",
+          "x": -8.0,
+          "y": -40.0,
+          "w": 16.0,
+          "h": 36.0,
+          "rx": 3.0
+         },
+         {
+          "fill": "#D9534F",
+          "type": "rect",
+          "id": "tap__3",
+          "x": -66.0,
+          "y": -54.0,
+          "w": 22.0,
+          "h": 14.0,
+          "rx": 2.0
+         }
+        ],
+        "dx": 250.0,
+        "dy": 70.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "out": [
+          250.0,
+          66.0
+         ],
+         "handle": [
+          195.0,
+          16.0
+         ],
+         "back": [
+          154.0,
+          38.0
+         ]
+        },
+        "in": "scene",
+        "sym": "robinet"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "water",
+        "in": "scene",
+        "type": "text",
+        "id": "rate_lbl",
+        "text": "1 m³/min",
+        "at": {
+         "near": "tap",
+         "side": "left"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#4696CA",
+        "role": "water",
+        "in": "scene",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.85,
+        "type": "polygon",
+        "id": "water",
+        "points": [
+         [
+          250.0,
+          420.0
+         ],
+         [
+          200.0,
+          320.0
+         ],
+         [
+          300.0,
+          320.0
+         ]
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#4696CA",
+        "role": "water",
+        "in": "scene",
+        "width": 1.0,
+        "fill": "#D6EAF8",
+        "type": "ellipse",
+        "id": "surface",
+        "cx": 250.0,
+        "cy": 320.0,
+        "rx": 50.0,
+        "ry": 7.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 62.0,
+        "y1": 320.0,
+        "x2": 200.0,
+        "y2": 320.0,
+        "type": "line",
+        "id": "lvl"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "scene",
+        "x1": 60.0,
+        "y1": 320.0,
+        "x2": 60.0,
+        "y2": 420.0,
+        "type": "dimension",
+        "id": "dim_h2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_h2",
+        "text": "2 m",
+        "at": {
+         "near": "dim_h2",
+         "side": "above",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_don",
+        "items": [
+         "Hauteur du cône : 6 m",
+         "Rayon en haut : 3 m",
+         "Débit : 1 m³/min"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "On cherche la vitesse de montée du niveau, donc la variation de la hauteur h par rapport au temps, quand h vaut deux mètres. C'est une dérivée.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "lbl_h2"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cher",
+        "text": "**Données** ci-dessus. **Cherché** : $\\frac{dh}{dt}$ quand $h = 2$ m."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Regarde l'eau dans la pointe : sa surface est un disque de rayon r. Plus le niveau h monte, plus ce disque s'élargit.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Quelle démarche ?"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 250.0,
+        "y1": 320.0,
+        "x2": 300.0,
+        "y2": 320.0,
+        "type": "line",
+        "id": "r_water"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_rw",
+        "text": "r",
+        "at": {
+         "near": "r_water",
+         "side": "above",
+         "gap": 8.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rh",
+        "text": "Surface de l'eau : rayon $r$, niveau $h$."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le robinet apporte un mètre cube par minute, donc le volume d'eau V augmente à chaque instant, pendant que la hauteur h monte.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_vol",
+        "text": "$V$ augmente de 1 m³ chaque minute."
+       }
+      },
+      {
+       "do": "circle",
+       "id": "r_water"
+      }
+     ]
+    },
+    {
+     "say": "Pour un cône, le volume vaut un tiers de pi r carré fois h. Ici, r et h changent tous les deux pendant le remplissage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_vol",
+        "tex": "V = \\frac{1}{3}\\pi r^2 h"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "À ton avis, quelle démarche permet de trouver la vitesse de montée ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "V(h), puis dériver en t",
+     "Diviser 1 m³ par 2 m",
+     "Dériver V avec r constant"
+    ],
+    "hints": [
+     "Une vitesse de montée est une dérivée de h par rapport au temps. Que doit-on relier au débit ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser le débit par la hauteur. Mais un mètre cube par minute divisé par des mètres donne des mètres carrés par minute, pas une vitesse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "1 m³/min ÷ 2 m ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Comme V dépend de r et de h, on relie d'abord r à h, puis on écrit V avec h seul et on dérive par rapport au temps. Voyons maintenant comment relier r et h.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "list",
+         "id": "l_meth",
+         "items": [
+          "$r$ en fonction de $h$",
+          "$V$ en fonction de $h$ seul",
+          "dériver par rapport à $t$"
+         ],
+         "ordered": true
+        }
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Diviser 1 m³ par 2 m",
+      "cause": "On confond le débit avec la vitesse du niveau, et l'unité obtenue est des m² par minute.",
+      "reprise": "Une vitesse s'exprime en m/min : il faut relier le débit, dérivée de V, à la dérivée de h."
+     },
+     {
+      "reponse": "Dériver V avec r constant",
+      "cause": "Le rayon de la surface grandit avec le niveau, il n'est donc pas constant.",
+      "reprise": "Exprime d'abord r avec h, pour que V ne dépende que de h avant de dériver."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "L'eau épouse les parois du réservoir : le petit cône d'eau et le grand cône ont donc exactement la même forme, seule leur taille change.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 250.0,
+        "y1": 120.0,
+        "x2": 250.0,
+        "y2": 420.0,
+        "type": "line",
+        "id": "axis"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_forme",
+        "text": "Même forme, tailles différentes.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Deux cônes de même forme sont semblables : d'après Thalès, le rapport du rayon sur la hauteur est le même pour les deux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_thales",
+        "tex": "\\frac{r}{h} = \\frac{R}{H}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "r_water",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Ici, R et H sont le rayon et la hauteur du réservoir plein, soit trois mètres et six mètres. Ils sont fixes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_rh_2",
+        "text": "Réservoir plein : $R = 3$ m, $H = 6$ m.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "lbl_r",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut le rapport $\\frac{R}{H}$ du réservoir plein ?",
+    "answer": {
+     "type": "number",
+     "value": 0.5,
+     "tol": 0.01,
+     "expr": "3 / 6"
+    },
+    "hints": [
+     "Divise le rayon du réservoir par sa hauteur, en mètres."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser la hauteur par le rayon. Mais le rapport demandé est rayon sur hauteur, et un rayon ne dépasse pas la hauteur ici.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err2",
+         "text": "$\\frac{H}{R} = 2$ ?",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Rayon sur hauteur donne trois sur six, soit un demi. Ce rapport est constant, et il va nous servir à relier r et h.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "3 / 6",
+           "value": 0.5
+          }
+         ],
+         "type": "math",
+         "id": "f_rap",
+         "tex": "\\frac{R}{H} = \\frac{3}{6} = 0{,}5",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_rap",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2",
+      "cause": "Le rapport est inversé : on a divisé la hauteur par le rayon.",
+      "reprise": "Le rapport est rayon sur hauteur : 3 m divisé par 6 m."
+     },
+     {
+      "reponse": "3",
+      "cause": "On a retenu le rayon sans le diviser par la hauteur.",
+      "reprise": "Un rapport est un quotient : divise 3 m par 6 m."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "axis",
+      "rim"
+     ],
+     "why": "l'axe traverse le centre du bord"
+    },
+    {
+     "ids": [
+      "axis",
+      "radius"
+     ],
+     "why": "l'axe part du centre du rayon"
+    },
+    {
+     "ids": [
+      "axis",
+      "r_water"
+     ],
+     "why": "l'axe part du centre du rayon de l'eau"
+    },
+    {
+     "ids": [
+      "axis",
+      "water"
+     ],
+     "why": "l'axe passe au centre de l'eau"
+    },
+    {
+     "ids": [
+      "axis",
+      "surface"
+     ],
+     "why": "l'axe passe au centre de la surface"
+    },
+    {
+     "ids": [
+      "axis",
+      "cone_l"
+     ],
+     "why": "l'axe rejoint la pointe du cône"
+    },
+    {
+     "ids": [
+      "axis",
+      "cone_r"
+     ],
+     "why": "l'axe rejoint la pointe du cône"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Reprenons l'égalité de Thalès : r sur h égale R sur H. Comme R sur H vaut un demi, on peut écrire r en fonction de h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_rh1",
+        "tex": "\\frac{r}{h} = \\frac{R}{H} = 0{,}5"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_thales"
+      }
+     ]
+    },
+    {
+     "say": "Pour isoler r, je multiplie les deux côtés par h : c'est l'opération inverse de la division par h, et elle garde l'égalité vraie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_rh2",
+        "tex": "r = 0{,}5 \\times h"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 250.0,
+        "y1": 320.0,
+        "x2": 250.0,
+        "y2": 420.0,
+        "type": "line",
+        "id": "h_seg"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_hs",
+        "text": "h",
+        "at": {
+         "near": "h_seg",
+         "side": "below",
+         "gap": 8.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sur le schéma, le rayon r de la surface et la hauteur d'eau h sont maintenant liés : l'un se déduit de l'autre.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "lbl_h2"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rh3",
+        "text": "$r$ et $h$ liés : un seul suffit."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand l'eau atteint deux mètres, h vaut deux. Il reste à reporter cette valeur dans la relation qu'on vient d'écrire.",
+     "do": [
+      {
+       "do": "point",
+       "id": "water"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quel est le rayon $r$ de la surface, en mètres, quand $h = 2$ m ?",
+    "answer": {
+     "type": "number",
+     "value": 1.0,
+     "tol": 0.02,
+     "unit": "m",
+     "expr": "0.5 * 2"
+    },
+    "hints": [
+     "Utilise r = 0,5 × h avec h = 2 m."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que r vaut trois mètres, comme le rayon du réservoir. Mais l'eau n'atteint que deux mètres sur six : sa surface est plus étroite que le haut.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err3",
+         "text": "r = 3 m ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On calcule zéro virgule cinq fois deux, soit un mètre. Maintenant qu'on relie r et h, voyons le volume puis sa dérivée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "0.5 * 2",
+           "value": 1.0
+          }
+         ],
+         "type": "math",
+         "id": "f_r2",
+         "tex": "r = 0{,}5 \\times 2 = 1 \\text{ m}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_r2"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "3",
+      "cause": "On prend le rayon du réservoir plein au lieu de celui de la surface de l'eau.",
+      "reprise": "Applique r = 0,5 × h avec h = 2 m."
+     },
+     {
+      "reponse": "4",
+      "cause": "On a multiplié h par 2 au lieu de le multiplier par le rapport 0,5.",
+      "reprise": "Le rapport R sur H vaut 0,5 : r = 0,5 × 2."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "h_seg",
+      "axis"
+     ],
+     "why": "la hauteur d'eau est tracée sur l'axe"
+    },
+    {
+     "ids": [
+      "h_seg",
+      "water"
+     ],
+     "why": "la hauteur d'eau est tracée dans l'eau"
+    },
+    {
+     "ids": [
+      "h_seg",
+      "surface"
+     ],
+     "why": "la hauteur part de la surface"
+    },
+    {
+     "ids": [
+      "h_seg",
+      "r_water"
+     ],
+     "why": "la hauteur part du centre de la surface"
+    },
+    {
+     "ids": [
+      "h_seg",
+      "cone_l"
+     ],
+     "why": "la hauteur rejoint la pointe"
+    },
+    {
+     "ids": [
+      "h_seg",
+      "cone_r"
+     ],
+     "why": "la hauteur rejoint la pointe"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s3",
+        "tex": "r = 0{,}5 \\times 2 = 1 \\text{ m}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Dans le volume, je remplace r par h sur deux, grâce à la relation trouvée. Ainsi le volume ne dépend plus que de la hauteur h.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "f_vol",
+       "nth": 1
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_v1",
+        "tex": "V = \\frac{1}{3}\\pi \\left(\\frac{h}{2}\\right)^2 h",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Je développe : h sur deux au carré vaut h carré sur quatre, et un tiers fois un quart fait un douzième.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_v2",
+        "tex": "V = \\frac{1}{3}\\pi \\frac{h^2}{4}\\, h = \\frac{\\pi}{12}\\, h^3",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Pendant le remplissage, h change avec le temps, donc V aussi. On dérive en deux temps : V par rapport à h, puis h par rapport à t.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lbl_up",
+        "text": "dh/dt",
+        "at": {
+         "center": [
+          508.9,
+          57.5
+         ],
+         "w": 480.0
+        },
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_chain",
+        "tex": "\\frac{dV}{dt} = \\frac{dV}{dh}\\times\\frac{dh}{dt}",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que vaut $\\frac{dV}{dh}$ pour $V = \\frac{\\pi}{12}h^3$ ?",
+    "answer": {
+     "type": "expr",
+     "value": "pi*h^2/4"
+    },
+    "hints": [
+     "La dérivée de h au cube est 3 fois h au carré. Multiplie par pi sur douze."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que la dérivée de h au cube est h au carré. Mais la dérivée de h puissance n vaut n fois h puissance n moins un, donc ici trois h carré.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "math",
+         "id": "f_err4",
+         "tex": "\\frac{dV}{dh} = \\frac{\\pi}{12}\\,h^2\\ ?",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "f_err4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On obtient pi sur douze fois trois h carré, soit pi sur quatre fois h carré. Reste à utiliser le débit : calculons maintenant la vitesse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_dvdh",
+         "tex": "\\frac{dV}{dh} = \\frac{\\pi}{12}\\cdot 3h^2 = \\frac{\\pi}{4}\\,h^2",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_dvdh",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "pi*h^2/12",
+      "cause": "On a oublié le facteur 3 venant de l'exposant de h au cube.",
+      "reprise": "Dérive h^3 en 3h^2, puis multiplie par pi sur douze."
+     },
+     {
+      "reponse": "pi*h^3/4",
+      "cause": "On a multiplié par 3 sans baisser l'exposant de h.",
+      "reprise": "Dans la dérivée, l'exposant 3 devient 2 : 3h^2."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Reprenons la relation entre les vitesses : dV sur dt vaut pi sur quatre fois h carré, fois dh sur dt. Le débit nous donne dV sur dt.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_eq1",
+        "tex": "\\frac{dV}{dt} = \\frac{\\pi}{4}\\,h^2\\,\\frac{dh}{dt}"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_chain"
+      }
+     ]
+    },
+    {
+     "say": "Le robinet verse un mètre cube par minute, donc dV sur dt vaut un. Je le remplace dans l'égalité, et h vaut deux mètres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_eq2",
+        "tex": "1 = \\frac{\\pi}{4}\\times 2^2\\,\\frac{dh}{dt}"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "rate_lbl"
+      }
+     ]
+    },
+    {
+     "say": "Je simplifie : un quart fois quatre fait un, il reste pi fois dh sur dt. Il faut isoler dh sur dt en divisant par pi.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_eq3",
+        "tex": "1 = \\pi\\,\\frac{dh}{dt}"
+       }
+      },
+      {
+       "do": "point",
+       "id": "lbl_h2"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut $\\frac{dh}{dt}$ en m/min à $h = 2$ m, au centième ?",
+    "answer": {
+     "type": "number",
+     "value": 0.32,
+     "tol": 0.01,
+     "unit": "m/min",
+     "expr": "1 / pi"
+    },
+    "hints": [
+     "Divise les deux côtés de 1 = pi × dh/dt par pi."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait oublier le facteur pi et répondre un. Mais pi fois dh sur dt vaut un, donc dh sur dt est trois fois plus petit, environ un tiers.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err5",
+         "text": "dh/dt = 1 m/min ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err5"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On divise par pi : dh sur dt vaut un sur pi, environ zéro virgule trente-deux mètre par minute. Passons maintenant à ce qu'il faut retenir.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "1 / pi",
+           "value": 0.32,
+           "tol": 0.005
+          }
+         ],
+         "type": "math",
+         "id": "f_res",
+         "tex": "\\frac{dh}{dt} = \\frac{1}{\\pi} \\approx 0{,}32 \\text{ m/min}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_res"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "1",
+      "cause": "On a oublié de diviser par pi après la simplification.",
+      "reprise": "De 1 = pi × dh/dt, divise les deux côtés par pi."
+     },
+     {
+      "reponse": "0.08",
+      "cause": "On a divisé par 4 pi au lieu de pi : le facteur un quart a déjà été simplifié avec 2 au carré.",
+      "reprise": "Un quart fois quatre fait un : il ne reste que pi."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s5",
+        "tex": "\\frac{dh}{dt} = \\frac{1}{\\pi} \\approx 0{,}32 \\text{ m/min}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voici la méthode des vitesses liées, à réutiliser. Elle part de la scène : on repère la grandeur qui varie, ici le volume d'eau, et celle qu'on cherche, la hauteur.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. À retenir",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Relier les grandeurs : $r$ en fonction de $h$",
+         "Écrire $V$ avec $h$ seul",
+         "Dériver par rapport à $t$",
+         "Remplacer les données, puis isoler"
+        ],
+        "ordered": true,
+        "size": "m",
+        "bold": false,
+        "aside": false,
+        "start": 1
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "lbl_h2",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Pourquoi relier d'abord r et h ? Parce que le rayon de la surface change avec le niveau : sans cette relation, on ne pourrait pas dériver le volume correctement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 3.0,
+        "dash": false,
+        "x1": 250.0,
+        "y1": 320.0,
+        "x2": 250.0,
+        "y2": 420.0,
+        "type": "line",
+        "id": "h_fin"
+       },
+       "fade": true
+      },
+      {
+       "do": "underline",
+       "id": "l_ret",
+       "text": "$r$ en fonction de $h$",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Dériver par rapport au temps fait apparaître dh sur dt, la vitesse cherchée. On remplace ensuite par le débit et la hauteur, et on isole.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "f_chain",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Pense toujours à vérifier : le résultat est en mètres par minute, une vitesse, et il reste plausible, environ trente centimètres par minute.",
+     "do": []
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "h_fin",
+      "h_seg"
+     ],
+     "why": "même hauteur d'eau"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "axis"
+     ],
+     "why": "sur l'axe"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "water"
+     ],
+     "why": "dans l'eau"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "surface"
+     ],
+     "why": "part de la surface"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "r_water"
+     ],
+     "why": "part du centre"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "cone_l"
+     ],
+     "why": "pointe"
+    },
+    {
+     "ids": [
+      "h_fin",
+      "cone_r"
+     ],
+     "why": "pointe"
+    }
+   ]
+  }
+ ]
+}

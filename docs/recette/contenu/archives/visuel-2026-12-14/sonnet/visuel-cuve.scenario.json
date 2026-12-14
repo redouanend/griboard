@@ -1,0 +1,1497 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Cuve cylindrique couchée : à quelle vitesse monte l'eau ?",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Reformuler la situation et le débit",
+   "Relier le volume à la hauteur par une tranche mince",
+   "Exprimer la largeur de la surface libre",
+   "Calculer la vitesse de montée à h = 0,5 m",
+   "Traiter le cas de la cuve à moitié pleine",
+   "Vérifier l'ordre de grandeur"
+  ],
+  "schema_situation": true,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Relier le volume à la hauteur",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "1) Largeur de la surface à h = 0,5 m",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s4",
+    "title": "1) Vitesse de montée à h = 0,5 m",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "2) Cuve à moitié pleine",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "Q",
+    "value": 0.2,
+    "unit": "m^3/min"
+   },
+   {
+    "name": "R",
+    "value": 1.0,
+    "unit": "m"
+   },
+   {
+    "name": "L",
+    "value": 5.0,
+    "unit": "m"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On a une cuve en forme de cylindre posé à plat, comme un tonneau couché, que l'on remplit d'eau avec un débit constant.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Cuve cylindrique **couchée**, qui se remplit d'eau."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "cuve",
+        "w": 560.0,
+        "h": 340.0,
+        "with": "t_enonce"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "cuve",
+        "type": "rect",
+        "id": "body",
+        "x": 60.0,
+        "y": 80.0,
+        "w": 340.0,
+        "h": 160.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "cuve",
+        "type": "ellipse",
+        "id": "ell_l",
+        "cx": 60.0,
+        "cy": 160.0,
+        "rx": 30.0,
+        "ry": 80.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "cuve",
+        "type": "ellipse",
+        "id": "ell_r",
+        "cx": 400.0,
+        "cy": 160.0,
+        "rx": 30.0,
+        "ry": 80.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Ses dimensions : un rayon de un mètre pour le disque, et cinq mètres de longueur. Je les place directement sur le schéma.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "cuve",
+        "x1": 60.0,
+        "y1": 290.0,
+        "x2": 400.0,
+        "y2": 290.0,
+        "type": "dimension",
+        "id": "dim_l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "cuve",
+        "type": "text",
+        "id": "lbl_l",
+        "text": "L = 5 m",
+        "at": {
+         "near": "dim_l",
+         "side": "right",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "cuve",
+        "width": 2.0,
+        "dash": true,
+        "x1": 400.0,
+        "y1": 160.0,
+        "x2": 400.0,
+        "y2": 80.0,
+        "type": "line",
+        "id": "radius"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "cuve",
+        "type": "text",
+        "id": "lbl_r",
+        "text": "R = 1 m",
+        "at": {
+         "near": "radius",
+         "side": "right",
+         "gap": 40.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le robinet verse deux dixièmes de mètre cube par minute, toujours le même débit. L'eau, en bleu, monte dans la cuve jusqu'à une hauteur h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#4696CA",
+        "role": "water",
+        "in": "cuve",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.85,
+        "type": "rect",
+        "id": "water",
+        "x": 60.0,
+        "y": 200.0,
+        "w": 340.0,
+        "h": 40.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_data",
+        "text": "**Données** : débit 0,2 m³/min, $R = 1$ m, $L = 5$ m."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_goal",
+        "text": "**Cherché** : la vitesse de montée $\\frac{dh}{dt}$ pour $h = 0{,}5$ m, puis à moitié pleine."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Une vitesse de montée, c'est la dérivée de h par rapport au temps. Voici notre chemin : relier le volume à h, dériver, puis calculer deux fois.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_plan",
+        "items": [
+         "Relier $V$ et $h$",
+         "Dériver par rapport à $t$",
+         "Calcul pour $h = 0{,}5$ m",
+         "Cuve à moitié pleine"
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_goal",
+       "text": "vitesse de montée"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "lbl_r",
+      "radius"
+     ],
+     "why": "l'étiquette est collée au rayon"
+    },
+    {
+     "ids": [
+      "body",
+      "ell_l"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "body",
+      "ell_r"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "body",
+      "radius"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ell_r",
+      "radius"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "body",
+      "water"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ell_l",
+      "water"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ell_r",
+      "water"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Reprenons notre cuve. Le robinet apporte un volume d'eau fixe chaque minute, mais ce qu'on veut connaître, c'est la hauteur de l'eau qui change.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Relier le volume à la hauteur"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "water",
+        "in": "cuve",
+        "x1": 230.0,
+        "y1": 30.0,
+        "x2": 230.0,
+        "y2": 195.0,
+        "type": "arrow",
+        "id": "a_debit",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "cuve",
+        "type": "text",
+        "id": "lbl_q",
+        "text": "0,2 m³/min",
+        "at": {
+         "center": [
+          326.8,
+          39.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Deux grandeurs varient donc ensemble : le volume d'eau V, qui augmente régulièrement, et la hauteur h, qui monte plus ou moins vite selon la forme de la cuve.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "cuve",
+        "width": 3.0,
+        "x1": 430.0,
+        "y1": 240.0,
+        "x2": 430.0,
+        "y2": 200.0,
+        "type": "line",
+        "id": "hlev"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "cuve",
+        "type": "text",
+        "id": "lbl_h",
+        "text": "h",
+        "at": {
+         "near": "hlev",
+         "side": "right",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_lien",
+        "text": "Débit $\\frac{dV}{dt}$ connu, vitesse $\\frac{dh}{dt}$ cherchée."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le lien entre le débit et la vitesse de montée passe forcément par une relation entre V et h. Il faut choisir comment l'obtenir.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_goal",
+       "text": "vitesse de montée"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "À ton avis, on fait quoi pour trouver la vitesse de montée ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Diviser 0,2 par la longueur",
+     "Écrire V en fonction de h, dériver",
+     "Prendre h = 0,5 et calculer V"
+    ],
+    "hints": [
+     "Il faut une formule qui relie V à h, valable à chaque instant, puis on regarde comment elle évolue dans le temps."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser le débit par la longueur, comme pour un bassin à parois droites. Mais ici la surface de l'eau s'élargit avec h.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_faux",
+         "text": "Débit ÷ longueur = vitesse"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_faux"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne méthode : écrire V en fonction de h, puis dériver par rapport au temps. Cela relie le débit connu à la vitesse cherchée. Voyons cette relation.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_meth",
+         "text": "**Méthode** : $V(h)$, puis dériver par rapport à $t$."
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_meth"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Diviser 0,2 par la longueur",
+      "cause": "On suppose que l'eau monte comme dans un parallélépipède, alors que la largeur de la surface change avec h.",
+      "reprise": "Rappelle que la surface de l'eau change quand h change : le débit ne se divise pas par un nombre fixe."
+     },
+     {
+      "reponse": "Prendre h = 0,5 et calculer V",
+      "cause": "On calcule un volume à un instant, mais cela ne donne aucune vitesse.",
+      "reprise": "Une vitesse est une dérivée : il faut V comme fonction de h, puis dériver par rapport au temps."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Pour relier V à h, on découpe l'eau en tranches minces. Quand le niveau monte d'un tout petit dh, on ajoute une fine tranche, tout en haut.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Du volume à la hauteur"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "cuve",
+        "width": 2.0,
+        "fill": "#5B2C6F",
+        "fill_opacity": 0.8,
+        "type": "rect",
+        "id": "slice",
+        "x": 60.0,
+        "y": 194.0,
+        "w": 340.0,
+        "h": 6.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "cuve",
+        "type": "text",
+        "id": "lbl_dh",
+        "text": "tranche dh",
+        "at": {
+         "center": [
+          475.2,
+          45.4
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Cette tranche est presque un pavé : sa hauteur est dh, et son dessus est la surface libre de l'eau, notée S.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_dv",
+        "tex": "dV = S \\cdot dh"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_lien"
+      }
+     ]
+    },
+    {
+     "say": "Vue de dessus, cette surface est un rectangle : la longueur L de la cuve, fois la largeur ℓ de l'eau à cette hauteur.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_s",
+        "tex": "S = L \\cdot \\ell"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On divise par dt : le volume qui entre par minute est la surface fois la vitesse de montée. C'est la relation qui relie nos deux grandeurs.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_dvdt",
+        "tex": "\\frac{dV}{dt} = L \\cdot \\ell \\cdot \\frac{dh}{dt}"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "f_dv"
+      }
+     ]
+    },
+    {
+     "say": "Imaginons une cuve de cinq mètres de long, dont l'eau serait large de un virgule deux mètre, avec le même débit de zéro virgule deux mètre cube par minute.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ex",
+        "text": "Cas test : $L = 5$ m, $\\ell = 1{,}2$ m, débit 0,2 m³/min."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Dans ce cas test, quelle est la vitesse de montée de l'eau ?",
+    "answer": {
+     "type": "number",
+     "value": 0.0333,
+     "tol": 0.001,
+     "unit": "m/min",
+     "expr": "Q / (5 * 1.2)"
+    },
+    "hints": [
+     "Calcule d'abord la surface S = L × ℓ, puis utilise dV/dt = S × dh/dt."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser le débit par la seule largeur. Mais la surface de l'eau est un rectangle : il faut aussi compter la longueur de la cuve.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "Q / 1.2",
+           "value": 0.17,
+           "tol": 0.005
+          }
+         ],
+         "type": "text",
+         "id": "t_err",
+         "text": "0,2 ÷ 1,2 ≈ 0,17 m/min"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Ici S vaut cinq fois un virgule deux, soit six mètres carrés, donc la vitesse est zéro virgule deux sur six, environ trois centièmes de mètre par minute. Voyons maintenant la largeur de la surface pour h égal à zéro virgule cinq mètre.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "Q / (5 * 1.2)",
+           "value": 0.033,
+           "tol": 0.001
+          }
+         ],
+         "type": "math",
+         "id": "f_test",
+         "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 1{,}2} = \\frac{0{,}2}{6} \\approx 0{,}033 \\text{ m/min}",
+         "size": "s"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_test"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0,17",
+      "cause": "On divise le débit par la largeur seule, en oubliant la longueur de la cuve dans l'aire de la surface.",
+      "reprise": "Calcule d'abord l'aire S = L × ℓ en m², puis divise le débit par cette aire."
+     },
+     {
+      "reponse": "1,2",
+      "cause": "On multiplie le débit par la surface au lieu de diviser : on obtiendrait des m⁴/min, pas des m/min.",
+      "reprise": "Le débit est la surface fois la vitesse, donc la vitesse est le débit divisé par la surface."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 1{,}2} = \\frac{0{,}2}{6} \\approx 0{,}033 \\text{ m/min}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour trouver la largeur ℓ, regardons la cuve de face, en coupe : c'est un disque de rayon un mètre, avec l'eau dans le bas.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Largeur de la surface"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "coupe",
+        "w": 560.0,
+        "h": 340.0,
+        "with": "f_dvdt"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "coupe",
+        "type": "circle",
+        "id": "disk",
+        "cx": 280.0,
+        "cy": 170.0,
+        "r": 120.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#4696CA",
+        "role": "water",
+        "in": "coupe",
+        "width": 1.0,
+        "fill": "#AED6F1",
+        "fill_opacity": 0.85,
+        "type": "path",
+        "id": "wat",
+        "d": "M 176.08 230 A 120 120 0 0 0 383.92 230 Z"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_coupe",
+        "text": "Coupe : disque de rayon $R$, eau à la hauteur $h$."
+       }
+      }
+     ]
+    },
+    {
+     "say": "La surface de l'eau est une corde horizontale du disque, située à un demi-mètre du fond. Sa longueur, c'est justement la largeur ℓ.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "water",
+        "in": "coupe",
+        "width": 3.0,
+        "x1": 176.08,
+        "y1": 230.0,
+        "x2": 383.92,
+        "y2": 230.0,
+        "type": "line",
+        "id": "lvl"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le centre du disque se trouve à R moins h au-dessus de cette corde. Je trace ce segment, puis un rayon jusqu'au bout de la corde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "coupe",
+        "width": 2.0,
+        "dash": true,
+        "x1": 280.0,
+        "y1": 170.0,
+        "x2": 280.0,
+        "y2": 230.0,
+        "type": "line",
+        "id": "vseg"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "coupe",
+        "type": "text",
+        "id": "lbl_rh",
+        "text": "R − h",
+        "at": {
+         "near": "vseg",
+         "side": "left",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "coupe",
+        "width": 2.0,
+        "dash": true,
+        "x1": 280.0,
+        "y1": 170.0,
+        "x2": 383.92,
+        "y2": 230.0,
+        "type": "line",
+        "id": "rseg"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "coupe",
+        "type": "text",
+        "id": "lbl_r_2",
+        "text": "R",
+        "at": {
+         "near": "rseg",
+         "side": "above",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il reste la moitié de la corde, de longueur ℓ sur deux : on obtient un triangle rectangle, dont le rayon R est l'hypoténuse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "coupe",
+        "type": "text",
+        "id": "lbl_dem",
+        "text": "ℓ / 2",
+        "at": {
+         "near": "lvl",
+         "side": "right",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'après Pythagore, R au carré égale R moins h au carré, plus ℓ sur deux au carré. On isole ℓ pour en tirer une formule valable pour tout h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_pyth",
+        "tex": "R^2 = (R-h)^2 + \\left(\\frac{\\ell}{2}\\right)^2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_ell",
+        "tex": "\\ell = 2\\sqrt{R^2-(R-h)^2}"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_s"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec R = 1 m et h = 0,5 m, quelle est la largeur ℓ de la surface, en m ?",
+    "answer": {
+     "type": "number",
+     "value": 1.732,
+     "tol": 0.04,
+     "unit": "m",
+     "expr": "2 * sqrt(R^2 - (R - 0.5)^2)"
+    },
+    "hints": [
+     "Calcule d'abord R − h, mets-le au carré, puis soustrais-le à R au carré avant la racine."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que la largeur vaut le diamètre, deux mètres. Mais l'eau n'atteint pas le centre : la corde est plus courte que le diamètre.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "2 * R",
+           "value": 2.0
+          }
+         ],
+         "type": "text",
+         "id": "t_err_2",
+         "text": "ℓ = 2R = 2 m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On remplace : un moins zéro virgule vingt-cinq donne zéro virgule soixante-quinze, d'où une largeur d'environ un virgule sept mètre. Voyons maintenant la vitesse de montée pour h égal à zéro virgule cinq mètre.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "0.5^2",
+           "value": 0.25
+          },
+          {
+           "expr": "1 - 0.25",
+           "value": 0.75
+          },
+          {
+           "expr": "2 * sqrt(0.75)",
+           "value": 1.73,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_lres",
+         "tex": "\\ell = 2\\sqrt{1 - 0{,}25} = 2\\sqrt{0{,}75} \\approx 1{,}73 \\text{ m}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_lres"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2",
+      "cause": "On prend le diamètre : la surface de l'eau est confondue avec la plus grande corde du disque.",
+      "reprise": "L'eau est au-dessous du centre : la corde est plus courte que le diamètre, calcule-la avec Pythagore."
+     },
+     {
+      "reponse": "1,41",
+      "cause": "On oublie le carré sur R − h : on calcule 1 − 0,5 au lieu de 1 − 0,5².",
+      "reprise": "Dans la formule, R − h est élevé au carré avant d'être retranché à R²."
+     },
+     {
+      "reponse": "0,87",
+      "cause": "On calcule seulement la demi-largeur ℓ/2 et on oublie le facteur 2.",
+      "reprise": "La racine donne ℓ/2 : multiplie par 2 pour obtenir toute la largeur."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "lbl_dem",
+      "wat"
+     ],
+     "why": "l'étiquette est posée sur l'eau"
+    },
+    {
+     "ids": [
+      "disk",
+      "wat"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "disk",
+      "lvl"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "lvl",
+      "wat"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "disk",
+      "rseg"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "vseg",
+      "wat"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "rseg",
+      "wat"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "lvl",
+      "vseg"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "On a la relation entre le débit, la longueur, la largeur et la vitesse de montée. Pour h égal à un demi-mètre, il reste à placer les valeurs.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Vitesse de montée à h = 0,5 m"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rel",
+        "text": "Relation : $\\frac{dV}{dt} = L \\cdot \\ell \\cdot \\frac{dh}{dt}$"
+       }
+      },
+      {
+       "do": "point",
+       "id": "f_dvdt"
+      }
+     ]
+    },
+    {
+     "say": "Je range les données utiles sur la cuve : le débit, la longueur de cinq mètres, et la largeur ℓ qu'on vient de trouver à cette hauteur.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "water",
+        "in": "coupe",
+        "x1": 176.08,
+        "y1": 300.0,
+        "x2": 383.92,
+        "y2": 300.0,
+        "type": "dimension",
+        "id": "dim_ell",
+        "width": 3.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "coupe",
+        "type": "text",
+        "id": "lbl_ell",
+        "text": "ℓ ≈ 1,73 m",
+        "at": {
+         "near": "dim_ell",
+         "side": "right",
+         "gap": 16.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chaque grandeur a son unité : le débit en mètres cubes par minute, L et ℓ en mètres. La vitesse sortira donc en mètres par minute.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_unit",
+        "text": "$\\frac{dh}{dt} = \\frac{dV/dt}{L \\cdot \\ell}$ en m/min"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_rel",
+       "text": "$\\frac{dV}{dt} = L \\cdot \\ell \\cdot \\frac{dh}{dt}$"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la vitesse de montée de l'eau quand h = 0,5 m, en m/min ?",
+    "answer": {
+     "type": "number",
+     "value": 0.0231,
+     "tol": 0.001,
+     "unit": "m/min",
+     "expr": "Q / (L * 2 * sqrt(R^2 - (R - 0.5)^2))"
+    },
+    "hints": [
+     "Calcule d'abord la surface S = L × ℓ avec ℓ ≈ 1,73 m, puis divise le débit par S."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser le débit par la seule largeur ℓ. Mais la surface de l'eau est un rectangle, il faut compter les cinq mètres de longueur.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "Q / (2 * sqrt(R^2 - (R - 0.5)^2))",
+           "value": 0.12,
+           "tol": 0.005
+          }
+         ],
+         "type": "text",
+         "id": "t_err_3",
+         "text": "0,2 ÷ 1,73 ≈ 0,12 m/min"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La surface vaut cinq fois un virgule soixante-treize, soit environ huit virgule soixante-six mètres carrés. On divise le débit : environ deux centièmes de mètre par minute. Voyons maintenant la cuve à moitié pleine.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "L * 2 * sqrt(R^2 - (R - 0.5)^2)",
+           "value": 8.66,
+           "tol": 0.01
+          },
+          {
+           "expr": "Q / (L * 2 * sqrt(R^2 - (R - 0.5)^2))",
+           "value": 0.023,
+           "tol": 0.001
+          }
+         ],
+         "type": "math",
+         "id": "f_v1",
+         "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 1{,}73} = \\frac{0{,}2}{8{,}66} \\approx 0{,}023 \\text{ m/min}",
+         "size": "s"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_v1"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0,12",
+      "cause": "On divise le débit par la largeur seule, en oubliant la longueur de la cuve dans la surface.",
+      "reprise": "Calcule la surface S = L × ℓ en m², puis divise le débit par S."
+     },
+     {
+      "reponse": "1,73",
+      "cause": "On confond la vitesse avec la largeur ℓ de l'étape précédente.",
+      "reprise": "ℓ est une longueur en m ; la vitesse est un débit divisé par une surface, en m/min."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s4",
+        "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 1{,}73} = \\frac{0{,}2}{8{,}66} \\approx 0{,}023 \\text{ m/min}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Passons à la cuve à moitié pleine. Le niveau est alors au centre du disque : la surface de l'eau est une corde très particulière.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. Cuve à moitié pleine",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "coupe",
+        "width": 3.0,
+        "dash": true,
+        "x1": 176.0,
+        "y1": 170.0,
+        "x2": 384.0,
+        "y2": 170.0,
+        "type": "line",
+        "id": "mid"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_mid",
+        "text": "Moitié pleine : $h = R$",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Dans la formule de la largeur, il suffit de remplacer h par R. Le terme R moins h devient alors très simple.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "f_ell",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "On garde la même relation entre le débit, la longueur, la largeur et la vitesse. Seule la largeur change, car la surface de l'eau n'est plus à la même hauteur.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_rel2",
+        "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{L \\cdot \\ell}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "point",
+       "id": "f_dvdt"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la vitesse de montée de l'eau quand la cuve est à moitié pleine, en m/min ?",
+    "answer": {
+     "type": "number",
+     "value": 0.02,
+     "tol": 0.001,
+     "unit": "m/min",
+     "expr": "Q / (L * 2 * R)"
+    },
+    "hints": [
+     "Pour h = R, calcule R − h, puis ℓ, puis la surface L × ℓ avant de diviser le débit."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que la vitesse est la même qu'à un demi-mètre. Mais la largeur a changé : la corde est maintenant le diamètre, donc plus grande.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "Q / (L * 2 * sqrt(R^2 - (R - 0.5)^2))",
+           "value": 0.023,
+           "tol": 0.001
+          }
+         ],
+         "type": "text",
+         "id": "t_err_4",
+         "text": "dh/dt = 0,023 m/min",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Ici R moins h vaut zéro, donc ℓ égale deux mètres et la surface dix mètres carrés. La vitesse est zéro virgule deux sur dix : deux centièmes de mètre par minute. Il reste à retenir la méthode.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "2 * sqrt(R^2 - 0)",
+           "value": 2.0
+          },
+          {
+           "expr": "Q / (L * 2 * R)",
+           "value": 0.02,
+           "tol": 0.001
+          }
+         ],
+         "type": "math",
+         "id": "f_v2",
+         "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 2} = 0{,}02 \\text{ m/min}",
+         "size": "s"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_v2",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0,023",
+      "cause": "On reprend la largeur de h = 0,5 m au lieu de celle de la cuve à moitié pleine.",
+      "reprise": "Recalcule ℓ avec h = R : R − h vaut 0, donc ℓ = 2R."
+     },
+     {
+      "reponse": "0,04",
+      "cause": "On prend le rayon R pour la largeur, au lieu du diamètre 2R.",
+      "reprise": "La corde ℓ est le diamètre : ℓ = 2 m, donc la surface vaut 10 m²."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "mid",
+      "vseg"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "mid",
+      "rseg"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s5",
+        "tex": "\\frac{dh}{dt} = \\frac{0{,}2}{5 \\times 2} = 0{,}02 \\text{ m/min}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenons la méthode, qui sert pour toute cuve dont la surface libre change avec la hauteur. D'abord, on relie le débit à la vitesse par la surface de l'eau.",
+     "do": [
+      {
+       "do": "section",
+       "title": "7. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Débit = surface de l'eau × vitesse de montée",
+         "Surface $S = L \\cdot \\ell$, avec $\\ell$ la largeur à la hauteur $h$",
+         "Largeur par Pythagore : $\\ell = 2\\sqrt{R^2-(R-h)^2}$",
+         "Vitesse = débit ÷ surface, unité m/min"
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "mark",
+       "id": "f_dvdt"
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, la largeur dépend de h, grâce au triangle rectangle de la coupe : c'est pour cela que la vitesse change quand le niveau monte.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "l_ret",
+       "text": "Largeur par Pythagore"
+      },
+      {
+       "do": "point",
+       "id": "lvl"
+      }
+     ]
+    },
+    {
+     "say": "Enfin, on vérifie l'ordre de grandeur : la surface est maximale à moitié pleine, donc la vitesse y est la plus faible. Bravo, tu as tout mené seul.",
+     "do": [
+      {
+       "do": "point",
+       "id": "mid"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
