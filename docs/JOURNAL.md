@@ -1609,3 +1609,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Cause : une étape finie sur une vue rapprochée d'une figure (`zoom_view`, figure animée ou reprise) ; le passage gardait ce zoom centré sur la page : la carte « Au programme » coupée dans la marge, la figure montrée. Au fil, la caméra quittait même la vue du programme à l'arrivée de l'étape.
 - Correctif `camera.ts` (`planShot`) : depuis une vue plus rapprochée, le passage prend la vue du programme ; sinon le zoom est gardé (S13n). Retour direct vers le début du temps suivant (sa figure lointaine d'abord).
 - Tests : Vitest 1337 (`r39-zoom.test.ts` 3, rouges sans le correctif), tsc, eslint, build ; e2e `lecon-cone` 4/4, `r27-retour` 6/7 et `s13zf` 1/2 (échecs identiques sur `main`). Aucun appel réel.
+## 14/12/2026 — R38 (réponses mathématiques écrites comme un élève), branche `s-r38-maths`
+- Traducteur `answers.student_math` (√, racine de, fois, ×, x entre nombres, divisé par, sur, au carré, puissance, π, produits implicites, virgule) avant `read_number` et `check_answer` ; parseur restreint, jamais `eval`.
+- `by_code` : un nombre suivi de mots avec une opération ou une fonction n'est plus « faux » par le code : le modèle juge.
+- Juge : consigne « forme exacte équivalente » + valeur, tolérance et exemple (5√5, √125…) dans le message des réponses chiffrées.
+- Oral : même traducteur ; le site attend la fin d'une réponse finie par « fois », « racine »… Nombres en lettres (« cinq ») : pas encore lus par le code (au modèle).
+- Tests : pytest 3179 + 3 sautés (`test_r38_maths_ecrites.py` 33), ruff, Vitest, tsc, eslint, build ; e2e `reponses` 13/13. Aucun appel réel.
