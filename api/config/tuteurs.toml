@@ -110,7 +110,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je te dessine ça
 
 [tuteur.hugo]
 nom = "Hugo"
-voix = "speechify-baptiste"
+voix = "inworld15-mini-mathieu"  # 15/12: Inworld 1.5 Mini (fast, 0.17 s in flux), Redouane's choice
 voix_inworld = "inworld15-mini-mathieu"  # SV3, provisional (série tuteurs-inworld)
 voix_gemini = "gemini-lite-tuteur-puck"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "homme"
@@ -248,7 +248,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je dessine ça…
 
 [tuteur.samuel]
 nom = "Samuel"
-voix = "speechify-romain"
+voix = "inworld15-mini-etienne"  # 15/12: Inworld 1.5 Mini (5/5 lecon-2), Redouane's choice
 voix_inworld = "inworld15-mini-etienne"  # SV3, provisional (série tuteurs-inworld)
 voix_gemini = "gemini-lite-tuteur-charon"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "homme"

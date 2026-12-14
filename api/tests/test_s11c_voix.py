@@ -193,7 +193,7 @@ def test_routes_say_the_steps(client) -> None:
     events = _start(client)
     hello = events[0]
     assert hello["voice"] == {
-        "name": "speechify-romain",
+        "name": "inworld15-mini-etienne",
         "active": True,
         "pause": 0.6,
         "step_pause": 1.2,

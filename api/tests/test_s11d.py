@@ -45,7 +45,8 @@ def test_the_registry_has_the_four_tutors() -> None:
     genders = sorted(t.gender for t in TUTORS.tutors.values())
     assert genders == ["femme", "femme", "homme", "homme"]
     used = [t.voice for t in TUTORS.tutors.values()]
-    assert len(set(used)) == 4 and all(VOICES[v].provider == "speechify" for v in used)
+    # 15/12: Hugo and Samuel speak with Inworld 1.5 Mini, Léa and Inès keep Speechify
+    assert len(set(used)) == 4 and {VOICES[v].provider for v in used} == {"speechify", "inworld"}
     assert TUTORS.default == "samuel" and TUTORS.get(None).id == "samuel"
     for t in TUTORS.tutors.values():
         relances = sum(len(v) for v in t.relances.values())
@@ -278,7 +279,7 @@ def test_the_tutor_changes_during_the_lesson(client) -> None:
     sid = _start(client)[0]["id"]
     before = client.get(f"/generation/fil/{sid}/voix/s1").json()
     out = client.post(f"/generation/fil/{sid}/tuteur", json={"tuteur": "hugo"}).json()
-    assert out["tutor"]["name"] == "Hugo" and out["voice"] == "speechify-baptiste"
+    assert out["tutor"]["name"] == "Hugo" and out["voice"] == "inworld15-mini-mathieu"
     after = client.get(f"/generation/fil/{sid}/voix/s1").json()
     # said again with the new voice (other files), the texts unchanged
     assert [b["url"] for b in after["beats"]] != [b["url"] for b in before["beats"]]
