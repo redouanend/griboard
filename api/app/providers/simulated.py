@@ -440,6 +440,24 @@ def _boxed(step: dict) -> dict:
     return step
 
 
+def _with_retenir(step: dict) -> dict:
+    """Q9: a simulated last step of an exercise ends with « À retenir » (the general method)."""
+    from app.generation.rappels import writes_retenir
+
+    if writes_retenir(step):
+        return step
+    step = copy.deepcopy(step)
+    sid = step["id"]
+    text = "**À retenir** : relier les grandeurs, dériver par rapport au temps, remplacer."
+    beat = {
+        "say": "À retenir, la méthode : relier les grandeurs, dériver par rapport au temps, "
+        "puis remplacer à l'instant voulu.",
+        "do": [{"do": "draw", "el": {"type": "text", "id": f"{sid}_ret", "text": text}}],
+    }
+    step["beats"] = [*step.get("beats", []), beat]
+    return step
+
+
 # Q6: the quantities asked and not boxed (the note of the last step, or the refusal)
 _rx_sim = re.compile  # patterns only
 UNKNOWNS_MARK = _rx_sim(r"(?:l'énoncé demande encore|the statement asks for) (.+?)(?: :|, with)")
@@ -684,6 +702,10 @@ class SimulatedLLM(_Paced):
         asked = UNKNOWNS_MARK.search(last)
         if asked:  # Q6: the quantities asked, each boxed « grandeur = valeur »
             step = _unknowns_boxed(step, asked.group(1).split(", "))
+        from app.generation.rappels import RETENIR_MARK
+
+        if RETENIR_MARK in last or "retenir_missing" in last:  # Q9: the method to keep
+            step = _with_retenir(step)
         return json.dumps({"step": _pad(step)}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:
