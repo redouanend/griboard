@@ -852,3 +852,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Si Haiku n'anime toujours pas après M2 : tester **Haiku + Sonnet sur l'étape de scène seulement** (environ 2,8 fois le coût d'Haiku seul, soit environ 0,012 $/min pour le modèle).
 - **Réglage fin (fine-tuning) : après la bêta.** Il n'existe plus pour Claude ; il faudrait un modèle ouvert, et les leçons réussies de la bêta serviraient de données.
 - **DeepSeek (Flash 0,15/0,60, V4 Pro 0,66/1,98 en heures creuses) : pas maintenant**, on en reparle après le banc Haiku de M2 et l'essai Sonnet sur la scène (données envoyées en Chine, compte et clé à créer par Redouane).
+- Architecture des modèles : **un enchaînement de rôles**, chacun avec son modèle, plutôt qu'un seul modèle pour tout. Le rôle qui manque, **`ROLE_SCENE`** (l'étape qui dessine et anime), sera ajouté **après le banc Haiku de M2**, et seulement si Haiku ne suffit pas.
