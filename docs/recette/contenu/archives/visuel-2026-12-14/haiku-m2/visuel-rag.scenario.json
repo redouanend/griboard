@@ -1,0 +1,1331 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Le trajet d'une question dans un RAG",
+  "mode": "exercise",
+  "length": "moyen",
+  "objectifs": [
+   "Pourquoi un RAG : ajouter des documents au modèle",
+   "Découpage des documents en morceaux",
+   "Vectorisation et similarité",
+   "Recherche des passages les plus proches",
+   "Construction du prompt et génération de la réponse"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème : un modèle qui ne connaît pas vos documents",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Découper les documents en morceaux",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "Transformer les morceaux en vecteurs",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s4",
+    "title": "Retrouver les morceaux pertinents pour une question",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "Donner le contexte au modèle et obtenir la réponse",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Un modèle de langage ne connaît que ce qu'il a appris pendant son entraînement. Il ignore vos documents internes, ceux de votre entreprise par exemple.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pb",
+        "text": "Un modèle **ne connaît pas** mes documents."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fil",
+        "w": 560.0,
+        "h": 200.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "robot",
+        "items": [
+         {
+          "width": 2.5,
+          "x1": 0.0,
+          "y1": -104.0,
+          "x2": 0.0,
+          "y2": -92.0,
+          "type": "line",
+          "id": "robot__1"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E25A4E",
+          "type": "circle",
+          "id": "robot__2",
+          "cx": 0.0,
+          "cy": -106.0,
+          "r": 4.0
+         },
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "robot__3",
+          "x": -20.0,
+          "y": -92.0,
+          "w": 40.0,
+          "h": 30.0,
+          "rx": 6.0
+         },
+         {
+          "width": 2.0,
+          "fill": "#9ED0F5",
+          "type": "circle",
+          "id": "robot__4",
+          "cx": -8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "fill": "#9ED0F5",
+          "type": "circle",
+          "id": "robot__5",
+          "cx": 8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "x1": -8.0,
+          "y1": -69.0,
+          "x2": 8.0,
+          "y2": -69.0,
+          "type": "line",
+          "id": "robot__6"
+         },
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "robot__7",
+          "x": -18.0,
+          "y": -58.0,
+          "w": 36.0,
+          "h": 34.0,
+          "rx": 4.0
+         },
+         {
+          "width": 1.5,
+          "fill": "#DCEBF5",
+          "type": "rect",
+          "id": "robot__8",
+          "x": -8.0,
+          "y": -50.0,
+          "w": 16.0,
+          "h": 10.0,
+          "rx": 2.0
+         },
+         {
+          "type": "polygon",
+          "id": "robot__9",
+          "points": [
+           [
+            -18.0,
+            -52.0
+           ],
+           [
+            -30.0,
+            -40.0
+           ],
+           [
+            -30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "robot__10",
+          "points": [
+           [
+            18.0,
+            -52.0
+           ],
+           [
+            30.0,
+            -40.0
+           ],
+           [
+            30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "x1": -9.0,
+          "y1": -24.0,
+          "x2": -9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__11"
+         },
+         {
+          "x1": 9.0,
+          "y1": -24.0,
+          "x2": 9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__12"
+         },
+         {
+          "x1": -15.0,
+          "y1": 0.0,
+          "x2": -5.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__13"
+         },
+         {
+          "x1": 5.0,
+          "y1": 0.0,
+          "x2": 15.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "robot__14"
+         }
+        ],
+        "dx": 120.0,
+        "dy": 170.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "feet": [
+          120.0,
+          170.0
+         ],
+         "head": [
+          120.0,
+          93.0
+         ],
+         "head_top": [
+          120.0,
+          60.0
+         ],
+         "hand": [
+          150.0,
+          142.0
+         ],
+         "hand_left": [
+          90.0,
+          142.0
+         ],
+         "chest": [
+          120.0,
+          125.0
+         ]
+        },
+        "in": "fil",
+        "sym": "robot"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "fil",
+        "fill": "#EAECEE",
+        "type": "rect",
+        "id": "docs",
+        "x": 330.0,
+        "y": 60.0,
+        "w": 160.0,
+        "h": 110.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "L'idée du RAG, retrieval-augmented generation, est simple : avant de répondre, on va chercher les passages utiles dans nos documents, et on les donne au modèle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idee",
+        "text": "RAG = **chercher** puis **répondre**."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_idee",
+       "text": "chercher"
+      }
+     ]
+    },
+    {
+     "say": "Le trajet complet tient en une chaîne : découper, vectoriser, rechercher, construire le prompt, générer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "chaine_fig",
+        "w": 709.0,
+        "h": 150.0,
+        "fit": 0.789,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "chaine_a_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "chaine_a_b__0",
+          "x": 29.74,
+          "y": 40.0,
+          "w": 153.05,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "chaine",
+        "in": "chaine_fig"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "chaine",
+        "in": "chaine_fig",
+        "type": "text",
+        "id": "chaine_a",
+        "text": "Découper",
+        "at": {
+         "center": [
+          106.26,
+          73.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "chaine_b_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "chaine_b_b__0",
+          "x": 278.9,
+          "y": 40.0,
+          "w": 159.75,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "chaine",
+        "in": "chaine_fig"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "chaine",
+        "in": "chaine_fig",
+        "type": "text",
+        "id": "chaine_b",
+        "text": "Vectoriser",
+        "at": {
+         "center": [
+          358.78,
+          73.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "chaine_c_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "chaine_c_b__0",
+          "x": 525.04,
+          "y": 40.0,
+          "w": 172.52,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "chaine",
+        "in": "chaine_fig"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "chaine",
+        "in": "chaine_fig",
+        "type": "text",
+        "id": "chaine_c",
+        "text": "Rechercher",
+        "at": {
+         "center": [
+          611.3,
+          73.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "chaine",
+        "in": "chaine_fig",
+        "width": 2.5,
+        "x1": 192.78,
+        "y1": 73.13,
+        "x2": 268.9,
+        "y2": 73.13,
+        "type": "arrow",
+        "id": "chaine_a0"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "chaine",
+        "in": "chaine_fig",
+        "width": 2.5,
+        "x1": 448.65,
+        "y1": 73.13,
+        "x2": 515.04,
+        "y2": 73.13,
+        "type": "arrow",
+        "id": "chaine_a1"
+       },
+       "fade": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Le modèle doit d'abord trouver le bon passage parmi nos documents. Or ils sont trop longs pour être relus en entier à chaque question.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_besoin",
+        "text": "Trouver **le bon passage**."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fil",
+        "width": 2.5,
+        "x1": 182.0,
+        "y1": 120.0,
+        "x2": 322.0,
+        "y2": 120.0,
+        "type": "arrow",
+        "id": "q_fleche"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fil",
+        "type": "text",
+        "id": "q_docs",
+        "text": "Mes documents",
+        "at": {
+         "center": [
+          410.0,
+          27.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un passage utile a le même sens que la question, pas toujours les mêmes mots. Il faut donc une façon de comparer le sens de deux textes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_sens",
+        "text": "Même sens, pas forcément mêmes mots."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_sens",
+       "text": "Même sens"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour retrouver le bon passage, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Relire tout le document",
+     "Chercher le mot exact",
+     "Vecteurs les plus proches"
+    ],
+    "hints": [
+     "Un passage et la question ont en commun leur sens, pas forcément leurs mots."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à relire tout le document à chaque fois. C'est trop long, on barre donc cette idée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_relire",
+         "text": "On pourrait relire tout le document."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_relire"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche : transformer la question et chaque passage en vecteurs, puis garder ceux qui sont les plus proches. Maintenant qu'on sait chercher, voyons d'abord comment découper les documents en morceaux.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_ok",
+         "text": "Question et passages → vecteurs, puis garder les plus proches."
+        }
+       },
+       {
+        "do": "box",
+        "id": "sol_ok"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Relire tout le document",
+      "cause": "On croit qu'il suffit de tout lire pour trouver la réponse.",
+      "reprise": "Les documents sont trop longs pour être relus à chaque question."
+     },
+     {
+      "reponse": "Chercher le mot exact",
+      "cause": "On imagine que la question et le passage utilisent les mêmes mots.",
+      "reprise": "Un passage peut répondre sans reprendre les mots de la question."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Pour que le modèle retrouve vite un passage, on coupe chaque document en morceaux de taille fixe, rangés dans l'ordre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_dec",
+        "text": "Découper en **morceaux de taille fixe**."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_dec",
+       "text": "morceaux de taille fixe"
+      }
+     ]
+    },
+    {
+     "say": "Prenons un document de 1000 mots, coupé en morceaux de 300 mots chacun.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "fil",
+        "type": "text",
+        "id": "d_mots",
+        "text": "1000 mots",
+        "at": {
+         "center": [
+          250.7,
+          171.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_morc",
+        "text": "Morceau = **300 mots**."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chaque morceau est une tranche du document. Les tranches se suivent sans trou, et aucune ne reste en dehors.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_tranches",
+        "text": "Tranches **sans trou**, aucune oubliée."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_tranches",
+       "text": "sans trou"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien de morceaux de 300 mots obtient-on pour un document de 1000 mots ?",
+    "answer": {
+     "type": "number",
+     "value": 4.0,
+     "tol": 0.0,
+     "expr": "ceil(1000 / 300)"
+    },
+    "hints": [
+     "Regarde s'il reste des mots après les morceaux entiers."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser 1000 par 300 et garder 3, mais ce n'est pas juste : il reste des mots.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_div",
+         "text": "1000 ÷ 300 = 3,3, donc 3 morceaux ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_div"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Les trois premiers morceaux prennent 900 mots, il en reste 100 : ils forment un quatrième morceau, plus court. Donc 1000 divisé par 300 vaut 3,3 : trois morceaux entiers et un reste, qui compte pour un morceau de plus.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#1A77B2",
+         "in": "fil",
+         "fill": "#AED6F1",
+         "type": "rect",
+         "id": "m1",
+         "x": 338.0,
+         "y": 75.0,
+         "w": 30.0,
+         "h": 28.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#1A77B2",
+         "in": "fil",
+         "fill": "#AED6F1",
+         "type": "rect",
+         "id": "m2",
+         "x": 374.0,
+         "y": 75.0,
+         "w": 30.0,
+         "h": 28.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#1A77B2",
+         "in": "fil",
+         "fill": "#AED6F1",
+         "type": "rect",
+         "id": "m3",
+         "x": 410.0,
+         "y": 75.0,
+         "w": 30.0,
+         "h": 28.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#1A77B2",
+         "in": "fil",
+         "fill": "#AED6F1",
+         "type": "rect",
+         "id": "m4",
+         "x": 446.0,
+         "y": 75.0,
+         "w": 14.0,
+         "h": 28.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "1000 / 300",
+           "value": 3.333,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_div",
+         "tex": "\\frac{1000}{300} \\approx 3{,}3 \\;\\Rightarrow\\; 4 \\text{ morceaux}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_div"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul"
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\frac{1000}{300} \\approx 3{,}3 \\;\\Rightarrow\\; 4 \\text{ morceaux}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un ordinateur ne compare pas des mots directement. Il ne compare que des nombres.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Transformer les morceaux en vecteurs",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_nombres",
+        "text": "L'ordinateur compare **des nombres**.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_nombres",
+       "text": "des nombres",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Réfléchis à ce qu'il rend.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_vecteur",
+        "text": "Morceau → **modèle d'embedding** → ?",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que donne le modèle d'embedding pour un morceau de texte ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Un seul nombre",
+     "Une liste de nombres",
+     "Le morceau recopié"
+    ],
+    "hints": [
+     "Un seul nombre ne peut pas décrire tout le sens d'un passage."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser qu'un seul nombre suffit. Ce n'est pas juste : un seul nombre ne garde pas le sens de tout un passage, on barre donc cette idée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "err_un",
+         "text": "Un seul nombre par morceau ?",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_un"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le vecteur est une liste de nombres, qui garde le sens du morceau. Maintenant que chaque morceau est un vecteur, voyons comment retrouver les morceaux pertinents pour une question.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "sol_vec",
+         "text": "Morceau → **liste de nombres** = vecteur.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "sol_vec",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Un seul nombre",
+      "cause": "On croit qu'une valeur résume tout un texte.",
+      "reprise": "Un seul nombre ne garde pas le sens de tout un passage."
+     },
+     {
+      "reponse": "Le morceau recopié",
+      "cause": "On confond le texte avec sa représentation.",
+      "reprise": "L'ordinateur a besoin de nombres, pas du texte tel quel."
+     }
+    ]
+   },
+   "overlaps": [],
+   "word": {
+    "term": "embedding",
+    "definition": "Transformation d'un texte en une liste de nombres qui garde son sens."
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Réponse :** Une liste de nombres"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand une question arrive, on la transforme aussi en vecteur, avec le même modèle que les morceaux.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Retrouver les morceaux pertinents pour une question",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_qvec",
+        "text": "Question → **vecteur**, comme les morceaux.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Deux vecteurs proches veulent dire deux textes au sens voisin.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_compare",
+        "text": "Comparer **chaque morceau** à la question.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_compare",
+       "text": "chaque morceau",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour répondre, le système garde-t-il les morceaux les plus proches de la question, ou les plus longs ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Les plus proches de la question",
+     "Les plus longs"
+    ],
+    "hints": [
+     "Pense à ce qu'on compare : le sens de la question et celui des morceaux."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser aux morceaux les plus longs, car ils contiennent plus d'information. Ce n'est pas juste : la longueur ne dit rien du rapport avec la question, on barre donc cette idée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "err_long",
+         "text": "Garder les morceaux les plus longs ?",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_long"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le système garde les k morceaux les plus proches, ici k vaut 3. Maintenant qu'on a retrouvé les bons morceaux, donnons-les au modèle pour obtenir la réponse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "sol_top",
+         "text": "Garder les **3 morceaux les plus proches**.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "sol_top",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "Les plus longs",
+      "cause": "On croit que le morceau le plus long contient le plus d'information utile.",
+      "reprise": "La longueur ne dit rien du lien avec la question, seule la proximité de sens compte."
+     },
+     {
+      "reponse": "Les plus proches de la question",
+      "cause": "On croit que le choix se fait sur la question seule, sans la comparer aux morceaux.",
+      "reprise": "Il faut comparer chaque morceau à la question, puis garder les plus proches."
+     }
+    ]
+   },
+   "overlaps": [],
+   "word": {
+    "term": "retriever",
+    "definition": "Outil qui cherche les passages d'un document les plus proches d'une question."
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s4",
+        "text": "**Réponse :** Les plus proches de la question"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le modèle ne lit pas toute la base. Il ne voit que ce qu'on écrit dans sa consigne, appelée le prompt.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Donner le contexte au modèle et obtenir la réponse",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_prompt",
+        "text": "Modèle → lit **seulement le prompt**.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_prompt",
+       "text": "seulement le prompt",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "On écrit dans le prompt la question, et il manque une autre pièce. Réfléchis à ce qu'on a gardé à l'étape précédente.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_assemble",
+        "text": "Prompt = **question** + **?**",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que reçoit le modèle dans son prompt, en plus de la question ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Les passages retrouvés",
+     "Toute la base de documents",
+     "Rien d'autre"
+    ],
+    "hints": [
+     "Repense à ce qu'on a gardé à l'étape précédente."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser qu'il reçoit toute la base de documents. Ce n'est pas juste : il ne lirait pas le tout, il serait noyé, on barre donc cette idée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "err_base",
+         "text": "Toute la base dans le prompt ?",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_base"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Il reçoit les 3 passages retrouvés, avec la question. Il répond alors en s'appuyant sur ces textes, et non sur sa seule mémoire. Maintenant que la réponse est prête, voyons ce qu'il faut retenir de tout le trajet.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "sol_prompt",
+         "text": "Question + **3 passages** → réponse.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "sol_prompt",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Toute la base de documents",
+      "cause": "On croit que plus de texte donne une meilleure réponse.",
+      "reprise": "Un prompt trop long noie l'information utile, on n'y met que les passages retrouvés."
+     },
+     {
+      "reponse": "Rien d'autre",
+      "cause": "On oublie que le modèle ne connaît pas nos documents.",
+      "reprise": "Sans les passages, le modèle n'a aucun moyen de connaître nos documents."
+     }
+    ]
+   },
+   "overlaps": [],
+   "word": {
+    "term": "prompt",
+    "definition": "Consigne écrite envoyée au modèle, qui contient la question et le contexte."
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s5",
+        "text": "**Réponse :** Les passages retrouvés"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À retenir : le trajet d'une question tient en quatre gestes, à reprendre dans cet ordre.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. À retenir",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "list",
+        "id": "l_retenir",
+        "items": [
+         "Découper les documents en morceaux de taille fixe.",
+         "Transformer chaque morceau et la question en vecteurs.",
+         "Garder les 3 morceaux les plus proches de la question.",
+         "Donner ces passages au modèle, avec la question, pour la réponse."
+        ],
+        "ordered": true
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Premier geste : découper. Sans morceaux, pas de recherche possible.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "l_retenir",
+       "text": "Découper les documents",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Dernier geste : le modèle répond à partir de ces passages, pas de sa seule mémoire.",
+     "do": [
+      {
+       "do": "tick",
+       "id": "l_retenir",
+       "text": "Donner ces passages au modèle",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "overlaps": []
+  }
+ ]
+}

@@ -1,0 +1,792 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "La dérivée comme limite de la sécante",
+  "mode": "exercise",
+  "length": "moyen",
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème : une pente qui n'est pas constante",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "La sécante entre x et x + h",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "Pourquoi h tend vers 0",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s4",
+    "title": "Calculer la pente de la sécante",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "Passer à la limite",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "h",
+    "init": 2.0,
+    "min": 0.05,
+    "max": 2.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 1.0
+   },
+   {
+    "name": "fa",
+    "value": 1.0
+   }
+  ],
+  "defs": [
+   {
+    "name": "m",
+    "expr": "((1 + h)^2 - 1) / h"
+   }
+  ],
+  "symbols": []
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On veut la vitesse de changement de x carré au point x égal à un : sa pente exacte en ce point.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème : une pente qui n'est pas constante"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Soit $f(x) = x^2$. Quelle est la pente de la courbe en $x = 1$ ?"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 488.0,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         25.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax",
+        "x": 40.0,
+        "y": 30.0,
+        "w": 480.0,
+        "h": 340.0,
+        "xr": [
+         -0.5,
+         3.0
+        ],
+        "yr": [
+         -1.0,
+         9.0
+        ],
+        "xlabel": "x",
+        "ylabel": "y"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "scene",
+        "type": "curve",
+        "id": "par",
+        "on": "ax",
+        "fn": "x^2",
+        "domain": [
+         -0.5,
+         2.6
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "point",
+        "id": "a",
+        "x": 1.0,
+        "y": 1.0,
+        "on": "ax"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Une droite ne peut pas tout dire : la courbe change de pente à chaque endroit. Il faut donc partir d'une pente moyenne sur un petit intervalle.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "a",
+       "color": "#C0392B"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Sur une droite, la pente se lit à partir de la hausse et de l'avance. Ici, il nous manque un second point pour les calculer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rappel",
+        "text": "Pente = hausse / avance"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_pente",
+        "tex": "\\text{pente} = \\frac{\\Delta y}{\\Delta x}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ici, on n'a qu'un seul point, celui d'abscisse un. Il faut un second point, tout près.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "scene",
+        "x1": 1.0,
+        "y1": 0.0,
+        "x2": "1 + h",
+        "y2": 0.0,
+        "type": "arrow",
+        "id": "arr_h",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1976B0",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_h",
+        "text": "h",
+        "at": {
+         "near": "arr_h",
+         "side": "above",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le second point est à une distance h du premier, et sa hauteur se lit sur la courbe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": "(1 + h)^2",
+        "type": "line",
+        "id": "sec",
+        "on": "ax"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voilà la situation : un point fixe, un second point à la distance h, et la droite qui les relie.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_rappel",
+       "text": "hausse / avance"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver la pente en x = 1, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Un seul point, x = 1",
+     "Deux points, x et x + h",
+     "Mesurer à l'œil"
+    ],
+    "hints": [
+     "Une pente se calcule avec une hausse et une avance, donc avec deux points."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à lire la pente à l'œil sur le dessin. Ce n'est pas exact : il faut calculer hausse sur avance.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "Lire à l'œil : pas exact."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_ok",
+         "text": "Deux points, x et x + h : pente = hausse / avance."
+        }
+       },
+       {
+        "do": "mark",
+        "id": "t_ok",
+        "text": "Deux points"
+       }
+      ]
+     },
+     {
+      "say": "Maintenant qu'on a les deux points, voyons la sécante entre x et x plus h.",
+      "do": []
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Un seul point, x = 1",
+      "cause": "Un seul point ne donne ni hausse ni avance.",
+      "reprise": "Ajoute un second point proche, à la distance h."
+     },
+     {
+      "reponse": "Mesurer à l'œil",
+      "cause": "Une lecture à vue ne donne pas une valeur exacte.",
+      "reprise": "Calcule la pente avec deux points."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "La pente d'une sécante, c'est la hausse entre deux points divisée par l'avance. Ici la hausse vaut f de un plus h, moins f de un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_sec",
+        "tex": "\\text{pente} = \\frac{f(1+h) - f(1)}{h}"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_sec"
+      }
+     ]
+    },
+    {
+     "say": "Le second point a pour abscisse un plus h. Sa hauteur est donc un plus h, au carré, comme pour la courbe.",
+     "do": [
+      {
+       "do": "set",
+       "var": "h",
+       "value": 2.0
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "point",
+        "id": "b",
+        "x": "1 + h",
+        "y": "(1 + h)^2",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_hb",
+        "text": "Avance h = {{h:2}}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand h diminue, le second point glisse vers le premier, et la droite qui les relie tourne.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "lbl_h"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1976B0",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_hb",
+        "text": "h",
+        "at": {
+         "center": [
+          382.9,
+          285.8
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.5,
+       "dur": 3.0,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "Le numérateur est la hausse entre les deux points, et le dénominateur est l'avance h, déjà vue sur le dessin.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_hb",
+       "text": "Avance h"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour h = 0,5, quelle est la pente de la sécante entre x = 1 et x = 1 + h ?",
+    "answer": {
+     "type": "number",
+     "value": 2.5,
+     "tol": 0.01,
+     "expr": "((1 + 0.5)^2 - 1) / 0.5"
+    },
+    "hints": [
+     "Calcule f(1 + 0,5), puis retire f(1) = 1, et divise par 0,5."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser seulement la hauteur du second point. Ce n'est pas la hausse : il faut retirer f de un.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_2",
+         "text": "Diviser f(1 + h) seul par h : faux."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 0.5)^2 - 1) / 0.5",
+           "value": 2.5
+          }
+         ],
+         "type": "math",
+         "id": "f_ok",
+         "tex": "\\frac{2{,}25 - 1}{0{,}5} = 2{,}5"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_ok"
+       }
+      ]
+     },
+     {
+      "say": "Maintenant que la pente de la sécante est calculée, voyons pourquoi h tend vers 0 : pourquoi l'avance doit devenir minuscule.",
+      "do": []
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2.25",
+      "cause": "Il a pris f(1 + h) sans retirer f(1).",
+      "reprise": "Retire la hauteur f(1) = 1 avant de diviser."
+     },
+     {
+      "reponse": "0.5",
+      "cause": "Il a divisé par h sans calculer la hausse.",
+      "reprise": "Calcule d'abord f(1 + h) − f(1), puis divise par h."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\frac{2{,}25 - 1}{0{,}5} = 2{,}5"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le second point glisse vers le premier : son abscisse, un plus h, se rapproche de un quand h diminue.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.25,
+       "dur": 6.0,
+       "ease": "linear"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "t_pente",
+        "text": "pente ≈ {{m:2}}",
+        "at": {
+         "near": "sec",
+         "side": "above",
+         "gap": 64.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pendant ce mouvement, la droite qui relie les deux points tourne autour du premier point.",
+     "do": [
+      {
+       "do": "point",
+       "id": "b"
+      },
+      {
+       "do": "mark",
+       "id": "t_pente",
+       "text": "pente"
+      }
+     ]
+    },
+    {
+     "say": "Ce qui compte, c'est que h ne devient jamais nul : le calcul de la pente reste toujours possible.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_h0",
+        "tex": "h \\neq 0 \\quad\\text{mais}\\quad h \\to 0"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quand h tend vers 0, vers quelle droite la sécante se rapproche-t-elle ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "la tangente en x = 1",
+     "une droite verticale",
+     "une droite horizontale"
+    ],
+    "hints": [
+     "Regarde la droite rouge au point x = 1 : elle touche la courbe en un seul point."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à une droite verticale, car les deux points se rejoignent. Ce n'est pas le cas : la hausse reste finie.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_3",
+         "text": "Droite verticale : faux, la hausse reste finie."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_tan",
+         "text": "La sécante tend vers la tangente en x = 1."
+        }
+       },
+       {
+        "do": "mark",
+        "id": "t_tan",
+        "text": "la tangente en x = 1"
+       }
+      ]
+     },
+     {
+      "say": "Maintenant que la sécante tend vers la tangente, calculons sa pente : c'est l'étape suivante, Calculer la pente de la sécante.",
+      "do": []
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "une droite verticale",
+      "cause": "On imagine que le second point saute vers le premier.",
+      "reprise": "Le second point reste à l'abscisse 1 + h, à droite de 1, donc la droite n'est jamais verticale."
+     },
+     {
+      "reponse": "une droite horizontale",
+      "cause": "On confond la pente nulle avec une pente qui devient petite.",
+      "reprise": "La hauteur du second point reste proche de 1, donc la pente vaut environ 2, pas 0."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "La sécante tend vers la tangente en x = 1."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Reprenons la sécante avec une avance de un dixième : le second point se place à un virgule un, sur la courbe.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.1,
+       "dur": 4.0,
+       "ease": "smooth"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_h01",
+        "text": "h = {{h:1}}",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "La hausse est la différence des hauteurs, et l'avance est h. On divise donc la hausse par h, comme à l'étape précédente.",
+     "do": []
+    },
+    {
+     "say": "Le point rouge reste en place, et le point violet suit la courbe pendant que h diminue.",
+     "do": [
+      {
+       "do": "point",
+       "id": "b"
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, il faut voir ce que devient ce calcul quand h devient très petit : c'est l'étape suivante, Passer à la limite.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour h = 0,1, quelle est la pente de la sécante entre x = 1 et x = 1 + h ?",
+    "answer": {
+     "type": "number",
+     "value": 2.1,
+     "tol": 0.02,
+     "expr": "((1 + 0.1)^2 - 1) / 0.1"
+    },
+    "hints": [
+     "Calcule f(1 + 0,1), retire f(1) = 1, puis divise par 0,1."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à oublier de diviser par h après la soustraction. Ce n'est pas une pente : la hausse doit être divisée par l'avance.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_4",
+         "text": "0,21 : oublier de diviser par h, faux.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 0.1)^2 - 1) / 0.1",
+           "value": 2.1
+          }
+         ],
+         "type": "math",
+         "id": "f_ok4",
+         "tex": "\\frac{1{,}21 - 1}{0{,}1} = 2{,}1",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_ok4",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0.21",
+      "cause": "Il a retiré f(1) mais n'a pas divisé par h.",
+      "reprise": "La hausse se divise toujours par l'avance h."
+     },
+     {
+      "reponse": "12.1",
+      "cause": "Il a divisé f(1 + h) par h sans retirer f(1).",
+      "reprise": "Retire d'abord la hauteur f(1) = 1, puis divise."
+     }
+    ]
+   },
+   "overlaps": []
+  }
+ ]
+}

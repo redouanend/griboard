@@ -1,0 +1,1055 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "L'oscillateur amorti : masse, ressort et frottement",
+  "mode": "exercise",
+  "length": "moyen",
+  "objectifs": [
+   "Identifier les forces : rappel, frottement, poids",
+   "Écrire l'équation différentielle du mouvement",
+   "Reconnaître le régime pseudo-périodique",
+   "Interpréter la courbe x(t) décroissante"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le système et ses forces",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Mise en équation",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s3",
+    "title": "Le régime pseudo-périodique",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s4",
+    "title": "La courbe x(t) et l'amortissement",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "s",
+    "init": 0.0,
+    "min": 0.0,
+    "max": 6.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "m",
+    "value": 0.5,
+    "unit": "kg"
+   },
+   {
+    "name": "k",
+    "value": 20.0,
+    "unit": "N/m"
+   },
+   {
+    "name": "lam",
+    "value": 0.8,
+    "unit": "kg/s"
+   }
+  ],
+  "defs": [
+   {
+    "name": "w0",
+    "expr": "sqrt(k / m)",
+    "unit": "rad/s"
+   },
+   {
+    "name": "xamp",
+    "expr": "exp(-lam / (2 * m) * t)"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une masse accrochée à un ressort, posée sur une table avec un peu de frottement. On la tire, on la lâche : elle oscille, mais de moins en moins.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le système et ses forces"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_donnees",
+        "text": "**Données** : masse $m = 0{,}5$ kg, raideur $k = 20$ N/m, frottement $\\lambda = 0{,}8$ kg/s."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 300.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "width": 4.0,
+        "x1": 40.0,
+        "y1": 60.0,
+        "x2": 40.0,
+        "y2": 240.0,
+        "type": "line",
+        "id": "mur"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "ress",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "polygon",
+          "id": "ress__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            15.0,
+            0.0
+           ],
+           [
+            20.0,
+            -10.0
+           ],
+           [
+            30.0,
+            10.0
+           ],
+           [
+            40.0,
+            -10.0
+           ],
+           [
+            50.0,
+            10.0
+           ],
+           [
+            60.0,
+            -10.0
+           ],
+           [
+            70.0,
+            10.0
+           ],
+           [
+            80.0,
+            -10.0
+           ],
+           [
+            85.0,
+            0.0
+           ],
+           [
+            100.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 40.0,
+        "dy": 150.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "left": [
+          40.0,
+          150.0
+         ],
+         "right": [
+          140.0,
+          150.0
+         ],
+         "top": [
+          90.0,
+          140.0
+         ]
+        },
+        "in": "scene",
+        "sym": "ressort"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "role": "ball",
+        "in": "scene",
+        "fill": "#AED6F1",
+        "type": "rect",
+        "id": "masse",
+        "x": 340.0,
+        "y": 120.0,
+        "w": 80.0,
+        "h": 60.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "La masse subit trois forces : son poids, la réaction de la table, et la force du ressort qui la rappelle vers sa position d'équilibre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "x1": 340.0,
+        "y1": 150.0,
+        "x2": 260.0,
+        "y2": 150.0,
+        "type": "arrow",
+        "id": "f_rappel",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "text",
+        "id": "l_rappel",
+        "text": "rappel $-kx$",
+        "at": {
+         "near": "f_rappel",
+         "side": "above",
+         "gap": 32.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le frottement, lui, s'oppose au mouvement et sa force est proportionnelle à la vitesse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "x1": 420.0,
+        "y1": 200.0,
+        "x2": 470.0,
+        "y2": 200.0,
+        "type": "arrow",
+        "id": "f_frot",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "type": "text",
+        "id": "l_frot",
+        "text": "frottement $-\\lambda v$",
+        "at": {
+         "near": "f_frot",
+         "side": "below"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "mur",
+      "ress"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "f_rappel",
+      "masse"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Je pose la masse, et je mesure sa position x à partir de la position d'équilibre, là où le ressort ne tire ni ne pousse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 430.0,
+        "y1": 100.0,
+        "x2": 430.0,
+        "y2": 200.0,
+        "type": "line",
+        "id": "eq"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lbl_eq",
+        "text": "x = 0 : équilibre",
+        "at": {
+         "near": "eq",
+         "side": "above",
+         "gap": 48.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Les forces, elles, dépendent de la position x et de la vitesse v. Or la vitesse est la dérivée de x par rapport au temps.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_forces",
+        "text": "Forces : rappel $-kx$ et frottement $-\\lambda v$, avec $v = \\dot{x}$.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_forces",
+       "text": "$v = \\dot{x}$",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Donc, pour savoir comment x change au cours du temps, il faut relier x, sa vitesse et son accélération dans une même égalité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_besoin",
+        "text": "Il faut une égalité entre x, $\\dot{x}$ et $\\ddot{x}$.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "circle",
+       "id": "t_besoin",
+       "text": "égalité",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver comment x évolue dans le temps, quelle démarche suis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Garder le poids seul",
+     "Écrire la loi de Newton",
+     "Lire x(t) sur la courbe"
+    ],
+    "hints": [
+     "Regarde les forces qui agissent sur la masse dans la direction du mouvement."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à garder seulement le poids, mais il est vertical et la table l'annule, il ne fait pas avancer la masse.",
+      "do": [
+       {
+        "do": "strike",
+        "ids": [
+         "t_forces"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_faux",
+         "text": "Non, le poids seul ne décrit pas le mouvement horizontal.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche : écrire la deuxième loi de Newton, somme des forces égale m fois l'accélération, puis y remplacer les forces.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_meth",
+         "text": "**Méthode** : deuxième loi de Newton, puis remplacer les forces.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_meth",
+        "nth": 1
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_suite",
+         "text": "Maintenant qu'on sait quelle loi écrire, passons à la mise en équation.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Garder le poids seul",
+      "cause": "on pense que le poids est la force la plus grande, donc la seule à retenir",
+      "reprise": "le poids s'équilibre avec la table, il ne fait pas bouger la masse horizontalement"
+     },
+     {
+      "reponse": "Lire x(t) sur la courbe",
+      "cause": "on veut la réponse avant d'avoir l'équation qui la donne",
+      "reprise": "la courbe se construit à partir de l'équation, elle ne la remplace pas"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "eq",
+      "f_frot"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "La deuxième loi de Newton relie la masse, son accélération et les forces : m fois x point point, égal à moins kx moins λ x point.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_newton",
+        "tex": "m\\ddot{x} = -kx - \\lambda \\dot{x}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je ramène tous les termes d'un même côté, pour obtenir une égalité égale à zéro.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_zero",
+        "tex": "m\\ddot{x} + \\lambda \\dot{x} + k x = 0"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je divise les deux côtés par m, pour que l'accélération soit seule devant : c'est la forme qu'on sait résoudre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_div",
+        "tex": "\\ddot{x} + \\frac{\\lambda}{m}\\,\\dot{x} + \\frac{k}{m}\\,x = 0"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 340.0,
+        "y1": 230.0,
+        "x2": "340 - 100 * xamp",
+        "y2": 230.0,
+        "type": "line",
+        "id": "amp"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_amp",
+        "text": "x = {{xamp:2}}",
+        "at": {
+         "near": "amp",
+         "side": "left",
+         "gap": 12.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "clock",
+       "var": "t",
+       "rate": 1.0
+      }
+     ]
+    },
+    {
+     "say": "Le coefficient devant la vitesse est λ divisé par m : c'est lui qu'il faut calculer maintenant, avec son unité.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "f_div"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la valeur de λ/m, avec m = 0,5 kg et λ = 0,8 kg/s ?",
+    "answer": {
+     "type": "number",
+     "value": 1.6,
+     "tol": 0.02,
+     "expr": "lam / m"
+    },
+    "hints": [
+     "Le coefficient est un quotient : λ en numérateur, m en dénominateur.",
+     "Les kilogrammes se simplifient : il reste une unité par seconde."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait garder λ tel quel, zéro virgule huit, mais ce n'est pas le coefficient de l'équation normalisée. Non : il faut λ sur m, soit un coefficient d'environ un virgule six par seconde.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err",
+         "text": "Erreur : λ = 0,8 sans diviser par m."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "lam / m",
+           "value": 1.6
+          }
+         ],
+         "type": "math",
+         "id": "f_sol",
+         "tex": "\\frac{\\lambda}{m} = \\frac{0{,}8}{0{,}5} = 1{,}6\\ \\text{s}^{-1}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_sol"
+       }
+      ]
+     },
+     {
+      "say": "Maintenant que l'équation est prête, voyons le régime pseudo-périodique, c'est-à-dire la forme exacte de ce mouvement amorti.",
+      "do": []
+     }
+    ],
+    "genre": "calcul"
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s2",
+        "text": "**Résultat :** 1,6"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour savoir comment la masse bouge, on regarde l'équation caractéristique, obtenue en remplaçant x par une exponentielle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_car",
+        "tex": "r^2 + \\frac{\\lambda}{m}\\,r + \\frac{k}{m} = 0"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_w0",
+        "text": "ω₀ = {{w0:2}} rad/s",
+        "at": {
+         "center": [
+          212.9,
+          27.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le signe du discriminant Δ décide de la forme des racines, donc de la forme du mouvement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_delta",
+        "text": "Discriminant : $\\Delta = \\left(\\frac{\\lambda}{m}\\right)^2 - 4\\,\\frac{k}{m}$"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_delta",
+       "text": "Discriminant"
+      },
+      {
+       "do": "clock",
+       "var": "t",
+       "rate": 1.0
+      }
+     ]
+    },
+    {
+     "say": "Les deux coefficients sont ceux de l'équation du mouvement que tu viens d'écrire, λ sur m et k sur m.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "f_car"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut le discriminant Δ, avec λ/m = 1,6 et k/m = 40 ?",
+    "answer": {
+     "type": "number",
+     "value": -157.44,
+     "tol": 0.5,
+     "expr": "(lam/m)^2 - 4*k/m"
+    },
+    "hints": [
+     "Élève d'abord 1,6 au carré, puis calcule 4 fois 40."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que Δ est positif, en oubliant le signe moins devant le 4k/m.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_2",
+         "text": "Erreur : Δ = 2,56 + 160, signe oublié."
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "(lam/m)^2 - 4*k/m",
+           "value": -157.44,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_sol_2",
+         "tex": "\\Delta = 1{,}6^2 - 4 \\times 40 = 2{,}56 - 160 = −157{,}44",
+         "size": "s"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_sol_2"
+       }
+      ]
+     },
+     {
+      "say": "Δ est négatif : les racines sont complexes, la masse oscille en s'amortissant, c'est le régime pseudo-périodique. Voyons maintenant la courbe x(t) et l'amortissement.",
+      "do": [
+       {
+        "do": "animate",
+        "var": "t",
+        "to": 4.0,
+        "dur": 4.0,
+        "ease": "linear"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2,56",
+      "cause": "on calcule seulement (λ/m)² et on oublie le terme 4k/m",
+      "reprise": "Δ contient deux termes : il faut soustraire 4k/m à (λ/m)²"
+     },
+     {
+      "reponse": "157,44",
+      "cause": "on oublie le signe négatif de Δ",
+      "reprise": "Δ = 2,56 − 160 est négatif : 160 est plus grand que 2,56"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "lbl_w0",
+      "amp"
+     ],
+     "why": "l'étiquette ω₀ est posée au-dessus de la ligne d'amplitude"
+    }
+   ],
+   "word": {
+    "term": "pseudo-périodique",
+    "definition": "Mouvement qui oscille, mais dont l'amplitude diminue peu à peu."
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s3",
+        "tex": "\\Delta = 1{,}6^2 - 4 \\times 40 = 2{,}56 - 160 = −157{,}44"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La masse oscille, mais son amplitude rétrécit à chaque aller-retour. Cette enveloppe qui baisse suit une exponentielle décroissante.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "math",
+        "id": "f_env",
+        "tex": "x(t) = A\\,e^{-\\frac{\\lambda}{2m}t}\\cos(\\omega t + \\varphi)",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 3.0,
+       "dur": 4.0,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "Le facteur qui fait décroître l'amplitude est λ sur 2m : c'est le taux d'amortissement, exprimé en par seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_taux",
+        "text": "Taux d'amortissement : $\\frac{\\lambda}{2m}$",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_taux",
+       "text": "$\\frac{\\lambda}{2m}$",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Plus ce taux est grand, plus la courbe x(t) s'aplatit vite vers zéro. On a donc l'enveloppe, il reste à calculer ce taux pour nos données.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "f_env",
+       "nth": 1
+      },
+      {
+       "do": "clock",
+       "var": "t",
+       "rate": 0.0
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut λ/(2m), en s⁻¹, avec λ/m = 1,6 s⁻¹ ?",
+    "answer": {
+     "type": "number",
+     "value": 0.8,
+     "tol": 0.02,
+     "unit": "s^-1",
+     "expr": "lam / (2 * m)"
+    },
+    "hints": [
+     "Tu as déjà λ/m : il ne reste qu'à diviser ce résultat par 2."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à garder 1,6 tel quel, mais le 2 du dénominateur ne disparaît pas : il faut diviser par deux.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_4",
+         "text": "Erreur : λ/(2m) = 1,6, oubli du 2.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "lam / (2 * m)",
+           "value": 0.8
+          }
+         ],
+         "type": "math",
+         "id": "f_sol_4",
+         "tex": "\\frac{\\lambda}{2m} = \\frac{1{,}6}{2} = 0{,}8\\ \\text{s}^{-1}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_sol_4",
+        "nth": 1
+       }
+      ]
+     },
+     {
+      "say": "Maintenant qu'on sait lire la courbe et son amortissement, retenons la méthode en quelques points : c'est À retenir.",
+      "do": []
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "1.6",
+      "cause": "on prend λ/m directement, sans le facteur 2 du dénominateur",
+      "reprise": "λ/(2m) : le 2 est au dénominateur, il faut diviser par deux"
+     },
+     {
+      "reponse": "0.4",
+      "cause": "on divise par 2 une seconde fois, ou on divise λ par 2m au lieu de λ/m",
+      "reprise": "tu as déjà λ/m : une seule division par 2 suffit"
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s4",
+        "text": "**Résultat :** 0,8 s⁻¹"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour résoudre ce genre de problème, retiens d'abord cette méthode en cinq points, dans l'ordre.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Lister les forces : rappel $-kx$, frottement $-\\lambda v$.",
+         "Écrire la deuxième loi de Newton : $m\\ddot{x} = \\sum F$.",
+         "Diviser par $m$ pour obtenir $\\ddot{x} + \\frac{\\lambda}{m}\\dot{x} + \\frac{k}{m}x = 0$.",
+         "Calculer le discriminant Δ : son signe donne le régime.",
+         "Lire la courbe x(t) : une enveloppe exponentielle en $e^{-\\lambda t/2m}$."
+        ],
+        "ordered": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le signe de Δ décide du régime, et l'exponentielle décide de la forme de l'amplitude.",
+     "do": []
+    }
+   ]
+  }
+ ]
+}
