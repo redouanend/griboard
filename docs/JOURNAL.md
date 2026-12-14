@@ -1615,3 +1615,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Juge : consigne « forme exacte équivalente » + valeur, tolérance et exemple (5√5, √125…) dans le message des réponses chiffrées.
 - Oral : même traducteur ; le site attend la fin d'une réponse finie par « fois », « racine »… Nombres en lettres (« cinq ») : pas encore lus par le code (au modèle).
 - Tests : pytest 3179 + 3 sautés (`test_r38_maths_ecrites.py` 33), ruff, Vitest, tsc, eslint, build ; e2e `reponses` 13/13. Aucun appel réel.
+## 14/12/2026 — Q11 (règles qui se contredisent, coût des refus, niveau, phrase coupée), branche `s-q11-coherence`
+- Reprise d'une session arrêtée : diff gardé (à-côtés de solution, façons d'amener l'erreur, ouvertures épuisées), nettoyé (doublon des ouvertures épuisées retiré, consigne raccourcie : +1 008 jetons sur la leçon simulée au lieu de +5 396), puis niveau et phrase coupée faits.
+- Solution courte : transition, rappel, intuition, « À retenir » hors des 2 temps (2 à-côtés au plus) ; 3 vrais temps toujours refusés ; consigne : rappel avant la question, intuition et « À retenir » à la dernière étape.
+- Tournures : une façon d'amener l'erreur pas encore prise, proposée à chaque question ; ouvertures épuisées nommées d'abord.
+- Niveau : en-tête sans niveau (ni élève, ni énoncé) refusé une fois, puis `lycee` noté au journal.
+- Phrase coupée : un texte retiré seul ne coupe plus la phrase ; texte de figure sans `at` réparé (placé ou sorti de la figure).
+- Tests : pytest 3211 + 3 sautés (`test_q11_coherence.py` 12), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.

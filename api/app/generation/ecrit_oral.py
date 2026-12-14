@@ -567,6 +567,11 @@ _RESULT = _rx(
     r"environ|ca donne|cela donne|soit|est de|vaut donc|monte de|descend de)\b"
 )
 _CLAUSE_END = _rx(r"[.;:!?]|\bmais\b|\bcar\b|\bpuis\b")
+# Q11: the ways of bringing a typical error the prompt now gives (`questions.ERROR_WAYS`)
+_TYPICAL = _rx(
+    r"pourrait (?:penser|croire)|\bpiege\b|beaucoup d'eleves|beaucoup ecrivent|"
+    r"si on oublie|qu'est-ce qui cloche|erreur (?:classique|frequente)"
+)
 
 
 def results(say: str) -> list[tuple[str, set[str]]]:
@@ -575,7 +580,7 @@ def results(say: str) -> list[tuple[str, set[str]]]:
     out: list[tuple[str, set[str]]] = []
     plain = _plain(say)
     for sentence in re.split(r"(?<=[.!?])\s+", plain):
-        if sentence.rstrip().endswith("?") or "pourrait penser" in sentence:
+        if sentence.rstrip().endswith("?") or _TYPICAL.search(sentence):
             continue
         for m in _RESULT.finditer(sentence):
             tail = sentence[m.end() :]

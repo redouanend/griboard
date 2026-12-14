@@ -194,7 +194,8 @@ def test_the_lesson_of_the_trial_starts_without_a_new_attempt(client, monkeypatc
     depart = cout["depart"]
     assert depart["refuse"] is False and depart["refus"] == 0
     assert depart["temps_perdu_s"] == 0.0 and depart["pret_s"] is not None
-    assert len(depart["reparations_code"]) == 2
+    assert len(depart["reparations_code"]) == 3  # Q11: the default level, in the journal
+    assert "(par défaut)" in depart["reparations_code"][-1]
     # step 1 written in the same answer is kept (validated with the mended header)
     assert sum(1 for e in events if e["type"] == "step") == 1
 

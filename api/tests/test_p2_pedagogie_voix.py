@@ -78,8 +78,9 @@ def test_first_question_is_a_prediction_but_not_in_the_mock_exam():
     assert first_question_note([_step("s2", "predire")]) == ""
     # Q3: in a notion, never before an example; in an exercise, on the step that resists
     assert "jamais avant un exemple" in FIL_QUESTIONS_PLAN and "après l'exemple" in FIRST_GENRE
-    rule = FIL_QUESTION_GENRE.format(previous="")
-    assert "erreur la" in rule and "On pourrait penser à" in rule and "barrée" in rule
+    rule = FIL_QUESTION_GENRE.format(previous="", ways="")
+    assert "erreur la" in rule and "barrée" in rule  # Q11: no single way to bring it
+    assert "On pourrait penser à" not in rule
 
 
 # --- 2. the bench -------------------------------------------------------------------------

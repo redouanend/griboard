@@ -42,6 +42,9 @@ LABELS = {
     "master": "master",
 }
 DEFAULT_LEVEL = "lycee"  # no level given, stated nor guessed (logged)
+# Q11: a header with no level is asked again once (the tests that script a model answering
+# without `niveau` turn it off: tests/conftest.py)
+ASK_LEVEL = True
 
 _rx = re.compile  # patterns only
 
@@ -116,6 +119,29 @@ def leveled(header: Any, request: Any) -> tuple[Any, str, str]:
         return header.model_copy(update={"niveau": guess}), "devine", line
     line = f"niveau non donné par le modèle → {DEFAULT_LEVEL} (par défaut)"
     return header.model_copy(update={"niveau": DEFAULT_LEVEL}), "defaut", line
+
+
+LEVEL_MISSING = (
+    "level_missing: header.niveau is missing and neither the student nor the statement gives "
+    "it: write `niveau` (`college`, `lycee`, `prepa_bts_but`, `licence` or `master`), the level "
+    "the statement shows (its tools, its vocabulary: a derivative of a composite or a matrix is "
+    "not `college`; an integral, an ODE, an embedding is at least `prepa_bts_but`)"
+)
+
+
+def level_missing(header: Any, request: Any) -> str:
+    """Q11 (decision of Redouane, 14/12: the model gives the level): the error of a header
+    with no `niveau` when neither the student's level, nor the class stated, nor the words of
+    the statement give one ('' otherwise). Asked once with the header alone (like M3's
+    `domain_errors`); after that `leveled` falls back on `lycee`, logged."""
+    if not ASK_LEVEL or getattr(header, "niveau", None):
+        return ""
+    if level_of(getattr(request, "level", "") or "") is not None:
+        return ""
+    statement = getattr(request, "statement", "") or ""
+    if with_stated_level(header, statement)[1] or guessed_level(statement) is not None:
+        return ""
+    return LEVEL_MISSING
 
 
 def planned_level(header: Any, planned: Any, source: str) -> Any:

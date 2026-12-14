@@ -8,6 +8,10 @@ messages of the control measure (comparaison-v5-fil3). Each fix is logged as a
 - S11f: `near` / `side` / `gap` written on a text, a formula or a list instead of in its `at`
   (measure comparaison-voix-s11d: `el{lbl_l}.near: Extra inputs are not permitted`): put in
   `"at": {"near", "side", "gap"}`; dropped when the element already has its `at` or no `near`.
+- Q11 (bench Haiku of 14/12, cuve s5: `t_intu` in a figure without `at`, left out with its
+  sentence, the intuition lost): a text in a figure (`in`) without `at` is placed below the
+  last drawing of that figure in the step when it is a short label, else taken out of the
+  figure (the next block of the text column).
 """
 
 import re
@@ -31,9 +35,62 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
     fixes += _anchor_fields(raw, step_id)
     fixes += _normalize_ids(raw, step_id)
     fixes += _annotations(raw, step_id)
+    fixes += _figure_texts(raw, step_id)
     from .notation import fix_notation  # R4: notation and markdown written for the student
 
     fixes += fix_notation(raw, step_id)
+    return fixes
+
+
+# --- Q11: a text in a figure without `at` --------------------------------------------------
+
+_TEXTS = ("text", "math", "list")
+LABEL_MAX = 30  # characters: a label placed near a drawing; longer: a text of the column
+
+
+def _written(el: dict) -> str:
+    items = el.get("items")
+    lines = [str(i) for i in items] if isinstance(items, list) else []
+    return " ".join([str(el.get("text") or el.get("tex") or ""), *lines]).strip()
+
+
+def _figure_texts(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    """A text drawn in a figure (`in`) without `at`: near the last drawing of that figure in
+    the step (`below`) if it is a short label, else out of the figure. Never left out."""
+    fixes = []
+    last: dict[str, str] = {}  # figure id -> its last drawing in this step
+    for beat in _beats(step):
+        for act in beat.get("do") or []:
+            el = act.get("el") if isinstance(act, dict) and act.get("do") == "draw" else None
+            if not isinstance(el, dict) or not isinstance(el.get("id"), str):
+                continue
+            if el.get("type") == "figure":
+                drawn = [
+                    i["id"]
+                    for i in el.get("items") or []
+                    if isinstance(i, dict) and isinstance(i.get("id"), str)
+                    if i.get("type") not in _TEXTS
+                ]
+                if drawn:
+                    last[el["id"]] = drawn[-1]
+                continue
+            fig = el.get("in")
+            if not isinstance(fig, str):
+                continue
+            if el.get("type") not in _TEXTS:
+                last[fig] = el["id"]
+                continue
+            if el.get("at") is not None or el.get("aside"):
+                continue
+            if fig in last and len(_written(el)) <= LABEL_MAX:
+                el["at"] = {"near": last[fig], "side": "below"}
+                why = f"text in figure without `at`: below {last[fig]!r}"
+                fixes.append((step_id, el["id"], why))
+            else:
+                del el["in"]
+                fixes.append(
+                    (step_id, el["id"], f"text in figure {fig!r} without `at`: taken out of it")
+                )
     return fixes
 
 
