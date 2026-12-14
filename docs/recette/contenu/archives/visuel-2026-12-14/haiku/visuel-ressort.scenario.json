@@ -1,0 +1,1123 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "L'oscillateur amorti : mouvement d'une masse avec frottement",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Identifier les forces : ressort et frottement",
+   "Écrire l'équation du mouvement",
+   "Reconnaître les trois régimes",
+   "Tracer et interpréter x(t)"
+  ],
+  "schema_situation": true,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le système et ses forces",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Mise en équation",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "Forme de la solution",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "Le régime sous-amorti",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "m",
+    "value": 1.0,
+    "unit": "kg"
+   },
+   {
+    "name": "k",
+    "value": 4.0,
+    "unit": "N/m"
+   },
+   {
+    "name": "f",
+    "value": 0.4,
+    "unit": "kg/s"
+   }
+  ],
+  "symbols": []
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une masse est accrochée à un ressort posé sur une table, et le frottement freine son mouvement. On se donne ces trois valeurs : masse, raideur, frottement.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le système et ses forces"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fig_ressort",
+        "w": 592.0,
+        "h": 300.0,
+        "fit": 0.945,
+        "shift": [
+         32.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "mur",
+        "items": [
+         {
+          "x1": -80.0,
+          "y1": 0.0,
+          "x2": 80.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "mur__1"
+         },
+         {
+          "width": 2.0,
+          "x1": -70.0,
+          "y1": 0.0,
+          "x2": -80.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__2"
+         },
+         {
+          "width": 2.0,
+          "x1": -56.0,
+          "y1": 0.0,
+          "x2": -66.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__3"
+         },
+         {
+          "width": 2.0,
+          "x1": -42.0,
+          "y1": 0.0,
+          "x2": -52.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__4"
+         },
+         {
+          "width": 2.0,
+          "x1": -28.0,
+          "y1": 0.0,
+          "x2": -38.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__5"
+         },
+         {
+          "width": 2.0,
+          "x1": -14.0,
+          "y1": 0.0,
+          "x2": -24.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__6"
+         },
+         {
+          "width": 2.0,
+          "x1": 0.0,
+          "y1": 0.0,
+          "x2": -10.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__7"
+         },
+         {
+          "width": 2.0,
+          "x1": 14.0,
+          "y1": 0.0,
+          "x2": 4.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__8"
+         },
+         {
+          "width": 2.0,
+          "x1": 28.0,
+          "y1": 0.0,
+          "x2": 18.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__9"
+         },
+         {
+          "width": 2.0,
+          "x1": 42.0,
+          "y1": 0.0,
+          "x2": 32.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__10"
+         },
+         {
+          "width": 2.0,
+          "x1": 56.0,
+          "y1": 0.0,
+          "x2": 46.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__11"
+         },
+         {
+          "width": 2.0,
+          "x1": 70.0,
+          "y1": 0.0,
+          "x2": 60.0,
+          "y2": 12.0,
+          "type": "line",
+          "id": "mur__12"
+         }
+        ],
+        "dx": 60.0,
+        "dy": 160.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "center": [
+          60.0,
+          160.0
+         ],
+         "left": [
+          -20.0,
+          160.0
+         ],
+         "right": [
+          140.0,
+          160.0
+         ]
+        },
+        "in": "fig_ressort",
+        "sym": "sol"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "ress",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "polygon",
+          "id": "ress__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            15.0,
+            0.0
+           ],
+           [
+            20.0,
+            -10.0
+           ],
+           [
+            30.0,
+            10.0
+           ],
+           [
+            40.0,
+            -10.0
+           ],
+           [
+            50.0,
+            10.0
+           ],
+           [
+            60.0,
+            -10.0
+           ],
+           [
+            70.0,
+            10.0
+           ],
+           [
+            80.0,
+            -10.0
+           ],
+           [
+            85.0,
+            0.0
+           ],
+           [
+            100.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 90.0,
+        "dy": 125.0,
+        "rotate": 0.0,
+        "scale": 1.8,
+        "anchors": {
+         "left": [
+          90.0,
+          125.0
+         ],
+         "right": [
+          270.0,
+          125.0
+         ],
+         "top": [
+          180.0,
+          107.0
+         ]
+        },
+        "in": "fig_ressort",
+        "sym": "ressort"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "bloc",
+        "items": [
+         {
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "bloc__1",
+          "x": -25.0,
+          "y": -50.0,
+          "w": 50.0,
+          "h": 50.0,
+          "rx": 3.0
+         }
+        ],
+        "dx": 320.0,
+        "dy": 140.0,
+        "rotate": 0.0,
+        "scale": 1.4,
+        "anchors": {
+         "bottom": [
+          320.0,
+          140.0
+         ],
+         "center": [
+          320.0,
+          105.0
+         ],
+         "top": [
+          320.0,
+          70.0
+         ],
+         "left": [
+          285.0,
+          105.0
+         ],
+         "right": [
+          355.0,
+          105.0
+         ]
+        },
+        "in": "fig_ressort",
+        "sym": "masse"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Le ressort exerce une force de rappel qui ramène la masse vers sa position d'équilibre. Elle est proportionnelle à l'allongement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "in": "fig_ressort",
+        "x1": 300.0,
+        "y1": 110.0,
+        "x2": 220.0,
+        "y2": 110.0,
+        "type": "arrow",
+        "id": "f_rap"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig_ressort",
+        "type": "text",
+        "id": "t_rap",
+        "text": "F_rappel = −k·x",
+        "at": {
+         "center": [
+          140.4,
+          57.5
+         ],
+         "w": 480.0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le frottement, lui, s'oppose au mouvement et est proportionnel à la vitesse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "role": "force",
+        "in": "fig_ressort",
+        "x1": 300.0,
+        "y1": 180.0,
+        "x2": 340.0,
+        "y2": 180.0,
+        "type": "arrow",
+        "id": "f_fr"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig_ressort",
+        "type": "text",
+        "id": "t_fr",
+        "text": "F_frot = −f·v",
+        "at": {
+         "near": "f_fr",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Lâchons maintenant la masse : elle part vers la droite. On note x son écart à la position de repos et v sa vitesse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig_ressort",
+        "checks": [],
+        "type": "text",
+        "id": "t_x",
+        "text": "x > 0, v > 0",
+        "at": {
+         "near": "bloc",
+         "side": "right",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "fig_ressort",
+        "width": 3.0,
+        "dash": false,
+        "x1": 300.0,
+        "y1": 40.0,
+        "x2": 345.0,
+        "y2": 40.0,
+        "type": "arrow",
+        "id": "v_arr",
+        "head": "end",
+        "style": "plain"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Toutes deux s'opposent au mouvement.",
+     "do": []
+    },
+    {
+     "say": "Pour savoir comment la masse se déplace, il faut une loi qui relie l'ensemble des forces à son accélération.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_loi",
+        "text": "Loi qui relie forces et accélération ?",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle démarche relie ces forces au mouvement de la masse ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Appliquer la deuxième loi de Newton : somme des forces = m·a",
+     "Additionner les forces en ignorant leur sens",
+     "Écrire que l'énergie totale reste constante"
+    ],
+    "hints": [
+     "Une force qui pousse vers la gauche et une qui tire vers la droite ne s'ajoutent pas de la même façon.",
+     "Le théorème qui relie force et mouvement s'appelle la deuxième loi de Newton."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à additionner les forces en ignorant leur sens, mais c'est faux : leurs signes comptent, elles s'opposent au mouvement.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err",
+         "text": "Additionner les forces sans leur sens",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche est la deuxième loi de Newton : la somme des forces est égale à la masse fois l'accélération. Maintenant qu'on a la bonne démarche, voyons la mise en équation.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_newton",
+         "tex": "\\sum F = m\\,a",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_newton",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Additionner les forces en ignorant leur sens",
+      "cause": "On oublie que les forces ont un sens, donc un signe.",
+      "reprise": "Il faut garder le signe de chaque force, car elles s'opposent."
+     },
+     {
+      "reponse": "Écrire que l'énergie totale reste constante",
+      "cause": "Le frottement dissipe de l'énergie, donc l'énergie ne se conserve pas.",
+      "reprise": "Avec frottement, la conservation de l'énergie ne tient plus."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "La deuxième loi de Newton dit : la masse fois l'accélération égale la somme des forces. Les deux forces sont à gauche, donc on les écrit avec un signe moins.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "role": "force",
+        "checks": [],
+        "type": "math",
+        "id": "f_nw",
+        "tex": "m\\,a = -k\\,x - f\\,v",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "f_nw",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "L'accélération est la dérivée de la vitesse, et la vitesse est la dérivée de x. On remplace donc a par x seconde et v par x première.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "checks": [],
+        "type": "math",
+        "id": "f_subst",
+        "tex": "a = \\ddot{x}, \\quad v = \\dot{x}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "checks": [],
+        "type": "math",
+        "id": "f_nw2",
+        "tex": "m\\,\\ddot{x} = -k\\,x - f\\,\\dot{x}",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "On ramène tout d'un même côté, pour avoir une équation égale à zéro. Chaque terme garde son signe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "checks": [],
+        "type": "math",
+        "id": "f_ramene",
+        "tex": "m\\,\\ddot{x} + f\\,\\dot{x} + k\\,x = 0",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "box",
+       "id": "f_ramene",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec m = 1 kg, f = 0,4 kg/s et k = 4 N/m, combien vaut k/m ?",
+    "answer": {
+     "type": "number",
+     "value": 4.0,
+     "tol": 0.0,
+     "expr": "k / m"
+    },
+    "hints": [
+     "Il faut diviser la raideur k par la masse m.",
+     "Le résultat n'a pas d'unité ici : on divise des kg·s² par des kg."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser f par m, mais c'est le coefficient de x point qui sert ici : le terme en x n'a que k et m.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err2",
+         "text": "Diviser f par m pour le terme en x",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le terme en x est k·x : on divise k par m, soit 4 divisé par 1, ce qui donne 4. Maintenant qu'on tient l'équation, voyons la forme de la solution.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_kr",
+         "tex": "\\frac{k}{m} = \\frac{4}{1} = 4",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_kr",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "Diviser f par m pour le terme en x",
+      "cause": "On confond le terme en vitesse avec le terme en position.",
+      "reprise": "Le coefficient de x est k sur m, car le terme en x vient du ressort."
+     },
+     {
+      "reponse": "2",
+      "cause": "On divise k par 2 en croyant qu'il faut la moitié de la raideur.",
+      "reprise": "Il faut diviser k par m uniquement, sans facteur 2."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\frac{k}{m} = \\frac{4}{1} = 4"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le mouvement ressemble alors à une oscillation dont l'amplitude diminue peu à peu. On cherche donc une solution en cosinus, multipliée par une exponentielle qui décroît.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "checks": [],
+        "type": "math",
+        "id": "f_forme",
+        "tex": "x(t) = A\\,e^{-\\gamma t}\\cos(\\omega t + \\varphi)",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "box",
+       "id": "f_forme",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Le facteur exponentiel fait décroître l'amplitude, et le cosinus fait osciller la masse. Le coefficient gamma mesure l'amortissement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "in": "fig_ressort",
+        "checks": [],
+        "type": "text",
+        "id": "t_gam",
+        "text": "γ : amortissement",
+        "at": {
+         "center": [
+          89.0,
+          207.1
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Pour un oscillateur, on pose gamma égal à f sur deux m. Le facteur deux vient de la forme de l'équation.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "checks": [],
+        "type": "math",
+        "id": "f_gam",
+        "tex": "\\gamma = \\frac{f}{2m}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "f_gam",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec f = 0,4 kg/s et m = 1 kg, combien vaut γ en s⁻¹ ?",
+    "answer": {
+     "type": "number",
+     "value": 0.2,
+     "tol": 0.002,
+     "unit": "s^-1",
+     "expr": "f / (2 * m)"
+    },
+    "hints": [
+     "Divise f par 2 fois la masse m.",
+     "Le facteur 2 est au dénominateur, avec m."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à prendre gamma égal à f directement, mais l'équation a un facteur deux qui divise.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err3",
+         "text": "γ = f, sans le facteur deux",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On calcule donc 0,4 divisé par deux, soit 0,2 s⁻¹. Maintenant qu'on tient la forme de la solution, voyons le régime sous-amorti.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_gres",
+         "tex": "\\gamma = \\frac{0{,}4}{2\\cdot 1} = 0{,}2\\ \\mathrm{s^{-1}}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_gres",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0,4",
+      "cause": "On oublie le facteur deux au dénominateur.",
+      "reprise": "Gamma vaut f sur deux m, le deux compte."
+     },
+     {
+      "reponse": "0,8",
+      "cause": "On multiplie f par deux au lieu de diviser.",
+      "reprise": "Le deux est en dessous : on divise, on ne multiplie pas."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Résultat :** 0,2 s⁻¹"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le mouvement oscille, et son amplitude baisse : c'est le régime sous-amorti. Il a une pulsation propre, notée oméga, qui dépend de la raideur, de la masse et de l'amortissement.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "checks": [],
+        "type": "math",
+        "id": "f_cond",
+        "tex": "\\frac{k}{m} > \\gamma^2",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Pour que ce régime existe, il faut que la raideur sur la masse soit plus grande que gamma au carré. On écrit alors la pulsation ainsi.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "checks": [],
+        "type": "math",
+        "id": "f_om",
+        "tex": "\\omega = \\sqrt{\\frac{k}{m} - \\gamma^2}",
+        "size": "m"
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "f_om",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Il ne reste qu'à remplacer k sur m et gamma par leurs valeurs, puis calculer la racine carrée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "checks": [],
+        "type": "text",
+        "id": "t_rep",
+        "text": "Remplacer k/m et γ, puis calculer.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec k/m = 4 s⁻² et γ = 0,2 s⁻¹, combien vaut ω en rad/s ?",
+    "answer": {
+     "type": "number",
+     "value": 1.99,
+     "tol": 0.009,
+     "unit": "rad/s",
+     "expr": "sqrt(k / m - (f / (2 * m))^2)"
+    },
+    "hints": [
+     "Calcule d'abord γ² : 0,2 au carré.",
+     "Ensuite, fais 4 moins ce résultat, puis prends la racine carrée."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à oublier le γ² et prendre oméga égal à la racine de k sur m, mais l'amortissement change la pulsation.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err4",
+         "text": "ω = √(k/m) = 2 rad/s (γ² oublié)",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On calcule donc racine de quatre moins zéro virgule zéro quatre, soit environ 1,99 rad/s. Maintenant, voyons la réponse à la lumière des régimes.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "math",
+         "id": "f_omr",
+         "tex": "\\omega = \\sqrt{4 - 0{,}04} \\approx 1{,}99\\ \\mathrm{rad/s}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_omr",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2",
+      "cause": "On oublie le terme en γ² sous la racine.",
+      "reprise": "Oméga garde γ² : il faut retrancher γ² de k sur m avant la racine."
+     },
+     {
+      "reponse": "0,04",
+      "cause": "On prend γ² comme résultat final, sans racine carrée.",
+      "reprise": "γ² n'est qu'un terme intermédiaire : la pulsation est la racine de l'ensemble."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s4",
+        "tex": "\\omega = \\sqrt{4 - 0{,}04} \\approx 1{,}99\\ \\mathrm{rad/s}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenons la méthode, pour un oscillateur amorti. Elle sert à tout exercice de ce type.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_method",
+        "items": [
+         "Lister les forces, avec leur signe.",
+         "Appliquer la deuxième loi de Newton : somme des forces = m·a.",
+         "Diviser par m, puis identifier γ et la pulsation ω."
+        ],
+        "ordered": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, on regarde si k sur m dépasse γ au carré : c'est ce qui décide du régime, et donc de la forme de x(t).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_regime",
+        "text": "Comparer k/m et γ² : c'est le régime."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

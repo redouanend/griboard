@@ -1,0 +1,1600 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Comment fonctionne un RAG ? Le trajet d'une question",
+  "mode": "exercise",
+  "length": "moyen",
+  "objectifs": [
+   "Comprendre pourquoi on augmente un modèle de langage par des documents",
+   "Découper un document en passages et les indexer",
+   "Retrouver les passages proches d'une question",
+   "Assembler le contexte puis générer une réponse sourcée"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème : répondre avec ses propres documents",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Découper et indexer les documents",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "Trouver les passages pertinents",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "Assembler le contexte pour le modèle",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "Générer la réponse appuyée sur les sources",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Un modèle de langage ne connaît que ce qu'il a appris. Pour répondre sur tes propres documents, on lui donne les passages utiles au moment de la question.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_pb",
+        "text": "Question → **chercher** les bons passages → **répondre** avec eux."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fil",
+        "w": 710.0,
+        "h": 300.0,
+        "fit": 0.788,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "doc",
+        "items": [
+         {
+          "fill": "#D9CBEF",
+          "type": "rect",
+          "id": "doc__1",
+          "x": -3.0,
+          "y": -45.0,
+          "w": 48.0,
+          "h": 48.0
+         },
+         {
+          "fill": "#D9CBEF",
+          "type": "rect",
+          "id": "doc__2",
+          "x": -10.0,
+          "y": -38.0,
+          "w": 48.0,
+          "h": 48.0
+         },
+         {
+          "fill": "#D9CBEF",
+          "type": "rect",
+          "id": "doc__3",
+          "x": -17.0,
+          "y": -31.0,
+          "w": 48.0,
+          "h": 48.0
+         },
+         {
+          "fill": "#D9CBEF",
+          "type": "rect",
+          "id": "doc__4",
+          "x": -24.0,
+          "y": -24.0,
+          "w": 48.0,
+          "h": 48.0
+         }
+        ],
+        "dx": 120.0,
+        "dy": 150.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "center": [
+          120.0,
+          150.0
+         ],
+         "front": [
+          120.0,
+          150.0
+         ],
+         "back": [
+          141.0,
+          129.0
+         ],
+         "top": [
+          130.5,
+          105.0
+         ],
+         "bottom": [
+          120.0,
+          174.0
+         ],
+         "left": [
+          96.0,
+          150.0
+         ],
+         "right": [
+          165.0,
+          139.5
+         ]
+        },
+        "in": "fil",
+        "sym": "cartes_caracteristiques"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "rob",
+        "items": [
+         {
+          "width": 2.5,
+          "x1": 0.0,
+          "y1": -104.0,
+          "x2": 0.0,
+          "y2": -92.0,
+          "type": "line",
+          "id": "rob__1"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E25A4E",
+          "type": "circle",
+          "id": "rob__2",
+          "cx": 0.0,
+          "cy": -106.0,
+          "r": 4.0
+         },
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "rob__3",
+          "x": -20.0,
+          "y": -92.0,
+          "w": 40.0,
+          "h": 30.0,
+          "rx": 6.0
+         },
+         {
+          "width": 2.0,
+          "fill": "#9ED0F5",
+          "type": "circle",
+          "id": "rob__4",
+          "cx": -8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "fill": "#9ED0F5",
+          "type": "circle",
+          "id": "rob__5",
+          "cx": 8.0,
+          "cy": -80.0,
+          "r": 4.5
+         },
+         {
+          "width": 2.0,
+          "x1": -8.0,
+          "y1": -69.0,
+          "x2": 8.0,
+          "y2": -69.0,
+          "type": "line",
+          "id": "rob__6"
+         },
+         {
+          "fill": "#AEB8C4",
+          "type": "rect",
+          "id": "rob__7",
+          "x": -18.0,
+          "y": -58.0,
+          "w": 36.0,
+          "h": 34.0,
+          "rx": 4.0
+         },
+         {
+          "width": 1.5,
+          "fill": "#DCEBF5",
+          "type": "rect",
+          "id": "rob__8",
+          "x": -8.0,
+          "y": -50.0,
+          "w": 16.0,
+          "h": 10.0,
+          "rx": 2.0
+         },
+         {
+          "type": "polygon",
+          "id": "rob__9",
+          "points": [
+           [
+            -18.0,
+            -52.0
+           ],
+           [
+            -30.0,
+            -40.0
+           ],
+           [
+            -30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "rob__10",
+          "points": [
+           [
+            18.0,
+            -52.0
+           ],
+           [
+            30.0,
+            -40.0
+           ],
+           [
+            30.0,
+            -28.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "x1": -9.0,
+          "y1": -24.0,
+          "x2": -9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "rob__11"
+         },
+         {
+          "x1": 9.0,
+          "y1": -24.0,
+          "x2": 9.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "rob__12"
+         },
+         {
+          "x1": -15.0,
+          "y1": 0.0,
+          "x2": -5.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "rob__13"
+         },
+         {
+          "x1": 5.0,
+          "y1": 0.0,
+          "x2": 15.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "rob__14"
+         }
+        ],
+        "dx": 440.0,
+        "dy": 240.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "feet": [
+          440.0,
+          240.0
+         ],
+         "head": [
+          440.0,
+          163.0
+         ],
+         "head_top": [
+          440.0,
+          130.0
+         ],
+         "hand": [
+          470.0,
+          212.0
+         ],
+         "hand_left": [
+          410.0,
+          212.0
+         ],
+         "chest": [
+          440.0,
+          195.0
+         ]
+        },
+        "in": "fil",
+        "sym": "robot"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Le trajet a trois temps : découper et indexer les documents, retrouver les passages proches de la question, puis générer la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_b1_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_b1_b__0",
+          "x": 40.0,
+          "y": 20.0,
+          "w": 171.3,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "fil"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "fil",
+        "type": "text",
+        "id": "trajet_b1",
+        "text": "Documents",
+        "at": {
+         "center": [
+          125.65,
+          53.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_b2_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_b2_b__0",
+          "x": 302.09,
+          "y": 20.0,
+          "w": 149.73,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "fil"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "fil",
+        "type": "text",
+        "id": "trajet_b2",
+        "text": "Passages",
+        "at": {
+         "center": [
+          376.96,
+          53.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "trajet_b3_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "trajet_b3_b__0",
+          "x": 558.02,
+          "y": 20.0,
+          "w": 140.49,
+          "h": 66.26,
+          "rx": 12.0
+         }
+        ],
+        "of": "trajet",
+        "in": "fil"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "fil",
+        "type": "text",
+        "id": "trajet_b3",
+        "text": "Réponse",
+        "at": {
+         "center": [
+          628.26,
+          53.13
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "fil",
+        "width": 2.5,
+        "x1": 221.3,
+        "y1": 53.13,
+        "x2": 292.09,
+        "y2": 53.13,
+        "type": "arrow",
+        "id": "trajet_a0"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "trajet",
+        "in": "fil",
+        "width": 2.5,
+        "x1": 461.82,
+        "y1": 53.13,
+        "x2": 548.02,
+        "y2": 53.13,
+        "type": "arrow",
+        "id": "trajet_a1"
+       }
+      }
+     ]
+    }
+   ],
+   "word": {
+    "term": "RAG",
+    "definition": "Génération augmentée par la recherche : le modèle répond en lisant des passages retrouvés."
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Voici une question courte, et des documents très longs. Or le modèle ne peut lire qu'un nombre limité de pages à la fois.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Trouver les passages utiles",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fil",
+        "checks": [],
+        "type": "text",
+        "id": "q_in",
+        "text": "Question",
+        "at": {
+         "center": [
+          119.9,
+          207.1
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Il faut donc choisir les passages utiles avant de répondre, sans tout relire.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_need",
+        "text": "Question courte, documents très longs : il faut **choisir** les passages.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_need",
+       "text": "choisir",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Le modèle a besoin de ces passages utiles, et seulement de ceux-là.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_keep",
+        "text": "Garder seulement les passages utiles au modèle.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver les passages utiles à la question, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Relire tout le document",
+     "Chercher les mots exacts",
+     "Chercher les passages au sens proche"
+    ],
+    "hints": [
+     "Pense à ce qu'il faut au modèle : peu de texte, mais le bon."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à relire tout le document à chaque question : c'est trop long, et le modèle ne retient qu'une partie à la fois.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "err_m",
+         "text": "On pourrait relire tout le document.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_m"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La bonne démarche compare le sens de la question à celui de chaque passage, puis garde les plus proches. Maintenant, on passe à découper et indexer les documents.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [],
+         "type": "text",
+         "id": "m_ok",
+         "text": "Bonne démarche : comparer le **sens**, garder les passages proches.",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "mark",
+        "id": "m_ok",
+        "text": "comparer le sens",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Relire tout le document",
+      "cause": "Le modèle ne lit qu'une partie du texte à la fois.",
+      "reprise": "Il faut repérer d'abord les passages utiles."
+     },
+     {
+      "reponse": "Chercher les mots exacts",
+      "cause": "Un passage utile peut dire la même chose avec d'autres mots.",
+      "reprise": "Compare plutôt le sens, pas seulement les mots."
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Un document entier est trop long pour être comparé d'un coup à la question. On le coupe donc en tranches de quelques phrases.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Découper et indexer",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cut",
+        "text": "Document → **tranches** de quelques phrases",
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fil",
+        "fill": "#D9CBEF",
+        "type": "rect",
+        "id": "sl1",
+        "x": 200.0,
+        "y": 120.0,
+        "w": 130.0,
+        "h": 22.0,
+        "rx": 4.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fil",
+        "fill": "#D9CBEF",
+        "type": "rect",
+        "id": "sl2",
+        "x": 200.0,
+        "y": 150.0,
+        "w": 130.0,
+        "h": 22.0,
+        "rx": 4.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fil",
+        "fill": "#D9CBEF",
+        "type": "rect",
+        "id": "sl3",
+        "x": 200.0,
+        "y": 180.0,
+        "w": 130.0,
+        "h": 22.0,
+        "rx": 4.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "fil",
+        "fill": "#D9CBEF",
+        "type": "rect",
+        "id": "sl4",
+        "x": 200.0,
+        "y": 210.0,
+        "w": 130.0,
+        "h": 22.0,
+        "rx": 4.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, chaque tranche est rangée dans un index, une liste organisée qui permet de la retrouver très vite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_index",
+        "text": "Tranches → **index**",
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fil",
+        "fill": "#EAF2F8",
+        "type": "rect",
+        "id": "idx",
+        "x": 380.0,
+        "y": 120.0,
+        "w": 70.0,
+        "h": 112.0,
+        "rx": 6.0
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fil",
+        "x1": 334.0,
+        "y1": 175.0,
+        "x2": 376.0,
+        "y2": 175.0,
+        "type": "arrow",
+        "id": "a_idx"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour comparer le sens d'une question à chaque tranche, il faut savoir ce que l'index garde de chaque tranche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_keep_2",
+        "text": "Comparer le **sens**, pas seulement les mots.",
+        "size": "m"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_keep_2",
+       "text": "sens",
+       "nth": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que range-t-on dans l'index pour chaque tranche ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Le document entier",
+     "Une représentation chiffrée de la tranche",
+     "Le titre du document"
+    ],
+    "hints": [
+     "Pense à ce qu'il faut pouvoir comparer à la question, et vite."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à ranger le document entier : c'est trop lourd à comparer à chaque question.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_idx",
+         "text": "Ranger le document entier.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_idx"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On range plutôt une représentation chiffrée de chaque tranche. Maintenant, on passe à trouver les passages pertinents.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "ok_idx",
+         "text": "Bon rangement : **une représentation chiffrée** par tranche.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "mark",
+        "id": "ok_idx",
+        "text": "une représentation chiffrée",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "Le document entier",
+      "cause": "Un document entier est trop long à comparer d'un coup.",
+      "reprise": "On range une version compacte de chaque tranche."
+     },
+     {
+      "reponse": "Le titre du document",
+      "cause": "Un titre ne dit rien du contenu de chaque tranche.",
+      "reprise": "Il faut garder le sens de chaque tranche."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "idx",
+      "rob"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_idx",
+      "sl2"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_idx",
+      "sl3"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_idx",
+      "idx"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ],
+   "word": {
+    "term": "index",
+    "definition": "Liste organisée qui permet de retrouver vite un élément."
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s2",
+        "text": "**Réponse :** Une représentation chiffrée de la tranche"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chaque tranche a maintenant sa représentation chiffrée, et la question aussi. Il reste à les comparer deux à deux.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Trouver les passages pertinents",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_sel",
+        "text": "Question → **vecteur**, tranches → **vecteurs**",
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "in": "fil",
+        "width": 3.0,
+        "type": "rect",
+        "id": "sel",
+        "x": 196.0,
+        "y": 146.0,
+        "w": 138.0,
+        "h": 30.0,
+        "rx": 4.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Chaque comparaison donne une distance : plus elle est petite, plus les deux textes parlent de la même chose.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_dist",
+        "text": "Distance **petite** → sens **proche**",
+        "size": "m"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_dist",
+       "text": "sens proche",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "On garde donc les quelques tranches dont la distance est la plus petite, et on les transmet au modèle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_top",
+        "text": "Garder les **3 tranches les plus proches**.",
+        "size": "m"
+       }
+      },
+      {
+       "do": "box",
+       "id": "t_top"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour choisir les passages à garder, quel critère utilises-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "La longueur du passage",
+     "La proximité du vecteur avec celui de la question",
+     "L'ordre du passage dans le document"
+    ],
+    "hints": [
+     "Pense à ce qu'on a rangé dans l'index : une représentation qui permet de comparer le sens."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à garder les passages les plus longs : la longueur ne dit rien du sens de la question.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_len",
+         "text": "Garder les passages les plus longs.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_len"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Le bon critère est la proximité des vecteurs. Maintenant, on passe à assembler le contexte pour le modèle.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "type": "text",
+         "id": "ok_prox",
+         "text": "Bon critère : **proximité** des vecteurs.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "mark",
+        "id": "ok_prox",
+        "text": "proximité des vecteurs",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "La longueur du passage",
+      "cause": "Un passage long peut parler d'autre chose que la question.",
+      "reprise": "Compare le sens, pas la taille du texte."
+     },
+     {
+      "reponse": "L'ordre du passage dans le document",
+      "cause": "Le passage utile peut être situé n'importe où dans le document.",
+      "reprise": "Compare chaque tranche à la question, quel que soit son rang."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "sel",
+      "sl2"
+     ],
+     "why": "le cadre entoure la tranche sélectionnée"
+    },
+    {
+     "ids": [
+      "sel",
+      "sl1"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "sel",
+      "sl3"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a_idx",
+      "sel"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Réponse :** La proximité du vecteur avec celui de la question"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les trois tranches retenues ne suffisent pas encore : il faut les réunir en un seul bloc de texte, le contexte, qui sera lu par le modèle.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Assembler le contexte",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ctx",
+        "text": "3 tranches retenues → **un bloc** de contexte",
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fil",
+        "fill": "#EAF2F8",
+        "type": "rect",
+        "id": "ctx",
+        "x": 200.0,
+        "y": 250.0,
+        "w": 130.0,
+        "h": 40.0,
+        "rx": 6.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Chaque tranche garde son numéro de source, pour pouvoir citer d'où vient chaque information.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_src",
+        "text": "Chaque tranche garde sa **source** :",
+        "size": "m"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_src",
+       "text": "sa source",
+       "nth": 1
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "fil",
+        "x1": 330.0,
+        "y1": 270.0,
+        "x2": 380.0,
+        "y2": 270.0,
+        "type": "arrow",
+        "id": "a_ctx"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le modèle reçoit la question et ce contexte, et il doit répondre en s'appuyant seulement sur lui.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_prompt",
+        "text": "Question + contexte → **réponse** appuyée",
+        "size": "m"
+       }
+      },
+      {
+       "do": "box",
+       "id": "t_prompt"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Qu'est-ce qu'on envoie au modèle, en plus de la question ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Les passages retenus, avec leur source",
+     "Tout le document original",
+     "Rien, le modèle sait déjà tout"
+    ],
+    "hints": [
+     "Repense aux tranches gardées à l'étape précédente."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à envoyer tout le document original : le modèle ne retient qu'une partie à la fois, et c'est trop long.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_all",
+         "text": "Envoyer tout le document.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_all"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On envoie seulement les passages retenus, avec leur source. Maintenant, on passe à générer la réponse appuyée sur les sources.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "ok_ctx",
+         "text": "Bon envoi : **les passages retenus**, avec leur source.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "mark",
+        "id": "ok_ctx",
+        "text": "les passages retenus",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "predire",
+    "erreurs": [
+     {
+      "reponse": "Tout le document original",
+      "cause": "Le document entier est trop long pour le modèle.",
+      "reprise": "Il ne reçoit que les passages retenus."
+     },
+     {
+      "reponse": "Rien, le modèle sait déjà tout",
+      "cause": "Un modèle ne connaît pas vos documents privés.",
+      "reprise": "Il faut lui donner les passages utiles."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "ctx",
+      "sl4"
+     ],
+     "why": "le bloc de contexte est sous la dernière tranche"
+    },
+    {
+     "ids": [
+      "a_ctx",
+      "ctx"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s4",
+        "text": "**Réponse :** Les passages retenus, avec leur source"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le modèle reçoit donc la question et les passages choisis. Il doit s'appuyer sur ce contexte pour écrire sa réponse.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. Générer la réponse",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "in": "fil",
+        "fill": "#E9F7EF",
+        "type": "rect",
+        "id": "rep",
+        "x": 390.0,
+        "y": 240.0,
+        "w": 120.0,
+        "h": 40.0,
+        "rx": 6.0
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "La réponse doit ensuite citer la source de chaque information, pour que tu puisses vérifier dans le document.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cite",
+        "text": "Réponse → **citer** la source",
+        "size": "m"
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_cite",
+       "text": "citer",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Le modèle ne doit pas répondre de sa seule mémoire, mais partir du contexte qu'on lui a donné.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rule",
+        "text": "Règle : **partir du contexte**, pas de la mémoire.",
+        "size": "m"
+       }
+      },
+      {
+       "do": "box",
+       "id": "t_rule"
+      }
+     ]
+    },
+    {
+     "say": "Maintenant, on termine par la méthode à retenir sur un RAG, la fiche à garder en mémoire.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_next",
+        "text": "Étape suivante : **À retenir**.",
+        "size": "m"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "D'où le modèle doit-il tirer sa réponse ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Sa seule mémoire",
+     "Le contexte, avec sources",
+     "Une réponse au hasard"
+    ],
+    "hints": [
+     "Relis la règle encadrée au tableau."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que le modèle répond de sa seule mémoire : il ne connaît pas vos documents privés, et sa réponse serait inventée.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "err_mem",
+         "text": "Répondre de sa seule mémoire.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "err_mem"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Il répond à partir du contexte fourni, avec les sources citées. Maintenant, on passe à la fiche À retenir.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "ok_gen",
+         "text": "Bonne source : **le contexte**, avec ses sources.",
+         "size": "m"
+        }
+       },
+       {
+        "do": "mark",
+        "id": "ok_gen",
+        "text": "le contexte",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "qcm",
+    "erreurs": [
+     {
+      "reponse": "Sa seule mémoire",
+      "cause": "Un modèle ne connaît pas vos documents privés.",
+      "reprise": "Il doit partir du contexte fourni."
+     },
+     {
+      "reponse": "Une réponse au hasard",
+      "cause": "Une réponse sans appui sur les passages n'est pas vérifiable.",
+      "reprise": "Elle doit venir du contexte, avec sa source."
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "rep",
+      "rob"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris la réponse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res_s5",
+        "text": "**Réponse :** Le contexte, avec sources"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenons la méthode d'un RAG, en quatre gestes qu'on peut réutiliser sur n'importe quels documents.",
+     "do": [
+      {
+       "do": "section",
+       "title": "7. À retenir",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ret",
+        "text": "Méthode d'un RAG, en 4 gestes :",
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord, on découpe les documents en tranches, puis on range chaque tranche dans un index.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Découper et **indexer** les documents.",
+         "Retrouver les passages **proches** de la question.",
+         "Assembler le **contexte** : passages et sources.",
+         "Générer la réponse **appuyée** sur ce contexte."
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "mark",
+       "id": "l_ret",
+       "text": "indexer",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, pour chaque question, on cherche les passages proches, puis on les réunit avec leurs sources.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "l_ret",
+       "text": "proches"
+      },
+      {
+       "do": "underline",
+       "id": "l_ret",
+       "text": "sources"
+      }
+     ]
+    },
+    {
+     "say": "Enfin, le modèle répond à partir de ce contexte, et la réponse doit citer ses sources.",
+     "do": [
+      {
+       "do": "box",
+       "id": "l_ret"
+      }
+     ]
+    }
+   ],
+   "overlaps": []
+  }
+ ]
+}

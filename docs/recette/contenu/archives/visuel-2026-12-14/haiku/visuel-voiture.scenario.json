@@ -1,0 +1,995 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Mouvement uniformément accéléré : vitesse, position et distance",
+  "mode": "exercise",
+  "length": "moyen",
+  "objectifs": [
+   "Lire une accélération constante dans l'énoncé",
+   "Tracer une vitesse linéaire en fonction du temps",
+   "Relier aire sous la courbe et distance",
+   "Calculer une distance par l'aire d'un triangle"
+  ],
+  "schema_situation": false,
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème et la situation",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2_m",
+    "title": "1) À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "1) Tracer v(t)",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "2) Pourquoi l'aire donne la distance",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s4",
+    "title": "3) Calculer la distance parcourue",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "s",
+    "init": 0.0,
+    "min": 0.0,
+    "max": 8.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "T",
+    "value": 8.0,
+    "unit": "s"
+   },
+   {
+    "name": "V",
+    "value": 27.78,
+    "unit": "m/s"
+   }
+  ],
+  "defs": [
+   {
+    "name": "v",
+    "expr": "V * t / T",
+    "unit": "m/s"
+   },
+   {
+    "name": "x",
+    "expr": "V * t^2 / (2 * T)",
+    "unit": "m"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une voiture part de l'arrêt et accélère régulièrement : en huit secondes, elle atteint cent kilomètres par heure. On veut sa vitesse, puis la distance parcourue.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Départ à l'arrêt, accélération régulière : **100 km/h** atteints en **8 s**."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "fig_voiture",
+        "w": 560.0,
+        "h": 300.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "car",
+        "items": [
+         {
+          "fill": "#6FA8DC",
+          "type": "polygon",
+          "id": "car__1",
+          "points": [
+           [
+            -52.0,
+            -12.0
+           ],
+           [
+            -52.0,
+            -28.0
+           ],
+           [
+            -32.0,
+            -30.0
+           ],
+           [
+            -18.0,
+            -46.0
+           ],
+           [
+            18.0,
+            -46.0
+           ],
+           [
+            32.0,
+            -30.0
+           ],
+           [
+            52.0,
+            -26.0
+           ],
+           [
+            52.0,
+            -12.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car__2",
+          "points": [
+           [
+            -14.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -42.0
+           ],
+           [
+            -1.0,
+            -31.0
+           ],
+           [
+            -26.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "car__3",
+          "points": [
+           [
+            3.0,
+            -42.0
+           ],
+           [
+            16.0,
+            -42.0
+           ],
+           [
+            27.0,
+            -31.0
+           ],
+           [
+            3.0,
+            -31.0
+           ]
+          ]
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car__4",
+          "cx": -30.0,
+          "cy": -10.0,
+          "r": 10.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "car__5",
+          "cx": 30.0,
+          "cy": -10.0,
+          "r": 10.0
+         }
+        ],
+        "dx": 120.0,
+        "dy": 220.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "ground": [
+          120.0,
+          220.0
+         ],
+         "top": [
+          120.0,
+          174.0
+         ],
+         "front": [
+          172.0,
+          200.0
+         ],
+         "back": [
+          68.0,
+          200.0
+         ]
+        },
+        "in": "fig_voiture",
+        "sym": "voiture"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "fig_voiture",
+        "x1": 20.0,
+        "y1": 222.0,
+        "x2": 540.0,
+        "y2": 222.0,
+        "type": "line",
+        "id": "road"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Première étape : convertir les unités. Cent kilomètres par heure, c'est environ vingt-huit mètres par seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "100000/3600",
+          "value": 27.78,
+          "tol": 0.01
+         }
+        ],
+        "type": "math",
+        "id": "f_conv",
+        "tex": "100\\ \\text{km/h} = \\frac{100\\,000}{3600}\\ \\text{m/s} \\approx 27{,}8\\ \\text{m/s}",
+        "size": "s"
+       }
+      },
+      {
+       "do": "box",
+       "id": "f_conv"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Reprenons la voiture : elle part de zéro, et sa vitesse grimpe régulièrement jusqu'à cent kilomètres par heure.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "type": "text",
+        "id": "t_dep",
+        "text": "départ : v = 0",
+        "at": {
+         "center": [
+          140.0,
+          130.0
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sa vitesse n'est donc pas la même à chaque instant : elle change entre le départ et l'arrivée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "type": "text",
+        "id": "t_arr",
+        "text": "arrivée : 100 km/h",
+        "at": {
+         "center": [
+          440.0,
+          130.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_arr"
+      }
+     ]
+    },
+    {
+     "say": "Le mouvement dure huit secondes, et on veut la distance parcourue pendant toute cette durée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "fig_voiture",
+        "type": "text",
+        "id": "t_dur",
+        "text": "durée : 8 s",
+        "at": {
+         "center": [
+          300.0,
+          262.0
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Comme la vitesse change, une seule valeur de vitesse ne peut pas décrire tout le trajet.",
+     "do": [
+      {
+       "do": "underline",
+       "id": "t_dur"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver la distance parcourue, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Vitesse finale × 8 s",
+     "Aire sous la courbe v(t)",
+     "8 s ÷ vitesse finale"
+    ],
+    "hints": [
+     "Relis les données : la vitesse varie, elle n'est pas toujours la même.",
+     "Pense à ce que représente une distance sur un graphe vitesse-temps."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à multiplier la vitesse finale par huit secondes, mais la vitesse n'est pas constante, donc ce calcul se trompe.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "f_err",
+         "text": "vitesse finale × 8 s"
+        }
+       }
+      ]
+     },
+     {
+      "say": "Il faut tenir compte de chaque instant : la bonne démarche est l'aire sous la courbe de v en fonction de t. Maintenant qu'on sait quelle démarche prendre, passons à la première étape du calcul : 1) Tracer v(t).",
+      "do": [
+       {
+        "do": "strike",
+        "ids": [
+         "f_err"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_good",
+         "text": "Distance = aire sous v(t)"
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_good"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Vitesse finale × 8 s",
+      "cause": "elle suppose que la vitesse reste constante à sa valeur finale",
+      "reprise": "la vitesse croît depuis zéro, il faut la prendre en compte à chaque instant"
+     },
+     {
+      "reponse": "8 s ÷ vitesse finale",
+      "cause": "elle mélange une durée et une vitesse, le résultat n'est pas une distance",
+      "reprise": "une distance se construit avec une vitesse et un temps, en les combinant par une aire"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Traçons maintenant la vitesse en fonction du temps. La vitesse part de zéro et croît régulièrement : elle est proportionnelle au temps.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Tracer v(t)"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "type": "text",
+        "id": "t_vt",
+        "text": "v proportionnelle à t, depuis 0",
+        "at": {
+         "center": [
+          291.5,
+          75.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Donc, si le temps double, la vitesse double aussi. La vitesse suit donc une droite qui passe par l'origine.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "checks": [
+         {
+          "expr": "V / T",
+          "value": 3.47,
+          "tol": 0.01
+         }
+        ],
+        "type": "text",
+        "id": "t_rule",
+        "text": "v(t) = 3,47 × t",
+        "at": {
+         "center": [
+          291.5,
+          27.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_rule"
+      }
+     ]
+    },
+    {
+     "say": "Pour tracer cette droite, il suffit de connaître deux points. Le premier est l'origine, car à zéro seconde la vitesse est nulle.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_vt",
+       "text": "proportionnelle à t"
+      }
+     ]
+    },
+    {
+     "say": "Le second point est au bout des huit secondes : la vitesse y vaut environ vingt-huit mètres par seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "in": "fig_voiture",
+        "checks": [
+         {
+          "expr": "V",
+          "value": 27.78,
+          "tol": 0.01
+         }
+        ],
+        "type": "text",
+        "id": "t_pt8",
+        "text": "v(8 s) = 27,8 m/s",
+        "at": {
+         "center": [
+          298.7,
+          183.1
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Reliés par une droite, ces deux points donnent la courbe de la vitesse. On lit alors la vitesse à n'importe quel instant.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_pt8"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la vitesse de la voiture à $t = 4$ s ?",
+    "answer": {
+     "type": "number",
+     "value": 13.89,
+     "tol": 0.3,
+     "unit": "m/s",
+     "expr": "V * 4 / T"
+    },
+    "hints": [
+     "À mi-chemin du temps total, la vitesse est-elle la moitié de la vitesse finale ?",
+     "Reprends la règle v(t) = 3,47 × t et remplace t par 4."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser la vitesse finale par quatre, mais à mi-temps la vitesse n'est pas le quart de la valeur finale, c'est la moitié.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "f_err_2",
+         "text": "27,8 ÷ 4 = 6,9 m/s"
+        }
+       }
+      ]
+     },
+     {
+      "say": "On reprend la règle : à quatre secondes, la vitesse vaut 27,8 fois 4 divisé par 8, soit environ 13,9 mètres par seconde. Maintenant qu'on sait tracer la vitesse, voyons pourquoi l'aire sous cette courbe donne la distance : 2) Pourquoi l'aire donne la distance.",
+      "do": [
+       {
+        "do": "strike",
+        "ids": [
+         "f_err_2"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "V * 4 / T",
+           "value": 13.89,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_v4",
+         "tex": "v(4) = 27{,}8 \\times \\frac{4}{8} \\approx 13{,}9\\ \\text{m/s}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_v4"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "6,9 m/s",
+      "cause": "elle divise la vitesse finale par 4 au lieu de la multiplier par 4 et de diviser par 8",
+      "reprise": "à mi-temps la vitesse vaut la moitié de la valeur finale, pas le quart"
+     },
+     {
+      "reponse": "27,8 m/s",
+      "cause": "elle prend la vitesse finale comme si elle était atteinte dès le début",
+      "reprise": "la vitesse croît depuis zéro, il faut la lire à l'instant demandé"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "v(4) = 27{,}8 \\times \\frac{4}{8} \\approx 13{,}9\\ \\text{m/s}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Reprenons la courbe de la vitesse. Sur un tout petit instant, la vitesse ne change presque pas : on peut la traiter comme constante.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Pourquoi l'aire donne la distance",
+       "bold": true,
+       "blank": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "width": 3.0,
+        "dash": false,
+        "fill": "#AED6F1",
+        "fill_opacity": 1.0,
+        "type": "rect",
+        "id": "strip",
+        "x": 420.0,
+        "y": 236.0,
+        "w": 60.0,
+        "h": 12.0,
+        "rx": 0.0
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "in": "fig_voiture",
+        "checks": [],
+        "type": "text",
+        "id": "t_strip",
+        "text": "v × Δt",
+        "at": {
+         "center": [
+          178.1,
+          267.1
+         ],
+         "w": 480.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Pendant ce petit instant, la distance parcourue est la vitesse fois la durée. Cela donne une bande étroite sous la courbe.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "strip"
+      },
+      {
+       "do": "underline",
+       "id": "t_strip",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "say": "En additionnant toutes ces bandes, de zéro à huit secondes, on couvre toute la surface sous la droite.",
+     "do": []
+    },
+    {
+     "say": "Donc l'aire totale sous v(t) est la somme de toutes les petites distances. Passons ensuite au calcul concret : 3) Calculer la distance parcourue.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pourquoi l'aire sous v(t) donne-t-elle la distance parcourue ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "L'aire vaut toujours la vitesse finale",
+     "Chaque bande vitesse × durée donne une petite distance, et l'aire les additionne",
+     "L'aire se calcule avec le temps seul"
+    ],
+    "hints": [
+     "Reprends la bande étroite : que donne vitesse fois durée ?",
+     "Une distance est une vitesse multipliée par un temps."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que l'aire vaut simplement la vitesse finale, mais l'aire contient toutes les bandes, pas une seule valeur de vitesse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "f_err_3",
+         "text": "aire = vitesse finale",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       }
+      ]
+     },
+     {
+      "say": "Chaque bande vitesse fois durée donne une petite distance, et l'aire additionne toutes ces bandes. Passons maintenant au calcul : 3) Calculer la distance parcourue.",
+      "do": [
+       {
+        "do": "strike",
+        "ids": [
+         "f_err_3"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "f_true_3",
+         "text": "aire = somme des bandes v × Δt",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_true_3",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "L'aire vaut toujours la vitesse finale",
+      "cause": "elle confond l'aire avec une seule valeur de vitesse",
+      "reprise": "l'aire rassemble toutes les bandes, une par instant"
+     },
+     {
+      "reponse": "L'aire se calcule avec le temps seul",
+      "cause": "elle oublie que la vitesse intervient dans chaque bande",
+      "reprise": "chaque bande combine une vitesse et une durée"
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "L'aire d'un triangle, c'est la base fois la hauteur, puis divisé par deux, car le triangle est la moitié d'un rectangle.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Calculer la distance parcourue",
+       "bold": true,
+       "blank": false
+      }
+     ]
+    },
+    {
+     "say": "Ici, la base du triangle est la durée, huit secondes, et sa hauteur est la vitesse finale.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quelle distance la voiture a-t-elle parcourue en 8 s ?",
+    "answer": {
+     "type": "number",
+     "value": 111.1,
+     "tol": 2.2,
+     "unit": "m",
+     "expr": "100 / 3.6 * 8 / 2"
+    },
+    "hints": [
+     "Une aire de triangle se calcule avec base × hauteur, puis on divise par deux.",
+     "La hauteur est la vitesse finale en m/s, la base est la durée en s."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à multiplier base et hauteur sans diviser par deux, mais alors on obtiendrait l'aire du rectangle, deux fois trop grande.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "f_err_4",
+         "text": "8 × 27,8 = 222 m",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "f_err_4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Avec la moitié, on trouve une distance d'environ cent onze mètres, ce qui est cohérent pour huit secondes d'accélération. Maintenant que la distance est trouvée, c'est le moment de faire le bilan : À retenir.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "8 * 27.78 / 2",
+           "value": 111.12,
+           "tol": 0.05
+          }
+         ],
+         "type": "math",
+         "id": "f_dist",
+         "tex": "d = \\frac{8 \\times 27{,}8}{2} \\approx 111\\ \\text{m}",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_dist",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "222 m",
+      "cause": "elle oublie de diviser par deux et calcule l'aire du rectangle",
+      "reprise": "le triangle est la moitié du rectangle, on divise donc par deux"
+     },
+     {
+      "reponse": "27,8 m",
+      "cause": "elle prend la vitesse finale comme distance",
+      "reprise": "une distance se trouve avec l'aire, pas avec une seule vitesse"
+     }
+    ]
+   },
+   "overlaps": []
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s4",
+        "tex": "d = \\frac{8 \\times 27{,}8}{2} \\approx 111\\ \\text{m}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenons la méthode, pour un autre mouvement qui accélère régulièrement depuis l'arrêt.",
+     "do": [
+      {
+       "do": "section",
+       "title": "À retenir",
+       "bold": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ret_intro",
+        "text": "Méthode pour une vitesse qui augmente régulièrement :"
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord, on trace la vitesse en fonction du temps : une droite qui part de zéro.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Tracer v(t) : une droite qui part de zéro.",
+         "Lire la vitesse finale et la durée.",
+         "Distance = aire sous v(t).",
+         "Aire du triangle : base × hauteur ÷ 2."
+        ],
+        "ordered": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, la distance est l'aire sous cette droite, qu'on calcule comme un triangle.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "l_ret",
+       "text": "Distance = aire sous v(t)."
+      },
+      {
+       "do": "tick",
+       "id": "l_ret",
+       "text": "Aire du triangle"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

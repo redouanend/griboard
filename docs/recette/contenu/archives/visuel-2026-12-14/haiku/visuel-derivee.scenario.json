@@ -1,0 +1,1153 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "D'où vient la dérivée ? La sécante qui devient tangente",
+  "mode": "exercise",
+  "length": "court",
+  "niveau": "lycee",
+  "objectifs": [
+   "Lire une pente moyenne entre deux points",
+   "Faire tendre h vers 0",
+   "Reconnaître la tangente et la dérivée"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "La sécante",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s3",
+    "title": "Faire tendre h vers 0",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s4",
+    "title": "La tangente et la dérivée",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "h",
+    "init": 1.0,
+    "min": 0.001,
+    "max": 1.0
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 1.0
+   },
+   {
+    "name": "fa",
+    "value": 1.0
+   }
+  ],
+  "defs": [
+   {
+    "name": "pente",
+    "expr": "((1 + h)^2 - 1) / h"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On a la courbe de f(x) = x² et on veut la pente de la courbe au point d'abscisse 1. Une courbe n'a pas de pente unique : elle change à chaque endroit.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Le problème"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_q",
+        "text": "Pente de $f(x)=x^2$ en $x=1$ ?"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 560.0,
+        "h": 508.0,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         35.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "axes",
+        "id": "ax",
+        "x": 40.0,
+        "y": 20.0,
+        "w": 480.0,
+        "h": 360.0,
+        "xr": [
+         -0.5,
+         2.5
+        ],
+        "yr": [
+         -0.5,
+         4.5
+        ],
+        "xlabel": "x",
+        "ylabel": "y"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "in": "scene",
+        "type": "curve",
+        "id": "crv",
+        "on": "ax",
+        "fn": "x^2",
+        "domain": [
+         -0.4,
+         2.2
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "type": "point",
+        "id": "a",
+        "x": 1.0,
+        "y": 1.0,
+        "on": "ax"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Le point A est sur la courbe, d'abscisse 1 : son image vaut 1 au carré, donc 1.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "a"
+      }
+     ]
+    }
+   ],
+   "word": {
+    "term": "Pente",
+    "definition": "Inclinaison d'une droite ou d'une courbe : de combien elle monte pour un pas horizontal."
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Une pente, c'est de combien la courbe monte pour un petit pas horizontal. Ici elle ne monte pas toujours à la même vitesse, donc une seule mesure ne suffit pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_idee",
+        "text": "Pente = écart de hauteur / écart d'abscisse",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Je place un deuxième point B sur la courbe, un peu à droite de A. Le point A reste en place.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lbl_a",
+        "text": "A",
+        "at": {
+         "near": "a",
+         "side": "below",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "role": "water",
+        "in": "scene",
+        "type": "point",
+        "id": "b",
+        "x": 2.0,
+        "y": 4.0,
+        "r": 5.0,
+        "on": "ax"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lbl_b",
+        "text": "B",
+        "at": {
+         "near": "b",
+         "side": "right",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "La droite qui relie A et B s'appelle une sécante : elle coupe la courbe en deux points. Sa pente se calcule avec les deux points.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": 2.0,
+        "y2": 4.0,
+        "type": "line",
+        "id": "sec",
+        "on": "ax"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Une pente demande deux points, et la question est de savoir lequel on garde. Voyons de près ce que devient cette sécante quand B se rapproche de A.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour trouver la pente exacte en A, quelle démarche choisis-tu ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Hauteur de A seule",
+     "Deux points proches",
+     "f(x) divisé par x"
+    ],
+    "hints": [
+     "Une pente compare deux hauteurs et deux abscisses."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à la hauteur de A seule, mais un seul point ne donne aucun écart : ce n'est pas une pente.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err",
+         "text": "Hauteur de A seule : pas un écart",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Il faut donc deux points, A et B, et la pente entre eux : on mesure l'écart de hauteur et l'écart d'abscisse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_bonne",
+         "text": "Deux points proches : écart de y / écart de x",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "t_bonne",
+        "nth": 1
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Hauteur de A seule",
+      "cause": "on confond la hauteur du point avec sa pente",
+      "reprise": "une hauteur seule ne dit pas de combien la courbe monte"
+     },
+     {
+      "reponse": "f(x) divisé par x",
+      "cause": "on applique une formule sans regarder ce qui varie",
+      "reprise": "la pente compare deux points, pas une valeur isolée"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "b",
+      "crv"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "crv",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "a",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "b",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ],
+   "word": {
+    "term": "Sécante",
+    "definition": "Droite qui coupe une courbe en deux points."
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Reprenons nos deux points : A a pour coordonnées 1 et 1, et B a pour coordonnées 2 et 4, sur la courbe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_coord",
+        "text": "A(1 ; 1) et B(2 ; 4)",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je trace l'écart horizontal entre A et B, puis la hausse verticale jusqu'à B. Ces deux écarts se lisent sur le dessin.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 280.0,
+        "y1": 272.0,
+        "x2": 440.0,
+        "y2": 272.0,
+        "type": "line",
+        "id": "ecart_x"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "x1": 440.0,
+        "y1": 272.0,
+        "x2": 440.0,
+        "y2": 56.0,
+        "type": "dimension",
+        "id": "ecart_y"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_dx",
+        "text": "écart de x",
+        "at": {
+         "near": "ecart_x",
+         "side": "left",
+         "gap": 32.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "type": "text",
+        "id": "lbl_dy",
+        "text": "écart de y",
+        "at": {
+         "near": "ecart_y",
+         "side": "below",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Une pente est un rapport : on divise la hausse verticale par le pas horizontal parcouru entre les deux points.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_regle",
+        "text": "Pente = écart de y / écart de x",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_regle",
+       "text": "écart de y / écart de x"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la pente de la sécante (AB) ?",
+    "answer": {
+     "type": "number",
+     "value": 3.0,
+     "tol": 0.0,
+     "expr": "(4 - 1) / (2 - 1)"
+    },
+    "hints": [
+     "Calcule d'abord l'écart de hauteur entre B et A, puis l'écart d'abscisse."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à diviser seulement par l'écart de x, mais sans la hausse verticale, ce rapport ne dit rien de la pente. On prend donc la hausse de A à B, quatre moins un, sur le pas de un à deux, deux moins un.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_2",
+         "text": "Diviser par l'écart de x seul",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_2"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "(4 - 1) / (2 - 1)",
+           "value": 3.0
+          }
+         ],
+         "type": "math",
+         "id": "f_pente",
+         "tex": "m_{AB} = \\frac{4 - 1}{2 - 1} = 3"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_pente"
+       }
+      ]
+     },
+     {
+      "say": "Maintenant, la prochaine étape : Faire tendre h vers 0, pour voir ce que devient cette sécante quand B se rapproche de A.",
+      "do": []
+     }
+    ],
+    "genre": "calcul"
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "m_{AB} = \\frac{4 - 1}{2 - 1} = 3"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je garde A fixe et je rapproche B : l'écart en abscisse, h, devient de plus en plus petit.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "role": "water",
+        "in": "scene",
+        "type": "point",
+        "id": "bh",
+        "x": "1 + h",
+        "y": "(1 + h)^2",
+        "r": 5.0,
+        "on": "ax"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": "(1 + h)^2",
+        "type": "line",
+        "id": "sec_h",
+        "on": "ax"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_h",
+        "text": "h = écart d'abscisse entre A et B",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand h diminue, B glisse vers A et la sécante tourne autour de A.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.1,
+       "dur": 4.0,
+       "ease": "smooth"
+      }
+     ]
+    },
+    {
+     "say": "La pente de cette sécante dépend de h : on la note en fonction de h, avec la formule ci-dessous.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "math",
+        "id": "f_h",
+        "tex": "m(h) = \\frac{(1+h)^2 - 1}{h}"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "f_h"
+      }
+     ]
+    },
+    {
+     "say": "Pour savoir ce qui se passe quand h est tout petit, on remplace h dans cette formule par la valeur choisie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_rule",
+        "text": "Pente = $m(h)$ : on remplace $h$ par sa valeur"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Maintenant, la prochaine étape : La tangente et la dérivée, pour voir ce que devient cette sécante à la limite.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour h = 0,1, quelle est la pente de la sécante ?",
+    "answer": {
+     "type": "number",
+     "value": 2.1,
+     "tol": 0.01,
+     "expr": "((1 + 0.1)^2 - 1) / 0.1"
+    },
+    "hints": [
+     "Remplace h par 0,1 dans la formule, puis calcule (1 + h) au carré."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que la pente reste 3, mais B a bougé : la sécante a tourné, donc sa pente a changé aussi.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_err_3",
+         "text": "La pente reste 3 : faux, B a bougé"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_3"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 0.1)^2 - 1) / 0.1",
+           "value": 2.1,
+           "tol": 0.01
+          }
+         ],
+         "type": "math",
+         "id": "f_val",
+         "tex": "m(0{,}1) = \\frac{(1{,}1)^2 - 1}{0{,}1} = \\frac{0{,}21}{0{,}1} = 2{,}1"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_val"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "3",
+      "cause": "on garde la pente de la sécante AB de l'étape précédente",
+      "reprise": "B a bougé, donc la pente a changé avec h"
+     },
+     {
+      "reponse": "2",
+      "cause": "on confond la pente avec la dérivée de x²",
+      "reprise": "ici on calcule une pente pour un h précis, pas la valeur limite"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "bh",
+      "crv"
+     ],
+     "why": "le point B glisse sur la courbe"
+    },
+    {
+     "ids": [
+      "sec_h",
+      "crv"
+     ],
+     "why": "la sécante coupe la courbe en A et B"
+    },
+    {
+     "ids": [
+      "sec_h",
+      "a"
+     ],
+     "why": "la sécante passe par A"
+    },
+    {
+     "ids": [
+      "sec_h",
+      "bh"
+     ],
+     "why": "la sécante passe par B"
+    },
+    {
+     "ids": [
+      "bh",
+      "a"
+     ],
+     "why": "B se rapproche de A sur la courbe"
+    },
+    {
+     "ids": [
+      "b",
+      "bh"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "b",
+      "sec_h"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "bh",
+      "sec"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "sec",
+      "sec_h"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ecart_x",
+      "sec_h"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "bh",
+      "ecart_y"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ecart_y",
+      "sec_h"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s3",
+        "tex": "m(0{,}1) = \\frac{(1{,}1)^2 - 1}{0{,}1} = \\frac{0{,}21}{0{,}1} = 2{,}1"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand B se rapproche de A, h devient de plus en plus petit, et la sécante se confond peu à peu avec une droite unique.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 0.6,
+        "y1": 0.2,
+        "x2": 1.4,
+        "y2": 1.8,
+        "type": "line",
+        "id": "sec_fin",
+        "on": "ax"
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_h0",
+        "text": "Quand h devient très petit, B tend vers A.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Développons (1 + h) au carré : on obtient 1 + 2h + h², donc l'écart de hauteur vaut 2h + h².",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "checks": [],
+        "type": "math",
+        "id": "f_dev",
+        "tex": "(1+h)^2 - 1 = 2h + h^2",
+        "size": "m"
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Cet écart est divisé par h, le pas horizontal, et on garde la pente m(h) pour chaque valeur de h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "text",
+        "id": "t_mh",
+        "text": "m(h) = (2h + h²) / h",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "La sécante devient alors la droite qui touche la courbe en A seulement : on l'appelle la tangente, et sa pente est la dérivée de f en 1.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quand h devient très petit, vers quelle valeur tend la pente m(h) ?",
+    "answer": {
+     "type": "number",
+     "value": 2.0,
+     "tol": 0.0,
+     "expr": "2 + 0"
+    },
+    "hints": [
+     "Dans (2h + h²) / h, qu'est-ce qui reste quand h devient presque nul ?"
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à 2,1, la pente trouvée pour h égal à 0,1, mais ce n'est qu'une valeur de h parmi d'autres : la limite regarde h tout petit.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "checks": [],
+         "type": "text",
+         "id": "t_err_4",
+         "text": "La pente vaut 2,1 : on ne garde qu'un h",
+         "size": "m",
+         "bold": false,
+         "aside": false
+        },
+        "fade": false
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err_4"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "2 + 0",
+           "value": 2.0
+          }
+         ],
+         "type": "math",
+         "id": "f_lim",
+         "tex": "\\lim_{h \\to 0} m(h) = 2",
+         "size": "m"
+        },
+        "fade": false
+       },
+       {
+        "do": "box",
+        "id": "f_lim",
+        "nth": 1
+       }
+      ]
+     },
+     {
+      "say": "Maintenant, la prochaine étape : À retenir, pour garder la méthode en tête.",
+      "do": []
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2,1",
+      "cause": "on garde la pente calculée pour h égal à 0,1",
+      "reprise": "la limite regarde ce qui arrive quand h devient presque nul"
+     },
+     {
+      "reponse": "0",
+      "cause": "on annule h dans le quotient, ce qui n'est pas permis",
+      "reprise": "on divise par h avant de le faire tendre vers 0"
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "sec_fin",
+      "crv"
+     ],
+     "why": "la sécante coupe la courbe en A et B"
+    },
+    {
+     "ids": [
+      "sec_fin",
+      "a"
+     ],
+     "why": "la sécante passe par A"
+    },
+    {
+     "ids": [
+      "sec",
+      "sec_fin"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "ecart_x",
+      "sec_fin"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "bh",
+      "sec_fin"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "sec_fin",
+      "sec_h"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s4",
+        "tex": "\\lim_{h \\to 0} m(h) = 2"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour retenir la méthode, on part de deux points A et B sur la courbe, puis on calcule la pente de la sécante.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_methode",
+        "items": [
+         "Deux points A et B sur la courbe",
+         "Pente m(h) = (f(a + h) − f(a)) / h",
+         "Simplifier pour faire disparaître h au dénominateur",
+         "Faire tendre h vers 0"
+        ],
+        "ordered": true
+       },
+       "fade": false
+      }
+     ]
+    },
+    {
+     "say": "Le numérateur doit donc se factoriser par h : c'est ce qui permet de diviser proprement avant de faire tendre h vers 0.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_fact",
+        "text": "Factoriser le numérateur par h",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "mark",
+       "id": "t_fact",
+       "text": "par h"
+      }
+     ]
+    },
+    {
+     "say": "Quand h tend vers 0, la sécante devient la tangente en A, et sa pente est le nombre dérivé f′(a).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_def",
+        "text": "f′(a) = limite de m(h) quand h → 0",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "underline",
+       "id": "t_def",
+       "text": "f′(a)"
+      }
+     ]
+    },
+    {
+     "say": "Cette méthode marche pour toute fonction : deux points, une pente, puis le passage à la limite.",
+     "do": []
+    }
+   ],
+   "word": {
+    "term": "Nombre dérivé",
+    "definition": "Pente de la tangente à la courbe en un point."
+   }
+  }
+ ]
+}

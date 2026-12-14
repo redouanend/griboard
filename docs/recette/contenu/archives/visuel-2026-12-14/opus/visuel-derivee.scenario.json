@@ -1,0 +1,1343 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "D'où vient la dérivée : la sécante qui devient tangente, sur f(x) = x² en 1",
+  "mode": "exercise",
+  "length": "moyen",
+  "niveau": "lycee",
+  "objectifs": [
+   "Pente d'une sécante (AM)",
+   "Taux d'accroissement de x² en 1",
+   "Simplifier avant de faire tendre h vers 0",
+   "Limite du taux : nombre dérivé f′(1)",
+   "Équation de la tangente en A"
+  ],
+  "quatre_zones": true,
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le problème",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2_m",
+    "title": "À ton avis, on fait quoi ?",
+    "kind": "question",
+    "dur": 45.0,
+    "genre": "methode"
+   },
+   {
+    "id": "s2",
+    "title": "Pente de la sécante : la méthode",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s3",
+    "title": "Calculer le taux d'accroissement",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s4",
+    "title": "Quand h tend vers 0",
+    "kind": "question",
+    "dur": 50.0
+   },
+   {
+    "id": "s5",
+    "title": "L'équation de la tangente",
+    "kind": "question",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ],
+  "vars": [
+   {
+    "name": "h",
+    "init": 1.0,
+    "min": 0.0,
+    "max": 1.0
+   }
+  ],
+  "defs": [
+   {
+    "name": "pente",
+    "expr": "2 + h"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Ce qu'on cherche, c'est la pente de la tangente en A, la droite qui touche la courbe en A en suivant exactement sa direction. Cette pente, on la note f prime de un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_goal",
+        "text": "**Cherché** : la pente de la tangente en A, notée f′(1)."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tu demandes d'où vient la dérivée, et c'est exactement la bonne question à se poser. Partons de la parabole y égale x au carré, avec le point A d'abscisse un, où f vaut un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "1^2",
+          "value": 1.0
+         }
+        ],
+        "type": "text",
+        "id": "t_enonce",
+        "text": "Courbe de $f(x) = x^2$ et point A d'abscisse 1, où f(1) = 1.",
+        "size": "m",
+        "bold": false,
+        "aside": false
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "scene",
+        "w": 904.0,
+        "h": 560.0,
+        "large": true,
+        "fit": 1.0,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       },
+       "fade": false
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": false,
+        "type": "axes",
+        "id": "ax",
+        "x": 80.0,
+        "y": 60.0,
+        "w": 560.0,
+        "h": 400.0,
+        "xr": [
+         -0.5,
+         2.5
+        ],
+        "yr": [
+         -1.0,
+         5.0
+        ],
+        "ticks": true,
+        "grid": false
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "width": 3.0,
+        "dash": false,
+        "type": "curve",
+        "id": "fx",
+        "on": "ax",
+        "fn": "x^2",
+        "var": "x",
+        "domain": [
+         -0.5,
+         2.2
+        ]
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "lfx",
+        "text": "$y = x^2$",
+        "at": {
+         "near": "fx",
+         "side": "above",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "in": "scene",
+        "type": "point",
+        "id": "pa",
+        "x": 1.0,
+        "y": 1.0,
+        "r": 5.0,
+        "on": "ax"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "in": "scene",
+        "checks": [],
+        "type": "text",
+        "id": "la",
+        "text": "A",
+        "at": {
+         "near": "pa",
+         "side": "below",
+         "gap": 16.0
+        },
+        "size": "s",
+        "bold": false,
+        "aside": false
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Notre méthode : calculer la pente de la sécante, puis rapprocher M de A en faisant tendre h vers zéro, car la sécante tourne alors vers la tangente. Voyons maintenant comment obtenir la pente de cette sécante.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_goal",
+       "text": "f′(1)",
+       "nth": 1
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [],
+        "type": "list",
+        "id": "l_plan",
+        "items": [
+         "Pente de la sécante (AM)",
+         "Simplifier le taux",
+         "Faire tendre h vers 0",
+         "Équation de la tangente"
+        ],
+        "ordered": true,
+        "size": "m",
+        "bold": false,
+        "aside": false,
+        "start": 1
+       },
+       "fade": false
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "ax",
+      "fx"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    },
+    {
+     "ids": [
+      "fx",
+      "pa"
+     ],
+     "why": "dessins d'une même figure qui se touchent (déclaré par le code)"
+    }
+   ],
+   "word": {
+    "term": "sécante",
+    "definition": "droite qui coupe une courbe en deux points"
+   }
+  },
+  {
+   "id": "s2_m",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour voir une sécante, il nous faut un deuxième point sur la courbe. Je place M, un peu plus loin que A, à l'abscisse un plus h.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1) Pente de la sécante"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "point",
+        "id": "pm",
+        "x": "1 + h",
+        "y": "(1 + h)^2",
+        "r": 5.0,
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "in": "scene",
+        "type": "text",
+        "id": "lm",
+        "text": "M",
+        "at": {
+         "near": "pm",
+         "side": "right",
+         "gap": 28.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_m",
+        "text": "Point M d'abscisse 1 + h, sur la courbe : M(1 + h ; $(1+h)^2$)."
+       }
+      }
+     ]
+    },
+    {
+     "say": "M est sur la courbe, donc son ordonnée est f de un plus h, c'est-à-dire un plus h au carré. Et A, d'après l'énoncé, a pour ordonnée un.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_enonce",
+       "text": "f(1) = 1"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 0.6,
+        "y1": "1 - 0.4 * (2 + h)",
+        "x2": "1.3 + h",
+        "y2": "(1 + h)^2 + 0.3 * (2 + h)",
+        "type": "line",
+        "id": "sec",
+        "on": "ax"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La droite qui passe par A et M, c'est la sécante. On connaît maintenant les coordonnées de ses deux points, avec h différent de zéro.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_sec",
+        "text": "**Sécante** (AM) : droite passant par A et M, avec h ≠ 0."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "À ton avis, comment obtient-on la pente de la sécante (AM) ?",
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Poser h = 0 tout de suite",
+     "Δy ÷ Δx entre A et M",
+     "Δx ÷ Δy entre A et M"
+    ],
+    "hints": [
+     "La pente dit de combien on monte quand on avance de 1 vers la droite."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à poser h égal à zéro tout de suite. Mais alors M est sur A, et un seul point ne définit aucune droite : on aurait zéro sur zéro.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "type": "text",
+         "id": "t_err",
+         "text": "Poser h = 0 tout de suite ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "La pente d'une droite passant par deux points, c'est la différence des ordonnées divisée par la différence des abscisses. C'est ce taux qu'on va calculer dans l'étape suivante, pente de la sécante : la méthode.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "f_pente",
+         "tex": "\\text{pente}(AM) = \\frac{y_M - y_A}{x_M - x_A}"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_pente"
+       }
+      ]
+     }
+    ],
+    "genre": "methode",
+    "erreurs": [
+     {
+      "reponse": "Poser h = 0 tout de suite",
+      "cause": "On veut directement la tangente, sans passer par la sécante.",
+      "reprise": "Avec h = 0, M est sur A : un seul point ne définit pas de droite, et on obtiendrait zéro sur zéro."
+     },
+     {
+      "reponse": "Δx ÷ Δy entre A et M",
+      "cause": "On inverse la montée et l'avancée dans le quotient.",
+      "reprise": "La pente, c'est la montée verticale divisée par l'avancée horizontale, comme une pente de route."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "Sur la figure, je trace l'avancée horizontale de A jusqu'à M. C'est la différence des abscisses : un plus h moins un, donc simplement h.",
+     "do": [
+      {
+       "do": "set",
+       "var": "h",
+       "value": 1.0
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": 1.0,
+        "type": "line",
+        "id": "dx",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "type": "text",
+        "id": "ldx",
+        "text": "Δx",
+        "at": {
+         "near": "dx",
+         "side": "below",
+         "gap": 12.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_dx",
+        "text": "Δx = (1 + h) − 1 = h"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis la montée verticale, de A jusqu'à M : c'est la différence des ordonnées, un plus h au carré moins un, car M est sur la courbe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": "1 + h",
+        "y1": 1.0,
+        "x2": "1 + h",
+        "y2": "(1 + h)^2",
+        "type": "line",
+        "id": "dy",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "type": "text",
+        "id": "ldy",
+        "text": "Δy",
+        "at": {
+         "near": "dy",
+         "side": "right",
+         "gap": 12.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_dy",
+        "text": "Δy = $(1+h)^2$ − 1"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avant le cas général, prenons un exemple pour sentir les nombres : h égal à un, donc M a pour abscisse deux. La pente, d'après notre formule encadrée, c'est Δy sur Δx.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "1 + 1",
+          "value": 2.0
+         }
+        ],
+        "type": "text",
+        "id": "t_ex",
+        "text": "**Exemple** : h = 1, donc $x_M$ = 2."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec h = 1, quelle est la pente de la sécante (AM) ?",
+    "answer": {
+     "type": "number",
+     "value": 3.0,
+     "tol": 0.0,
+     "expr": "((1 + 1)^2 - 1) / ((1 + 1) - 1)"
+    },
+    "hints": [
+     "Calcule d'abord l'ordonnée de M : f(2).",
+     "Puis Δy = f(2) − f(1) et Δx = 2 − 1."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que un plus h au carré, c'est un plus h carré, ce qui donnerait Δy égal à un. Mais deux au carré vaut quatre, pas deux : sur la figure, M est bien plus haut.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "checks": [
+          {
+           "expr": "1 + 1^2 - 1",
+           "value": 1.0
+          }
+         ],
+         "type": "text",
+         "id": "t_err2",
+         "text": "Δy = 1 + 1² − 1 = 1 ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err2"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "M est en deux, quatre : on monte de trois quand on avance de un, la pente vaut trois. Passons au cas général : calculer le taux d'accroissement pour n'importe quel h.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "((1 + 1)^2 - 1) / ((1 + 1) - 1)",
+           "value": 3.0
+          }
+         ],
+         "type": "math",
+         "id": "f_ex3",
+         "tex": "\\text{pente} = \\frac{4 - 1}{2 - 1} = 3"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_ex3"
+       },
+       {
+        "do": "tick",
+        "id": "l_plan",
+        "text": "Pente de la sécante (AM)"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "1",
+      "cause": "On développe (1 + h)² en 1 + h², ce qui donne Δy = 1.",
+      "reprise": "Un carré de somme ne se distribue pas : 2² vaut 4, pas 1 + 1 = 2."
+     },
+     {
+      "reponse": "4",
+      "cause": "On prend l'ordonnée de M au lieu de la différence des ordonnées.",
+      "reprise": "La pente compare deux points : il faut retirer l'ordonnée de A, qui vaut 1."
+     },
+     {
+      "reponse": "0,33",
+      "cause": "On divise Δx par Δy, en inversant le quotient.",
+      "reprise": "La pente, c'est la montée divisée par l'avancée : 3 divisé par 1."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup ! J'écris le résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "res_s2",
+        "tex": "\\text{pente} = \\frac{4 - 1}{2 - 1} = 3"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Maintenant, h est quelconque, mais jamais nul. On divise Δy par Δx, et on obtient le taux d'accroissement de f entre un et un plus h.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2) Le taux d'accroissement"
+      },
+      {
+       "do": "underline",
+       "id": "t_dy"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_taux",
+        "tex": "\\tau(h) = \\frac{(1+h)^2 - 1}{h}, \\quad h \\neq 0"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour le transformer, on s'appuie sur une identité remarquable : le carré d'une somme, a plus b au carré.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idr0",
+        "text": "Carré d'une somme :",
+        "size": "s",
+        "aside": true
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idr",
+        "text": "$(a+b)^2 =$",
+        "size": "s",
+        "aside": true
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_idr1",
+        "text": "$a^2 + 2a \\cdot b + b^2$",
+        "size": "s",
+        "aside": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pourquoi simplifier ? Car si on remplaçait h par zéro tel quel, on aurait zéro sur zéro. Il faut donc faire apparaître h en facteur pour le diviser.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "t_dx",
+       "text": "h"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_but",
+        "text": "**But** : faire apparaître h en facteur, puis diviser par h."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Simplifie τ(h) pour h ≠ 0 : quelle expression obtiens-tu ?",
+    "answer": {
+     "type": "expr",
+     "value": "2 + h"
+    },
+    "hints": [
+     "Développe d'abord le carré avec le rappel de la marge.",
+     "Le 1 et le −1 s'annulent ; mets ensuite h en facteur au numérateur."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que un plus h au carré vaut un plus h carré : on trouverait h. Mais pour h égal à un, cela donnerait un, alors qu'on a trouvé trois.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "type": "text",
+         "id": "t_err3",
+         "text": "(1 + h)² = 1 + h² ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err3"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On développe, le un et le moins un s'annulent, on factorise par h, puis on divise par h car il n'est pas nul. Voyons maintenant ce qui se passe quand h tend vers zéro.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_t1",
+         "tex": "\\tau(h) = \\frac{1 + 2h + h^2 - 1}{h}"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_t2",
+         "tex": "\\tau(h) = \\frac{h\\,(2 + h)}{h}"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "f_t3",
+         "tex": "\\tau(h) = 2 + h"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_t3"
+       },
+       {
+        "do": "tick",
+        "id": "l_plan",
+        "text": "Simplifier le taux"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "h",
+      "cause": "On développe (1 + h)² en 1 + h², ce qui donne h² divisé par h.",
+      "reprise": "Le carré d'une somme a un double produit : (1 + h)² = 1 + 2h + h²."
+     },
+     {
+      "reponse": "2h + h²",
+      "cause": "On a développé le numérateur mais oublié de diviser par h.",
+      "reprise": "Le taux est une fraction : il faut factoriser par h puis simplifier."
+     },
+     {
+      "reponse": "2",
+      "cause": "On simplifie h² par h en oubliant le terme qui reste.",
+      "reprise": "h² divisé par h donne h, pas 1 : il reste 2 + h."
+     }
+    ]
+   },
+   "word": {
+    "term": "taux d'accroissement",
+    "definition": "variation de f divisée par la variation de x entre deux points"
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Rapprochons maintenant M de A en faisant diminuer h. Regarde la sécante : elle tourne autour de A, et M glisse le long de la parabole.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3) Quand h tend vers 0"
+      },
+      {
+       "do": "erase",
+       "ids": [
+        "dx",
+        "ldx",
+        "dy",
+        "ldy",
+        "lm"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "t_hval",
+        "text": "M se rapproche de A : h = {{h:2}}"
+       }
+      },
+      {
+       "do": "animate",
+       "var": "h",
+       "to": 0.3,
+       "dur": 5.0
+      },
+      {
+       "do": "point",
+       "id": "sec"
+      }
+     ]
+    },
+    {
+     "say": "Pourquoi peut-on le faire maintenant ? Car le taux simplifié ne contient plus de division par h : il n'y a plus de zéro sur zéro à craindre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_plusdiv",
+        "text": "Plus de division par h : on peut faire tendre h vers 0."
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Vers quelle valeur tend τ(h) quand h tend vers 0 ?",
+    "answer": {
+     "type": "number",
+     "value": 2.0,
+     "tol": 0.0,
+     "expr": "2 + 0"
+    },
+    "hints": [
+     "Dans le taux simplifié, remplace h par des valeurs de plus en plus petites."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser que le taux tend vers zéro, puisque h tend vers zéro. Mais pour h égal à un, il vaut trois, et il ne descend jamais sous deux pour h positif.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "type": "text",
+         "id": "t_err4",
+         "text": "τ(h) tend vers 0 ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err4"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "Seul h disparaît, le deux reste : la pente limite vaut deux, c'est le nombre dérivé, et la sécante devient la tangente. Passons à l'équation de la tangente.",
+      "do": [
+       {
+        "do": "animate",
+        "var": "h",
+        "to": 0.15,
+        "dur": 3.0
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "in": "scene",
+         "width": 3.0,
+         "x1": 0.3,
+         "y1": -0.4,
+         "x2": 1.9,
+         "y2": 2.8,
+         "type": "line",
+         "id": "tan",
+         "on": "ax"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "in": "scene",
+         "type": "text",
+         "id": "ltan",
+         "text": "tangente",
+         "at": {
+          "near": "tan",
+          "side": "right",
+          "gap": 12.0
+         },
+         "size": "s"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "2 + 0",
+           "value": 2.0
+          }
+         ],
+         "type": "math",
+         "id": "f_lim",
+         "tex": "f'(1) = \\lim_{h \\to 0} (2 + h) = 2"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_lim"
+       },
+       {
+        "do": "tick",
+        "id": "l_plan",
+        "text": "Faire tendre h vers 0"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "0",
+      "cause": "On croit que tout le taux s'annule parce que h tend vers 0.",
+      "reprise": "Seul le terme h disparaît : le 2 ne dépend pas de h et reste."
+     },
+     {
+      "reponse": "3",
+      "cause": "On reprend la pente de la sécante pour h = 1 au lieu de la limite.",
+      "reprise": "Trois, c'est la pente quand M est en x = 2 ; on veut M collé à A."
+     },
+     {
+      "reponse": "2 + h",
+      "cause": "On garde h dans le résultat au lieu de le faire tendre vers 0.",
+      "reprise": "La limite est un nombre : quand h devient tout petit, 2 + h se rapproche de 2."
+     }
+    ]
+   },
+   "word": {
+    "term": "nombre dérivé",
+    "definition": "pente limite des sécantes, c'est-à-dire la pente de la tangente"
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Du premier coup, c'est ça."
+    },
+    {
+     "say": "La tangente passe par A, et sa pente vaut deux. Sur la figure, je trace son triangle de pente : on avance d'un demi, on monte de un.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4) L'équation de la tangente"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.0,
+        "y1": 1.0,
+        "x2": 1.5,
+        "y2": 1.0,
+        "type": "line",
+        "id": "tri1",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "width": 2.0,
+        "dash": true,
+        "x1": 1.5,
+        "y1": 1.0,
+        "x2": 1.5,
+        "y2": 2.0,
+        "type": "line",
+        "id": "tri2",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#5D6D7E",
+        "in": "scene",
+        "type": "text",
+        "id": "ltri",
+        "text": "+1",
+        "at": {
+         "near": "tri2",
+         "side": "right",
+         "gap": 10.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_tan",
+        "text": "Tangente en A : passe par A, pente 2."
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'après le cours, la tangente au point d'abscisse a a pour équation y égale f prime de a fois x moins a, plus f de a.",
+     "do": [
+      {
+       "do": "mark",
+       "id": "t_tan",
+       "text": "pente 2"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_tform",
+        "tex": "y = f'(a)\\,(x - a) + f(a)"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est l'équation réduite de la tangente en A, sous la forme y = … ?",
+    "answer": {
+     "type": "expr",
+     "value": "2*x - 1"
+    },
+    "hints": [
+     "Ici a vaut 1 : remplace f′(1) et f(1) par leurs valeurs.",
+     "Développe ensuite 2(x − 1)."
+    ],
+    "solution": [
+     {
+      "say": "On pourrait penser à y égale deux x, avec la seule pente. Mais cette droite passe par le point un, deux, pas par A, qui est en un, un.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "type": "text",
+         "id": "t_err5",
+         "text": "y = 2x ?"
+        }
+       },
+       {
+        "do": "strike",
+        "ids": [
+         "t_err5"
+        ]
+       }
+      ]
+     },
+     {
+      "say": "On remplace, on développe, et on vérifie que A est bien sur la droite. Il ne reste qu'à rassembler la méthode : passons à l'essentiel, à retenir.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_e1",
+         "tex": "y = 2\\,(x - 1) + 1"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "math",
+         "id": "f_e2",
+         "tex": "y = 2x - 1"
+        }
+       },
+       {
+        "do": "box",
+        "id": "f_e2"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "2 * 1 - 1",
+           "value": 1.0
+          }
+         ],
+         "type": "text",
+         "id": "t_verif",
+         "text": "Vérif : 2 × 1 − 1 = 1 = f(1), donc A est sur la tangente."
+        }
+       },
+       {
+        "do": "tick",
+        "id": "l_plan",
+        "text": "Équation de la tangente"
+       }
+      ]
+     }
+    ],
+    "genre": "calcul",
+    "erreurs": [
+     {
+      "reponse": "2*x",
+      "cause": "On garde seulement la pente et on oublie que la droite doit passer par A.",
+      "reprise": "Teste en x = 1 : y = 2x donne 2, alors que A a pour ordonnée 1."
+     },
+     {
+      "reponse": "2*x + 3",
+      "cause": "On écrit x + a au lieu de x − a dans la formule.",
+      "reprise": "La formule contient x − a : avec a = 1, c'est x − 1, et en x = 1 on doit trouver f(1)."
+     },
+     {
+      "reponse": "2*x + 1",
+      "cause": "On oublie de multiplier le −1 par 2 en développant 2(x − 1).",
+      "reprise": "2(x − 1) = 2x − 2, puis on ajoute 1 : il reste 2x − 1."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Sur la figure, la tangente en A a pour pente f prime de un, égale à deux. Retenons la méthode, valable pour toute fonction et tout point a.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "role": "result",
+        "in": "scene",
+        "width": 3.0,
+        "x1": 0.3,
+        "y1": -0.4,
+        "x2": 1.9,
+        "y2": 2.8,
+        "type": "line",
+        "id": "tan2",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "in": "scene",
+        "checks": [
+         {
+          "expr": "2 + 0",
+          "value": 2.0
+         }
+        ],
+        "type": "text",
+        "id": "lfp",
+        "text": "tangente : f′(1) = 2",
+        "at": {
+         "near": "tan2",
+         "side": "above",
+         "gap": 28.0,
+         "box": null
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_meth",
+        "text": "**Méthode** : le nombre dérivé en a"
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord, on place M d'abscisse a plus h, avec h non nul, puis on écrit le taux d'accroissement entre a et a plus h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_r1",
+        "text": "1. Placer M d'abscisse a + h, avec h ≠ 0."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_r2",
+        "tex": "2.\\ \\ \\tau(h) = \\frac{f(a+h) - f(a)}{h}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensuite, on simplifie pour supprimer la division par h, car sinon on aurait zéro sur zéro. Puis on fait tendre h vers zéro : la limite est f prime de a.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_r3",
+        "text": "3. Simplifier : plus de division par h."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_r4",
+        "tex": "4.\\ \\ f'(a) = \\lim_{h \\to 0} \\tau(h)"
+       }
+      },
+      {
+       "do": "underline",
+       "id": "t_plusdiv"
+      }
+     ]
+    },
+    {
+     "say": "Enfin, la tangente passe par le point de la courbe avec cette pente. Tu sais maintenant d'où vient la dérivée : c'est la pente limite des sécantes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_r5",
+        "text": "5. Tangente : $y = f'(a)(x - a) + f(a)$."
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_tan",
+       "text": "pente 2"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
