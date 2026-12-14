@@ -2,6 +2,10 @@
 # Read at start by app/voice/tutors.py: changing a tutor never touches Python.
 #
 # - voix: a short name of config/voix.toml (Speechify Simba 3.5 for the four tutors).
+# - voix_inworld (SV3): the tutor's Inworld voice, used when VOIX_TUTEURS=inworld (.env), and
+#   in the backup chain when VOIX_SECOURS names `inworld` (« inworld,pocket-estelle »).
+#   PROVISIONAL until Redouane chooses by ear (series « tuteurs-inworld » of /dev/voix): after
+#   the listening, change these 4 lines (one per tutor), then `cli voix relances --jeu inworld`.
 # - genre: "femme" or "homme"; couleur: the colour of the card (Gribou stays the mascot,
 #   tutors have no face: an initial on a coloured disc).
 # - resume: the card line (one line, interface text).
@@ -34,6 +38,7 @@ defaut = "samuel"
 [tuteur.lea]
 nom = "Léa"
 voix = "speechify-lea"
+voix_inworld = "inworld2-flash-mercedes"  # SV3, provisional (série tuteurs-inworld)
 genre = "femme"
 couleur = "#B4497A"
 resume = "Pas à pas, patiente. Elle découpe en petites étapes."
@@ -101,6 +106,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je te dessine ça
 [tuteur.hugo]
 nom = "Hugo"
 voix = "speechify-baptiste"
+voix_inworld = "inworld15-mini-mathieu"  # SV3, provisional (série tuteurs-inworld)
 genre = "homme"
 couleur = "#C9661E"
 resume = "Énergique. La méthode et les exercices types."
@@ -168,6 +174,7 @@ prepare_reponse = ["Je prépare la réponse !", "Une seconde, je te dessine ça 
 [tuteur.ines]
 nom = "Inès"
 voix = "speechify-isabelle"
+voix_inworld = "inworld2-flash-matilde"  # SV3, provisional (série tuteurs-inworld)
 genre = "femme"
 couleur = "#23795F"
 resume = "Directe. Par l'image et l'intuition, cap sur l'examen."
@@ -235,6 +242,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je dessine ça…
 [tuteur.samuel]
 nom = "Samuel"
 voix = "speechify-romain"
+voix_inworld = "inworld15-mini-etienne"  # SV3, provisional (série tuteurs-inworld)
 genre = "homme"
 couleur = "#3B5B8C"
 resume = "Calme. Il démontre et explique le pourquoi."

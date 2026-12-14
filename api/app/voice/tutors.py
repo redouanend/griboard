@@ -119,6 +119,9 @@ class Tutor:
     method: str = ""  # S14d: the tutor's own way of teaching (a few lines of the prompt)
     # SN3: the tutor's own pace, applied by the player only (never the audio nor its cache)
     rhythm: dict[str, float] = field(default_factory=lambda: dict(RHYTHM))
+    # SV3: the tutor's voices of a set (`voix_inworld = "…"` → {"inworld": "…"}): chosen for
+    # every tutor by VOIX_TUTEURS=inworld, and named in the backup chain (VOIX_SECOURS)
+    sets: dict[str, str] = field(default_factory=dict)
 
     def tone(self) -> str:
         """The lines added to the system prompt after its common part (own cache point):
@@ -181,7 +184,18 @@ def parse(
         unknown = sorted(set(relances) - set(SITUATIONS))
         if unknown:
             raise ValueError(f"tutor {tid!r}: unknown situations {', '.join(unknown)}")
-        voice = forced_voice or raw["voix"]
+        sets = {
+            key.removeprefix("voix_"): str(value)
+            for key, value in raw.items()
+            if key.startswith("voix_") and isinstance(value, str)
+        }
+        # a single voice for every tutor (11/12) checks only that voice, as for `voix`
+        single = bool(forced_voice) and forced_voice not in sets
+        for key, name in sets.items():
+            if voices is not None and not single and name not in voices:
+                raise ValueError(f"tutor {tid!r}: voix_{key} {name!r} not in voix.toml")
+        # VOIX_TUTEURS: a set of the tutors' voices (SV3, `inworld`), else one voice for all
+        voice = sets.get(forced_voice) or forced_voice or raw["voix"]
         if voices is not None and voice not in voices:
             raise ValueError(f"tutor {tid!r}: voice {voice!r} not in voix.toml")
         tutors[tid] = Tutor(
@@ -197,6 +211,7 @@ def parse(
             relances={s: tuple(str(t) for t in relances[s]) for s in SITUATIONS},
             method=raw.get("methode", ""),
             rhythm=_rhythm(tid, raw.get("rythme", {})),
+            sets=sets,
         )
     chosen = default or data.get("defaut", "")
     if chosen not in tutors:

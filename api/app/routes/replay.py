@@ -78,7 +78,7 @@ def _preview(raw: str) -> bytes | None:
 
 
 def _voices_and_pace(body: ShareIn) -> tuple[list, dict | None, dict]:
-    from app.routes.generation import tutor_voice, voice_cache
+    from app.routes.generation import tutor_voice, voice_cache, voice_chain
     from app.voice.tutors import get_tutors
 
     settings = get_settings()
@@ -86,7 +86,9 @@ def _voices_and_pace(body: ShareIn) -> tuple[list, dict | None, dict]:
     tutor = get_tutors(settings).get(body.tuteur or None)
     first = [body.voix] if body.voix else []
     if tutor is not None:
-        first.append(tutor_voice(settings, tutor))
+        # SV3: the voice the lesson really spoke (a cut provider gives way), then its backups
+        spec, chain = voice_chain(settings, tutor_voice(settings, tutor), tutor)
+        first += [spec.name, *(b.name for b in chain), tutor_voice(settings, tutor)]
     first.append(settings.voix_lecon)
     pauses = {
         "pause": settings.voix_pause_s,

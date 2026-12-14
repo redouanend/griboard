@@ -122,4 +122,6 @@ async def test_relances_go_on_after_another_error(tmp_path) -> None:
     args = argparse.Namespace(tuteur="lea", budget=10.0, sortie=tmp_path, simule=True)
     one = tts.wrapped()
     assert await relances(args, tts_for=lambda spec: one) == 1  # as before
-    assert tts.calls == len(get_tutors().tutors["lea"].keys())  # every phrase tried
+    assert (
+        tts.calls == len(get_tutors().tutors["lea"].keys()) + 2
+    )  # every phrase tried (SV3: + greeting)

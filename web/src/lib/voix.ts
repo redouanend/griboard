@@ -8,6 +8,10 @@ export const CRITERIA = [
 ] as const;
 /** SV2: a whole lesson heard blind after M2: naturel, clarté, maths bien lues. */
 export const LECON2_SERIES = "lecon-2";
+/** SV3: the tutors' voices on Inworld (a short passage of the same lesson), same notes. */
+export const TUTEURS_INWORLD_SERIES = "tuteurs-inworld";
+/** The series heard as a lesson: naturel, clarté, maths bien lues; cost and first sound. */
+export const LESSON_SERIES: readonly string[] = [LECON2_SERIES, TUTEURS_INWORLD_SERIES];
 export const LECON2_CRITERIA = [
   { key: "naturel", label: "Naturel" },
   { key: "clarte", label: "Clarté" },
@@ -17,9 +21,9 @@ export type Criterion = (typeof CRITERIA)[number]["key"] | (typeof LECON2_CRITER
 export type CriterionDef = { readonly key: Criterion; readonly label: string };
 const ALL_KEYS: Criterion[] = [...new Set([...CRITERIA, ...LECON2_CRITERIA].map((c) => c.key))];
 
-/** The notes asked for a series (SV2: « lecon-2 » has its own three). */
+/** The notes asked for a series (SV2: « lecon-2 » has its own three; SV3: « tuteurs-inworld » too). */
 export function criteriaFor(serie: string): readonly CriterionDef[] {
-  return serie === LECON2_SERIES ? LECON2_CRITERIA : CRITERIA;
+  return LESSON_SERIES.includes(serie) ? LECON2_CRITERIA : CRITERIA;
 }
 export type Note = Partial<Record<Criterion, number>>;
 export type Notes = Record<string, Note>; // by sample code
