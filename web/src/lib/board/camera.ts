@@ -98,7 +98,7 @@ export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Bo
     else if (!annex.has(seg.stepId)) cur = main; // the page closed: back exactly where it was
     // S11f: a passage through the plan shows the « Au programme », then comes back
     // S13n: at the same zoom (the camera glides to it, no more step back)
-    if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: sameZoom(plan.view, cur), back: plan.back } : { view: cur };
+    if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: planShot(plan.view, cur), back: plan.back } : { view: cur };
     const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
     if (c) cur = c.view;
     const shot: Shot = { view: cur };
@@ -120,6 +120,14 @@ export function sameZoom(target: Box, cur: Box): Box {
   if (w >= tw && h >= th && w <= tw * 1.01) return target;
   const x = Math.max(0, Math.min(VIEW_W - w, tx + tw / 2 - w / 2));
   return [x, Math.max(0, ty + th / 2 - h / 2), w, h];
+}
+
+/** R39: the view of a passage through the plan. At the zoom of the view before it (S13n) when
+ * that zoom is the plan's or wider; from a closer view (a figure zoomed in, `zoom_view` of the
+ * API: an animated figure, a figure taken up again) the same zoom centred on the page cut the
+ * « Au programme » in the margin and showed the figure beside it: the plan's own view then. */
+export function planShot(plan: Box, cur: Box): Box {
+  return cur[2] < plan[2] - 0.5 ? plan : sameZoom(plan, cur);
 }
 
 export function cameraTargets(lesson: Segment[], cahier: Cahier): Box[] {
@@ -151,7 +159,8 @@ export function placeOf(lesson: Segment[], shots: Shot[], seg: number, t: number
 export function cameraAt(lesson: Segment[], shots: Shot[], seg: number, t: number): Box {
   const shot = shots[seg];
   if (!shot) return [0, 0, VIEW_W, VIEW_H];
-  if (shot.back !== undefined) return t >= lesson[seg].dur - shot.back ? (shots[seg + 1]?.view ?? shot.view) : shot.view;
+  // R39: back straight to where the next beat starts (its far figure first when it has a look)
+  if (shot.back !== undefined) return t >= lesson[seg].dur - shot.back ? (shots[seg + 1] ? cameraAt(lesson, shots, seg + 1, 0) : shot.view) : shot.view;
   if (shot.overview && t >= tail(lesson[seg], STEP_BACK)) return shot.overview;
   if (shot.look && t < (shot.lookUntil ?? 0)) return shot.look;
   const next = shots[seg + 1];

@@ -1605,3 +1605,7 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Bascule par configuration : `voix_inworld` par tuteur (provisoire), `VOIX_TUTEURS=inworld`, `VOIX_SECOURS` en chaîne (`inworld,pocket-estelle`), `VOIX_FOURNISSEURS_COUPES=speechify` ; `switch` prend maintenant l'adaptateur du nouveau fournisseur.
 - `cli voix relances --jeu inworld [--estimer]` (relances + Bonjour, ≈ 0,23 $) ; `voix lister --langue tous`.
 - Tests : pytest 3166 + 3 sautés (`test_sv3_inworld.py` 21), Vitest voix 9, tsc, build, e2e `voix` 3/3. Aucun appel réel.
+## 14/12/2026 — R39 (zoom entre deux étapes), branche `s-r39-zoom`
+- Cause : une étape finie sur une vue rapprochée d'une figure (`zoom_view`, figure animée ou reprise) ; le passage gardait ce zoom centré sur la page : la carte « Au programme » coupée dans la marge, la figure montrée. Au fil, la caméra quittait même la vue du programme à l'arrivée de l'étape.
+- Correctif `camera.ts` (`planShot`) : depuis une vue plus rapprochée, le passage prend la vue du programme ; sinon le zoom est gardé (S13n). Retour direct vers le début du temps suivant (sa figure lointaine d'abord).
+- Tests : Vitest 1337 (`r39-zoom.test.ts` 3, rouges sans le correctif), tsc, eslint, build ; e2e `lecon-cone` 4/4, `r27-retour` 6/7 et `s13zf` 1/2 (échecs identiques sur `main`). Aucun appel réel.
