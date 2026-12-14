@@ -1615,3 +1615,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Juge : consigne « forme exacte équivalente » + valeur, tolérance et exemple (5√5, √125…) dans le message des réponses chiffrées.
 - Oral : même traducteur ; le site attend la fin d'une réponse finie par « fois », « racine »… Nombres en lettres (« cinq ») : pas encore lus par le code (au modèle).
 - Tests : pytest 3179 + 3 sautés (`test_r38_maths_ecrites.py` 33), ruff, Vitest, tsc, eslint, build ; e2e `reponses` 13/13. Aucun appel réel.
+## 14/12/2026 — R40 (nombres en lettres dans une réponse), branche `s-r40-lettres`
+- Lecture des nombres en lettres déplacée de `ecrit_oral` vers `app/scenario/number_words.py` (une seule lecture, plus stricte : « cinq cinq » n'est plus 10 ; décimales avec zéros et chiffre par chiffre).
+- `answers.words_to_digits` avant `student_math` : entiers, décimales, « moins trois », « un demi », « trois quarts », « deux et demi » ; « un » article gardé sauf réponse seule ou à côté d'une opération ; aucun autre mot touché.
+- « racine de cinq fois cinq », « cinq racine de cinq », « onze virgule dix-huit », « vingt-cinq sur racine de cinq » : justes par le code ; « racine de cinq » faux ; « un triangle » non lu.
+- Tests : pytest 3239 + 3 sautés (`test_r40_nombres_lettres.py` 40, R38 adapté sur 3 assertions), ruff ; e2e `reponses` 13/13. Aucun appel réel.

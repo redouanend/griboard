@@ -16,12 +16,14 @@ choice
 
 import random
 import re
+import unicodedata
 from dataclasses import dataclass
 
 import sympy as sp
 
 from . import expr as ex
 from .checks import Env, compare, numeric, symbolic
+from .number_words import number_spans
 from .report import Problem
 from .rounding import asked_places, rounds_to
 from .units import unit_known
@@ -266,17 +268,132 @@ _IMPLICIT_NUM = _rx(r"(?<=[\d)])\s*(?=(?:sqrt|cbrt|pi)(?![A-Za-z0-9_])|\()")
 _IMPLICIT_PI = _rx(r"(?<=\bpi)\s*(?=\d|\(|sqrt|cbrt)")
 
 
+# --- R40: numbers written or said in words, read by the code before `student_math` ---------
+
+_LETTER_WORD = _rx(r"[^\W\d_]+")
+_JOINED = _rx(r"[\s\-]*")  # what may stand between the words of one number
+# fractions said after a number: « un demi », « trois quarts », « deux tiers »
+_DENOMINATORS = {
+    "demi": 2,
+    "demie": 2,
+    "demis": 2,
+    "demies": 2,
+    "tiers": 3,
+    "quart": 4,
+    "quarts": 4,
+    "cinquieme": 5,
+    "cinquiemes": 5,
+    "sixieme": 6,
+    "sixiemes": 6,
+    "septieme": 7,
+    "septiemes": 7,
+    "huitieme": 8,
+    "huitiemes": 8,
+    "neuvieme": 9,
+    "neuviemes": 9,
+    "dixieme": 10,
+    "dixiemes": 10,
+    "centieme": 100,
+    "centiemes": 100,
+    "millieme": 1000,
+    "milliemes": 1000,
+}
+# words of an operation next to « un » / « une » (then a number, not an article)
+_OP_AFTER = frozenset(
+    "plus moins fois sur divise divisee multiplie multipliee au puissance exposant".split()
+)
+_OP_BEFORE = frozenset("plus moins fois sur par".split())
+_ROOT_WORDS = frozenset("racine carree carre cubique".split())
+_OP_SIGN = _rx(r"[+\-*/×÷·^=²³√∛(]")
+
+
+def _plain_word(word: str) -> str:
+    t = unicodedata.normalize("NFKD", word.casefold())
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
+def words_to_digits(text: str) -> str:
+    """R40: the numbers a student writes or says in words, in digits (« vingt-cinq » -> 25,
+    « onze virgule dix-huit » -> 11,18, « trois quarts » -> (3/4), « deux et demi » -> (2+1/2)).
+    A word that is not a number is never touched; « un » / « une » stays an article (« un
+    triangle ») unless it is the whole answer or stands next to an operation (« un plus deux »,
+    « x plus un », « racine de un »). Reading by `number_words` (shared with Q8), never `eval`."""
+    text = str(text)
+    found = list(_LETTER_WORD.finditer(text))
+    if not found:
+        return text
+    words = [_plain_word(m.group()) for m in found]
+    # a gap that is not a space or a hyphen ends a number: a sentinel token stands in it
+    tokens: list[str] = []
+    where: list[int] = []  # index in `found` of each token (-1: sentinel)
+    for k, m in enumerate(found):
+        if k and not _JOINED.fullmatch(text[found[k - 1].end() : m.start()]):
+            tokens.append("|")
+            where.append(-1)
+        tokens.append(words[k])
+        where.append(k)
+
+    def gap(a: int, b: int) -> str:  # the text between found words a and b (a < b)
+        start = found[a].end() if a >= 0 else 0
+        end = found[b].start() if b < len(found) else len(text)
+        return text[start:end]
+
+    out: list[tuple[int, int, str]] = []  # (char start, char end, replacement)
+    for start, end, number in number_spans(tokens):
+        first, last = where[start], where[end - 1]
+        value = number.replace(",", ".")
+        nxt = last + 1
+        if nxt < len(found) and _JOINED.fullmatch(gap(last, nxt)) is not None:
+            if words[nxt] in _DENOMINATORS:  # « un demi », « trois quarts »
+                frac = f"({value}/{_DENOMINATORS[words[nxt]]})"
+                out.append((found[first].start(), found[nxt].end(), frac))
+                continue
+            if (
+                words[nxt] == "et"
+                and nxt + 1 < len(found)
+                and words[nxt + 1] in ("demi", "demie")
+                and _JOINED.fullmatch(gap(nxt, nxt + 1)) is not None
+            ):
+                out.append((found[first].start(), found[nxt + 1].end(), f"({value}+1/2)"))
+                continue
+        if first == last and words[first] in ("un", "une"):
+            before = words[first - 1] if first > 0 else ""
+            after = words[nxt] if nxt < len(found) else ""
+            alone = len(found) == 1
+            op_next = after in _OP_AFTER or _OP_SIGN.search(gap(first, nxt)) is not None
+            op_prev = (
+                before in _OP_BEFORE
+                or (before in ("de", "d") and first > 1 and words[first - 2] in _ROOT_WORDS)
+                or _OP_SIGN.search(gap(first - 1, first)) is not None
+            )
+            if not (alone or op_next or op_prev):
+                continue  # an article: « un triangle »
+        if first == last and words[first] in ("cent", "cents") and first > 0:
+            if words[first - 1] == "pour":
+                continue  # « pour cent »
+        out.append((found[first].start(), found[last].end(), value))
+    for start, end, repl in reversed(out):
+        text = text[:start] + f" {repl} " + text[end:]
+    return text
+
+
+_LEADING_MINUS = _rx(r"(^|[(*/+\-^=]\s*)moins\s+(?=[\d(√∛.]|pi\b)", re.I)
+
+
 def student_math(text: str, letters: set[str] | frozenset[str] = frozenset()) -> str:
     """R38: the maths of a student as he writes or says them, for the restricted parser (never
     `eval`): « racine (carrée) de 5 », √5, √(x+1) -> sqrt(…); « fois », ×, ·, an `x` between two
     numbers (unless `x` is a letter of the answer) -> *; « divisé par », « sur » -> /; « au
     carré », « au cube », « puissance n », ², ³ -> ^; « pi », π -> pi; 5√5, 2π, 3(x+1) -> explicit
-    products; decimal comma. Numbers written in words (« cinq ») are not read (R38: later)."""
-    t = str(text).replace("−", "-").replace("×", "*").replace("·", "*").replace("⋅", "*")
+    products; decimal comma. R40: numbers written in words first (`words_to_digits`: « racine
+    de cinq fois cinq »), and a leading « moins » (« moins trois ») -> -."""
+    t = words_to_digits(str(text))
+    t = t.replace("−", "-").replace("×", "*").replace("·", "*").replace("⋅", "*")
     t = t.replace("÷", "/").replace("π", " pi ").replace("²", "^2").replace("³", "^3")
     t = t.replace("√", " √").replace("∛", " ∛")
     for pattern, repl in _WORDS:
         t = pattern.sub(_power if pattern is _POWER else repl, t)
+    t = _LEADING_MINUS.sub(r"\1-", t.strip())
     t = re.sub(r"(\d),(\d)", r"\1.\2", t)  # decimal comma (before « x »: « 2,5 x 3 »)
     if "x" not in letters and "X" not in letters:
         t = _TIMES_X.sub("*", t)

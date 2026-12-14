@@ -77,7 +77,7 @@ def test_units_still_work() -> None:
 
 def test_partial_reading_is_never_wrong_by_the_code() -> None:
     """A number followed by words with an operation or a function: the model, never « faux »."""
-    for given in ["5 racine de cinq", "5 √ machin", "5 fois cinq", "3 sur quatre trucs"]:
+    for given in ["5 racine de machin", "5 √ machin", "5 fois truc", "3 sur quatre trucs"]:
         assert by_code(AB, given) is None, given
     # words without any operation: a wrong number stays wrong (as before)
     assert by_code(AB, "12 bananes").verdict == "faux"
@@ -123,13 +123,13 @@ def test_expressions() -> None:
 
 
 def test_spoken_answer() -> None:
-    """The microphone: Chrome writes the numbers in digits; numbers in words are left to the
-    model (never « faux » by the code)."""
+    """The microphone: Chrome writes the numbers in digits; R40: numbers in words are read by
+    the code too (`test_r40_nombres_lettres.py`)."""
     assert by_code(AB, "racine de 5 fois 5").verdict == "juste"
     assert by_code(AB, "Racine carrée de 5 fois 5").verdict == "juste"
     said = by_code(AB, "c'est 5 racine de 5")
     assert said is None or said.verdict != "faux"
-    assert by_code(AB, "racine de cinq fois cinq") is None
+    assert by_code(AB, "racine de cinq fois cinq").verdict == "juste"  # R40
 
 
 def test_the_judge_knows_exact_forms() -> None:
@@ -149,7 +149,7 @@ def test_spoken_words_go_to_the_model() -> None:
     found = asyncio.run(
         judge(
             AB,
-            "racine de cinq fois cinq",
+            "cinq racine de machin",  # R40: numbers in words are read; an unknown word is not
             statement="Triangle.",
             spec=get_registry().get("haiku"),
             llm=llm,
