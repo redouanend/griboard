@@ -279,10 +279,19 @@ def test_the_missing_word_is_judged_by_the_code() -> None:
 
 
 def _beats(sid: str) -> list[dict]:
-    # Q8: the sentence says what the beat writes (« idée de l'étape »)
-    say = "On regarde ensemble l'idée de cette étape pour comprendre la suite."
+    # Q8: the sentence says what the beat writes (« idée de l'étape »); Q10: three different
+    # openings (the same one more than twice in a lesson is refused)
+    says = [
+        f"Étape {sid} : on regarde l'idée de l'étape écrite au tableau.",
+        f"Pour {sid}, cette idée prépare la suite pas à pas.",
+        f"Garde {sid} en tête : la suite s'appuie dessus.",
+    ]
     text = {"type": "text", "id": f"t_{sid}", "text": f"Idée de l'étape {sid}."}
-    return [{"say": say, "do": [{"do": "draw", "el": text}]}, {"say": say}, {"say": say}]
+    return [
+        {"say": says[0], "do": [{"do": "draw", "el": text}]},
+        {"say": says[1]},
+        {"say": says[2]},
+    ]
 
 
 def _raw(sid: str, question: dict | None) -> dict:

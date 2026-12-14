@@ -1593,3 +1593,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure sans appel : exemples faits main et recette 0 refus ; banc visuel 2 étapes sur 142 (vraies) ; q5/q5e 6 sur 211 (4 vraies, 2 fausses) : faux refus 0,6 %.
 - Numéro des titres : le code écrit le numéro de l'étape dans le programme (« 5. Conclusion » à la 7e étape → « 7. »).
 - Bloc de prompt `FIL_ECRIT_ORAL` au départ. Tests : pytest 3116 + 3 sautés (`test_q8_ecrit_oral.py` 11), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.
+## 14/12/2026 — Q10 (tournures variées, erreurs typiques crédibles), branche `s-q10-tournures`
+- Module `api/app/generation/tournures.py` : ouverture = 3 premiers mots normalisés ; plus de 2 fois dans la leçon → refus des temps ou de la solution fautifs, une seule réécriture, puis signalé ; en flux (F1), le temps fautif n'est pas publié.
+- Ouvertures déjà employées dites au modèle à chaque étape ; au départ, bloc `FIL_TOURNURES` (transitions variées, erreurs crédibles avec exemples par domaine, façons d'amener l'erreur) ; exemple de transition moule retiré de `FIL_SHOW`.
+- Phrases du code (validation, bonne réponse) : 3 à 4 variantes, la moins dite, jamais deux fois de suite, déterministe. `transition` / `prepare_reponse` tournaient déjà (site).
+- Crédibilité des erreurs : consigne seulement, pas de contrôle (faux refus). Exemples faits main : aucun refus ; Haiku du 14/12 : refus là où ça se répète.
+- Tests : pytest 3114 + 3 sautés (`test_q10_tournures.py` 9), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.

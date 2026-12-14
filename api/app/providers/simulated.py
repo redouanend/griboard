@@ -323,6 +323,14 @@ SHORT_QUESTIONS = {
         "choices": ["On isole l'inconnue", "On développe tout", "On essaie des valeurs"],
     },
 }
+# Q10: a solution sentence per genre (never the same opening more than twice in a lesson)
+SOLUTION_SAYS = {
+    "predire": "La figure le confirme : on garde cette prédiction pour la suite.",
+    "calcul": "Ce résultat est juste, et il resservira juste après.",
+    "qcm": "Cette option est la bonne ; on s'en sert pour la suite.",
+    "completer": "Le mot manquant complète la phrase : on le retient.",
+    "methode": "Cette démarche guide tout le calcul qui suit.",
+}
 # Q4: the markers of the next-step message that ask a question of method, a final result
 METHOD_MARK = "**question de méthode** du plan"
 FINAL_MARK = "finit la sous-question"
@@ -349,7 +357,7 @@ def _with_short_question(step: dict, before: str | None, want: str | None = None
     question = copy.deepcopy(SHORT_QUESTIONS[genre]) | {
         "genre": genre,
         "hints": ["Relis la dernière ligne du tableau."],
-        "solution": [{"say": "C'est la réponse attendue : on la garde pour la suite."}],
+        "solution": [{"say": SOLUTION_SAYS[genre]}],
     }
     return step | {"kind": "question", "question": question}
 
