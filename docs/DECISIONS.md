@@ -874,3 +874,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
     - **concordance entre l'écrit et l'oral** : ce qui est écrit au tableau suit ce qui est dit, pour ne pas perdre l'élève ;
     - **notions reprises au bon niveau** : une notion utilisée (dérivée composée, volume du cône, dérivée de h³) est rappelée ou expliquée au niveau de l'élève, pour qu'il comprenne même s'il ne l'a pas comprise en cours.
   - À relire de la même façon : voiture, dérivée, ressort, RAG.
+- **Choix de 3 h 50** (Redouane) : 4 sessions en parallèle cette nuit : **M3** (courbe liée **exigée** quand une variable est un temps, animation qui suit `t`, formule qui divise par zéro, échec de la dérivée), **Q8** (écrit et oral : **refus, une réécriture** ; numérotation), **Q9** (niveau toujours donné, **rappels courts** des notions, intuition, « À retenir »), **Q10** (tournures variées, erreurs crédibles). Banc Haiku demain.
