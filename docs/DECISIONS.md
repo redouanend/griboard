@@ -861,3 +861,16 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Écoute à l'aveugle après M2** : une leçon entière (`reservoir`), Inworld 1.5 Max, Inworld 1.5 Mini et Voxtral TTS (Mistral) face à Speechify Romain, sur `/dev/voix`, pour moins de 1 $. Redouane crée les comptes et les clés Inworld et Mistral. Même règle qu'avant : pas de voix « robot ».
 - **Correction des prix de voix** (14/12, relevés par SV2 sur les pages officielles) : Inworld TTS-1.5 coûte **25 $ (Max) et 15 $ (Mini)** le million de caractères, et non 10 $ et 5 $ (ces prix étaient ceux du lancement, en janvier). Voxtral TTS 3 coûte **13 $** le million. Speechify est à 10 à 15 $. **Les combinaisons A et B ne font donc plus d'économie sur la voix** ; Voxtral (environ 0,012 $/min active, voix française, serveurs dans l'UE) reste la seule voix un peu moins chère que Speechify Starter. L'écoute `lecon-2` reste utile, pour la qualité seulement.
 - **Banc Haiku après M2** (14/12 3 h 30, 0,12 $) : figures animées **4 sur 5** (avant : 1 sur 6) : cône (le niveau de l'eau `hh` animé), voiture (2 figures), dérivée, mais **toujours aucune courbe liée** (h(t) n'est pas tracée en même temps). Problèmes : **cuve plantée** (`ExprError: division by zero` dans une `def`, la leçon entière perdue : une expression qui divise par zéro à une borne doit être refusée et réparée, pas faire planter) ; dérivée en échec (7 refus). À décider demain : exiger une courbe liée, corriger le plantage, revoir la dérivée.
+- **Relecture du cône Haiku après M2, points pour la prochaine session** (14/12 3 h 45, Redouane et Claude ; questionnaire demain) :
+  - le contenu est juste et complet, les erreurs typiques sont barrées, il y a une vérification et les unités ;
+  - **à corriger** :
+    - les tournures répétées (« On pourrait penser… Mais… » 5 fois, « Du premier coup, c'est ça » 3 fois, transitions toutes sur le même moule) ;
+    - une erreur typique inventée qui n'est pas crédible ;
+    - l'intuition (« pourquoi ça ralentit ») manque ;
+    - pas de « À retenir » avec la méthode générale ;
+    - numérotation des titres décalée par rapport au plan (« 5. Conclusion » à l'étape 7) ;
+    - le niveau n'est pas donné par le modèle (« non donné » dans 5 leçons sur 5) ;
+  - **demandes de Redouane** :
+    - **concordance entre l'écrit et l'oral** : ce qui est écrit au tableau suit ce qui est dit, pour ne pas perdre l'élève ;
+    - **notions reprises au bon niveau** : une notion utilisée (dérivée composée, volume du cône, dérivée de h³) est rappelée ou expliquée au niveau de l'élève, pour qu'il comprenne même s'il ne l'a pas comprise en cours.
+  - À relire de la même façon : voiture, dérivée, ressort, RAG.
