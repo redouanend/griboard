@@ -184,9 +184,14 @@ def test_curve_must_be_on_an_axes():
 
 
 def test_overlap_with_unknown_element():
+    """M4: an overlap naming an unknown element is left out (noted), never a refusal."""
     raw = ex()
+    n = len(raw["steps"][0]["overlaps"])
     raw["steps"][0]["overlaps"].append({"ids": ["rim", "ghost"], "why": "test"})
-    assert_issue(raw, "steps[0]{s1}.overlaps[5].ids[1]", "unknown element 'ghost'")
+    fixes: list = []
+    scenario = validate_scenario(raw, fixes=fixes)
+    assert len(scenario.steps[0].overlaps) == n
+    assert ("s1", "ghost", "overlaps: unknown element 'ghost' left out") in fixes
 
 
 def test_error_message_is_readable():

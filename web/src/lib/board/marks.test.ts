@@ -10,7 +10,7 @@ import type { Scenario } from "@/lib/scenario/types";
 import { BOLD_FAKE, DEFAULT_FONT, FONTS, INK, textWidth } from "./fonts";
 import { cornersOutside } from "./check";
 import { texToSvg } from "./math";
-import { LOOPS, PAD, TICK_MAX, ellipsePath, fitLoops, fluoBand, loopExtent, loopStart, shares, tickBox, underlinePath, unionBox } from "./marks";
+import { LOOPS, PAD, TICK_MAX, annotationArrow, ellipsePath, fitLoops, fluoBand, loopExtent, loopStart, nearEdge, shares, tickBox, underlinePath, unionBox } from "./marks";
 import { markKey, stateAt } from "./state";
 import { beatWeights, buildLesson, type Action } from "./timing";
 import { layoutRuns, plainText, prefixWidth, splitRuns } from "./text";
@@ -199,5 +199,17 @@ describe("S13f: loops round their whole box", () => {
     expect(x + w).toBeGreaterThanOrEqual(svg.w - 1e-6);
     expect(y + h).toBeGreaterThanOrEqual(svg.h - 1e-6);
     expect(w).toBeLessThan(svg.w * 1.3);
+  });
+});
+
+describe("M4: the arrow of a label moved away from a drawing", () => {
+  it("ends on the side of the anchor that the label faces", () => {
+    const box: [number, number, number, number] = [100, 200, 60, 20];
+    expect(nearEdge(box, "below", 50)).toEqual([100, 149, 60, 1]);
+    expect(nearEdge(box, "above", 50)).toEqual([100, 270, 60, 1]);
+    expect(nearEdge(box, "right", 50)).toEqual([49, 200, 1, 20]);
+    expect(nearEdge(box, "left", 50)).toEqual([210, 200, 1, 20]);
+    const arrow = annotationArrow(box, nearEdge(box, "above", 60), 1);
+    expect(arrow).not.toBeNull();
   });
 });
