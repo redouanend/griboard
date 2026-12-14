@@ -1560,3 +1560,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Banc de contenu : une leçon qui lève est notée `erreur` (etat.json, SYNTHESE), son coût compté, la suivante est écrite.
 - Avertissement Pydantic : défauts flottants pour `Group.dx/dy/rotate/scale` et `_Between.x1…y2` ; JSON des scénarios inchangé, schéma régénéré.
 - Tests : pytest 3083 + 3 sautés (`test_r37_coupure.py` 10), ruff OK. Aucun appel réel.
+
+## 14/12/2026 — M2 (les variables déclarées animent la scène), branche `s-m2-anime`
+- Constat tracé : l'en-tête (vars, defs) est dans la conversation, « Scènes vivantes » et le réservoir dans le prompt système, mais aucun rappel à l'étape ni aucun contrôle ; l'étape 1 courte et les étapes `question` poussent vers une scène fixe.
+- `api/app/generation/anime.py` : à l'étape qui suit le dessin de la scène, chaque variable déclarée a ≥ 2 dessins liés et une animation, sinon refus `vars_unused` (une fois, puis signalé).
+- Rappel des variables et de leurs liaisons à chaque étape ; `FIL_VARS` au départ et au plan d'une notion (déclarer une grandeur qui change).
+- Exemples faits main inchangés ; banc du 14/12 : refus là où il a échoué, voiture d'Opus acceptée. Coût du prompt +1 à 3 %, une reprise +9 à 17 % quand elle a lieu.
+- Tests : pytest 3091 + 3 sautés (`test_m2_anime.py` 8), ruff, tsc, build ; e2e `m1-banc` 2/2, `lecon-cone` 4/4. Aucun appel réel.

@@ -40,6 +40,7 @@ from typing import Any, Literal
 
 from app.config import get_settings
 from app.generation import (
+    anime,
     calculs,
     controls,
     demandes,
@@ -852,6 +853,20 @@ class FilGenerator:
                                 "lesson %s step %s: signalled (schema_missing)",
                                 session.id,
                                 expect,
+                            )
+                    if report.ok and not short and not lost_figure and not session.mock:
+                        # M2: the variables declared in the header bound to the scene and
+                        # animated by the step after it; refused on the first answer only,
+                        # then signalled (never a failed lesson)
+                        unused = anime.error(header, session.steps, report.step)
+                        if unused and strict and attempt == 0:
+                            short = unused
+                        elif unused:
+                            log.warning(
+                                "lesson %s step %s: signalled (%s)",
+                                session.id,
+                                expect,
+                                unused.split(":")[0],
                             )
                     if report.ok and not short and strict and attempt == 0:
                         # Q7 (point 3): the board is the skeleton of the speech: two beats
