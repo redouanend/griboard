@@ -895,3 +895,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **le ton dépend du tuteur** : chaque tuteur a sa personnalité (l'un très drôle, l'autre calme…), et l'élève choisit son ton en choisissant son tuteur ; jamais moqueur ;
   - **le tuteur réagit seul** : quand la réaction est adaptée et jouée, Gribou ne dit plus rien avant (il garde ses questions).
   - Session « réactions adaptées » **après le choix de voix (SV4)** : le juge écrit une réaction vivante qui cite l'erreur, selon la personnalité du tuteur, et la voix reçoit une consigne d'émotion.
+  - **Condition de Redouane** : seulement si ça n'ajoute **aucun délai**, sinon c'est reporté à plus tard. Le texte à la personnalité du tuteur ne coûte rien (même appel au juge) ; l'émotion de la voix seulement si la voix choisie la joue sans attente en plus (mesure de SV4).
