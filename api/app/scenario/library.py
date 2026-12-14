@@ -174,7 +174,10 @@ def _items(items: list[dict], env: dict[str, float], params: dict[str, Any]) -> 
         rep = item.get("repeat")
         if rep:
             count = rep["count"]
-            n = int(evaluate(count, env)) if isinstance(count, str) else int(count)
+            try:  # M3: a count that does not evaluate is a refused symbol, never a crash
+                n = int(evaluate(count, env)) if isinstance(count, str) else int(count)
+            except (ExprError, TypeError, ValueError, OverflowError) as err:
+                raise SymbolError("repeat", f"count {count!r}: {err}") from None
             for i in range(n):
                 local = {**env, rep["var"]: float(i)}
                 out.append(_subst(item, local))

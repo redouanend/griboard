@@ -1580,3 +1580,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Contrôle léger : dernière étape d'un exercice sans « À retenir » écrit refusée une fois (`retenir_missing`), puis signalée.
 - Exemples faits main inchangés ; simulateur qui suit la consigne ; `test_d3_reparation` neutralise le contrôle comme `structure.unboxed`.
 - Tests : pytest 3115 + 3 sautés (`test_q9_niveau.py` 10), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.
+## 14/12/2026 — M3 (courbe liée exigée, animation qui suit le temps, formule qui divise par zéro, échec de la dérivée), branche `s-m3-courbe`
+- Une variable de temps (`t` ou unité de temps) exige à l'étape due de M2 une courbe dont le `domain` suit le temps (`"domain": [0, "t"]`) : refus `curve_missing`, une reprise, puis signalé.
+- Le temps anime la scène : `FIL_TIME` au départ et au plan d'une notion, rappel à chaque étape ; refus `time_double` (une 2e variable animée pour une grandeur que donne une `def` du temps, le `hh` du cône) et `time_back` (le temps ramené en arrière par `animate` sans que la voix le dise ; `set` accepté). Pas de contrôle du va-et-vient d'une autre variable (fragile : prompt seulement).
+- Tous les refus de ces contrôles et du contrôle d'avant partent dans la même reprise (`anime.error` rend un seul message ; `fil.py` l'ajoute à `short`).
+- Cuve : une `def` est calculée sur tout l'intervalle de ses variables, bornes comprises (`header_defs.domain_errors`), sinon l'en-tête est refusé et redemandé seul ; `header_env_partial` et un filet dans `validate_step` / `validate_scenario` : plus aucune `ExprError` ne remonte ; `repeat.count` incalculable → `SymbolError`.
+- Dérivée : cause dans notre code : deux points d'étapes d'avant rapprochés par `h` étaient refusés à chaque reprise (le modèle ne peut pas les déplacer) ; ils sont maintenant déclarés par le code dans l'étape qui les rapproche.
+- Tests : pytest 3116 + 3 sautés (`test_m3_courbe.py` 11), ruff, tsc, build ; e2e `m1-banc` 2/2, `lecon-cone` 4/4. Aucun appel réel.

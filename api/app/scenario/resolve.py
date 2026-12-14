@@ -95,7 +95,7 @@ from .models import (
     Strike,
 )
 from .shapes import LABEL_GAP, LABEL_PX, TICK, AxesMap, nice_ticks
-from .timeline import header_env
+from .timeline import header_env_partial
 
 # Sticky notes: folded sheet in the note corner, unfolded sheet over the board (top right).
 NOTE_FOLDED = (176, 80)
@@ -229,12 +229,12 @@ class _Resolver:
                     if isinstance(act, SetVar):
                         values[act.var] = act.value
                     elif isinstance(act, Draw):
-                        self.envs[act.el.id] = header_env(self.header, dict(values))
+                        self.envs[act.el.id] = header_env_partial(self.header, dict(values))
 
         for step in self.s.steps:
             beats(step.beats)
             if step.question is not None:
-                self.envs[f"ask:{step.id}"] = header_env(self.header, dict(values))
+                self.envs[f"ask:{step.id}"] = header_env_partial(self.header, dict(values))
                 beats(step.question.solution)
 
     def live(self, px: float):
@@ -612,7 +612,7 @@ class _Resolver:
         if d.id in self.p.boxes:
             return self.p.boxes[d.id]
         at = d.el.at
-        env = self.envs.get(d.id) or header_env(self.header, {})
+        env = self.envs.get(d.id) or header_env_partial(self.header, {})
         if at.box is not None:
             ox, oy = self.p.origin(at.near)  # the box is in the frame of its figure
             bx, by, bw, bh = at.box

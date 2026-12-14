@@ -16,7 +16,7 @@ from pydantic import BaseModel, ValidationError
 from . import expr as ex
 from .engines import expand_engines, known_pieces
 from .greeting import strip_step_greeting
-from .header_defs import mend_defs
+from .header_defs import domain_errors, mend_defs
 from .layout import (
     BOARD,
     FIGURE_FIT_MIN,
@@ -198,6 +198,9 @@ def _check_header(ctx: _Ctx) -> None:
         for msg in ex.lexical_errors(d.expr, known):
             ctx.err(f"header.defs[{i}]{{{d.name}}}.expr", msg)
         known.add(d.name)
+    if not ctx.issues:  # M3: every def evaluates on the range of the variables
+        for i, name, msg in domain_errors(h):
+            ctx.err(f"header.defs[{i}]{{{name}}}.expr", msg)
     for i, z in enumerate(h.zones):
         _check_zone_rect(ctx, f"header.zones[{i}]{{{z.id}}}", z, None)
     if ctx.cahier and h.zones:

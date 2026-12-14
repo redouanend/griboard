@@ -36,6 +36,9 @@ TEXTS = frozenset({"text", "math", "list", "note"})
 GESTURES = frozenset({"circle", "underline", "mark", "box", "tick", "cross", "annotate"})
 ENGINES = ("table", "tree", "flow", "timeline", "crowd", "icon_array")
 ANIMATED_MARK = "[animated]"  # set by drop.Kept.lines() on an element bound to a variable
+# M2, M3 (`anime.error`): a declared variable the scene ignores, no curve traced with the
+# time, a second variable for a quantity of the time, the time animated backward
+SCENE_CHECKS = ("vars_unused", "curve_missing", "time_double", "time_back")
 BOARD = "(tableau)"  # the drawings outside any figure (older layouts, not cahier)
 KINDS = ("géométrie", "débordement", "vars", "moteurs", "autre")
 
@@ -233,7 +236,7 @@ def _ids_of(message: str) -> set[str]:
 def touches(message: str, ids: set[str], names: set[str]) -> bool:
     """A message about an animated figure: one of its ids or figures, a name of `vars` or
     `defs` quoted, or an expression error."""
-    if message.startswith("vars_unused"):  # M2: a declared variable the scene ignores
+    if message.startswith(SCENE_CHECKS):  # M2, M3: the variables of the scene
         return True
     found = _ids_of(message)
     if found & ids or found & names:
