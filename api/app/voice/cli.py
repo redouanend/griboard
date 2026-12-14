@@ -34,6 +34,10 @@
   SV3: `voix ecoute --serie tuteurs-inworld [--budget 0.40]`: a short passage of `reservoir`
   (6 sentences with formulas and numbers) by 4 men and 4 women of Inworld, each on TTS-1.5 Mini
   and on TTS-2 Flash (16 samples, ≈ 0.21 $), series « tuteurs-inworld » of /dev/voix.
+  SV4: `voix ecoute --serie tuteurs-2 [--budget 0.30]`: the same passage and six reactions (to
+  a mistake, to a right answer) said with an emotion, by Gemini 3.8 Flash-Lite TTS with a
+  tutor's tone (Charon, Puck, Zephyr, Sulafat), Gemini Flash Charon, two Inworld voices on
+  TTS-2 Flash / 1.5 Mini (no instruction) and on TTS-2 (instruction) (9 samples, ≈ 0.20 $).
 - `voix relances … [--jeu inworld] [--estimer]` (SV3): `--jeu` says the phrases with the
   tutors' voices of a set (`voix_inworld` of config/tuteurs.toml) before switching to it;
   `--estimer` prints the phrases to say and their cost, without any call.
@@ -90,10 +94,12 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     lib.add_argument("--budget", type=float, default=0.10, help="dollars (Speechify only)")
     lib.add_argument("--sortie", type=Path, default=None)
     lib.add_argument("--simule", action="store_true", help="fake voices, no model")
-    eco = vsub.add_parser("ecoute", help="a lesson heard blind (SV2 lecon-2, SV3 tuteurs-inworld)")
+    eco = vsub.add_parser(
+        "ecoute", help="a lesson heard blind (SV2 lecon-2, SV3 tuteurs-inworld, SV4 tuteurs-2)"
+    )
     eco.add_argument("--voix", default="ecoute", help="short names (default: the series')")
     eco.add_argument("--serie", default=samples.LECON2_SERIES, choices=samples.LESSON_SERIES)
-    eco.add_argument("--budget", type=float, default=None, help="dollars (1 $, SV3: 0.40 $)")
+    eco.add_argument("--budget", type=float, default=None, help="dollars (series default)")
     eco.add_argument("--sortie", type=Path, default=None)
     eco.add_argument("--simule", action="store_true", help="fake voices, no API call")
 
@@ -170,12 +176,17 @@ def run(args: argparse.Namespace) -> int:
     if args.voix_command == "ecoute":  # SV2, SV3
         args.serie = getattr(args, "serie", samples.LECON2_SERIES)
         args.lecon = samples.LECON2_LESSON
-        sv3 = args.serie == samples.TUTEURS_INWORLD_SERIES
+        voices, budget = {
+            samples.TUTEURS_INWORLD_SERIES: (
+                samples.TUTEURS_INWORLD_VOICES,
+                samples.TUTEURS_INWORLD_BUDGET_USD,
+            ),
+            samples.TUTEURS2_SERIES: (samples.TUTEURS2_VOICES, samples.TUTEURS2_BUDGET_USD),
+        }.get(args.serie, (samples.LECON2_VOICES, samples.LECON2_BUDGET_USD))
         if args.voix == "ecoute":
-            chosen = samples.TUTEURS_INWORLD_VOICES if sv3 else samples.LECON2_VOICES
-            args.voix = ",".join(chosen)
+            args.voix = ",".join(voices)
         if args.budget is None:
-            args.budget = samples.TUTEURS_INWORLD_BUDGET_USD if sv3 else samples.LECON2_BUDGET_USD
+            args.budget = budget
     return _echantillons(args)
 
 
@@ -373,18 +384,18 @@ def _echantillons(args: argparse.Namespace) -> int:
     try:
         serie = getattr(args, "serie", "")
         if serie in samples.LESSON_SERIES:  # SV2 (SV3: a passage), as said in a lesson
-            phrases = (
-                samples.tutors_passage()
-                if serie == samples.TUTEURS_INWORLD_SERIES
-                else samples.spoken_phrases(args.lecon)
-            )
+            phrases = {
+                samples.TUTEURS_INWORLD_SERIES: samples.tutors_passage,
+                samples.TUTEURS2_SERIES: samples.tutors2_passage,  # SV4: + two reactions
+            }.get(serie, lambda: samples.spoken_phrases(args.lecon))()
+            emotions = samples.TUTEURS2_EMOTIONS if serie == samples.TUTEURS2_SERIES else {}
             guess = sum(estimate(v, t) for v in sample_run.voices for t in phrases.values())
             print(
                 f"Leçon {args.lecon} : {len(phrases)} phrases, "
                 f"{sum(len(t) for t in phrases.values())} caractères par voix ; "
                 f"coût estimé {guess:.3f} $ pour {len(sample_run.voices)} voix"
             )
-            asyncio.run(sample_run.lesson(args.lecon, phrases, serie))
+            asyncio.run(sample_run.lesson(args.lecon, phrases, serie, emotions))
         elif args.lecon:
             phrases = samples.lesson_phrases(args.lecon)
             asyncio.run(sample_run.lesson(args.lecon, phrases))

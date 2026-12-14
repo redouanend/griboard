@@ -18,6 +18,9 @@ from app.providers.tts import TTSRequest, TTSResult, VoiceInfo, WordTiming
 
 DEFAULT_MODEL = "inworld-tts-2-flash"
 DEFAULT_VOICE = "Alain"
+# SV4: the models that take a delivery instruction in square brackets before the text
+# (steering, in English); TTS-2 Flash and 1.5 ignore instruction tags (docs read on 14/12/2026)
+STEERING_MODELS = ("inworld-tts-2",)
 
 
 def words_of(info: dict[str, Any] | None) -> list[WordTiming]:
@@ -52,10 +55,14 @@ class InworldTTS:
 
     @staticmethod
     def body(request: TTSRequest) -> dict:
+        model = request.model or DEFAULT_MODEL
+        text = request.text
+        if request.emotion and model in STEERING_MODELS:  # SV4: steering, before the text
+            text = f"[{request.emotion.strip().strip('[]')}] {text}"
         return {
-            "text": request.text,
+            "text": text,
             "voiceId": request.voice or DEFAULT_VOICE,
-            "modelId": request.model or DEFAULT_MODEL,
+            "modelId": model,
             "language": request.language,
             "audioConfig": {"audioEncoding": "MP3"},
             "timestampType": "WORD",

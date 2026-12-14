@@ -83,6 +83,10 @@ class TTSRequest:
     style: str = ""  # delivery instruction, for the providers that take one (Gemini)
     pitch: str = ""  # S12b: SSML pitch (« +30% »), for the providers that take it (Speechify)
     rate: str = ""  # S13u: SSML speaking rate (« +15% »), Speechify only
+    # SV4: an emotion for this sentence only, in the provider's words (`voices.emotion_style`):
+    # added to `style` by Gemini, put in brackets before the text by Inworld TTS-2, ignored by
+    # the other providers and models
+    emotion: str = ""
 
 
 @dataclass(frozen=True)

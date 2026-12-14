@@ -1634,3 +1634,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `repair.py` : guillemets dans un texte échappés (« Expecting ',' delimiter »).
 - Site : `marks.nearEdge`, la flèche d'une étiquette déplacée va au côté de son ancre.
 - Tests : pytest 3209 + 3 sautés (`test_m4_etiquettes.py` 10), ruff, Vitest `marks` 17, tsc, build ; e2e `lecon-cone` 4/4, `zones` 1/1. Aucun appel réel.
+## 14/12/2026 — SV4 (Gemini Flash-Lite TTS, consigne de ton, série « tuteurs-2 »), branche `s-sv4-gemini-lite`
+- Doc Google lue : `gemini-3.8-flash-lite-tts` (préversion), 0,50 $ / 6 $ par M jetons jusqu'au 31/12/2026, 1 $ / 12 $ au 01/01/2027 ; pas de mots horodatés (repli : temps estimés).
+- `voix.toml` : 4 voix `gemini-lite-tuteur-*` (Charon, Puck, Zephyr, Sulafat) avec un ton de tuteur par défaut ; `[emotions.<nom>]` (6 émotions), consigne `gemini` (français) et `inworld` (anglais) ; 2 voix Inworld TTS-2 (`inworld2-mercedes`, `inworld2-mathieu`).
+- `TTSRequest.emotion`, `VoiceSpec.request(emotion=)`, `voices.emotion_style(nom, fournisseur)` ; Gemini joint style et émotion dans `speech_metadata.style` ; Inworld met la consigne entre crochets seulement pour `inworld-tts-2` (Flash et 1.5 l'ignorent d'après la doc) ; les autres l'ignorent.
+- Série « tuteurs-2 » (`cli voix ecoute --serie tuteurs-2`) : 6 phrases + 4 réactions adaptées à une réponse d'élève (3 fausses, 1 juste) jouées avec émotion, 9 voix, ≈ 0,19 $ (plafond 0,30 $) ; premier son d'une réaction mesuré à part (clé révélée, `couts.md`) ; `/dev/voix` : consigne et note « Réactions vivantes ».
+- ETAT : session « réactions adaptées » à prévoir (juge `ROLE_ECHANGES` + consigne d'émotion) ; question à décider : mélanger deux fournisseurs.
+- Tests : pytest 3274 + 3 sautés (`test_sv4_gemini_lite.py` 16), ruff, Vitest `voix` 11, tsc, build ; e2e `voix` 4/4. Aucun appel réel.

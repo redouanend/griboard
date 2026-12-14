@@ -23,6 +23,7 @@ from app.providers.voices import (
     LESSON_COST_USD,
     VoiceSpec,
     cost,
+    emotion_style,
     estimate,
     lesson_cost,
     price_text,
@@ -160,8 +161,58 @@ TUTEURS_INWORLD_VOICES = tuple(
     for model in ("inworld15-mini", "inworld2-flash")
 )
 TUTEURS_INWORLD_BUDGET_USD = 0.40
+# SV4: series « tuteurs-2 » (`cli voix ecoute --serie tuteurs-2`): the same 6 sentences, then
+# reactions ADAPTED to a student's answer (as a model would write them live, after the
+# answer: three plausible wrong answers, one right), funny and played, never mocking the
+# student, each with an emotion (`[emotions]` of config/voix.toml: Gemini in its style,
+# Inworld TTS-2 in brackets; the other models say them in their usual tone). One file per
+# voice. In a lesson these reactions are said live, right after the answer: the first sound
+# of a short reaction (one call each, `reaction_premier_son_s`) counts and is measured.
+# Gemini 3.8 Flash-Lite TTS with a tutor's tone (2 men, 2 women), against Gemini Flash Charon
+# (5/5 on 02/12, ≈ 5 s per sentence), the two provisional Inworld picks of SV3 (no
+# instruction) and the same two voices on Inworld TTS-2 (instruction). Notes: naturel,
+# clarté, maths bien lues, vivant (the reactions). ≈ 0.19 $, cap 0.30 $.
+TUTEURS2_SERIES = "tuteurs-2"
+# Our own reactions (not copied from anyone): key -> (student's answer, reaction, emotion)
+TUTEURS2_REACTIONS = {
+    "reaction-1": (
+        "Le cœur fabrique les globules rouges.",
+        "Oh là là, le cœur ?! Attends, attends… Le cœur, lui, il pompe le sang. Les globules "
+        "rouges, on les fabrique dans la moelle des os !",
+        "etonne",
+    ),
+    "reaction-2": (
+        "dh sur dt égale un sur h au carré.",
+        "Ha ! Un sur h au carré… joli tour de magie, mais le débit, il est passé où ? On le "
+        "remet dans la formule ?",
+        "malicieux",
+    ),
+    "reaction-3": (
+        "Le volume du cône, c'est pi r carré h.",
+        "Presque ! Là, tu as rempli un cylindre entier. Un cône, c'est seulement un tiers : pi "
+        "r carré h sur trois.",
+        "encourageant",
+    ),
+    "reaction-4": (
+        "dh sur dt égale zéro virgule cinq sur pi.",
+        "Zéro virgule cinq sur pi, du premier coup ?! Je suis bluffé. Respect.",
+        "bluffe",
+    ),
+}
+TUTEURS2_VOICES = (
+    "gemini-lite-tuteur-charon",
+    "gemini-lite-tuteur-puck",
+    "gemini-lite-tuteur-zephyr",
+    "gemini-lite-tuteur-sulafat",
+    "gemini-flash-charon",
+    "inworld2-flash-mercedes",
+    "inworld15-mini-mathieu",
+    "inworld2-mercedes",
+    "inworld2-mathieu",
+)
+TUTEURS2_BUDGET_USD = 0.30
 # The series heard as a lesson (same notes, same costs and waits after « Révéler »)
-LESSON_SERIES = (LECON2_SERIES, TUTEURS_INWORLD_SERIES)
+LESSON_SERIES = (LECON2_SERIES, TUTEURS_INWORLD_SERIES, TUTEURS2_SERIES)
 
 
 class BudgetReached(Exception):
@@ -205,6 +256,16 @@ def tutors_passage(examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
     return {key: said[key] for key in TUTEURS_INWORLD_PHRASES}
 
 
+def tutors2_passage(examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
+    """SV4: the text of the series « tuteurs-2 »: the passage of « tuteurs-inworld », then the
+    adapted reactions (their emotion: `TUTEURS2_EMOTIONS`)."""
+    reactions = {key: text for key, (_said, text, _emotion) in TUTEURS2_REACTIONS.items()}
+    return {**tutors_passage(examples_dir), **reactions}
+
+
+TUTEURS2_EMOTIONS = {key: emotion for key, (_said, _text, emotion) in TUTEURS2_REACTIONS.items()}
+
+
 def _median(values: list[float]) -> float:
     ordered = sorted(values)
     if not ordered:
@@ -219,14 +280,23 @@ def lesson_timings(calls: list[TtsCallRecord]) -> dict[str, float]:
     minute of speech, from the calls of one voice in one lesson series."""
     if not calls:
         return {}
-    first = min(calls, key=lambda r: r.phrase)
+    # SV4: the reactions of « tuteurs-2 » come after the passage (their keys sort before it)
+    passage = [r for r in calls if r.phrase not in TUTEURS2_REACTIONS] or calls
+    first = min(passage, key=lambda r: r.phrase)
     audio_s = sum(r.duration_s for r in calls)
     spent = sum(r.cost_usd for r in calls)
-    return {
+    timings = {
         "premier_son_s": round(first.total_s, 2),
         "attente_mediane_s": round(_median([r.total_s for r in calls]), 2),
         "cout_par_min_usd": round(spent / audio_s * 60, 5) if audio_s else 0.0,
     }
+    # SV4: a short reaction said live right after the answer: its whole call is its first
+    # sound (no streaming); the median and the longest of the reactions
+    reactions = [r.total_s for r in calls if r.phrase in TUTEURS2_REACTIONS]
+    if reactions:
+        timings["reaction_premier_son_s"] = round(_median(reactions), 2)
+        timings["reaction_premier_son_max_s"] = round(max(reactions), 2)
+    return timings
 
 
 def _extension(mime: str) -> str:
@@ -339,7 +409,7 @@ class SampleRun:
     # --- calls -----------------------------------------------------------------------
 
     async def _call(
-        self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str
+        self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str, emotion: str = ""
     ) -> TTSResult | None:
         guess = estimate(spec, text)
         if self.spent_now + guess > self.budget_usd:
@@ -352,7 +422,9 @@ class SampleRun:
         )
         start = time.monotonic()
         try:
-            result = await self.tts_for(spec.provider).synthesize(spec.request(text))
+            # SV4: the emotion of this sentence, in words (Gemini takes it, the others not)
+            request = spec.request(text, emotion=emotion_style(emotion, spec.provider))
+            result = await self.tts_for(spec.provider).synthesize(request)
         except ProviderError as err:
             record.outcome, record.error = "erreur", f"{type(err).__name__}: {err}"[:300]
             record.total_s = time.monotonic() - start
@@ -382,7 +454,7 @@ class SampleRun:
                 r.phrase == phrase
                 or (
                     (series.startswith("lecon-") or series in LESSON_SERIES)
-                    and r.phrase.startswith(phrase)
+                    and (r.phrase.startswith(phrase) or r.phrase in TUTEURS2_REACTIONS)
                 )
             )
         ]
@@ -494,8 +566,17 @@ class SampleRun:
                     self._save()
                     self.log(f"  {spec.name} / {name} / {label} : {entry['duree_s']:.1f} s")
 
-    async def lesson(self, name: str, phrases: dict[str, str], series: str = "") -> None:
+    async def lesson(
+        self,
+        name: str,
+        phrases: dict[str, str],
+        series: str = "",
+        emotions: dict[str, str] | None = None,
+    ) -> None:
+        """One file per voice: `phrases` said one call each, joined. SV4: `emotions` gives the
+        emotion of some sentences (phrase key -> short name of `[emotions]`)."""
         series = series or f"lecon-{name}"
+        emotions = emotions or {}
         full_text = " ".join(phrases.values())
         for spec in self.voices:
             if self._find(series, spec.name, name):
@@ -524,7 +605,7 @@ class SampleRun:
                     offset += (rec.duration_s if rec else 0.0) + (0.4 if ext == "wav" else 0)
                     parts.append(data)
                     continue
-                result = await self._call(spec, series, "", phrase, text)
+                result = await self._call(spec, series, "", phrase, text, emotions.get(phrase, ""))
                 if result is None:
                     break
                 ext = _extension(result.mime_type)
@@ -613,11 +694,12 @@ def _series_wait(run: SampleRun, series: str) -> list[str]:
     if not rows:
         return []
     specs = {v.name: v for v in run.voices}
-    title = (
-        "Écoute d'une leçon entière"
-        if series == LECON2_SERIES
-        else "Voix des tuteurs sur Inworld, extrait de la leçon"
-    )
+    title = {
+        LECON2_SERIES: "Écoute d'une leçon entière",
+        TUTEURS_INWORLD_SERIES: "Voix des tuteurs sur Inworld, extrait de la leçon",
+        TUTEURS2_SERIES: "Voix des tuteurs, Gemini Flash-Lite avec consigne de ton, extrait "
+        "et réactions adaptées",
+    }.get(series, series)
     lines = [
         f"## {title} (série {series})",
         "",
@@ -638,7 +720,30 @@ def _series_wait(run: SampleRun, series: str) -> list[str]:
             f"| {sum(r.cost_usd for r in recs):.4f} | {timing['cout_par_min_usd']:.4f} "
             f"| {timing['premier_son_s']:.2f} | {timing['attente_mediane_s']:.2f} |"
         )
+    if series == TUTEURS2_SERIES:
+        lines += _reaction_wait(rows)
     return [*lines, ""]
+
+
+def _reaction_wait(rows: dict[str, list[TtsCallRecord]]) -> list[str]:
+    """SV4: the first sound of a short adapted reaction (said live after the answer)."""
+    lines = [
+        "",
+        "_Réactions adaptées (dites en direct juste après la réponse de l'élève : le délai "
+        "compte). Premier son = appel entier d'une réaction (une ou deux phrases, sans flux)._",
+        "",
+        "| Voix | Réactions | Premier son médian (s) | Premier son max (s) |",
+        "|---|---:|---:|---:|",
+    ]
+    for voice, recs in sorted(rows.items()):
+        timing = lesson_timings(recs)
+        if "reaction_premier_son_s" in timing:
+            n = sum(r.phrase in TUTEURS2_REACTIONS for r in recs)
+            lines.append(
+                f"| {voice} | {n} | {timing['reaction_premier_son_s']:.2f} "
+                f"| {timing['reaction_premier_son_max_s']:.2f} |"
+            )
+    return lines
 
 
 def local_compute(run: SampleRun) -> list[str]:

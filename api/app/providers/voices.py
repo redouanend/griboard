@@ -55,10 +55,15 @@ class VoiceSpec:
     price_date: str = ""
     source: str = ""
 
-    def request(self, text: str, language: str = "fr-FR") -> TTSRequest:
+    def request(self, text: str, language: str = "fr-FR", emotion: str = "") -> TTSRequest:
+        """SV4: `emotion` is the instruction of one sentence for this voice's provider
+        (`emotion_style(name, spec.provider)`); only the providers that take a delivery
+        instruction use it (Gemini; Inworld TTS-2)."""
         # Google takes the voice name only (the model is in it)
         model = None if self.provider == "google" else self.model
-        return TTSRequest(text, language, self.voice, model, self.style, self.pitch, self.rate)
+        return TTSRequest(
+            text, language, self.voice, model, self.style, self.pitch, self.rate, emotion
+        )
 
     @property
     def local(self) -> bool:
@@ -207,6 +212,37 @@ def backup_voices(
         if provider_available(spec.provider):
             chain.append(spec)
     return chain
+
+
+@lru_cache
+def _emotions(path: str) -> dict[str, dict[str, str]]:
+    with Path(path).open("rb") as f:
+        raw = tomllib.load(f).get("emotions", {})
+    return {
+        str(name): {str(p): str(t).strip() for p, t in by.items() if str(t).strip()}
+        for name, by in raw.items()
+        if isinstance(by, dict)
+    }
+
+
+def emotions(settings: Settings | None = None) -> dict[str, dict[str, str]]:
+    """SV4: the emotions a sentence can ask for (`[emotions.<name>]` of config/voix.toml):
+    short name (« etonne », « bluffe »…) -> {provider: instruction}. Gemini's is French words
+    added to the voice's style; Inworld's is English, in brackets before the text (TTS-2)."""
+    settings = settings or get_settings()
+    return _emotions(settings.voices_file or str(DEFAULT_FILE))
+
+
+def emotion_style(name: str, provider: str, settings: Settings | None = None) -> str:
+    """SV4: the instruction of an emotion for a provider; "" for none, or when the provider has
+    no line for it (the sentence is said in the voice's usual tone). An unknown name is a
+    mistake of the caller (ValueError), never sent as is."""
+    if not name:
+        return ""
+    known = emotions(settings)
+    if name not in known:
+        raise ValueError(f"unknown emotion {name!r} (config/voix.toml [emotions]: {sorted(known)})")
+    return known[name].get(provider, "")
 
 
 def get_voices(settings: Settings | None = None) -> dict[str, VoiceSpec]:

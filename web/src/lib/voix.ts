@@ -10,19 +10,28 @@ export const CRITERIA = [
 export const LECON2_SERIES = "lecon-2";
 /** SV3: the tutors' voices on Inworld (a short passage of the same lesson), same notes. */
 export const TUTEURS_INWORLD_SERIES = "tuteurs-inworld";
+/** SV4: Gemini Flash-Lite with a tutor's tone: the same passage, then two reactions said with an emotion. */
+export const TUTEURS2_SERIES = "tuteurs-2";
 /** The series heard as a lesson: naturel, clarté, maths bien lues; cost and first sound. */
-export const LESSON_SERIES: readonly string[] = [LECON2_SERIES, TUTEURS_INWORLD_SERIES];
+export const LESSON_SERIES: readonly string[] = [LECON2_SERIES, TUTEURS_INWORLD_SERIES, TUTEURS2_SERIES];
 export const LECON2_CRITERIA = [
   { key: "naturel", label: "Naturel" },
   { key: "clarte", label: "Clarté" },
   { key: "maths", label: "Maths bien lues" },
 ] as const;
-export type Criterion = (typeof CRITERIA)[number]["key"] | (typeof LECON2_CRITERIA)[number]["key"];
+/** SV4: « tuteurs-2 » adds a note for the two reactions (lively, the emotion right). */
+export const TUTEURS2_CRITERIA = [...LECON2_CRITERIA, { key: "vivant", label: "Réactions vivantes" }] as const;
+export type Criterion =
+  | (typeof CRITERIA)[number]["key"]
+  | (typeof LECON2_CRITERIA)[number]["key"]
+  | (typeof TUTEURS2_CRITERIA)[number]["key"];
 export type CriterionDef = { readonly key: Criterion; readonly label: string };
-const ALL_KEYS: Criterion[] = [...new Set([...CRITERIA, ...LECON2_CRITERIA].map((c) => c.key))];
+const ALL_KEYS: Criterion[] = [...new Set([...CRITERIA, ...TUTEURS2_CRITERIA].map((c) => c.key))];
 
-/** The notes asked for a series (SV2: « lecon-2 » has its own three; SV3: « tuteurs-inworld » too). */
+/** The notes asked for a series (SV2: « lecon-2 » has its own three; SV3: « tuteurs-inworld » too;
+ * SV4: « tuteurs-2 » one more, for the reactions). */
 export function criteriaFor(serie: string): readonly CriterionDef[] {
+  if (serie === TUTEURS2_SERIES) return TUTEURS2_CRITERIA;
   return LESSON_SERIES.includes(serie) ? LECON2_CRITERIA : CRITERIA;
 }
 export type Note = Partial<Record<Criterion, number>>;
@@ -52,6 +61,8 @@ export interface KeyEntry {
   premier_son_s?: number; // SV2: wait before the first sound (call of the 1st sentence)
   attente_mediane_s?: number; // SV2: median wait of a sentence
   cout_par_min_usd?: number; // SV2: real cost per minute of speech
+  reaction_premier_son_s?: number; // SV4: first sound of a short adapted reaction (median)
+  reaction_premier_son_max_s?: number; // SV4: the longest of the reactions
 }
 
 const comma = (v: number, digits: number) => v.toFixed(digits).replace(".", ",");
@@ -69,7 +80,10 @@ export function lessonCostText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd">)
 /** SV1: the price of a sample after « Révéler »: per lesson (Gribou), or the price and the
  * compute time per second of audio (local voices, « libres »). */
 export function priceText(
-  entry: Pick<KeyEntry, "prix" | "cout_lecon_usd" | "calcul_par_s" | "cout_par_min_usd" | "premier_son_s" | "attente_mediane_s">,
+  entry: Pick<
+    KeyEntry,
+    "prix" | "cout_lecon_usd" | "calcul_par_s" | "cout_par_min_usd" | "premier_son_s" | "attente_mediane_s" | "reaction_premier_son_s" | "reaction_premier_son_max_s"
+  >,
 ): string {
   if (entry.cout_lecon_usd !== undefined) return lessonCostText(entry);
   const calc = entry.calcul_par_s !== undefined ? `${comma(entry.calcul_par_s, 2)} s de calcul par s de son` : "";
@@ -77,7 +91,13 @@ export function priceText(
   const perMin = entry.cout_par_min_usd !== undefined ? `${comma(entry.cout_par_min_usd, 4)} $ / min de parole` : "";
   const first = entry.premier_son_s !== undefined ? `premier son ${comma(entry.premier_son_s, 2)} s` : "";
   const median = entry.attente_mediane_s !== undefined ? `attente médiane ${comma(entry.attente_mediane_s, 2)} s` : "";
-  return [entry.prix ?? "", calc, perMin, first, median].filter(Boolean).join(" · ");
+  // SV4: a short adapted reaction, said live right after the answer
+  const reaction =
+    entry.reaction_premier_son_s !== undefined
+      ? `réaction : premier son ${comma(entry.reaction_premier_son_s, 2)} s` +
+        (entry.reaction_premier_son_max_s !== undefined ? ` (max ${comma(entry.reaction_premier_son_max_s, 2)} s)` : "")
+      : "";
+  return [entry.prix ?? "", calc, perMin, first, median, reaction].filter(Boolean).join(" · ");
 }
 
 /** « mots horodatés », « mots horodatés (estimés) » or « sans horodatage ». */

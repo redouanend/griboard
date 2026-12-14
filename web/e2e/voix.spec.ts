@@ -31,6 +31,8 @@ const samples = [
   { code: "5f5f5f", fichier: "5f5f5f.mp3", serie: "lecon-2", phrase: "reservoir", texte: "On remplit d'eau un réservoir…" },
   { code: "6a6a6a", fichier: "6a6a6a.mp3", serie: "tuteurs-inworld", phrase: "reservoir", texte: "Le robinet verse un demi mètre cube par minute…" },
   { code: "7b7b7b", fichier: "7b7b7b.mp3", serie: "tuteurs-inworld", phrase: "reservoir", texte: "Le robinet verse un demi mètre cube par minute…" },
+  { code: "8c8c8c", fichier: "8c8c8c.wav", serie: "tuteurs-2", phrase: "reservoir", texte: "Le robinet verse… Oh là là… attends, tu es sûr de toi ?" },
+  { code: "9d9d9d", fichier: "9d9d9d.mp3", serie: "tuteurs-2", phrase: "reservoir", texte: "Le robinet verse… Oh là là… attends, tu es sûr de toi ?" },
 ];
 const entry = (voix: string, libelle: string) => ({ voix, libelle, fournisseur: "x", modele: "m", timbre: "grave", duree_s: 1, cout_usd: 0, mots_horodates: 0 });
 const key = {
@@ -41,6 +43,8 @@ const key = {
     "5f5f5f": { ...entry("voxtral-marie", "Mistral Voxtral TTS 3, Marie"), horodatage: "estimé", prix: "13 $ / million de caractères", cout_par_min_usd: 0.0139, premier_son_s: 0.8, attente_mediane_s: 0.7 },
     "6a6a6a": { ...entry("inworld15-mini-etienne", "Inworld TTS-1.5 Mini, Étienne"), mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0153, premier_son_s: 0.83, attente_mediane_s: 0.7 },
     "7b7b7b": { ...entry("inworld2-flash-mercedes", "Inworld TTS-2 Flash, Mercedes"), timbre: "aigue", mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0151, premier_son_s: 0.61, attente_mediane_s: 0.5 },
+    "8c8c8c": { ...entry("gemini-lite-tuteur-sulafat", "Gemini 3.8 Flash-Lite TTS, Sulafat (Warm), ton tuteur"), fournisseur: "gemini", timbre: "aigue", horodatage: "estimé", prix: "0.5 $ / 6 $ par million de tokens (≈ 0.0090 $ / min de parole)", cout_par_min_usd: 0.0091, premier_son_s: 2.4, attente_mediane_s: 2.1, reaction_premier_son_s: 1.3, reaction_premier_son_max_s: 1.9 },
+    "9d9d9d": { ...entry("inworld2-flash-mercedes", "Inworld TTS-2 Flash, Mercedes"), timbre: "aigue", mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0151, premier_son_s: 0.61, attente_mediane_s: 0.5 },
     "3d3d3d": { ...entry("p", "Pocket TTS, Voix P"), fournisseur: "pocket", mots_horodates: 6, horodatage: "estimé", prix: "0 $ (calcul local)", calcul_par_s: 0.31 },
   },
 };
@@ -146,4 +150,31 @@ test("SV3: the series « tuteurs-inworld » is listed, rated like « lecon-2 »,
   await expect(revealed).toHaveCount(2);
   await expect(revealed.filter({ hasText: "TTS-2 Flash, Mercedes" })).toContainText("0,0151 $ / min de parole · premier son 0,61 s");
   await expect(revealed.filter({ hasText: "TTS-1.5 Mini, Étienne" })).toContainText("15 $ / million de caractères");
+});
+
+test("SV4: the series « tuteurs-2 » is listed, rated with a note for the reactions, and shows the Gemini Flash-Lite price after « Révéler »", async ({ page }) => {
+  await page.route("**/api/voix/echantillons?simule=1", (r) => r.fulfill({ json: { echantillons: samples } }));
+  await page.route("**/api/voix/cle?simule=1", (r) => r.fulfill({ json: key }));
+  await page.route("**/api/voix/audio/**", (r) => r.fulfill({ body: wav(1), contentType: "audio/wav" }));
+  await page.goto("/dev/voix?simule=1");
+
+  const series = page.getByLabel("Série");
+  await expect(series.locator("option", { hasText: "tuteurs-2" })).toHaveCount(1);
+  await series.selectOption("tuteurs-2");
+  await expect(page.getByTestId("sample")).toHaveCount(2);
+  await expect(page.getByText("Sulafat")).toHaveCount(0); // blind
+  await expect(page.getByTestId("consigne")).toContainText("globules rouges");
+  for (const [label, v] of [["Naturel", "5"], ["Clarté", "4"], ["Maths bien lues", "4"]]) {
+    await page.getByLabel(`${label} 8c8c8c`).selectOption(v);
+  }
+  await expect(page.getByTestId("progress")).toHaveText("0 / 2 notés"); // the reactions are not rated yet
+  await page.getByLabel("Réactions vivantes 8c8c8c").selectOption("5");
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2 notés");
+
+  await page.getByRole("button", { name: "Révéler" }).click();
+  const revealed = page.getByTestId("revealed");
+  await expect(revealed).toHaveCount(2);
+  await expect(revealed.filter({ hasText: "Flash-Lite TTS, Sulafat" })).toContainText("0,0091 $ / min de parole · premier son 2,40 s");
+  await expect(revealed.filter({ hasText: "Flash-Lite TTS, Sulafat" })).toContainText("réaction : premier son 1,30 s (max 1,90 s)");
+  await expect(page.getByTestId("ranking").locator("thead")).toContainText("Réactions vivantes");
 });

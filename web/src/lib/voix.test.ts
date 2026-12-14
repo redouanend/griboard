@@ -113,3 +113,17 @@ describe("SV3: series « tuteurs-inworld »", () => {
     expect(priceText(key.m1)).toBe("15 $ / million de caractères · 0,0153 $ / min de parole · premier son 0,83 s · attente médiane 0,70 s");
   });
 });
+
+describe("SV4: series « tuteurs-2 »", () => {
+  it("is heard as a lesson, with a fourth note for the reactions", () => {
+    expect(criteriaFor("tuteurs-2").map((c) => c.key)).toEqual(["naturel", "clarte", "maths", "vivant"]);
+    expect(isComplete({ naturel: 4, clarte: 3, maths: 5 }, criteriaFor("tuteurs-2"))).toBe(false);
+    expect(isComplete({ naturel: 4, clarte: 3, maths: 5, vivant: 2 }, criteriaFor("tuteurs-2"))).toBe(true);
+    const notes = parseNotes(JSON.stringify({ g1: { naturel: 4, vivant: 5, autre: 3 } }));
+    expect(notes.g1).toEqual({ naturel: 4, vivant: 5 });
+  });
+  it("shows the first sound of a short reaction after « Révéler »", () => {
+    const lite = { ...entry("gemini-lite-tuteur-puck"), prix: "p", premier_son_s: 2.4, reaction_premier_son_s: 1.25, reaction_premier_son_max_s: 1.8 };
+    expect(priceText(lite)).toBe("p · premier son 2,40 s · réaction : premier son 1,25 s (max 1,80 s)");
+  });
+});
