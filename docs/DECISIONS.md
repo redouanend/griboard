@@ -853,3 +853,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Réglage fin (fine-tuning) : après la bêta.** Il n'existe plus pour Claude ; il faudrait un modèle ouvert, et les leçons réussies de la bêta serviraient de données.
 - **DeepSeek (Flash 0,15/0,60, V4 Pro 0,66/1,98 en heures creuses) : pas maintenant**, on en reparle après le banc Haiku de M2 et l'essai Sonnet sur la scène (données envoyées en Chine, compte et clé à créer par Redouane).
 - Architecture des modèles : **un enchaînement de rôles**, chacun avec son modèle, plutôt qu'un seul modèle pour tout. Le rôle qui manque, **`ROLE_SCENE`** (l'étape qui dessine et anime), sera ajouté **après le banc Haiku de M2**, et seulement si Haiku ne suffit pas.
+- **Trois combinaisons étudiées** (14/12 3 h ; coût par minute active, marges dans le pire cas Essentiel / Plus / Intensif / Pass) :
+  - A, économe : Haiku partout, voix Inworld 1.5 Mini, environ 0,010 $/min, 52 / 44 / 41 / 43 % ;
+  - **B, le visuel d'abord (recommandée)** : Haiku + modèle fort sur la scène (DeepSeek Pro ou Sonnet), voix Inworld 1.5 Max ou Speechify Pro, environ 0,019 à 0,024 $/min, 39 / 23 / 16 / 22 % avec DeepSeek ;
+  - C, haut de gamme : Sonnet sur le plan et la scène, voix Speechify, environ 0,029 $/min, Intensif déficitaire.
+  - Choix remis à plus tard (« on verra »).
+- **Écoute à l'aveugle après M2** : une leçon entière (`reservoir`), Inworld 1.5 Max, Inworld 1.5 Mini et Voxtral TTS (Mistral) face à Speechify Romain, sur `/dev/voix`, pour moins de 1 $. Redouane crée les comptes et les clés Inworld et Mistral. Même règle qu'avant : pas de voix « robot ».
