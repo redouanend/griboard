@@ -75,11 +75,15 @@ def test_cost_at_the_flash_lite_price() -> None:
 
 def test_emotions_of_the_registry() -> None:
     known = emotions()
-    assert {"etonne", "amuse", "encourageant"} <= set(known)
-    assert emotion_style("") == ""
-    assert "étonné" in emotion_style("etonne")
+    assert {"etonne", "malicieux", "amuse", "encourageant", "bluffe", "enthousiaste"} <= set(known)
+    assert emotion_style("", "gemini") == ""
+    assert "étonné" in emotion_style("etonne", "gemini")  # French for Gemini
+    assert "disbelief" in emotion_style("etonne", "inworld")  # English for Inworld
+    for by in known.values():
+        assert by["gemini"] and by["inworld"]
+    assert emotion_style("etonne", "speechify") == ""  # no line: the usual tone
     with pytest.raises(ValueError, match="unknown emotion"):
-        emotion_style("furieux")
+        emotion_style("furieux", "gemini")
 
 
 def test_the_tone_and_the_emotion_reach_the_gemini_request() -> None:
@@ -88,14 +92,16 @@ def test_the_tone_and_the_emotion_reach_the_gemini_request() -> None:
     tts = GeminiTTS("g", transport=transport(lambda r: httpx.Response(200, json=answer), seen))
     spec = VOICES["gemini-lite-tuteur-charon"]
     asyncio.run(limited(tts).synthesize(spec.request("Bonjour.")))
-    asyncio.run(limited(tts).synthesize(spec.request("Oh là là…", emotion=emotion_style("amuse"))))
+    asyncio.run(
+        limited(tts).synthesize(spec.request("Oh là là…", emotion=emotion_style("amuse", "gemini")))
+    )
     plain, moved = body_of(seen[0]), body_of(seen[1])
     assert plain["model"] == moved["model"] == "gemini-3.8-flash-lite-tts"
     assert plain["generation_config"]["speech_config"] == [{"voice": "Charon"}]
     style = plain["input"][0]["content"][0]["annotations"][0]["style"]
     assert style == spec.style  # the default tone of the voice
     styled = moved["input"][0]["content"][0]["annotations"][0]["style"]
-    assert styled.startswith(spec.style) and styled.endswith(emotion_style("amuse"))
+    assert styled.startswith(spec.style) and styled.endswith(emotion_style("amuse", "gemini"))
     # the text stays a verbatim transcript: no instruction in it
     assert moved["input"][0]["content"][0]["text"] == "Oh là là…"
 
@@ -108,27 +114,53 @@ def test_an_emotion_alone_without_a_style() -> None:
     assert "annotations" not in GeminiTTS.body(TTSRequest("x"))["input"][0]["content"][0]
 
 
-def test_other_providers_ignore_the_emotion() -> None:
+def inworld_bodies(name: str) -> tuple[dict, dict]:
     seen: list[httpx.Request] = []
     answer = {"audioContent": B64_MP3, "usage": {"processedCharactersCount": 7}}
     tts = InworldTTS("k", transport=transport(lambda r: httpx.Response(200, json=answer), seen))
-    spec = VOICES["inworld2-flash-mercedes"]
-    asyncio.run(limited(tts).synthesize(spec.request("Presque !")))
-    asyncio.run(limited(tts).synthesize(spec.request("Presque !", emotion=emotion_style("amuse"))))
-    assert body_of(seen[0]) == body_of(seen[1])
+    spec = VOICES[name]
+    mood = emotion_style("bluffe", "inworld")
+    asyncio.run(limited(tts).synthesize(spec.request("Du premier coup ?!")))
+    asyncio.run(limited(tts).synthesize(spec.request("Du premier coup ?!", emotion=mood)))
+    return body_of(seen[0]), body_of(seen[1])
+
+
+@pytest.mark.parametrize("name", ["inworld2-flash-mercedes", "inworld15-mini-mathieu"])
+def test_inworld_flash_and_15_get_no_instruction(name: str) -> None:
+    plain, moved = inworld_bodies(name)
+    assert plain == moved and moved["text"] == "Du premier coup ?!"
+
+
+def test_inworld_tts2_gets_the_instruction_in_brackets() -> None:
+    plain, moved = inworld_bodies("inworld2-mercedes")
+    assert moved["modelId"] == "inworld-tts-2" and plain["text"] == "Du premier coup ?!"
+    assert moved["text"] == f"[{emotion_style('bluffe', 'inworld')}] Du premier coup ?!"
+    assert VOICES["inworld2-mercedes"].per_million_chars == 25.0
+    assert VOICES["inworld2-mathieu"].timbre == "grave"
 
 
 # --- 3. the series « tuteurs-2 » -------------------------------------------------------------
 
 
-def test_the_passage_and_our_own_reactions() -> None:
+def test_the_passage_and_our_adapted_reactions() -> None:
     passage = samples.tutors2_passage()
     assert list(passage)[:6] == list(samples.tutors_passage())
     assert list(passage)[6:] == list(samples.TUTEURS2_REACTIONS)
-    reactions = " ".join(text for text, _ in samples.TUTEURS2_REACTIONS.values()).lower()
+    reacts = samples.TUTEURS2_REACTIONS.values()
+    reactions = " ".join(text for _, text, _ in reacts).lower()
     for copied in ("mon dieu", "tu blagues"):  # not Koro's
         assert copied not in reactions
     assert set(samples.TUTEURS2_EMOTIONS.values()) <= set(emotions())
+    # adapted: each reaction takes up what the student said (a word of the answer)
+    for said, text, _ in reacts:
+        words = {w.strip(".,?!") for w in said.lower().split() if len(w.strip(".,?!")) > 2}
+        assert words & {w.strip(".,?!…") for w in text.lower().split()}, said
+    assert "cœur" in reactions and "moelle" in reactions and "tiers" in reactions
+    assert "bluffé" in reactions  # and one right answer
+    for mocking in ("nul", "idiot", "bête", "n'importe quoi"):
+        assert mocking not in reactions
+    # short: one or two sentences, said live
+    assert all(len(text) < 140 for _, text, _ in reacts)
 
 
 class Recording(FakeTTS):
@@ -153,10 +185,13 @@ def test_the_series_sends_the_emotion_of_each_reaction(tmp_path: Path) -> None:
         run.lesson("reservoir", phrases, samples.TUTEURS2_SERIES, samples.TUTEURS2_EMOTIONS)
     )
     calls = fakes["gemini"].calls
-    assert len(calls) == 8
+    assert len(calls) == 10
     assert all(c.emotion == "" for c in calls[:6])
-    assert calls[6].emotion == emotion_style("etonne")
-    assert calls[7].emotion == emotion_style("encourageant")
+    assert calls[6].emotion == emotion_style("etonne", "gemini")
+    assert calls[9].emotion == emotion_style("bluffe", "gemini")
+    # Inworld gets its own (English) instruction; its Flash adapter leaves it out of the text
+    inworld = fakes["inworld"].calls
+    assert inworld[6].emotion == emotion_style("etonne", "inworld")
     assert len(run.key) == 2 and {e["serie"] for e in run.key.values()} == {"tuteurs-2"}
 
 
@@ -173,8 +208,11 @@ def test_cli_ecoute_tuteurs_2_simulated(tmp_path: Path, capsys) -> None:
     lite = next(e for e in key.values() if e["voix"] == "gemini-lite-tuteur-charon")
     assert lite["horodatage"] == "estimé" and "6 $" in lite["prix"]
     assert {"premier_son_s", "attente_mediane_s", "cout_par_min_usd"} <= set(lite)
+    # SV4: the first sound of a short reaction, said live
+    assert {"reaction_premier_son_s", "reaction_premier_son_max_s"} <= set(lite)
     couts = (out / "couts.md").read_text("utf-8")
     assert "série tuteurs-2" in couts and "Premier son" in couts
+    assert "Réactions adaptées" in couts and "Premier son médian" in couts
 
 
 def test_first_sound_is_the_first_sentence_not_a_reaction() -> None:
@@ -183,8 +221,12 @@ def test_first_sound_is_the_first_sentence_not_a_reaction() -> None:
         r.total_s, r.duration_s, r.cost_usd = total, 3.0, 0.001
         return r
 
-    t = samples.lesson_timings([rec("reservoir-03", 2.5), rec("reaction-1", 0.9)])
+    t = samples.lesson_timings(
+        [rec("reservoir-03", 2.5), rec("reaction-1", 0.9), rec("reaction-2", 1.5)]
+    )
     assert t["premier_son_s"] == 2.5
+    assert (t["reaction_premier_son_s"], t["reaction_premier_son_max_s"]) == (1.2, 1.5)
+    assert "reaction_premier_son_s" not in samples.lesson_timings([rec("reservoir-03", 2.5)])
 
 
 @pytest.fixture
@@ -210,5 +252,5 @@ def test_the_series_is_listed_by_the_api(tmp_path: Path, monkeypatch, client) ->
     cli_main(["voix", "ecoute", "--serie", "tuteurs-2", "--simule", "--sortie", str(out)])
     monkeypatch.setattr(voix_routes, "samples_dir", lambda simulated: out)
     listing = client.get("/voix/echantillons?simule=1").json()["echantillons"]
-    assert {s["serie"] for s in listing} == {"tuteurs-2"} and len(listing) == 7
+    assert {s["serie"] for s in listing} == {"tuteurs-2"} and len(listing) == 9
     assert all("voix" not in s for s in listing)  # blind

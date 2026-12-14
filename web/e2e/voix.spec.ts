@@ -43,7 +43,7 @@ const key = {
     "5f5f5f": { ...entry("voxtral-marie", "Mistral Voxtral TTS 3, Marie"), horodatage: "estimé", prix: "13 $ / million de caractères", cout_par_min_usd: 0.0139, premier_son_s: 0.8, attente_mediane_s: 0.7 },
     "6a6a6a": { ...entry("inworld15-mini-etienne", "Inworld TTS-1.5 Mini, Étienne"), mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0153, premier_son_s: 0.83, attente_mediane_s: 0.7 },
     "7b7b7b": { ...entry("inworld2-flash-mercedes", "Inworld TTS-2 Flash, Mercedes"), timbre: "aigue", mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0151, premier_son_s: 0.61, attente_mediane_s: 0.5 },
-    "8c8c8c": { ...entry("gemini-lite-tuteur-sulafat", "Gemini 3.8 Flash-Lite TTS, Sulafat (Warm), ton tuteur"), fournisseur: "gemini", timbre: "aigue", horodatage: "estimé", prix: "0.5 $ / 6 $ par million de tokens (≈ 0.0090 $ / min de parole)", cout_par_min_usd: 0.0091, premier_son_s: 2.4, attente_mediane_s: 2.1 },
+    "8c8c8c": { ...entry("gemini-lite-tuteur-sulafat", "Gemini 3.8 Flash-Lite TTS, Sulafat (Warm), ton tuteur"), fournisseur: "gemini", timbre: "aigue", horodatage: "estimé", prix: "0.5 $ / 6 $ par million de tokens (≈ 0.0090 $ / min de parole)", cout_par_min_usd: 0.0091, premier_son_s: 2.4, attente_mediane_s: 2.1, reaction_premier_son_s: 1.3, reaction_premier_son_max_s: 1.9 },
     "9d9d9d": { ...entry("inworld2-flash-mercedes", "Inworld TTS-2 Flash, Mercedes"), timbre: "aigue", mots_horodates: 150, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.0151, premier_son_s: 0.61, attente_mediane_s: 0.5 },
     "3d3d3d": { ...entry("p", "Pocket TTS, Voix P"), fournisseur: "pocket", mots_horodates: 6, horodatage: "estimé", prix: "0 $ (calcul local)", calcul_par_s: 0.31 },
   },
@@ -163,7 +163,7 @@ test("SV4: the series « tuteurs-2 » is listed, rated with a note for the react
   await series.selectOption("tuteurs-2");
   await expect(page.getByTestId("sample")).toHaveCount(2);
   await expect(page.getByText("Sulafat")).toHaveCount(0); // blind
-  await expect(page.getByTestId("consigne")).toContainText("deux réactions");
+  await expect(page.getByTestId("consigne")).toContainText("globules rouges");
   for (const [label, v] of [["Naturel", "5"], ["Clarté", "4"], ["Maths bien lues", "4"]]) {
     await page.getByLabel(`${label} 8c8c8c`).selectOption(v);
   }
@@ -175,5 +175,6 @@ test("SV4: the series « tuteurs-2 » is listed, rated with a note for the react
   const revealed = page.getByTestId("revealed");
   await expect(revealed).toHaveCount(2);
   await expect(revealed.filter({ hasText: "Flash-Lite TTS, Sulafat" })).toContainText("0,0091 $ / min de parole · premier son 2,40 s");
+  await expect(revealed.filter({ hasText: "Flash-Lite TTS, Sulafat" })).toContainText("réaction : premier son 1,30 s (max 1,90 s)");
   await expect(page.getByTestId("ranking").locator("thead")).toContainText("Réactions vivantes");
 });

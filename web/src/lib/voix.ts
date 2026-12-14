@@ -61,6 +61,8 @@ export interface KeyEntry {
   premier_son_s?: number; // SV2: wait before the first sound (call of the 1st sentence)
   attente_mediane_s?: number; // SV2: median wait of a sentence
   cout_par_min_usd?: number; // SV2: real cost per minute of speech
+  reaction_premier_son_s?: number; // SV4: first sound of a short adapted reaction (median)
+  reaction_premier_son_max_s?: number; // SV4: the longest of the reactions
 }
 
 const comma = (v: number, digits: number) => v.toFixed(digits).replace(".", ",");
@@ -78,7 +80,10 @@ export function lessonCostText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd">)
 /** SV1: the price of a sample after « Révéler »: per lesson (Gribou), or the price and the
  * compute time per second of audio (local voices, « libres »). */
 export function priceText(
-  entry: Pick<KeyEntry, "prix" | "cout_lecon_usd" | "calcul_par_s" | "cout_par_min_usd" | "premier_son_s" | "attente_mediane_s">,
+  entry: Pick<
+    KeyEntry,
+    "prix" | "cout_lecon_usd" | "calcul_par_s" | "cout_par_min_usd" | "premier_son_s" | "attente_mediane_s" | "reaction_premier_son_s" | "reaction_premier_son_max_s"
+  >,
 ): string {
   if (entry.cout_lecon_usd !== undefined) return lessonCostText(entry);
   const calc = entry.calcul_par_s !== undefined ? `${comma(entry.calcul_par_s, 2)} s de calcul par s de son` : "";
@@ -86,7 +91,13 @@ export function priceText(
   const perMin = entry.cout_par_min_usd !== undefined ? `${comma(entry.cout_par_min_usd, 4)} $ / min de parole` : "";
   const first = entry.premier_son_s !== undefined ? `premier son ${comma(entry.premier_son_s, 2)} s` : "";
   const median = entry.attente_mediane_s !== undefined ? `attente médiane ${comma(entry.attente_mediane_s, 2)} s` : "";
-  return [entry.prix ?? "", calc, perMin, first, median].filter(Boolean).join(" · ");
+  // SV4: a short adapted reaction, said live right after the answer
+  const reaction =
+    entry.reaction_premier_son_s !== undefined
+      ? `réaction : premier son ${comma(entry.reaction_premier_son_s, 2)} s` +
+        (entry.reaction_premier_son_max_s !== undefined ? ` (max ${comma(entry.reaction_premier_son_max_s, 2)} s)` : "")
+      : "";
+  return [entry.prix ?? "", calc, perMin, first, median, reaction].filter(Boolean).join(" · ");
 }
 
 /** « mots horodatés », « mots horodatés (estimés) » or « sans horodatage ». */

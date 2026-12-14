@@ -34,9 +34,10 @@
   SV3: `voix ecoute --serie tuteurs-inworld [--budget 0.40]`: a short passage of `reservoir`
   (6 sentences with formulas and numbers) by 4 men and 4 women of Inworld, each on TTS-1.5 Mini
   and on TTS-2 Flash (16 samples, ≈ 0.21 $), series « tuteurs-inworld » of /dev/voix.
-  SV4: `voix ecoute --serie tuteurs-2 [--budget 0.30]`: the same passage and two reactions to a
-  mistake said with an emotion, by Gemini 3.8 Flash-Lite TTS with a tutor's tone (Charon, Puck,
-  Zephyr, Sulafat), Gemini Flash Charon and two Inworld voices (7 samples, ≈ 0.10 $).
+  SV4: `voix ecoute --serie tuteurs-2 [--budget 0.30]`: the same passage and six reactions (to
+  a mistake, to a right answer) said with an emotion, by Gemini 3.8 Flash-Lite TTS with a
+  tutor's tone (Charon, Puck, Zephyr, Sulafat), Gemini Flash Charon, two Inworld voices on
+  TTS-2 Flash / 1.5 Mini (no instruction) and on TTS-2 (instruction) (9 samples, ≈ 0.20 $).
 - `voix relances … [--jeu inworld] [--estimer]` (SV3): `--jeu` says the phrases with the
   tutors' voices of a set (`voix_inworld` of config/tuteurs.toml) before switching to it;
   `--estimer` prints the phrases to say and their cost, without any call.

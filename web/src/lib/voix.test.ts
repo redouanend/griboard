@@ -122,4 +122,8 @@ describe("SV4: series « tuteurs-2 »", () => {
     const notes = parseNotes(JSON.stringify({ g1: { naturel: 4, vivant: 5, autre: 3 } }));
     expect(notes.g1).toEqual({ naturel: 4, vivant: 5 });
   });
+  it("shows the first sound of a short reaction after « Révéler »", () => {
+    const lite = { ...entry("gemini-lite-tuteur-puck"), prix: "p", premier_son_s: 2.4, reaction_premier_son_s: 1.25, reaction_premier_son_max_s: 1.8 };
+    expect(priceText(lite)).toBe("p · premier son 2,40 s · réaction : premier son 1,25 s (max 1,80 s)");
+  });
 });

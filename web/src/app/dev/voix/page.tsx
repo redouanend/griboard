@@ -89,7 +89,7 @@ export default function Voix() {
       <h1>Voix : écoute à l&apos;aveugle (dev){simulated ? " — simulé" : ""}</h1>
       {series === TUTEURS2_SERIES ? (
         <p style={{ color: "#555" }} data-testid="consigne">
-          Les voix des tuteurs avec une consigne de ton : le même court extrait de leçon, puis deux réactions à une erreur, jouées avec une émotion (étonné, encourageant) quand la voix le permet. Note chaque échantillon de 1 à 5 : <b>naturel</b>, <b>clarté</b>, <b>maths bien lues</b>, <b>réactions vivantes</b> (les deux dernières phrases). La voix, le modèle, le prix, le coût par minute de parole et l&apos;attente avant le premier son s&apos;affichent après « Révéler ». Les notes restent dans ce navigateur.
+          Les voix des tuteurs avec une consigne de ton : le même court extrait de leçon, puis quatre réactions adaptées à la réponse de l&apos;élève, jouées avec une émotion quand la voix le permet. L&apos;élève a dit, dans l&apos;ordre : « Le cœur fabrique les globules rouges. », « dh sur dt égale un sur h au carré. », « Le volume du cône, c&apos;est pi r carré h. », puis la bonne réponse « zéro virgule cinq sur pi ». Note chaque échantillon de 1 à 5 : <b>naturel</b>, <b>clarté</b>, <b>maths bien lues</b>, <b>réactions vivantes</b> (drôles, jouées, jamais moqueuses). Après « Révéler » : aussi le premier son d&apos;une réaction (dite en direct après la réponse). La voix, le modèle, le prix, le coût par minute de parole et l&apos;attente avant le premier son s&apos;affichent après « Révéler ». Les notes restent dans ce navigateur.
         </p>
       ) : series === TUTEURS_INWORLD_SERIES ? (
         <p style={{ color: "#555" }} data-testid="consigne">

@@ -163,13 +163,35 @@ style = "Tutrice chaleureuse et vivante qui explique clairement au tableau à un
 date_prix = "2026-12-14"
 source = "https://cloud.google.com/text-to-speech/pricing"
 
-# SV4: the emotion of one sentence, added to the voice's style (Gemini only; the other
-# providers ignore it). Short name -> instruction in words. The text stays a verbatim
-# transcript (no stage direction in it), as the Gemini docs ask.
-[emotions]
-etonne = "Pour cette phrase : sincèrement étonné, un peu incrédule, avec une pointe d'humour, comme si l'élève venait de dire quelque chose de surprenant."
-amuse = "Pour cette phrase : amusé et complice, un sourire dans la voix, jamais moqueur."
-encourageant = "Pour cette phrase : encourageant et bienveillant, presque admiratif de l'effort, puis attentif pour faire regarder le détail."
+# SV4: the emotion of one sentence, short name -> instruction per provider (the text itself
+# stays a verbatim transcript). `gemini`: in French, added to the voice's style
+# (speech_metadata.style). `inworld`: in English (Inworld's rule), put in square brackets
+# before the text, only for the models that take it (`inworld-tts-2`; TTS-2 Flash and 1.5
+# ignore instruction tags, docs.inworld.ai/tts/capabilities/steering, read on 14/12/2026).
+# A provider without a line says the sentence in its usual tone.
+[emotions.etonne]
+gemini = "Pour cette phrase : sincèrement étonné, un peu incrédule, très joué, avec une pointe d'humour, comme si l'élève venait de dire quelque chose de surprenant."
+inworld = "say with playful, theatrical disbelief, slowing down, a warm smile in the voice"
+
+[emotions.malicieux]
+gemini = "Pour cette phrase : malicieux et complice, un petit rire au début, taquin mais jamais moqueur."
+inworld = "say mischievously with a short laugh at the start, teasing but kind and warm"
+
+[emotions.amuse]
+gemini = "Pour cette phrase : amusé et complice, un sourire dans la voix, jamais moqueur."
+inworld = "say with an amused smile in the voice, friendly and light"
+
+[emotions.encourageant]
+gemini = "Pour cette phrase : encourageant et bienveillant, presque admiratif de l'effort, puis attentif pour faire regarder le détail."
+inworld = "say warmly and encouragingly, then slow down and lower the voice to point at a detail"
+
+[emotions.bluffe]
+gemini = "Pour cette phrase : bluffé, émerveillé, très enthousiaste, comme un fan qui n'en revient pas."
+inworld = "say with amazed, over-the-top enthusiasm, a high pitch and fast pace, genuinely impressed"
+
+[emotions.enthousiaste]
+gemini = "Pour cette phrase : joyeux et enthousiaste, énergique, fier de l'élève."
+inworld = "say joyfully with energy and pride, a bright tone and lively pace"
 
 # --- Google Cloud Text-to-Speech (GOOGLE_TTS_API_KEY) ---
 # Prices from memory, page not readable in S11 (à vérifier): WaveNet 4 $ / M characters
@@ -685,6 +707,32 @@ voix = "Mercedes"
 libelle = "Inworld TTS-2 Flash, Mercedes"
 timbre = "aigue"
 par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# SV4: Inworld TTS-2 (not Flash) takes a delivery instruction in square brackets (steering,
+# docs.inworld.ai/tts/capabilities/steering, 14/12/2026): the two provisional voices of SV3 on
+# it, to compare the reactions of « tuteurs-2 » played with an emotion. 25 $ / M characters
+# (inworld.ai/pricing, read in SV3 on 14/12/2026).
+[voix.inworld2-mercedes]
+fournisseur = "inworld"
+modele = "inworld-tts-2"
+voix = "Mercedes"
+libelle = "Inworld TTS-2, Mercedes"
+timbre = "aigue"
+par_million_caracteres = 25.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+[voix.inworld2-mathieu]
+fournisseur = "inworld"
+modele = "inworld-tts-2"
+voix = "Mathieu"
+libelle = "Inworld TTS-2, Mathieu"
+timbre = "grave"
+par_million_caracteres = 25.0
 horodatage = true
 date_prix = "2026-12-14"
 source = "https://inworld.ai/pricing"
