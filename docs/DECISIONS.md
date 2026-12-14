@@ -875,3 +875,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
     - **notions reprises au bon niveau** : une notion utilisée (dérivée composée, volume du cône, dérivée de h³) est rappelée ou expliquée au niveau de l'élève, pour qu'il comprenne même s'il ne l'a pas comprise en cours.
   - À relire de la même façon : voiture, dérivée, ressort, RAG.
 - **Choix de 3 h 50** (Redouane) : 4 sessions en parallèle cette nuit : **M3** (courbe liée **exigée** quand une variable est un temps, animation qui suit `t`, formule qui divise par zéro, échec de la dérivée), **Q8** (écrit et oral : **refus, une réécriture** ; numérotation), **Q9** (niveau toujours donné, **rappels courts** des notions, intuition, « À retenir »), **Q10** (tournures variées, erreurs crédibles). Banc Haiku demain.
+- **Nuit du 14/12 : M3, Q8, Q9 et Q10 fusionnées** (62696a0e, CI verte, 3 146 tests). Questions à poser à Redouane après le banc Haiku :
+  - **Q9** : quand le niveau est inconnu, garder `lycee` par défaut ? Contrôler aussi l'intuition et les rappels, ou seulement les demander dans le prompt comme aujourd'hui ?
+  - **Q8** : 0,6 % de faux refus sur l'écrit et l'oral, accepté ou à resserrer ? Les résultats dits sans nombre ne sont pas encore vérifiés.
+  - **Q10** : réglage des seuils (3 mots d'ouverture, au plus 2 répétitions) ; faire varier aussi « Étape suivante : … » (côté API et côté site).
+  - **M3** : la mesure « courbe liée » du banc (M1) ne compte pas comme le contrôle M3 (la voiture a sa courbe pour M3, 0 pour M1) ; risque de faux refus de `time_double`.
