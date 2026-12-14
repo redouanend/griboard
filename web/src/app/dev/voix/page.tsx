@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LECON2_SERIES,
   TUTEURS_INWORLD_SERIES,
+  TUTEURS2_SERIES,
   criteriaFor,
   exportJson,
   isComplete,
@@ -86,7 +87,11 @@ export default function Voix() {
   return (
     <main style={{ padding: 16, fontFamily: "system-ui", maxWidth: 1100, margin: "0 auto" }}>
       <h1>Voix : écoute à l&apos;aveugle (dev){simulated ? " — simulé" : ""}</h1>
-      {series === TUTEURS_INWORLD_SERIES ? (
+      {series === TUTEURS2_SERIES ? (
+        <p style={{ color: "#555" }} data-testid="consigne">
+          Les voix des tuteurs avec une consigne de ton : le même court extrait de leçon, puis deux réactions à une erreur, jouées avec une émotion (étonné, encourageant) quand la voix le permet. Note chaque échantillon de 1 à 5 : <b>naturel</b>, <b>clarté</b>, <b>maths bien lues</b>, <b>réactions vivantes</b> (les deux dernières phrases). La voix, le modèle, le prix, le coût par minute de parole et l&apos;attente avant le premier son s&apos;affichent après « Révéler ». Les notes restent dans ce navigateur.
+        </p>
+      ) : series === TUTEURS_INWORLD_SERIES ? (
         <p style={{ color: "#555" }} data-testid="consigne">
           Les voix des tuteurs sur Inworld : un court extrait de leçon, le même pour chaque voix (4 hommes, 4 femmes, chacune en deux modèles). Note chaque échantillon de 1 à 5 : <b>naturel</b>, <b>clarté</b>, <b>maths bien lues</b> (nombres, unités, formules dites). La voix, le modèle, le prix, le coût par minute de parole et l&apos;attente avant le premier son s&apos;affichent après « Révéler ». Les notes restent dans ce navigateur.
         </p>

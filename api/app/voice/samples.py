@@ -23,6 +23,7 @@ from app.providers.voices import (
     LESSON_COST_USD,
     VoiceSpec,
     cost,
+    emotion_style,
     estimate,
     lesson_cost,
     price_text,
@@ -160,8 +161,33 @@ TUTEURS_INWORLD_VOICES = tuple(
     for model in ("inworld15-mini", "inworld2-flash")
 )
 TUTEURS_INWORLD_BUDGET_USD = 0.40
+# SV4: series « tuteurs-2 » (`cli voix ecoute --serie tuteurs-2`): the same 6 sentences, then
+# two reactions to a mistake said with an emotion (`[emotions]` of config/voix.toml: Gemini
+# only, the other voices say them in their usual tone), one file per voice. Gemini 3.8
+# Flash-Lite TTS with a tutor's tone (2 men, 2 women), against Gemini Flash Charon (5/5 on
+# 02/12, ≈ 5 s per sentence) and the two provisional Inworld picks of SV3. Notes: naturel,
+# clarté, maths bien lues, vivant (the reactions). ≈ 0.10 $, cap 0.30 $.
+TUTEURS2_SERIES = "tuteurs-2"
+# Our own reactions (not copied from anyone): phrase key -> (text, emotion)
+TUTEURS2_REACTIONS = {
+    "reaction-1": ("Oh là là… attends, tu es sûr de toi ? Relis ton calcul avec moi.", "etonne"),
+    "reaction-2": (
+        "Presque ! Mais regarde bien ce signe : il change tout dans la suite.",
+        "encourageant",
+    ),
+}
+TUTEURS2_VOICES = (
+    "gemini-lite-tuteur-charon",
+    "gemini-lite-tuteur-puck",
+    "gemini-lite-tuteur-zephyr",
+    "gemini-lite-tuteur-sulafat",
+    "gemini-flash-charon",
+    "inworld2-flash-mercedes",
+    "inworld15-mini-mathieu",
+)
+TUTEURS2_BUDGET_USD = 0.30
 # The series heard as a lesson (same notes, same costs and waits after « Révéler »)
-LESSON_SERIES = (LECON2_SERIES, TUTEURS_INWORLD_SERIES)
+LESSON_SERIES = (LECON2_SERIES, TUTEURS_INWORLD_SERIES, TUTEURS2_SERIES)
 
 
 class BudgetReached(Exception):
@@ -205,6 +231,16 @@ def tutors_passage(examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
     return {key: said[key] for key in TUTEURS_INWORLD_PHRASES}
 
 
+def tutors2_passage(examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
+    """SV4: the text of the series « tuteurs-2 »: the passage of « tuteurs-inworld », then the
+    two reactions (their emotion: `TUTEURS2_EMOTIONS`)."""
+    reactions = {key: text for key, (text, _emotion) in TUTEURS2_REACTIONS.items()}
+    return {**tutors_passage(examples_dir), **reactions}
+
+
+TUTEURS2_EMOTIONS = {key: emotion for key, (_text, emotion) in TUTEURS2_REACTIONS.items()}
+
+
 def _median(values: list[float]) -> float:
     ordered = sorted(values)
     if not ordered:
@@ -219,7 +255,9 @@ def lesson_timings(calls: list[TtsCallRecord]) -> dict[str, float]:
     minute of speech, from the calls of one voice in one lesson series."""
     if not calls:
         return {}
-    first = min(calls, key=lambda r: r.phrase)
+    # SV4: the reactions of « tuteurs-2 » come after the passage (their keys sort before it)
+    passage = [r for r in calls if r.phrase not in TUTEURS2_REACTIONS] or calls
+    first = min(passage, key=lambda r: r.phrase)
     audio_s = sum(r.duration_s for r in calls)
     spent = sum(r.cost_usd for r in calls)
     return {
@@ -339,7 +377,7 @@ class SampleRun:
     # --- calls -----------------------------------------------------------------------
 
     async def _call(
-        self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str
+        self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str, emotion: str = ""
     ) -> TTSResult | None:
         guess = estimate(spec, text)
         if self.spent_now + guess > self.budget_usd:
@@ -352,7 +390,9 @@ class SampleRun:
         )
         start = time.monotonic()
         try:
-            result = await self.tts_for(spec.provider).synthesize(spec.request(text))
+            # SV4: the emotion of this sentence, in words (Gemini takes it, the others not)
+            request = spec.request(text, emotion=emotion_style(emotion))
+            result = await self.tts_for(spec.provider).synthesize(request)
         except ProviderError as err:
             record.outcome, record.error = "erreur", f"{type(err).__name__}: {err}"[:300]
             record.total_s = time.monotonic() - start
@@ -494,8 +534,17 @@ class SampleRun:
                     self._save()
                     self.log(f"  {spec.name} / {name} / {label} : {entry['duree_s']:.1f} s")
 
-    async def lesson(self, name: str, phrases: dict[str, str], series: str = "") -> None:
+    async def lesson(
+        self,
+        name: str,
+        phrases: dict[str, str],
+        series: str = "",
+        emotions: dict[str, str] | None = None,
+    ) -> None:
+        """One file per voice: `phrases` said one call each, joined. SV4: `emotions` gives the
+        emotion of some sentences (phrase key -> short name of `[emotions]`)."""
         series = series or f"lecon-{name}"
+        emotions = emotions or {}
         full_text = " ".join(phrases.values())
         for spec in self.voices:
             if self._find(series, spec.name, name):
@@ -524,7 +573,7 @@ class SampleRun:
                     offset += (rec.duration_s if rec else 0.0) + (0.4 if ext == "wav" else 0)
                     parts.append(data)
                     continue
-                result = await self._call(spec, series, "", phrase, text)
+                result = await self._call(spec, series, "", phrase, text, emotions.get(phrase, ""))
                 if result is None:
                     break
                 ext = _extension(result.mime_type)
@@ -613,11 +662,12 @@ def _series_wait(run: SampleRun, series: str) -> list[str]:
     if not rows:
         return []
     specs = {v.name: v for v in run.voices}
-    title = (
-        "Écoute d'une leçon entière"
-        if series == LECON2_SERIES
-        else "Voix des tuteurs sur Inworld, extrait de la leçon"
-    )
+    title = {
+        LECON2_SERIES: "Écoute d'une leçon entière",
+        TUTEURS_INWORLD_SERIES: "Voix des tuteurs sur Inworld, extrait de la leçon",
+        TUTEURS2_SERIES: "Voix des tuteurs, Gemini Flash-Lite avec consigne de ton, extrait "
+        "et deux réactions",
+    }.get(series, series)
     lines = [
         f"## {title} (série {series})",
         "",

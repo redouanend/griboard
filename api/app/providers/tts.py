@@ -83,6 +83,9 @@ class TTSRequest:
     style: str = ""  # delivery instruction, for the providers that take one (Gemini)
     pitch: str = ""  # S12b: SSML pitch (« +30% »), for the providers that take it (Speechify)
     rate: str = ""  # S13u: SSML speaking rate (« +15% »), Speechify only
+    # SV4: an emotion for this sentence only (« étonné », « amusé »…), said in words; added to
+    # `style` by the providers that take a delivery instruction (Gemini), ignored by the others
+    emotion: str = ""
 
 
 @dataclass(frozen=True)

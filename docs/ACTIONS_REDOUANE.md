@@ -1010,3 +1010,13 @@ _Inworld n'a que **4 voix françaises** (Alain, Étienne, Mathieu : hommes ; Hé
   `VOIX_FOURNISSEURS_COUPES=speechify` (Speechify hors de la chaîne tant qu'il n'a pas de crédit)
   Variante sans toucher `VOIX_TUTEURS` : `VOIX_SECOURS=inworld,pocket-estelle` et `VOIX_FOURNISSEURS_COUPES=speechify` font déjà parler la voix Inworld de chaque tuteur (Speechify sauté), Pocket ensuite.
 - [ ] Après quelques leçons : `/admin` et `/cout` comptent les phrases Inworld à 15 $ le million de caractères (journal `tts_calls`, voix et modèle). Comparer avec le tableau de bord Inworld.
+
+## Après SV4 — Gemini Flash-Lite TTS avec consigne de ton, série « tuteurs-2 » (≈ 0,11 $, plafond 0,30 $)
+
+_Clé : **`GEMINI_API_KEY`** (déjà dans `.env`, la même que Gribou en direct). Modèle `gemini-3.8-flash-lite-tts` (préversion) : 0,50 $ / M jetons de texte et **6 $ / M jetons audio jusqu'au 31/12/2026**, puis **1 $ et 12 $ à partir du 01/01/2027** (≈ 0,009 $ puis 0,018 $ par minute de parole). 4 voix avec un ton de tuteur « chaleureux et vivant » : Charon et Puck (hommes), Zephyr et Sulafat (femmes). Face à elles : Gemini Flash Charon (5/5 le 02/12) et les deux voix Inworld provisoires de SV3 (Mercedes TTS-2 Flash, Mathieu 1.5 Mini). Chaque échantillon : les 6 phrases de « tuteurs-inworld », puis deux réactions à une erreur (« Oh là là… attends, tu es sûr de toi ? … » jouée **étonnée**, « Presque ! Mais regarde bien ce signe… » jouée **encourageante** ; l'émotion ne sert qu'aux voix Gemini, les autres les disent avec leur ton habituel)._
+
+- [ ] **1. L'écoute** (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli voix ecoute --serie tuteurs-2`
+  Coût estimé affiché avant (≈ 0,11 $ pour 7 voix), arrêt avant **0,30 $**, reprise sans rien refaire si on relance. À faire **avant le 31/12** pour payer le prix de 2026.
+- [ ] **2. Les notes** : `http://localhost:3000/dev/voix`, série **« tuteurs-2 »**, notes **naturel / clarté / maths bien lues / réactions vivantes**, « Révéler » (voix, modèle, prix, $ / min, **premier son** et **attente médiane** d'une phrase : à comparer, Gemini attendait ≈ 5 s par phrase le 02/12), « Exporter les notes (JSON) ».
+- [ ] **3. Dire à Claude** les notes et les attentes mesurées (`docs/recette/voix/couts.md`, section « série tuteurs-2 ») : si Flash-Lite gagne et que son attente est acceptable, une session branchera l'émotion dans les leçons (aujourd'hui seulement dans l'écoute).

@@ -55,10 +55,14 @@ class VoiceSpec:
     price_date: str = ""
     source: str = ""
 
-    def request(self, text: str, language: str = "fr-FR") -> TTSRequest:
+    def request(self, text: str, language: str = "fr-FR", emotion: str = "") -> TTSRequest:
+        """SV4: `emotion` is the instruction of one sentence (`emotion_style`), in words; only
+        the providers that take a delivery instruction (Gemini) use it."""
         # Google takes the voice name only (the model is in it)
         model = None if self.provider == "google" else self.model
-        return TTSRequest(text, language, self.voice, model, self.style, self.pitch, self.rate)
+        return TTSRequest(
+            text, language, self.voice, model, self.style, self.pitch, self.rate, emotion
+        )
 
     @property
     def local(self) -> bool:
@@ -207,6 +211,32 @@ def backup_voices(
         if provider_available(spec.provider):
             chain.append(spec)
     return chain
+
+
+@lru_cache
+def _emotions(path: str) -> dict[str, str]:
+    with Path(path).open("rb") as f:
+        raw = tomllib.load(f).get("emotions", {})
+    return {str(k): str(v).strip() for k, v in raw.items() if str(v).strip()}
+
+
+def emotions(settings: Settings | None = None) -> dict[str, str]:
+    """SV4: the emotions a sentence can ask for (`[emotions]` of config/voix.toml): short name
+    (« etonne », « amuse », « encourageant ») -> instruction in words, added to the voice's
+    style for that sentence by the providers that take one (Gemini)."""
+    settings = settings or get_settings()
+    return _emotions(settings.voices_file or str(DEFAULT_FILE))
+
+
+def emotion_style(name: str, settings: Settings | None = None) -> str:
+    """SV4: the instruction of an emotion by its short name; "" for none. An unknown name is a
+    mistake of the caller (ValueError), never sent as is."""
+    if not name:
+        return ""
+    known = emotions(settings)
+    if name not in known:
+        raise ValueError(f"unknown emotion {name!r} (config/voix.toml [emotions]: {sorted(known)})")
+    return known[name]
 
 
 def get_voices(settings: Settings | None = None) -> dict[str, VoiceSpec]:

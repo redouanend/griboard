@@ -7,6 +7,12 @@ base64 in `steps[].content[].data` (step `model_output`, content `audio`); raw P
 (`audio/l16`) is wrapped in a WAV header. The language is detected from the text; the tone
 can be given as `speech_metadata.style`. No word timings.
 
+SV4: the voice's default style (config/voix.toml `style`) and the emotion of one sentence
+(`TTSRequest.emotion`, from `[emotions]` of the same file) go together in that one `style`
+(the text itself is a verbatim transcript: no stage direction in it). Same request for Gemini
+3.8 Flash-Lite TTS (`gemini-3.8-flash-lite-tts`: same schema, model changed only; docs read on
+14/12/2026); the docs give no word timings for either.
+
 Billing: input text tokens + output audio tokens (25 per second of audio). When the answer
 does not count them, the registry computes them from the text and the audio duration.
 """
@@ -109,10 +115,16 @@ class GeminiTTS:
         return {"x-goog-api-key": self.api_key}
 
     @staticmethod
-    def body(request: TTSRequest) -> dict[str, Any]:
+    def style(request: TTSRequest) -> str:
+        """SV4: the delivery instruction: the voice's style, then this sentence's emotion."""
+        return " ".join(part.strip() for part in (request.style, request.emotion) if part.strip())
+
+    @classmethod
+    def body(cls, request: TTSRequest) -> dict[str, Any]:
         content: dict[str, Any] = {"type": "text", "text": request.text}
-        if request.style:
-            content["annotations"] = [{"type": "speech_metadata", "style": request.style}]
+        style = cls.style(request)
+        if style:
+            content["annotations"] = [{"type": "speech_metadata", "style": style}]
         return {
             "model": request.model or DEFAULT_MODEL,
             "input": [{"type": "user_input", "content": [content]}],

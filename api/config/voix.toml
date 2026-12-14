@@ -88,6 +88,89 @@ style = "Professeure bienveillante qui explique au tableau à un élève : ton c
 date_prix = "2026-12-02"
 source = "https://ai.google.dev/gemini-api/docs/pricing"
 
+# --- SV4: Gemini 3.8 Flash-Lite TTS with a tutor's tone (series « tuteurs-2 ») ---
+# Docs read on 14/12/2026: model `gemini-3.8-flash-lite-tts` (Preview, same request as Flash
+# TTS, « high throughput, low latency, cost efficiency »; French among its 101 languages), no
+# word timings in the docs (horodatage = false: the player estimates them, as for Flash).
+# Price (cloud.google.com/text-to-speech/pricing): 0.50 $ / M text tokens and 6 $ / M audio
+# tokens until 31/12/2026, then 1 $ and 12 $ from 01/01/2027 (25 audio tokens per second:
+# 0.009 $ per minute of speech in 2026, 0.018 $ in 2027). Genders from the Cloud TTS voice
+# table: Charon (Informative) and Puck (Upbeat) are men, Zephyr (Bright) and Sulafat (Warm)
+# women. `style` is the default tone of the voice; a sentence may add an emotion
+# (`[emotions]` below). mots_par_s: Charon and Zephyr as measured on Flash-Lite (02/12),
+# Puck and Sulafat not measured (2.3, like Charon).
+[voix.gemini-lite-tuteur-charon]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Charon"
+libelle = "Gemini 3.8 Flash-Lite TTS, Charon (Informative), ton tuteur"
+timbre = "grave"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens à partir du 01/01/2027"
+horodatage = false
+mots_par_s = 2.3
+style = "Tuteur chaleureux et vivant qui explique clairement au tableau à un élève : naturel, souriant, rythme posé, il appuie les nombres et les formules."
+date_prix = "2026-12-14"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gemini-lite-tuteur-puck]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Puck"
+libelle = "Gemini 3.8 Flash-Lite TTS, Puck (Upbeat), ton tuteur"
+timbre = "grave"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens à partir du 01/01/2027"
+horodatage = false
+mots_par_s = 2.3
+style = "Tuteur chaleureux et vivant qui explique clairement au tableau à un élève : naturel, souriant, rythme posé, il appuie les nombres et les formules."
+date_prix = "2026-12-14"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gemini-lite-tuteur-zephyr]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Zephyr"
+libelle = "Gemini 3.8 Flash-Lite TTS, Zephyr (Bright), ton tuteur"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens à partir du 01/01/2027"
+horodatage = false
+mots_par_s = 2.2
+style = "Tutrice chaleureuse et vivante qui explique clairement au tableau à un élève : naturelle, souriante, rythme posé, elle appuie les nombres et les formules."
+date_prix = "2026-12-14"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gemini-lite-tuteur-sulafat]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Sulafat"
+libelle = "Gemini 3.8 Flash-Lite TTS, Sulafat (Warm), ton tuteur"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens à partir du 01/01/2027"
+horodatage = false
+mots_par_s = 2.3
+style = "Tutrice chaleureuse et vivante qui explique clairement au tableau à un élève : naturelle, souriante, rythme posé, elle appuie les nombres et les formules."
+date_prix = "2026-12-14"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+# SV4: the emotion of one sentence, added to the voice's style (Gemini only; the other
+# providers ignore it). Short name -> instruction in words. The text stays a verbatim
+# transcript (no stage direction in it), as the Gemini docs ask.
+[emotions]
+etonne = "Pour cette phrase : sincèrement étonné, un peu incrédule, avec une pointe d'humour, comme si l'élève venait de dire quelque chose de surprenant."
+amuse = "Pour cette phrase : amusé et complice, un sourire dans la voix, jamais moqueur."
+encourageant = "Pour cette phrase : encourageant et bienveillant, presque admiratif de l'effort, puis attentif pour faire regarder le détail."
+
 # --- Google Cloud Text-to-Speech (GOOGLE_TTS_API_KEY) ---
 # Prices from memory, page not readable in S11 (à vérifier): WaveNet 4 $ / M characters
 # (≈ 0.0036 $ per minute), Neural2 16 $ / M; free tier each month (4 M WaveNet, 1 M Neural2),

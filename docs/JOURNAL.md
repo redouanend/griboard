@@ -1634,3 +1634,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `repair.py` : guillemets dans un texte échappés (« Expecting ',' delimiter »).
 - Site : `marks.nearEdge`, la flèche d'une étiquette déplacée va au côté de son ancre.
 - Tests : pytest 3209 + 3 sautés (`test_m4_etiquettes.py` 10), ruff, Vitest `marks` 17, tsc, build ; e2e `lecon-cone` 4/4, `zones` 1/1. Aucun appel réel.
+## 14/12/2026 — SV4 (Gemini Flash-Lite TTS, consigne de ton, série « tuteurs-2 »), branche `s-sv4-gemini-lite`
+- Doc Google lue : `gemini-3.8-flash-lite-tts` (préversion), 0,50 $ / 6 $ par M jetons jusqu'au 31/12/2026, 1 $ / 12 $ au 01/01/2027 ; pas de mots horodatés (repli : temps estimés).
+- `voix.toml` : 4 voix `gemini-lite-tuteur-*` (Charon, Puck, Zephyr, Sulafat) avec un ton de tuteur par défaut ; table `[emotions]` (étonné, amusé, encourageant).
+- `TTSRequest.emotion`, `VoiceSpec.request(emotion=)`, `voices.emotion_style` ; l'adaptateur Gemini joint style et émotion dans `speech_metadata.style`, les autres l'ignorent.
+- Série « tuteurs-2 » (`cli voix ecoute --serie tuteurs-2`) : 6 phrases + 2 réactions originales jouées avec émotion, 7 voix, ≈ 0,11 $ (plafond 0,30 $) ; `/dev/voix` : consigne et note « Réactions vivantes ».
+- Tests : pytest 3272 + 3 sautés (`test_sv4_gemini_lite.py` 13), ruff, Vitest `voix` 10, tsc, build ; e2e `voix` 4/4. Aucun appel réel.
