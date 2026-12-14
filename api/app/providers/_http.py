@@ -101,6 +101,31 @@ async def post_sse(
         raise _translate(exc, provider) from exc
 
 
+async def post_stream(
+    client: httpx.AsyncClient,
+    provider: str,
+    url: str,
+    body: dict,
+    headers: dict[str, str],
+    lines: bool = False,
+) -> AsyncIterator[bytes]:
+    """SV5: the body of a streamed answer as it comes: raw bytes (Speechify's chunked audio), or
+    one line at a time (`lines`: newline-delimited JSON, Inworld's `voice:stream`)."""
+    try:
+        async with client.stream("POST", url, json=body, headers=headers) as response:
+            await _raise_for(response, provider)
+            if lines:
+                async for line in response.aiter_lines():
+                    if line.strip():
+                        yield line.encode("utf-8")
+            else:
+                async for chunk in response.aiter_bytes():
+                    if chunk:
+                        yield chunk
+    except httpx.HTTPError as exc:
+        raise _translate(exc, provider) from exc
+
+
 def new_client(transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
     # The limiter owns the timeouts; the client's own read timeout stays generous.
     return httpx.AsyncClient(transport=transport, timeout=httpx.Timeout(600.0, connect=15.0))

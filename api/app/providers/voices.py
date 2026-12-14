@@ -10,6 +10,7 @@ import math
 import re
 import tomllib
 from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -54,6 +55,11 @@ class VoiceSpec:
     price_2027: str = ""
     price_date: str = ""
     source: str = ""
+    # SV5: the token prices from `new_price_from` on (`entree_2027` / `sortie_2027`; Gemini:
+    # announced for 01/01/2027); 0: unchanged
+    input_2027: float = 0.0
+    output_2027: float = 0.0
+    new_price_from: str = "2027-01-01"
 
     def request(self, text: str, language: str = "fr-FR", emotion: str = "") -> TTSRequest:
         """SV4: `emotion` is the instruction of one sentence for this voice's provider
@@ -74,14 +80,23 @@ class VoiceSpec:
         return self.output_per_million_tokens > 0
 
 
-def cost(spec: VoiceSpec, text: str, result: TTSResult) -> float:
-    """Dollars of one synthesis, with what the provider reported when it did."""
+def token_prices(spec: VoiceSpec, day: date | None = None) -> tuple[float, float]:
+    """SV5: ($ / M input tokens, $ / M audio tokens) on `day` (default: today, UTC): the new
+    prices from `new_price_from` on, when the registry gives them."""
+    day = day or datetime.now(UTC).date()
+    if spec.output_2027 and day >= date.fromisoformat(spec.new_price_from):
+        return spec.input_2027 or spec.input_per_million_tokens, spec.output_2027
+    return spec.input_per_million_tokens, spec.output_per_million_tokens
+
+
+def cost(spec: VoiceSpec, text: str, result: TTSResult, day: date | None = None) -> float:
+    """Dollars of one synthesis, with what the provider reported when it did (SV5: at the
+    price of `day`, today by default)."""
     if spec.token_priced:
         inp = result.input_tokens or math.ceil(len(text) / CHARS_PER_TOKEN)
         out = result.audio_tokens or math.ceil(result.duration_s * spec.tokens_per_second)
-        return (
-            inp * spec.input_per_million_tokens + out * spec.output_per_million_tokens
-        ) / 1_000_000
+        price_in, price_out = token_prices(spec, day)
+        return (inp * price_in + out * price_out) / 1_000_000
     return (result.billed_chars or len(text)) * spec.per_million_chars / 1_000_000
 
 
@@ -97,10 +112,18 @@ def price_text(spec: VoiceSpec) -> str:
         return "0 $ (calcul local)"
     if spec.token_priced:
         per_min = spec.tokens_per_second * 60 * spec.output_per_million_tokens / 1_000_000
-        return (
+        text = (
             f"{spec.input_per_million_tokens:g} $ / {spec.output_per_million_tokens:g} $ par "
             f"million de tokens (≈ {per_min:.4f} $ / min de parole)"
         )
+        if spec.output_2027:  # SV5: the price announced, and from when
+            later = spec.tokens_per_second * 60 * spec.output_2027 / 1_000_000
+            since = date.fromisoformat(spec.new_price_from).strftime("%d/%m/%Y")
+            text += (
+                f", puis {spec.input_2027 or spec.input_per_million_tokens:g} $ / "
+                f"{spec.output_2027:g} $ à partir du {since} (≈ {later:.4f} $ / min)"
+            )
+        return text
     return f"{spec.per_million_chars:g} $ / million de caractères"
 
 
@@ -109,15 +132,14 @@ def lesson_cost(spec: VoiceSpec, chars: int = GRIBOU_CHARS_PER_LESSON) -> float:
     return estimate(spec, "x" * chars)
 
 
-def estimate(spec: VoiceSpec, text: str) -> float:
-    """Dollars of one synthesis before the call (prudent)."""
+def estimate(spec: VoiceSpec, text: str, day: date | None = None) -> float:
+    """Dollars of one synthesis before the call (prudent; SV5: at the price of `day`)."""
     if spec.token_priced:
         seconds = len(text) / ESTIMATE_CHARS_PER_SECOND
         inp = math.ceil(len(text) / CHARS_PER_TOKEN) + 50  # + the style instruction
         out = math.ceil(seconds * spec.tokens_per_second)
-        return (
-            inp * spec.input_per_million_tokens + out * spec.output_per_million_tokens
-        ) / 1_000_000
+        price_in, price_out = token_prices(spec, day)
+        return (inp * price_in + out * price_out) / 1_000_000
     return len(text) * spec.per_million_chars / 1_000_000
 
 
@@ -149,6 +171,9 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             price_2027=raw.get("prix_2027", ""),
             price_date=raw.get("date_prix", ""),
             source=raw.get("source", ""),
+            input_2027=float(raw.get("entree_2027", 0)),
+            output_2027=float(raw.get("sortie_2027", 0)),
+            new_price_from=str(raw.get("date_nouveau_prix", "2027-01-01")),
         )
         if spec.token_priced and not spec.tokens_per_second:
             raise ValueError(f"voice {name!r}: tokens_par_seconde is required")

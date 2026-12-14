@@ -1641,3 +1641,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Série « tuteurs-2 » (`cli voix ecoute --serie tuteurs-2`) : 6 phrases + 4 réactions adaptées à une réponse d'élève (3 fausses, 1 juste) jouées avec émotion, 9 voix, ≈ 0,19 $ (plafond 0,30 $) ; premier son d'une réaction mesuré à part (clé révélée, `couts.md`) ; `/dev/voix` : consigne et note « Réactions vivantes ».
 - ETAT : session « réactions adaptées » à prévoir (juge `ROLE_ECHANGES` + consigne d'émotion) ; question à décider : mélanger deux fournisseurs.
 - Tests : pytest 3274 + 3 sautés (`test_sv4_gemini_lite.py` 16), ruff, Vitest `voix` 11, tsc, build ; e2e `voix` 4/4. Aucun appel réel.
+
+## 14/12/2026 — SV5 (Gemini TTS en flux, mesure du premier son, bascule des tuteurs prête), branche `s-sv5-gemini-flux`
+- Doc Google lue : flux de Gemini TTS par `stream: true` (SSE `step.delta` audio PCM 24 kHz) ; API Live non prise en charge par Flash-Lite TTS. Doc Inworld (`voice:stream`) et Speechify (`audio/stream`) lues.
+- `stream()` des adaptateurs Gemini, Inworld, Speechify ; `LimitedTTS.stream` (mêmes limites et reprises) ; `TTSChunk`, `streamed_result`.
+- Leçon : `VOIX_FLUX=gemini` (vide par défaut) donne la phrase au lecteur dès le 1er morceau, même URL servie en WAV qui grandit (`app/voice/flux.py`), cache et coût à la fin.
+- `cli voix latence` (`app/voice/latence.py`) : 7 voix × 8 phrases, 1er morceau et appel entier, ≈ 0,09 $ (plafond 0,10 $), tableau « Premier son en flux » et décision dans `couts.md`.
+- `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
+- Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
+- Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.

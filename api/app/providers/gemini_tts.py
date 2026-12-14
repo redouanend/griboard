@@ -13,22 +13,33 @@ SV4: the voice's default style (config/voix.toml `style`) and the emotion of one
 3.8 Flash-Lite TTS (`gemini-3.8-flash-lite-tts`: same schema, model changed only; docs read on
 14/12/2026); the docs give no word timings for either.
 
+SV5, streaming (docs read on 14/12/2026: ai.google.dev « Speech generation » and « Streaming
+interactions »): the same request with `"stream": true` answers in server-sent events
+(`event: <type>` / `data: {…, "event_type": …}`): `interaction.created`, `step.start`,
+`step.delta` (`delta.type == "audio"`, `delta.data`: base64 of raw PCM 16 bits 24 kHz mono,
+`audio/l16`, no header), `step.stop`, `interaction.completed` (`interaction.usage`), `error`
+(`error.code`, `error.message`), then `data: [DONE]`. Unknown events are skipped. The docs
+show streaming with Flash TTS; the model page of Flash-Lite TTS does not list it either way
+(the measure `cli voix latence` tells). Flash-Lite TTS is not a Live API model.
+
 Billing: input text tokens + output audio tokens (25 per second of audio). When the answer
 does not count them, the registry computes them from the text and the audio duration.
 """
 
 import base64
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx2 as httpx
 
-from app.providers._http import new_client, post_json
+from app.providers._http import new_client, post_json, post_sse
 from app.providers.audio import wav_duration, wav_from_pcm
 from app.providers.errors import ProviderConfigError, ProviderHTTPError
-from app.providers.tts import TTSRequest, TTSResult, VoiceInfo
+from app.providers.tts import TTSChunk, TTSRequest, TTSResult, VoiceInfo, streamed_result
 
 DEFAULT_MODEL = "gemini-3.8-flash-tts"
 DEFAULT_VOICE = "Charon"
+STREAM_RATE = 24_000  # Hz, PCM 16 bits mono of a streamed answer (`audio/l16`)
 
 # The 30 prebuilt voices (multilingual) and their description on the documentation page
 PREBUILT = {
@@ -153,6 +164,54 @@ class GeminiTTS:
             audio_tokens=out,
             model=payload.get("model") or request.model or DEFAULT_MODEL,
             raw_usage={"mime": mime, **usage},
+        )
+
+    @classmethod
+    def stream_body(cls, request: TTSRequest) -> dict[str, Any]:
+        """SV5: the same request, streamed, as raw PCM (the default of a stream)."""
+        body = cls.body(request)
+        body["response_format"] = {"type": "audio", "mime_type": "audio/l16"}
+        body["stream"] = True
+        return body
+
+    async def stream(self, request: TTSRequest) -> AsyncIterator[TTSChunk]:
+        """SV5: the sound piece by piece as Gemini sends it, then the whole sentence."""
+        url = f"{self.base_url}/v1beta/interactions"
+        pieces: list[bytes] = []
+        usage: dict[str, Any] = {}
+        model = request.model or DEFAULT_MODEL
+        events = post_sse(self.client, self.name, url, self.stream_body(request), self._headers)
+        async for event in events:
+            kind = event.get("event_type", "")
+            if kind == "error" or ("error" in event and not kind):
+                error = event.get("error") or {}
+                code = error.get("code")
+                status = code if isinstance(code, int) and 400 <= code < 600 else 502
+                raise ProviderHTTPError(status, f"gemini: {str(error.get('message'))[:300]}")
+            delta = event.get("delta") or {}
+            if kind == "step.delta" and delta.get("type") == "audio" and delta.get("data"):
+                pcm = base64.b64decode(delta["data"])
+                if pcm.startswith(b"RIFF"):  # a WAV piece: its samples only
+                    pcm = pcm[pcm.find(b"data") + 8 :] if b"data" in pcm[:64] else pcm[44:]
+                if pcm:
+                    pieces.append(pcm)
+                    yield TTSChunk(pcm, STREAM_RATE)
+            elif kind == "interaction.completed":
+                interaction = event.get("interaction") or {}
+                usage = interaction.get("usage") or {}
+                model = interaction.get("model") or model
+        if not pieces:
+            raise ProviderHTTPError(502, "gemini: no audio in the stream")
+        inp, out = _tokens(usage)
+        yield TTSChunk(
+            result=streamed_result(
+                pieces,
+                STREAM_RATE,
+                input_tokens=inp,
+                audio_tokens=out,
+                model=model,
+                raw_usage={"mime": "audio/l16", "flux": True, **usage},
+            )
         )
 
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:

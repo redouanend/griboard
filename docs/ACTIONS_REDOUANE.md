@@ -1020,3 +1020,23 @@ _Clé : **`GEMINI_API_KEY`** (déjà dans `.env`, la même que Gribou en direct)
   Coût estimé affiché avant (≈ 0,19 $ pour 9 voix), arrêt avant **0,30 $**, reprise sans rien refaire si on relance. À faire **avant le 31/12** pour payer le prix de 2026.
 - [ ] **2. Les notes** : `http://localhost:3000/dev/voix`, série **« tuteurs-2 »**, notes **naturel / clarté / maths bien lues / réactions vivantes**, « Révéler » (voix, modèle, prix, $ / min, **premier son** et **attente médiane** d'une phrase), « Exporter les notes (JSON) ».
 - [ ] **3. Dire à Claude** les notes, les attentes mesurées (`docs/recette/voix/couts.md`, section « série tuteurs-2 ») (dont le tableau « Réactions adaptées ») et **si mélanger deux fournisseurs choque** (leçon avec l'un, réactions avec l'autre).
+
+## Après SV5 — Premier son de Gemini en flux, puis bascule des tuteurs (mesure < 0,10 $)
+
+_Clés : `GEMINI_API_KEY`, `INWORLD_API_KEY`, `SPEECHIFY_API_KEY` (déjà dans `.env`). Speechify sans crédit : sa voix est **sautée** (ou `VOIX_FOURNISSEURS_COUPES=speechify`). Règle (décision du 14/12) : **Gemini si le premier son médian en flux des 4 voix des tuteurs est ≤ 1,5 s (et le maximum ≤ 3 s)** ; sinon Inworld 1.5 Mini ou Speechify, le moins cher à la minute._
+
+- [ ] **1. La mesure** (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli voix latence`
+  7 voix (Zephyr, Puck, Sulafat, Charon en Flash-Lite, Gemini Flash Charon, Inworld 1.5 Mini Mathieu, Speechify Romain) × 4 phrases d'étape et 4 réactions, **≈ 0,09 $ estimés, plafond 0,10 $** (arrêt avant). Résultat affiché, et dans `docs/recette/voix/couts.md`, section **« Premier son en flux »**, avec la **décision** écrite sous le tableau.
+- [ ] **2a. Si la décision est « Gemini »**, dans `.env` :
+  ```
+  VOIX_TUTEURS=gemini
+  VOIX_FLUX=gemini
+  ```
+  puis les relances et le Bonjour dans le cache (coût affiché d'abord, ≈ 0,22 $ au prix de 2026, le double après le 01/01/2027) :
+  `uv run python -m app.scenario.cli voix relances --jeu gemini --estimer`
+  `uv run python -m app.scenario.cli voix relances --jeu gemini --budget 0.30`
+  Puis redémarrer l'API et faire une leçon : la première phrase doit partir vite ; le son arrive en morceaux (vérifier qu'il n'y a ni coupure ni craquement, y compris derrière Caddy).
+- [ ] **2b. Sinon**, Inworld (`VOIX_TUTEURS=inworld`, `VOIX_FLUX=` vide, puis `voix relances --jeu inworld --estimer` et sans `--estimer`) **ou** Speechify (rien à changer, `VOIX_TUTEURS=` vide), selon le coût par minute affiché et le choix d'une voix de femme (Inworld n'en a pas en français).
+- [ ] **3. Dire à Claude** le tableau « Premier son en flux » et la décision.
+

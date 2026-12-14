@@ -702,10 +702,17 @@ def lesson_voice(
     student = "" if student == "anonyme" else student
     voice = LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
     voice.groups = settings.voix_groupes  # SN1: off by default
+    # SV5: said in pieces when VOIX_FLUX names the provider (and its adapter streams)
+    voice.flux = spec.provider in flux_providers(settings)
     # SV1b: a sentence that fails at the provider is said again by the backup voices
     # (VOIX_SECOURS, SV3: a chain), each through its own adapter and limits
     voice.backups = _backups(settings, chain, tts)
     return voice
+
+
+def flux_providers(settings: Settings) -> set[str]:
+    """SV5: the providers of VOIX_FLUX."""
+    return {p.strip().lower() for p in settings.voix_flux.split(",") if p.strip()}
 
 
 def _tts_for(settings: Settings, spec: VoiceSpec):

@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     voix_pause_avant_s: float = 0.7
     # SN1: consecutive beats of a step said in one call (2 to 4 sentences), off by default
     voix_groupes: bool = False
+    # SV5: the providers whose voice of a lesson is said in pieces, played as they come
+    # (comma separated, e.g. « gemini »); empty: every sentence whole before it plays
+    voix_flux: str = ""
     # S11d, the tutors: registry (empty: api/config/tuteurs.toml) and the tutor by default
     # (empty: `defaut` of the registry)
     tuteurs_file: str = ""

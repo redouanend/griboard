@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from app.accounts.garde import limit
 from app.config import get_settings
@@ -65,14 +65,23 @@ YEAR = 365 * 24 * 3600
 
 
 @router.get("/lecon/{name}", response_model=None)
-async def lesson_audio(name: str) -> FileResponse | JSONResponse:
-    """A beat said (cache of the voice, `app/voice/lesson.py`): never changes, cached long."""
+async def lesson_audio(name: str) -> FileResponse | JSONResponse | StreamingResponse:
+    """A beat said (cache of the voice, `app/voice/lesson.py`): never changes, cached long.
+    SV5: a sentence still being said in pieces (VOIX_FLUX) is streamed as it comes (a growing
+    WAV, never cached by the browser)."""
     if not re.fullmatch(CACHED_FILE, name):
         return JSONResponse({"detail": "unknown file"}, status_code=404)
+    from app.voice import flux
     from app.voice.lesson import DEFAULT_CACHE_DIR
 
     folder = Path(get_settings().voix_cache_dir or DEFAULT_CACHE_DIR)
     path = folder / name
+    digest, ext = name.rsplit(".", 1)
+    live = flux.live(digest) if ext == "wav" else None
+    if live is not None and not path.is_file():
+        return StreamingResponse(
+            live.read(), media_type="audio/wav", headers={"Cache-Control": "no-store"}
+        )
     if not path.is_file():
         return JSONResponse({"detail": "unknown file"}, status_code=404)
     headers = {"Cache-Control": f"public, max-age={YEAR}, immutable"}

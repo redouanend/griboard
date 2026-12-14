@@ -3,22 +3,36 @@
 Reached only through `LimitedTTS`. Bearer key. MP3 out; word timings from `speech_marks`
 (chunks with `value`, `start_time` and `end_time` in milliseconds); the response states the
 billed characters (`billable_characters_count`).
+
+SV5, streaming (docs read on 14/12/2026, « v1/audio/stream »): `POST /v1/audio/stream`, same
+input, voice and model, `Accept: audio/pcm`: raw audio bytes over chunked transfer
+(`audio/L16`, 16 bits little-endian, 24 kHz mono), no word timings, no billed count (the text
+is counted). Used to measure the first sound (`cli voix latence`).
 """
 
 import base64
 import re
+from collections.abc import AsyncIterator
 from typing import Any
 from xml.sax.saxutils import escape
 
 import httpx2 as httpx
 
-from app.providers._http import get_json, new_client, post_json
+from app.providers._http import get_json, new_client, post_json, post_stream
 from app.providers.audio import mp3_duration
-from app.providers.errors import ProviderConfigError
-from app.providers.tts import TTSRequest, TTSResult, VoiceInfo, WordTiming
+from app.providers.errors import ProviderConfigError, ProviderHTTPError
+from app.providers.tts import (
+    TTSChunk,
+    TTSRequest,
+    TTSResult,
+    VoiceInfo,
+    WordTiming,
+    streamed_result,
+)
 
 DEFAULT_MODEL = "simba-3.5"
 DEFAULT_VOICE = "romain-agent"
+STREAM_RATE = 24_000  # Hz, `audio/pcm` of /v1/audio/stream
 # S12b: SSML pitch, applied by Simba 3.x (docs.speechify.ai, SSML, read on 03/12/2026): a
 # named value or a percentage from -83% to +100%; the tags are not billed
 PITCH = r"(x-low|low|medium|default|high|x-high|[+-]?\d{1,3}%)"
@@ -85,6 +99,29 @@ class SpeechifyTTS:
             "model": request.model or DEFAULT_MODEL,
             "language": request.language,
         }
+
+    async def stream(self, request: TTSRequest) -> AsyncIterator[TTSChunk]:
+        """SV5: the raw PCM as it comes (an odd byte waits for the next piece), then the whole."""
+        url = f"{self.base_url}/v1/audio/stream"
+        body = self.body(request)
+        body.pop("audio_format", None)
+        headers = {**self._headers, "Accept": "audio/pcm"}
+        pieces: list[bytes] = []
+        rest = b""
+        async for chunk in post_stream(self.client, self.name, url, body, headers):
+            data = rest + chunk
+            cut = len(data) // 2 * 2
+            rest = data[cut:]
+            if cut:
+                pieces.append(data[:cut])
+                yield TTSChunk(data[:cut], STREAM_RATE)
+        if not pieces:
+            raise ProviderHTTPError(502, "speechify: no audio in the stream")
+        yield TTSChunk(
+            result=streamed_result(
+                pieces, STREAM_RATE, billed_chars=len(request.text), model=body["model"]
+            )
+        )
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:
         url = f"{self.base_url}/v1/audio/speech"

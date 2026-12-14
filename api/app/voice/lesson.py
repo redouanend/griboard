@@ -20,6 +20,13 @@
   statement, `_debut`), `announce(titles)` the plan once the header is there (`_plan`);
   `switch(spec)` changes the voice (another tutor): the steps already said are said again
   with it, their texts unchanged.
+- SV5: `flux` (VOIX_FLUX names the provider): a sentence is synthesized in pieces and given to
+  the player as soon as its first piece is there (same URL, served from `app/voice/flux.py`
+  while it comes, from the cache once whole); its duration is estimated from the text, its
+  words are estimated by the player (as for the voices without word timings). The cost, the
+  record and the cache are written when the last piece is there. `say(..., emotion=…)`: one
+  sentence said with an emotion of config/voix.toml (`[emotions]`), in the words of each
+  provider (the backup voices included), cached apart.
 """
 
 import asyncio
@@ -43,8 +50,9 @@ from app.db import Base
 from app.providers.errors import ProviderConfigError, ProviderCreditError, ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.tts import LimitedTTS, TTSResult, WordTiming
-from app.providers.voices import VoiceSpec, cost
+from app.providers.voices import VoiceSpec, cost, emotion_style
 from app.scenario.models import Step
+from app.voice import flux as flux_audio
 from app.voice.journal import TtsCallRecord
 from app.voice.loudness import normalize
 from app.voice.speech import align_words, normalized, spoken_text
@@ -150,12 +158,14 @@ class Said:
         return f"{AUDIO_ROUTE}/{self.hash}.{self.ext}"
 
 
-def fingerprint(spec: VoiceSpec, text: str) -> str:
+def fingerprint(spec: VoiceSpec, text: str, emotion: str = "") -> str:
     pitch = f"|{spec.pitch}" if spec.pitch else ""  # S12b: older hashes unchanged
     # S13u: the rate is in the key: a sentence cached at the old rate is never served again
     pitch += f"|rate:{spec.rate}" if spec.rate else ""
     # S13f: two Gemini voices that differ by their style only are two voices
     style = f"|style:{hashlib.sha256(spec.style.encode()).hexdigest()[:8]}" if spec.style else ""
+    # SV5: a sentence said with an emotion is another sound (older hashes unchanged)
+    style += f"|emotion:{emotion}" if emotion else ""
     key = f"{spec.provider}|{spec.model}|{spec.voice}{pitch}{style}|{normalized(text)}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
@@ -309,6 +319,10 @@ class LessonVoice:
     alone: set[str] = field(default_factory=set)
     # D4: the last failure of a synthesis (None: none yet), read by `voix relances`
     last_error: Exception | None = None
+    # SV5: the sentences said in pieces (VOIX_FLUX names this voice's provider, and its adapter
+    # streams); the ends of the streams under way (awaited by `drain`)
+    flux: bool = False
+    flux_tasks: set[asyncio.Task] = field(default_factory=set)
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     @property
@@ -428,6 +442,8 @@ class LessonVoice:
     async def drain(self) -> None:
         with contextlib.suppress(Exception):
             await asyncio.gather(*self.tasks.values(), return_exceptions=True)
+        with contextlib.suppress(Exception):  # SV5: the streams still coming
+            await asyncio.gather(*list(self.flux_tasks), return_exceptions=True)
 
     async def _step(self, step_id: str, beats: list[str], solution: list[str]) -> dict:
         announce = self.announces.get(step_id, "")
@@ -518,8 +534,9 @@ class LessonVoice:
             "words": [w.as_dict() for w in aligned] if aligned else None,
         }
 
-    async def say(self, text: str, phrase: str = "") -> Said | None:
-        digest = fingerprint(self.spec, text)
+    async def say(self, text: str, phrase: str = "", emotion: str = "") -> Said | None:
+        """One sentence said (cache first). SV5: `emotion`, a name of `[emotions]`."""
+        digest = fingerprint(self.spec, text, emotion)
         cached = self.cache.get(digest)
         if cached is not None:
             await self._served(text, phrase, digest, cached)
@@ -533,7 +550,7 @@ class LessonVoice:
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self.cache.inflight[digest] = future
         try:
-            said = await self._synthesize(text, digest, phrase)
+            said = await self._synthesize(text, digest, phrase, emotion)
             future.set_result(said)
             return said
         except BaseException:
@@ -542,7 +559,13 @@ class LessonVoice:
         finally:
             self.cache.inflight.pop(digest, None)
 
-    async def _synthesize(self, text: str, digest: str, phrase: str) -> Said | None:
+    def _request(self, spec: VoiceSpec, text: str, emotion: str):
+        """SV5: the request of a voice, with the emotion in its provider's words."""
+        return spec.request(text, emotion=emotion_style(emotion, spec.provider) if emotion else "")
+
+    async def _synthesize(
+        self, text: str, digest: str, phrase: str, emotion: str = ""
+    ) -> Said | None:
         t0 = time.monotonic()
         record = TtsCallRecord(
             series=self.series,
@@ -556,9 +579,11 @@ class LessonVoice:
             phrase=phrase[:48],
             chars=len(text),
         )
+        if self.flux and self.tts.streams:  # SV5: given to the player at the first piece
+            return await self._stream(text, digest, phrase, emotion, record, t0)
         try:
             with call_context(priority=self.priority):
-                result = await self.tts.synthesize(self.spec.request(text))
+                result = await self.tts.synthesize(self._request(self.spec, text, emotion))
             said = await self.cache.put(self.spec, text, digest, result)
             self.served.add(digest)  # P1: said for this lesson (not a sentence of the cache)
         except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson
@@ -566,14 +591,20 @@ class LessonVoice:
             if isinstance(err, ProviderCreditError) and err.skipped:
                 # R21: the provider is known out of credit (alert already logged once): no
                 # call, no line per sentence; the backup voice if there is one, else no sound
-                return await self._backup(text, phrase, err)
+                return await self._backup(text, phrase, err, emotion)
             record.outcome, record.error = "erreur", (str(err) or repr(err))[:300]
             record.total_s = round(time.monotonic() - t0, 3)
             log.warning(
                 "voice of lesson %s: synthesis failed: %s", self.lesson, str(err) or repr(err)
             )
             await self._log(record)
-            return await self._backup(text, phrase, err)
+            return await self._backup(text, phrase, err, emotion)
+        return await self._done(text, said, result, record, t0)
+
+    async def _done(
+        self, text: str, said: Said, result: TTSResult, record: TtsCallRecord, t0: float
+    ) -> Said:
+        """The record, the counters and `on_said` of a sentence said by the lesson's voice."""
         record.outcome = "ok"
         record.billed_chars = result.billed_chars
         record.input_tokens = result.input_tokens
@@ -591,7 +622,77 @@ class LessonVoice:
             self.on_said(text, said, record.cost_usd)
         return said
 
-    async def _backup(self, text: str, phrase: str, cause: Exception) -> Said | None:
+    async def _stream(
+        self,
+        text: str,
+        digest: str,
+        phrase: str,
+        emotion: str,
+        record: TtsCallRecord,
+        t0: float,
+    ) -> Said | None:
+        """SV5: the sentence in pieces: returned at the first piece (duration estimated from the
+        text, words estimated by the player); the rest is read in background, then cached and
+        logged. A failure before the first piece: the backup voices, as for a whole call; after
+        it: the sentence stays cut (logged), nothing is cached."""
+        live = flux_audio.open_flux(digest)
+        first: asyncio.Future = asyncio.get_running_loop().create_future()
+        request = self._request(self.spec, text, emotion)
+
+        async def run() -> None:
+            result: TTSResult | None = None
+            try:
+                with call_context(priority=self.priority):
+                    async for chunk in self.tts.stream(request):
+                        if chunk.result is not None:
+                            result = chunk.result
+                            continue
+                        live.push(chunk.pcm, chunk.rate)
+                        if not first.done():
+                            first.set_result(round(time.monotonic() - t0, 3))
+                if result is None:
+                    raise ProviderError("stream ended without the whole sentence")
+                said = await self.cache.put(self.spec, text, digest, result)
+                self.served.add(digest)
+                flux_audio.close_flux(digest, live)
+                if not first.done():  # one piece only: it came with the end
+                    first.set_result(round(time.monotonic() - t0, 3))
+                await self._done(text, said, result, record, t0)
+            except Exception as err:  # noqa: BLE001 - logged, never a stopped lesson
+                flux_audio.close_flux(digest, live, failed=True)
+                if not first.done():
+                    first.set_exception(err)
+                    return
+                self.last_error = err
+                record.outcome, record.error = "erreur", f"flux coupé : {err}"[:300]
+                record.total_s = round(time.monotonic() - t0, 3)
+                log.warning("voice of lesson %s: stream cut: %s", self.lesson, err)
+                await self._log(record)
+
+        task = asyncio.create_task(run())
+        self.flux_tasks.add(task)
+        task.add_done_callback(self.flux_tasks.discard)
+        try:
+            await asyncio.shield(first)
+        except Exception as err:  # noqa: BLE001 - as a whole call that failed
+            self.last_error = err
+            if isinstance(err, ProviderCreditError) and err.skipped:
+                return await self._backup(text, phrase, err, emotion)
+            record.outcome, record.error = "erreur", (str(err) or repr(err))[:300]
+            record.total_s = round(time.monotonic() - t0, 3)
+            log.warning("voice of lesson %s: stream failed: %s", self.lesson, err)
+            await self._log(record)
+            return await self._backup(text, phrase, err, emotion)
+        cached = self.cache.get(digest)
+        if cached is not None:  # already whole (a short sentence)
+            return cached
+        words = len(text.split())
+        estimated = round(words / max(self.spec.words_per_s, 0.5), 3)
+        return Said(digest, "wav", estimated, [])
+
+    async def _backup(
+        self, text: str, phrase: str, cause: Exception, emotion: str = ""
+    ) -> Said | None:
         """SV1b: the sentence said by the backup voices after a failure of the provider (not
         of the configuration, not of the disk), each in order (SV3); None when there is no
         backup or they all fail."""
@@ -600,16 +701,22 @@ class LessonVoice:
         for spec, tts in self.backups:
             if tts.name == self.tts.name:
                 continue
-            said = await self._backup_one(spec, tts, text, phrase, cause)
+            said = await self._backup_one(spec, tts, text, phrase, cause, emotion)
             if said is not None:
                 return said
         return None
 
     async def _backup_one(
-        self, spec: VoiceSpec, tts: LimitedTTS, text: str, phrase: str, cause: Exception
+        self,
+        spec: VoiceSpec,
+        tts: LimitedTTS,
+        text: str,
+        phrase: str,
+        cause: Exception,
+        emotion: str = "",
     ) -> Said | None:
         """SV1b: one backup voice says the sentence (None: it failed too)."""
-        digest = fingerprint(spec, text)
+        digest = fingerprint(spec, text, emotion)
         why = f"secours de {self.spec.name} ({type(cause).__name__})"
         cached = self.cache.get(digest)
         if cached is not None:
@@ -631,7 +738,7 @@ class LessonVoice:
         try:
             await tts.warm()  # a local model is loaded outside the call timeout
             with call_context(priority=self.priority):
-                result = await tts.synthesize(spec.request(text))
+                result = await tts.synthesize(self._request(spec, text, emotion))
             said = await self.cache.put(spec, text, digest, result)
             self.served.add(digest)
         except Exception as err:  # noqa: BLE001 - the beat stays without sound, as before
