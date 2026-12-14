@@ -6,6 +6,10 @@
 #   in the backup chain when VOIX_SECOURS names `inworld` (« inworld,pocket-estelle »).
 #   PROVISIONAL until Redouane chooses by ear (series « tuteurs-inworld » of /dev/voix): after
 #   the listening, change these 4 lines (one per tutor), then `cli voix relances --jeu inworld`.
+# - voix_gemini (SV5): the tutor's Gemini 3.8 Flash-Lite TTS voice with the tutor's tone (SV4),
+#   chosen by ear on 14/12 (series « tuteurs-2 »: Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel
+#   Charon); used when VOIX_TUTEURS=gemini, and VOIX_FLUX=gemini plays it as it comes. Only if
+#   `cli voix latence` gives a first sound ≤ 1.5 s (docs/ETAT.md, SV5).
 # - genre: "femme" or "homme"; couleur: the colour of the card (Gribou stays the mascot,
 #   tutors have no face: an initial on a coloured disc).
 # - resume: the card line (one line, interface text).
@@ -39,6 +43,7 @@ defaut = "samuel"
 nom = "Léa"
 voix = "speechify-lea"
 voix_inworld = "inworld2-flash-mercedes"  # SV3, provisional (série tuteurs-inworld)
+voix_gemini = "gemini-lite-tuteur-zephyr"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "femme"
 couleur = "#B4497A"
 resume = "Pas à pas, patiente. Elle découpe en petites étapes."
@@ -107,6 +112,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je te dessine ça
 nom = "Hugo"
 voix = "speechify-baptiste"
 voix_inworld = "inworld15-mini-mathieu"  # SV3, provisional (série tuteurs-inworld)
+voix_gemini = "gemini-lite-tuteur-puck"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "homme"
 couleur = "#C9661E"
 resume = "Énergique. La méthode et les exercices types."
@@ -175,6 +181,7 @@ prepare_reponse = ["Je prépare la réponse !", "Une seconde, je te dessine ça 
 nom = "Inès"
 voix = "speechify-isabelle"
 voix_inworld = "inworld2-flash-matilde"  # SV3, provisional (série tuteurs-inworld)
+voix_gemini = "gemini-lite-tuteur-sulafat"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "femme"
 couleur = "#23795F"
 resume = "Directe. Par l'image et l'intuition, cap sur l'examen."
@@ -243,6 +250,7 @@ prepare_reponse = ["Je prépare la réponse…", "Une seconde, je dessine ça…
 nom = "Samuel"
 voix = "speechify-romain"
 voix_inworld = "inworld15-mini-etienne"  # SV3, provisional (série tuteurs-inworld)
+voix_gemini = "gemini-lite-tuteur-charon"  # SV5, chosen by ear (tuteurs-2, 14/12)
 genre = "homme"
 couleur = "#3B5B8C"
 resume = "Calme. Il démontre et explique le pourquoi."

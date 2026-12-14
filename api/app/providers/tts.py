@@ -12,13 +12,13 @@ import asyncio
 import importlib.util
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol
 
 from app.config import Settings, get_settings
-from app.providers.audio import silent_wav
+from app.providers.audio import silent_wav, wav_from_pcm
 from app.providers.errors import ProviderCreditError, UnknownProviderError
 from app.providers.limits import CallLimiter
 
@@ -111,6 +111,17 @@ class TTSResult:
 
 
 @dataclass(frozen=True)
+class TTSChunk:
+    """SV5: one piece of a streamed synthesis. The pieces carry raw PCM (16 bits, little-endian,
+    mono, at `rate`) as it arrives; the last one carries only `result`: the whole sentence (a
+    WAV of every piece) with what the provider counted (tokens, characters)."""
+
+    pcm: bytes = b""
+    rate: int = 24_000
+    result: TTSResult | None = None
+
+
+@dataclass(frozen=True)
 class VoiceInfo:
     """One voice offered by a provider (`cli voix lister`)."""
 
@@ -156,6 +167,33 @@ class FakeTTS:
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
         return [VoiceInfo("fake-grave", "Grave", "male", language)]
 
+    async def stream(self, request: TTSRequest) -> AsyncIterator[TTSChunk]:
+        """SV5: the same silent sentence in three pieces, then the whole (no network)."""
+        whole = await self.synthesize(request)
+        pcm = whole.audio[44:]
+        third = max(2, len(pcm) // 3 // 2 * 2)
+        for start in range(0, len(pcm), third):
+            yield TTSChunk(pcm[start : start + third], rate=8000)  # silent_wav's rate
+        yield TTSChunk(result=whole)
+
+
+def streamed_result(pieces: list[bytes], rate: int = 24_000, **counted: object) -> TTSResult:
+    """SV5: the whole sentence of a stream (a WAV around every PCM piece, words estimated)."""
+    pcm = b"".join(pieces)
+    pcm = pcm[: len(pcm) // 2 * 2]
+    return TTSResult(
+        audio=wav_from_pcm(pcm, rate),
+        mime_type="audio/wav",
+        duration_s=len(pcm) / 2 / rate,
+        words=[],
+        **counted,  # type: ignore[arg-type]
+    )
+
+
+def can_stream(provider: object) -> bool:
+    """SV5: the adapter sends the sound as it comes (`stream`)."""
+    return callable(getattr(provider, "stream", None))
+
 
 WAKE_EVERY_S = 20.0  # F1: a connection kept alive is reused for about this long
 WAKE_TIMEOUT_S = 3.0
@@ -184,6 +222,31 @@ class LimitedTTS:
 
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
         return await self.limiter.call(lambda: self.inner.voices(language))
+
+    @property
+    def streams(self) -> bool:
+        """SV5: the provider can send the sound in pieces (Gemini, Inworld, Speechify)."""
+        return can_stream(self.inner)
+
+    async def stream(self, request: TTSRequest) -> AsyncIterator[TTSChunk]:
+        """SV5: the synthesis in pieces, under the same limits as `synthesize` (one slot for the
+        whole stream, first-piece timeout, retries on 429/5xx before the first piece only). A
+        provider that cannot stream gives its whole answer as one piece."""
+        if credit_exhausted(self.name):
+            raise ProviderCreditError(
+                402, f"{self.name}: crédit épuisé (pas d'appel)", skipped=True
+            )
+        try:
+            if not self.streams:
+                result = await self.limiter.call(lambda: self.inner.synthesize(request))
+                yield TTSChunk(result=result)
+                return
+            inner = self.inner
+            async for chunk in self.limiter.stream(lambda: inner.stream(request)):  # type: ignore[attr-defined]
+                yield chunk
+        except ProviderCreditError as err:
+            mark_credit_out(self.name, err)
+            raise
 
     async def warm(self) -> None:
         """SV1: load a local model before the first call (no-op for the remote providers).

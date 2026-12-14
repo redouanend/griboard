@@ -38,6 +38,10 @@
   a mistake, to a right answer) said with an emotion, by Gemini 3.8 Flash-Lite TTS with a
   tutor's tone (Charon, Puck, Zephyr, Sulafat), Gemini Flash Charon, two Inworld voices on
   TTS-2 Flash / 1.5 Mini (no instruction) and on TTS-2 (instruction) (9 samples, ≈ 0.20 $).
+- `voix latence [--voix a,b | latence] [--budget 0.10] [--sortie D] [--simule]` (SV5): the
+  first sound received in streaming (and the whole call) of the 4 Gemini tutor voices, Gemini
+  Flash Charon, Inworld 1.5 Mini and Speechify (skipped without credit), on 4 sentences of a
+  step and 4 reactions; table « Premier son en flux » and the decision in couts.md.
 - `voix relances … [--jeu inworld] [--estimer]` (SV3): `--jeu` says the phrases with the
   tutors' voices of a set (`voix_inworld` of config/tuteurs.toml) before switching to it;
   `--estimer` prints the phrases to say and their cost, without any call.
@@ -94,6 +98,11 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     lib.add_argument("--budget", type=float, default=0.10, help="dollars (Speechify only)")
     lib.add_argument("--sortie", type=Path, default=None)
     lib.add_argument("--simule", action="store_true", help="fake voices, no model")
+    lat = vsub.add_parser("latence", help="SV5: first sound streamed, per voice")
+    lat.add_argument("--voix", default="latence", help="short names (default: SV5's seven)")
+    lat.add_argument("--budget", type=float, default=None, help="dollars (default 0.10)")
+    lat.add_argument("--sortie", type=Path, default=None)
+    lat.add_argument("--simule", action="store_true", help="fake voices, no API call")
     eco = vsub.add_parser(
         "ecoute", help="a lesson heard blind (SV2 lecon-2, SV3 tuteurs-inworld, SV4 tuteurs-2)"
     )
@@ -152,6 +161,8 @@ def run(args: argparse.Namespace) -> int:
         return _lister(args)
     if args.voix_command == "relances":
         return asyncio.run(relances(args))
+    if args.voix_command == "latence":  # SV5
+        return latence(args)
     if args.voix_command == "gribou":
         args.serie = getattr(args, "serie", samples.GRIBOU_SERIES)
         if args.serie not in samples.GRIBOU_SERIES_ALL:
@@ -424,6 +435,54 @@ def _echantillons(args: argparse.Namespace) -> int:
         print("Voix en erreur : " + ", ".join(sorted(sample_run.failed)))
         code = code or 1
     return code
+
+
+def latence(args: argparse.Namespace, tts_for=None) -> int:
+    """SV5: the first sound of each voice in streaming (see app/voice/latence.py)."""
+    from app.providers.voices import cut_providers
+    from app.voice import latence as lat
+
+    settings = get_settings()
+    registry = get_voices(settings)
+    names = list(lat.VOICES) if args.voix == "latence" else args.voix.split(",")
+    names = [n.strip() for n in names if n.strip()]
+    unknown = [n for n in names if n not in registry]
+    if unknown:
+        print(f"voix inconnues : {', '.join(unknown)}")
+        return 2
+    voices = [registry[n] for n in names]
+    budget = lat.BUDGET_USD if args.budget is None else args.budget
+    out = (
+        args.sortie
+        or (Path(settings.voix_dir) if settings.voix_dir and not args.simule else None)
+        or (samples.SIMULATED_DIR if args.simule else samples.DEFAULT_DIR)
+    )
+    guess = lat.estimated_cost(voices)
+    print(
+        f"Premier son en flux : {len(voices)} voix × {len(lat.sentences())} phrases ; coût "
+        f"estimé {guess:.3f} $ (plafond {budget:.2f} $) ; résultats dans {out / 'couts.md'}"
+    )
+    if guess > budget:
+        print("Arrêt : estimation au-dessus du plafond (--budget, ou moins de --voix).")
+        return 3
+    shared: dict = {}
+
+    def default_tts_for(provider: str):
+        key = "fake" if args.simule else provider
+        if key not in shared:
+            shared[key] = build_tts(settings, key) if args.simule else get_tts(provider=key)
+        return shared[key]
+
+    run_ = lat.LatencyRun(
+        out, voices, tts_for or default_tts_for, budget, cut=cut_providers(settings)
+    )
+    asyncio.run(run_.go())
+    for line in lat.section(out, registry):
+        print(line)
+    for voice, why in run_.skipped.items():
+        print(f"Sautée : {voice} ({why})")
+    print(f"Dépensé : {run_.spent:.4f} $")
+    return 0
 
 
 def _warm(sample_run: samples.SampleRun, tts_for) -> None:

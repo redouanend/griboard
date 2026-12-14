@@ -670,6 +670,11 @@ def costs_markdown(run: SampleRun) -> str:
     lines += lesson_wait(run)
     lines += gribou_costs(run)
     lines += local_compute(run)
+    from app.providers.voices import get_voices
+    from app.voice import latence  # SV5: the first sound streamed (`cli voix latence`), kept
+
+    registry = {**get_voices(), **{v.name: v for v in run.voices}}
+    lines += latence.section(run.out_dir, registry)
     if run.failed:
         lines += ["## Voix en erreur", ""]
         lines += [f"- `{v}` : {msg}" for v, msg in sorted(run.failed.items())]
