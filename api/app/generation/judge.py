@@ -60,6 +60,9 @@ JUDGE_SYSTEM = (
     "Si la question propose des choix (A, B, C… ou numérotés), une lettre, un numéro ou un "
     "ordinal qui désigne un choix (« B », « la B », « bé », « la deuxième ») est la réponse de "
     "ce choix : juge ce choix, jamais `hors_sujet`.\n"
+    # R38 (trial of 14/12 18 h 48: « racine de 5 fois 5 » judged wrong for 11,18)
+    "Une forme exacte équivalente (racine, fraction, pi, en signes ou en mots) est juste si "
+    "sa valeur est dans la tolérance : calcule-la.\n"
     "Rends uniquement ce JSON, sans texte autour :\n"
     '{"verdict": "...", "ce_qui_manque": "une phrase courte (vide si juste)", '
     '"relance": "une phrase dite à voix haute à l\'élève, tutoiement, ton du tuteur, sans '
@@ -440,6 +443,15 @@ def _within(answer, value: float, scale: float) -> bool:
     return abs(value - answer.value) <= max(tol, CLOSE * abs(answer.value)) * scale + 1e-12
 
 
+# R38: an operation or a function, in signs or in words (what follows a number read alone)
+_MATHY = coherence._rx(
+    r"[√∛×·÷²³π]|[*/^+=]\s*(?:\d|\(|sqrt|pi|√)|(?:^|[\d)])\s*[*/^+=]|\(\s*\d"
+    r"|\b(?:sqrt|cbrt|pi|racine|fois|sur|divis\w*|multipli\w*|carr[ée]e?|cube"
+    r"|puissance|exposant|plus|moins|virgule)\b",
+    re.I,
+)
+
+
 def by_code(question, given: str) -> Judgement | None:
     """The code's verdict, None when it cannot decide (free text, unreadable answer)."""
     answer = question.answer
@@ -463,6 +475,11 @@ def by_code(question, given: str) -> Judgement | None:
             # right value with words: the model
             starts = re.match(r"\s*[-+−]?\d", given) is not None
             if read is None or not starts or _within(question.answer, read[0], 1.0):
+                return None
+            # R38: a partial reading (« 5 √ machin », « 5 racine de cinq ») is never « faux »
+            # by the code: words or signs with an operation or a function go to the model
+            rest = re.sub(r"^\s*[-+−]?\d+(?:[.,]\d+)?", "", given)
+            if _MATHY.search(read[1]) or _MATHY.search(rest):
                 return None
             return Judgement("faux", "code")
     if answer.type == "number":
@@ -571,6 +588,19 @@ def typed_question(question, given: str) -> bool:
     return True
 
 
+def _tolerance(question) -> str:
+    """R38: the value and tolerance of a number, so that an exact form (5√5) is judged."""
+    a = question.answer
+    if a.type != "number":
+        return ""
+    tol = a.tol if a.tol is not None else 0.01 * abs(a.value)
+    return (
+        f"Valeur attendue : {a.value:g}, tolérance ± {tol:g}. Une forme exacte équivalente "
+        "est juste. Exemple, pour 11,18 à 0,01 près : « 5√5 », « √125 », « racine de 5 fois 5 », "
+        "« 25/√5 » valent 11,18 : `juste` ; « racine de 5 » (2,24) ou « 5√4 » (10) : `faux`.\n"
+    )
+
+
 def judge_message(statement: str, question, given: str, wrong: int = 0) -> str:
     hints = "\n".join(f"- {h}" for h in question.hints)
     # S13zg: the choices with their letters, as the student names them (« la B parce que… »)
@@ -580,6 +610,7 @@ def judge_message(statement: str, question, given: str, wrong: int = 0) -> str:
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n\n"
         f"Question posée : {question.ask}{choices}\n"
         f"Réponse attendue : {expected_text(question)}\n"
+        f"{_tolerance(question)}"
         f"Indices prévus :\n{hints}\n"
         f"Aide attendue si la réponse n'est pas juste : {help_level(wrong)}\n\n"
         f"<reponse>\n{_tag(given.strip()[:1000], 'reponse')}\n</reponse>"

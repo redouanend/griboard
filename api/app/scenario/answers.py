@@ -179,9 +179,117 @@ def _clean(text: str) -> str:
     return re.sub(r"(\d),(\d)", r"\1.\2", t)  # decimal comma
 
 
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+
+# --- R38: the maths of a student, written or said, translated for the restricted parser ---------
+
+_W = r"(?<![A-Za-zÀ-ÿ])"  # a word starts here (no letter before)
+_E = r"(?![A-Za-zÀ-ÿ])"  # a word ends here
+# what may stand before / after a binary operation said in words: an operand
+_LEFT = r"(?<=[\w)²³π])"
+_RIGHT = r"(?=\s*(?:[\w(√π]|racine))"
+_POWER = _rx(
+    r"\s*" + _W + r"(?:(?:[àa]\s+la\s+)?puissance|exposant)\s+(?:(moins\s+|-\s*))?"
+    r"(\d+(?:[.,]\d+)?|[A-Za-z]\b)",
+    re.I,
+)
+_WORDS: list[tuple[re.Pattern[str], str]] = [
+    (_rx(_W + r"(?:la\s+)?racine\s+cubique\s+(?:de\s+|d')?", re.I), "∛"),
+    (_rx(_W + r"(?:la\s+)?racine(?:\s+carr[ée]e)?\s+(?:de\s+|d')", re.I), "√"),
+    (_rx(_W + r"(?:la\s+)?racine(?:\s+carr[ée]e)?\s*(?=\()", re.I), "√"),
+    (_rx(_W + r"(?:multipli[ée]e?s?\s+par|fois)" + _E, re.I), " * "),
+    (_rx(_W + r"divis[ée]e?s?\s+par" + _E, re.I), " / "),
+    (_rx(_LEFT + r"\s+sur\s+" + _RIGHT, re.I), " / "),
+    (_rx(_LEFT + r"\s+plus\s+" + _RIGHT, re.I), " + "),
+    (_rx(_LEFT + r"\s+moins\s+" + _RIGHT, re.I), " - "),
+    (_rx(r"\s*" + _W + r"au\s+carr[ée]" + _E, re.I), "^2"),
+    (_rx(r"\s*" + _W + r"au\s+cube" + _E, re.I), "^3"),
+    (_POWER, ""),  # replaced by `_power`
+    (_rx(_W + r"pi" + _E, re.I), "pi"),
+    (_rx(r"(\d)\s+virgule\s+(\d)", re.I), r"\1,\2"),  # « 11 virgule 18 », said
+]
+_TIMES_X = _rx(r"(?<=[\d)])\s*[xX]\s*(?=[\d(√∛]|pi\b)")  # 5 x 5, √5 x 5, (2) x 3
+_ROOT = _rx(r"([√∛])\s*")
+
+
+def _power(m: re.Match[str]) -> str:
+    exponent = m.group(2).replace(",", ".")
+    return f"^(-{exponent})" if m.group(1) else f"^{exponent}"
+
+
+def _operand_end(t: str, i: int) -> int:
+    """End of the operand starting at `i` (after a root sign): a bracket group, a number, a
+    name (with its call), or a nested root: never more (√5×5 is √(5)×5)."""
+    if i >= len(t):
+        return i
+    if t[i] in "√∛":
+        j = i + 1
+        while j < len(t) and t[j] == " ":
+            j += 1
+        return _operand_end(t, j)
+    if t[i] == "(":
+        depth = 0
+        for j in range(i, len(t)):
+            depth += {"(": 1, ")": -1}.get(t[j], 0)
+            if depth == 0:
+                return j + 1
+        return len(t)
+    m = re.match(r"\d+(?:[.,]\d+)?|[A-Za-z_][A-Za-z0-9_]*", t[i:])
+    if m is None:
+        return i
+    j = i + m.end()
+    if m.group()[0].isalpha() and j < len(t) and t[j] == "(":
+        return _operand_end(t, j)  # √sin(x): the call
+    return j
+
+
+def _roots(t: str) -> str:
+    """√5 -> sqrt(5), √(x+1) -> sqrt(x+1), ∛8 -> cbrt(8); nested roots too."""
+    while True:
+        m = _ROOT.search(t)
+        if m is None:
+            return t
+        start, j = m.start(), m.end()
+        end = _operand_end(t, j)
+        if end == j:
+            return t[:start] + "sqrt" + t[j:] if m.group(1) == "√" else t  # « √ » alone
+        inner = _roots(t[j:end])
+        if inner.startswith("(") and _operand_end(inner, 0) == len(inner):
+            inner = inner[1:-1]
+        name = "sqrt" if m.group(1) == "√" else "cbrt"
+        t = t[:start] + f"{name}({inner})" + t[end:]
+
+
+# a product the student did not write: 5√5, 2π, 3(x+1), (a)(b), √5√5 (numbers only; letters
+# are made explicit by `_implicit` for an expression)
+_IMPLICIT_NUM = _rx(r"(?<=[\d)])\s*(?=(?:sqrt|cbrt|pi)(?![A-Za-z0-9_])|\()")
+_IMPLICIT_PI = _rx(r"(?<=\bpi)\s*(?=\d|\(|sqrt|cbrt)")
+
+
+def student_math(text: str, letters: set[str] | frozenset[str] = frozenset()) -> str:
+    """R38: the maths of a student as he writes or says them, for the restricted parser (never
+    `eval`): « racine (carrée) de 5 », √5, √(x+1) -> sqrt(…); « fois », ×, ·, an `x` between two
+    numbers (unless `x` is a letter of the answer) -> *; « divisé par », « sur » -> /; « au
+    carré », « au cube », « puissance n », ², ³ -> ^; « pi », π -> pi; 5√5, 2π, 3(x+1) -> explicit
+    products; decimal comma. Numbers written in words (« cinq ») are not read (R38: later)."""
+    t = str(text).replace("−", "-").replace("×", "*").replace("·", "*").replace("⋅", "*")
+    t = t.replace("÷", "/").replace("π", " pi ").replace("²", "^2").replace("³", "^3")
+    t = t.replace("√", " √").replace("∛", " ∛")
+    for pattern, repl in _WORDS:
+        t = pattern.sub(_power if pattern is _POWER else repl, t)
+    t = re.sub(r"(\d),(\d)", r"\1.\2", t)  # decimal comma (before « x »: « 2,5 x 3 »)
+    if "x" not in letters and "X" not in letters:
+        t = _TIMES_X.sub("*", t)
+    t = _roots(t)
+    t = _IMPLICIT_NUM.sub("*", t)
+    t = _IMPLICIT_PI.sub("*", t)
+    return " ".join(t.split())
+
+
 def read_number(text: str) -> tuple[float, str] | None:
-    """(value, unit) of a typed number: "0,5", "1/2 ft", "2.5e-3 m/s"; None if unreadable."""
-    t = _clean(text)
+    """(value, unit) of a typed number: "0,5", "1/2 ft", "2.5e-3 m/s"; None if unreadable.
+    R38: the student's maths are translated first (`student_math`: « racine de 5 fois 5 »)."""
+    t = _clean(student_math(text))
     for end in range(len(t), 0, -1):
         head, unit = t[:end].strip(), t[end:].strip()
         if not head or head[-1] in "+-*/^(":
@@ -224,7 +332,6 @@ def _implicit(text: str, letters: set[str]) -> str:
     return "".join(out)
 
 
-_rx = re.compile  # patterns only (no Python evaluation anywhere)
 GREEK = {
     "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ϵ": "epsilon",
     "ζ": "zeta", "η": "eta", "θ": "theta", "λ": "lambda_", "μ": "mu", "ν": "nu", "ξ": "xi",
@@ -333,7 +440,7 @@ def check_answer(expected, given, choices: list[str] | None = None) -> Verdict:
     want = symbolic(indexed(expected.value))
     letters = {str(s) for s in want.free_symbols if len(str(s)) == 1}
     try:
-        got = symbolic(_implicit(_clean(indexed(str(given))), letters))
+        got = symbolic(_implicit(_clean(indexed(student_math(str(given), letters))), letters))
     except (ex.ExprError, TypeError, ValueError):
         return Verdict(False, "unreadable")
     ok = equivalent(want, got)

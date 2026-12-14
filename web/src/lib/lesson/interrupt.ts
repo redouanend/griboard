@@ -22,7 +22,7 @@ export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor spea
 // first words that are not an echo interrupt; the end of the speech: this long without new words
 export const SPEECH_END_MS = 1300; // S13x: 0.7 s cut a long sentence at its first pause
 export const SPEECH_END_LONG_MS = 2000; // the sentence visibly goes on (« et », « parce que », an opener)
-const DANGLING = /(^|\s)(et|mais|parce que|parce qu|donc|genre|euh|heu|car|que|qu|si|ou|pourquoi|comment|quand|de|du|des|le|la|les|un|une|a|au|pour|avec|sur|dans|c est|est ce que|pas|plus|je|j|j ai|tu|il|elle|on|ne|n|qui|en|ce|cette|ces|mon|ton|son)$/;
+const DANGLING = /(^|\s)(et|mais|parce que|parce qu|donc|genre|euh|heu|car|que|qu|si|ou|pourquoi|comment|quand|de|du|des|le|la|les|un|une|a|au|pour|avec|sur|dans|c est|est ce que|pas|plus|je|j|j ai|tu|il|elle|on|ne|n|qui|en|ce|cette|ces|mon|ton|son|fois|moins|racine|racine carree|racine cubique|divise par|multiplie par|puissance|a la puissance|exposant|virgule)$/; // R38: « racine de 5 fois » goes on
 const OPENERS = /^(non )?(mais )?(j ai|je n ai|j avais) (toujours |vraiment )?pas (bien |tout )?compris$|^(non )?(mais )?je (ne )?comprends (toujours |vraiment )?pas$|^(attends|en fait|du coup|alors|moi|je veux dire|je voulais dire)$/;
 
 /** S13x: the silence that ends the student's speech, from the words heard so far: longer when

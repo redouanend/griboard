@@ -1599,3 +1599,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Phrases du code (validation, bonne réponse) : 3 à 4 variantes, la moins dite, jamais deux fois de suite, déterministe. `transition` / `prepare_reponse` tournaient déjà (site).
 - Crédibilité des erreurs : consigne seulement, pas de contrôle (faux refus). Exemples faits main : aucun refus ; Haiku du 14/12 : refus là où ça se répète.
 - Tests : pytest 3114 + 3 sautés (`test_q10_tournures.py` 9), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.
+
+## 14/12/2026 — R38 (réponses mathématiques écrites comme un élève), branche `s-r38-maths`
+- Traducteur `answers.student_math` (√, racine de, fois, ×, x entre nombres, divisé par, sur, au carré, puissance, π, produits implicites, virgule) avant `read_number` et `check_answer` ; parseur restreint, jamais `eval`.
+- `by_code` : un nombre suivi de mots avec une opération ou une fonction n'est plus « faux » par le code : le modèle juge.
+- Juge : consigne « forme exacte équivalente » + valeur, tolérance et exemple (5√5, √125…) dans le message des réponses chiffrées.
+- Oral : même traducteur ; le site attend la fin d'une réponse finie par « fois », « racine »… Nombres en lettres (« cinq ») : pas encore lus par le code (au modèle).
+- Tests : pytest 3179 + 3 sautés (`test_r38_maths_ecrites.py` 33), ruff, Vitest, tsc, eslint, build ; e2e `reponses` 13/13. Aucun appel réel.
