@@ -34,7 +34,8 @@ class CallRecord:
     cost_usd: float = 0.0
     ttft_s: float = 0.0
     total_s: float = 0.0
-    outcome: str = ""  # "valide", "invalide", "illisible", "erreur"
+    # "valide", "invalide", "illisible", "erreur"; R37: "coupure" (a stream cut, written again)
+    outcome: str = ""
     fixes: int = 0
     errors: int = 0
     error_types: str = ""  # "overlap,calc"
@@ -48,7 +49,11 @@ class CallRecord:
     def __post_init__(self) -> None:
         # S08p: a failed call (timeout, network, empty answer) keeps its message, whatever
         # the generator that logged it
-        if self.outcome == "erreur" and self.escalation_reason and not self.error_messages:
+        if (
+            self.outcome in ("erreur", "coupure")
+            and self.escalation_reason
+            and not self.error_messages
+        ):
             self.error_messages = [f"provider: {self.escalation_reason}"[:MAX_MESSAGE_CHARS]]
 
 

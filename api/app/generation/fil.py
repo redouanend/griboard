@@ -101,9 +101,9 @@ from app.generation.questions import (
     with_questions,
 )
 from app.generation.zones import board_elements, zone_anchor
-from app.providers.errors import ProviderError
+from app.providers.errors import ProviderError, ProviderHTTPError, ProviderTimeoutError
 from app.providers.limits import Priority, call_context
-from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
+from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for, rough_tokens
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
@@ -178,6 +178,38 @@ def matters(events: list[Event]) -> tuple[str, ...]:
 
 class FilError(Exception):
     """A step could not be written (after the repairs and the fallback model)."""
+
+
+class StreamCut(ProviderError):
+    """R37: the stream of a step broke after its first chunk (connection reset, stall): the
+    limiter never retries then (text already given). `response`: the partial answer, with the
+    tokens spent (counted in the journal); `error`: the provider error."""
+
+    def __init__(self, error: ProviderError, response: LLMResponse) -> None:
+        super().__init__(f"coupure en plein flux ({len(response.text)} caractères reçus) : {error}")
+        self.error = error
+        self.response = response
+
+    @property
+    def retryable(self) -> bool:
+        """A cut of the network or a stall (never a refusal, never a 4xx)."""
+        err = self.error
+        return isinstance(err, ProviderTimeoutError) or (
+            isinstance(err, ProviderHTTPError) and err.retryable
+        )
+
+
+def cut_usage(request: Any, error: ProviderError, text: str) -> Usage:
+    """R37: the tokens of a cut stream: the adapter's count when it has one (Anthropic: the
+    input of the first event), else an estimate (the whole request read, the text received)."""
+    known = getattr(error, "usage", None)
+    if isinstance(known, Usage):
+        return known
+    try:
+        read = request.full_system + "".join(m.content for m in request.messages)
+    except AttributeError:
+        read = ""
+    return Usage(input_tokens=rough_tokens(read) if read else 0, output_tokens=rough_tokens(text))
 
 
 class FilRequestError(ValueError):
@@ -625,6 +657,7 @@ class FilGenerator:
         (R11): the first beat already sent alone: every answer starts with it, word for word."""
         last_errors: list[Problem] = []
         first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
+        cut_retried = False  # R37: a stream cut is written again once per step
         for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
             if spec is None:
                 continue
@@ -657,12 +690,36 @@ class FilGenerator:
                         request = self._request(spec, convo, forced=asked is None, session=session)
                         if flux is not None and attempt == 0 and self._streams(spec, flux):
                             # F1: each beat sent as soon as it is valid (the first answer only)
-                            response = await self._streamed(llm, request, session, expect, flux)
+                            try:
+                                response = await self._streamed(llm, request, session, expect, flux)
+                            except StreamCut as cut:
+                                if cut_retried or not self._cut_unseen(cut, flux, first_beat):
+                                    raise
+                                # R37: cut while nothing was shown nor said: once per step,
+                                # the same model, from scratch (the partial text thrown away)
+                                cut_retried = True
+                                await self._log(
+                                    session,
+                                    spec,
+                                    name,
+                                    expect,
+                                    cut.response,
+                                    "coupure",
+                                    reason=str(cut),
+                                )
+                                log.warning(
+                                    "lesson %s step %s: %s; written again", session.id, expect, cut
+                                )
+                                flux.broken = False
+                                response = await self._streamed(llm, request, session, expect, flux)
                         else:
                             response = await llm.complete(request)
                     except ProviderError as err:
+                        # R37: a cut stream's tokens are counted (the beats played: as before,
+                        # the escalation keeps them, or the step fails)
+                        spent = err.response if isinstance(err, StreamCut) else None
                         await self._log(
-                            session, spec, name, expect, None, "erreur", reason=str(err)
+                            session, spec, name, expect, spent, "erreur", reason=str(err)
                         )
                         break
                     text = response.text
@@ -933,6 +990,13 @@ class FilGenerator:
 
     # --- F1: every step beat by beat -------------------------------------------------------
 
+    @staticmethod
+    def _cut_unseen(cut: StreamCut, flux: Flux, first_beat: dict | None) -> bool:
+        """R37: a cut stream may be written again from scratch when it is a network cut or a
+        stall and nothing of the step was shown nor said (no beat published, no first beat
+        sent alone)."""
+        return cut.retryable and not flux.sent and first_beat is None
+
     def _streams(self, spec: ModelSpec, flux: Flux) -> bool:
         """F1: the first answer of this step is read in the stream (TEMPS_EN_FLUX)."""
         return spec is self.spec and not flux.sent and get_settings().temps_en_flux
@@ -946,10 +1010,26 @@ class FilGenerator:
         t0 = time.monotonic()
         splitter = BeatStream()
         final: LLMResponse | None = None
-        async for item in llm.stream(request):
+        received: list[str] = []
+        stream = aiter(llm.stream(request))
+        while True:
+            try:
+                item = await anext(stream)
+            except StopAsyncIteration:
+                break
+            except ProviderError as err:
+                if not received:  # before the first chunk: the limiter already retried
+                    raise
+                # R37: cut after the first chunk: the partial answer and its tokens, told
+                text = "".join(received)
+                spent = cut_usage(request, err, text)
+                elapsed = time.monotonic() - t0
+                partial = LLMResponse(text, self.spec.id, spent, 0.0, elapsed, "coupure")
+                raise StreamCut(err, partial) from err
             if isinstance(item, LLMResponse):
                 final = item
                 continue
+            received.append(item)
             for beat in splitter.feed(item):
                 if flux.broken:
                     continue

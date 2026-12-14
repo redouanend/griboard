@@ -34,6 +34,18 @@ class ProviderHTTPError(ProviderError):
         return self.status == 429 or 500 <= self.status <= 599
 
 
+class ProviderConnectionError(ProviderHTTPError):
+    """R37: the connection to the provider broke (HTTP transport error: reset, read error,
+    protocol error), before or during the reading of the answer. A 503, retried like one.
+    `usage`: the tokens spent before the cut, as far as the adapter knows them (a stream cut
+    after its first event: the input read by the provider, the partial output); None if
+    unknown."""
+
+    def __init__(self, message: str = "", usage: object = None) -> None:
+        super().__init__(503, f"connection error: {message}" if message else "connection error")
+        self.usage = usage
+
+
 class ProviderCreditError(ProviderHTTPError):
     """R21: the account at the provider has no credit left (HTTP 402 `payment_required` of
     Speechify, or a 4xx that says so). Never retried: every next call would fail the same way.

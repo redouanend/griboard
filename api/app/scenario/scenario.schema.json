@@ -350,7 +350,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y1": {
           "anyOf": [
@@ -364,7 +364,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "x2": {
           "anyOf": [
@@ -378,7 +378,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y2": {
           "anyOf": [
@@ -392,7 +392,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "from": {
           "anyOf": [
@@ -1507,7 +1507,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y1": {
           "anyOf": [
@@ -1521,7 +1521,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "x2": {
           "anyOf": [
@@ -1535,7 +1535,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y2": {
           "anyOf": [
@@ -1549,7 +1549,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "from": {
           "anyOf": [
@@ -2684,7 +2684,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "dy": {
           "anyOf": [
@@ -2698,7 +2698,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "rotate": {
           "anyOf": [
@@ -2712,7 +2712,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "scale": {
           "anyOf": [
@@ -2726,7 +2726,7 @@
               "type": "string"
             }
           ],
-          "default": 1
+          "default": 1.0
         },
         "ox": {
           "default": 0,
@@ -2882,7 +2882,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y1": {
           "anyOf": [
@@ -2896,7 +2896,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "x2": {
           "anyOf": [
@@ -2910,7 +2910,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y2": {
           "anyOf": [
@@ -2924,7 +2924,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "from": {
           "anyOf": [
@@ -3439,7 +3439,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y1": {
           "anyOf": [
@@ -3453,7 +3453,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "x2": {
           "anyOf": [
@@ -3467,7 +3467,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "y2": {
           "anyOf": [
@@ -3481,7 +3481,7 @@
               "type": "string"
             }
           ],
-          "default": 0
+          "default": 0.0
         },
         "from": {
           "anyOf": [
