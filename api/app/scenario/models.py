@@ -229,10 +229,12 @@ class _Between(_Model):
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    x1: Num = 0
-    y1: Num = 0
-    x2: Num = 0
-    y2: Num = 0
+    # R37: float defaults (an int default is never validated: `float | Expr` serialized it
+    # with a PydanticSerializationUnexpectedValue warning); the same JSON value
+    x1: Num = 0.0
+    y1: Num = 0.0
+    x2: Num = 0.0
+    y2: Num = 0.0
     from_: AnchorRef | None = Field(None, alias="from")
     to: AnchorRef | None = None
 
@@ -428,10 +430,10 @@ class Group(_Model):
     type: Literal["group"]
     id: Id
     items: list["Shape"] = Field(min_length=1, max_length=32)
-    dx: Num = 0
-    dy: Num = 0
-    rotate: Num = 0
-    scale: Num = 1
+    dx: Num = 0.0  # R37: float defaults, as in `_Between`
+    dy: Num = 0.0
+    rotate: Num = 0.0
+    scale: Num = 1.0
     ox: float = 0
     oy: float = 0
     # anchors of the symbol a `use` was expanded from, in board coordinates

@@ -6,7 +6,8 @@
 - `effort` goes to `output_config.effort` (adaptive thinking stays the model's default).
 - `schema` (S08k forced format) goes to `output_config.format` (json_schema).
 - The SDK's own retries are off: the limiter retries 429/5xx and timeouts.
-- SDK errors are translated into `app.providers.errors`.
+- SDK errors are translated into `app.providers.errors`; so are the HTTP transport errors
+  raised raw while the body of a stream is read (R37: `httpx2.ReadError` after a reset).
 """
 
 import base64
@@ -16,20 +17,27 @@ from dataclasses import replace
 from typing import Any
 
 import anthropic
+import httpx
+import httpx2
 
 from app.providers.errors import (
     ProviderConfigError,
+    ProviderConnectionError,
     ProviderHTTPError,
     ProviderPrefillError,
     ProviderRefusalError,
     ProviderTimeoutError,
 )
-from app.providers.llm import ImagePart, LLMRequest, LLMResponse, StreamItem
+from app.providers.llm import ImagePart, LLMRequest, LLMResponse, StreamItem, rough_tokens
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 # Per-request HTTP timeout of non-streaming calls (seconds); see AnthropicLLM.complete.
 NONSTREAMING_TIMEOUT_S = 600.0
+# R37: errors of the HTTP transport (the SDK's httpx2, and httpx), raised raw by the SDK when the
+# connection breaks while the body of a stream is read (not an `AnthropicError`)
+TRANSPORT_ERRORS: tuple[type[Exception], ...] = (httpx2.TransportError, httpx.TransportError)
+TIMEOUT_ERRORS: tuple[type[Exception], ...] = (httpx2.TimeoutException, httpx.TimeoutException)
 
 
 def _retry_after(exc: anthropic.APIStatusError) -> float | None:
@@ -40,16 +48,38 @@ def _retry_after(exc: anthropic.APIStatusError) -> float | None:
         return None
 
 
-def translate(exc: Exception) -> Exception:
-    """SDK error -> provider error (returned, to be raised by the caller)."""
+def translate(exc: Exception, usage: Usage | None = None) -> Exception:
+    """SDK or transport error -> provider error (returned, to be raised by the caller).
+    `usage`: the tokens known spent before a connection broke (R37)."""
+    if isinstance(exc, TIMEOUT_ERRORS):
+        return ProviderTimeoutError(f"anthropic: {type(exc).__name__}: {exc}")
+    if isinstance(exc, TRANSPORT_ERRORS):
+        return ProviderConnectionError(f"{type(exc).__name__}: {exc}"[:300], usage)
     if isinstance(exc, anthropic.APITimeoutError):
         return ProviderTimeoutError(f"anthropic: {exc}")
     if isinstance(exc, anthropic.APIStatusError):
         message = getattr(exc, "message", "") or str(exc)
         return ProviderHTTPError(exc.status_code, message[:300], _retry_after(exc))
     if isinstance(exc, anthropic.APIConnectionError):
-        return ProviderHTTPError(503, f"connection error: {exc}")
+        return ProviderConnectionError(str(exc)[:300], usage)
     return exc
+
+
+def cut_usage(stream: Any, parts: list[str]) -> Usage | None:
+    """R37: the tokens of a stream cut by the network: the input of its first event (read by
+    the provider, billed), the output written so far (counted by the provider only at the
+    end: estimated from the text received when it says less)."""
+    if stream is None:
+        return None
+    try:
+        snapshot = stream.current_message_snapshot
+    except Exception:  # noqa: BLE001 - no first event yet
+        snapshot = None
+    usage = usage_of(snapshot.usage) if snapshot is not None else Usage()
+    written = rough_tokens("".join(parts)) if parts else 0
+    if usage.output_tokens < written:
+        usage = replace(usage, output_tokens=written)
+    return usage if usage.prompt_tokens or usage.output_tokens else None
 
 
 def usage_of(raw: Any) -> Usage:
@@ -141,7 +171,7 @@ class AnthropicLLM:
             message = await self.client.messages.create(
                 **self.params(request), timeout=NONSTREAMING_TIMEOUT_S
             )
-        except anthropic.AnthropicError as exc:
+        except (anthropic.AnthropicError, *TRANSPORT_ERRORS) as exc:
             raise translate(exc) from exc
         self._check(message)
         elapsed = time.monotonic() - start
@@ -154,8 +184,10 @@ class AnthropicLLM:
         start = time.monotonic()
         ttft = 0.0
         parts: list[str] = []
+        opened: Any = None
         try:
             async with self.client.messages.stream(**self.params(request)) as stream:
+                opened = stream
                 async for text in stream.text_stream:
                     if not text:
                         continue
@@ -164,8 +196,8 @@ class AnthropicLLM:
                     parts.append(text)
                     yield text
                 message = await stream.get_final_message()
-        except anthropic.AnthropicError as exc:
-            raise translate(exc) from exc
+        except (anthropic.AnthropicError, *TRANSPORT_ERRORS) as exc:
+            raise translate(exc, cut_usage(opened, parts)) from exc
         self._check(message)
         yield LLMResponse(
             "".join(parts),

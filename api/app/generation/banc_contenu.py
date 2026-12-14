@@ -32,6 +32,7 @@ the hand-made examples (`HAND_MADE`) with the same checks.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 from collections import Counter
@@ -44,6 +45,8 @@ from typing import Any
 from app.generation import visuel
 from app.generation.compare import MODES
 from app.scenario import recette
+
+log = logging.getLogger(__name__)
 
 STATEMENTS_FILE = recette.RECETTE_DIR / "contenu" / "ENONCES-Q2.md"
 OUT_ROOT = recette.RECETTE_DIR / "contenu"
@@ -526,6 +529,14 @@ def level_check(asked: str, found: str | None) -> str:
     return "attendu" if found in want else f"≠ {asked}"
 
 
+def status_cell(f: dict) -> str:
+    """The status of a lesson in SYNTHESE; R37: an error with its short message."""
+    if f.get("status") != ERROR:
+        return f["status"]
+    why = _short(str(f.get("reason") or ""), 80).replace("|", "/")
+    return f"{ERROR} : {why}" if why else ERROR
+
+
 def summary_markdown(statements: list[ContentStatement], state: dict[str, dict]) -> str:
     out = [
         "# Banc de contenu Q2 : synthèse",
@@ -545,7 +556,7 @@ def summary_markdown(statements: list[ContentStatement], state: dict[str, dict])
         total += f["cost_usd"]
         out.append(
             f"| [{s.id}]({s.id}.md) | {s.domain} | {s.level} | {f.get('niveau') or '–'} "
-            f"({level_check(s.level, f.get('niveau'))}) | {f['status']} | {f['steps']} | "
+            f"({level_check(s.level, f.get('niveau'))}) | {status_cell(f)} | {f['steps']} | "
             f"{f['questions']} | {f['minutes_plan']:.1f} | {f['refusals']} | "
             f"{f['escalations']} | {len(f.get('signals', []))} | {f['cost_usd']:.4f} |"
         )
@@ -583,8 +594,11 @@ async def write_lesson(
     llm_for: Callable[[Any], Any],
     student: str = "juste",
     model: str = "",
+    calls: list | None = None,
 ):
     """One lesson written whole by the production path; returns (lesson, figures, records).
+    `calls` (R37): the list the calls are recorded in as they come (the cost of a lesson that
+    raises is known all the same).
     Q4: `student` « erreurs », the simulated student who errs at the 1st and 3rd questions
     (wrong, the 1st hint, then right): the next step prepared before the answer, then asked
     again after it (rewritten), both kept for the lesson file."""
@@ -619,6 +633,7 @@ async def write_lesson(
         # Q7: the plan of a notion (ROLE_PLAN_NOTION), in parallel with the start
         plan_spec=registry.get(plan_notion) if plan_notion else None,
         plan_wait_s=settings.plan_notion_attente_s,
+        records=calls if calls is not None else [],
     )
     tutor = get_tutors(settings).get(None)
     generator.tone = tutor.tone() if tutor else ""
@@ -729,6 +744,25 @@ async def write_lesson(
     return lesson, figures, records
 
 
+ERROR = "erreur"  # R37: the status of a lesson that raised (resumed by the next run)
+
+
+def failed_figures(
+    statement: ContentStatement, err: BaseException, calls: list, model: str = ""
+) -> ContentFigures:
+    """R37: the figures of a lesson that raised: status `erreur`, a short message, the calls
+    made before (their cost counts in the budget)."""
+    return ContentFigures(
+        id=statement.id,
+        status=ERROR,
+        reason=_short(f"{type(err).__name__}: {err}", 200),
+        calls=len(calls),
+        refusals=sum(1 for r in calls if r.outcome != "valide"),
+        cost_usd=round(sum(r.cost_usd for r in calls), 6),
+        modele=model,
+    )
+
+
 def whole_scenario(lesson: dict) -> dict:
     """M1: the lesson as the player expects it ({header, steps}, every step written)."""
     return {"header": lesson.get("header") or {}, "steps": lesson.get("steps") or []}
@@ -764,7 +798,25 @@ async def run(
                 f"arrêt avant {statement.id} : budget ({spent:.4f} $ dépensés / {budget_usd:.2f} $)"
             )
             break
-        lesson, figures, records = await write_lesson(statement, llm_for, student, model)
+        calls: list = []
+        before = state.get(statement.id, {})
+        # R37: the cost of an earlier attempt that raised stays counted (run resumed)
+        earlier = before.get("cost_usd", 0.0) if before.get("status") == ERROR else 0.0
+        try:
+            lesson, figures, records = await write_lesson(statement, llm_for, student, model, calls)
+        except Exception as err:  # noqa: BLE001 - R37: one lesson never stops the bench
+            log.exception("bench: lesson %s raised", statement.id)
+            figures = failed_figures(statement, err, calls, model)
+            figures.cost_usd = round(figures.cost_usd + earlier, 6)
+            state[statement.id] = asdict(figures)
+            state_file.write_text(json.dumps(state, indent=1), encoding="utf-8", newline="\n")  # noqa: ASYNC240
+            spent += figures.cost_usd - earlier
+            say(
+                f"{statement.id} : erreur ({figures.reason}), {figures.cost_usd:.4f} $ "
+                f"(cumul {spent:.4f} $) ; leçon suivante"
+            )
+            continue
+        figures.cost_usd = round(figures.cost_usd + earlier, 6)
         (out / f"{statement.id}{SCENARIO_SUFFIX}").write_text(  # noqa: ASYNC240 - M1: replayed
             json.dumps(whole_scenario(lesson), ensure_ascii=False, indent=1),
             encoding="utf-8",
@@ -775,7 +827,7 @@ async def run(
         )
         state[statement.id] = asdict(figures)
         state_file.write_text(json.dumps(state, indent=1), encoding="utf-8", newline="\n")  # noqa: ASYNC240
-        spent += figures.cost_usd
+        spent += figures.cost_usd - earlier
         say(
             f"{statement.id} : {figures.status}, {figures.steps} étapes, {figures.refusals} "
             f"refus, {figures.cost_usd:.4f} $ (cumul {spent:.4f} $)"

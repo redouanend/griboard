@@ -1553,3 +1553,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Points nommés dans la voix d'une étape à figure : étiquette exigée (refus une fois, puis signal).
 - Non fait : décaler pour faire de la place (point 2).
 - Tests : pytest 3061 + 3 sautés, Vitest 1327, e2e r36-essai, lecon-nouvelle, reponses, v3-parole, r35-essai, sg1-gribou, s14d. Aucun appel réel.
+
+## 14/12/2026 — R37 (coupure réseau en plein flux), branche `s-r37-coupure`
+- Adaptateur Anthropic : erreurs de transport httpx / httpx2 → `ProviderConnectionError` (503, relançable), avec les jetons dépensés avant la coupure.
+- Étape coupée en plein flux sans rien de publié : réécrite une fois, même modèle, de zéro ; essai coupé au journal (`coupure`) et compté dans le coût. Après des temps publiés : comme avant.
+- Banc de contenu : une leçon qui lève est notée `erreur` (etat.json, SYNTHESE), son coût compté, la suivante est écrite.
+- Avertissement Pydantic : défauts flottants pour `Group.dx/dy/rotate/scale` et `_Between.x1…y2` ; JSON des scénarios inchangé, schéma régénéré.
+- Tests : pytest 3083 + 3 sautés (`test_r37_coupure.py` 10), ruff OK. Aucun appel réel.
