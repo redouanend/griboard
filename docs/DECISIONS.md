@@ -845,3 +845,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - « Bonjour {prénom}, » préparé dès que l'élève donne son prénom (≈ 0,0005 $ par élève et par voix) : prochaine session.
 - Un seul Bonjour : une fois dit au chargement, l'accueil n'a plus de voix.
 - Déplacer un bloc déjà écrit (geste animé « déplacer ») : session dédiée **après le banc visuel** (le choix du modèle peut changer ce qu'il faut).
+
+## 14/12 3 h — Modèle et animations (banc visuel)
+- Banc visuel : Haiku 1 figure animée sur 6, aucune courbe liée ; Opus 3 sur 4, une courbe liée (voiture), 1,27 $ la leçon, il s'est arrêté au plafond après 4 leçons : **Opus exclu**. Opus avait déclaré `t`, `h`, `dhdt` pour le cône sans jamais s'en servir dans les étapes : le problème vient aussi de l'écriture au fil → **session M2** (une variable déclarée doit animer la scène, sans scène toute faite).
+- R37 fusionnée : une coupure réseau en plein flux relance l'étape une fois ; une leçon en erreur dans le banc est **refaite** au lancement suivant.
+- Si Haiku n'anime toujours pas après M2 : tester **Haiku + Sonnet sur l'étape de scène seulement** (environ 2,8 fois le coût d'Haiku seul, soit environ 0,012 $/min pour le modèle).
+- **Réglage fin (fine-tuning) : après la bêta.** Il n'existe plus pour Claude ; il faudrait un modèle ouvert, et les leçons réussies de la bêta serviraient de données.
+- **DeepSeek (Flash 0,15/0,60, V4 Pro 0,66/1,98 en heures creuses) : pas maintenant**, on en reparle après le banc Haiku de M2 et l'essai Sonnet sur la scène (données envoyées en Chine, compte et clé à créer par Redouane).
