@@ -1573,3 +1573,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Voxtral TTS : fournisseur `mistral` (`providers/mistral_tts.py`) sous `LimitedTTS`, modèle `voxtral-mini-tts-3-0`, 13 $ le million de caractères, voix prédéfinie Marie (`voice_592`). Pas de mots horodatés : repli comme Gemini (temps estimés).
 - Série « lecon-2 » : `cli voix ecoute --budget 1` (≈ 0,18 $ estimés pour les 4 voix), phrases dites de `reservoir` ; premier son, attente médiane et coût par minute mesurés par voix ; `/dev/voix` note naturel, clarté, maths bien lues.
 - Tests : pytest 3105 + 3 sautés (`test_sv2_ecoute.py` 14), Vitest 1334, ruff, tsc, eslint, build ; e2e `voix` 2/2. Aucun appel réel.
+
+## 14/12/2026 — Q9 (niveau toujours donné, rappels courts, intuition, « À retenir »), branche `s-q9-niveau`
+- Cause du « niveau non donné » (5 leçons sur 5) : champ facultatif, règle seulement dans le prompt système, exemples faits main sans `niveau`, `FIL_START` muet ; Haiku recopie la forme des exemples.
+- Nouveau module `api/app/generation/rappels.py` : bloc `FIL_RAPPELS` au départ (niveau toujours dans l'en-tête, rappels en une phrase dite et une ligne écrite, intuition, « À retenir » d'un exercice en 1 à 3 lignes), une ligne avec chaque étape, consigne de la dernière étape d'un exercice ; niveau garanti par le code (élève → classe de l'énoncé → modèle → mots de l'énoncé → `lycee` par défaut, noté au journal) ; plan de notion de Sonnet pour le niveau deviné.
+- Contrôle léger : dernière étape d'un exercice sans « À retenir » écrit refusée une fois (`retenir_missing`), puis signalée.
+- Exemples faits main inchangés ; simulateur qui suit la consigne ; `test_d3_reparation` neutralise le contrôle comme `structure.unboxed`.
+- Tests : pytest 3115 + 3 sautés (`test_q9_niveau.py` 10), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.

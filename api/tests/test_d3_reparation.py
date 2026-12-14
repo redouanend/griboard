@@ -101,6 +101,9 @@ def bench(p: float, lessons: int, partial: bool, seed: int = 7) -> dict:
     # Q6: this bench measures the repairs of faulty beats; its saved lesson never boxes x
     unboxed = fil_module.structure.unboxed
     fil_module.structure.unboxed = lambda *a, **k: []
+    # Q9: nor writes « À retenir » at its last step
+    retenir = fil_module.rappels.retenir_error
+    fil_module.rappels.retenir_error = lambda *a, **k: ""
     if not partial:  # before D3: steps after the first one were asked again whole
         fil_module.faulty_parts = lambda *a, **k: None
     try:
@@ -111,6 +114,7 @@ def bench(p: float, lessons: int, partial: bool, seed: int = 7) -> dict:
     finally:
         fil_module.faulty_parts = whole
         fil_module.structure.unboxed = unboxed
+        fil_module.rappels.retenir_error = retenir
     return {"etapes": steps, "escalades": escalated, "part": escalated / steps, "appels": calls}
 
 

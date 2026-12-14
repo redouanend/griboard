@@ -49,6 +49,7 @@ from app.generation import (
     montrer,
     nommes,
     pedagogie,
+    rappels,
     structure,
     tolerance,
 )
@@ -65,7 +66,6 @@ from app.generation.journal import (
 )
 from app.generation.known import skipped, useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
-from app.generation.niveau import with_stated_level
 from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
@@ -309,6 +309,7 @@ class FilSession:
     # step 1 read, end; the fixes the code made to the header
     start_calls: list[dict] = field(default_factory=list)
     header_fixes: list[str] = field(default_factory=list)
+    niveau_source: str = ""  # Q9: eleve, enonce, modele, devine or defaut (rappels.leveled)
     # F2: when step 1 was ready (s from the start call's sending)
     start_s: float | None = None
     # C3: the latest turn of the student (`turnEpoch`, allocated by the browser): an answer to an
@@ -867,6 +868,18 @@ class FilGenerator:
                                 session.id,
                                 expect,
                                 unused.split(":")[0],
+                            )
+                    if report.ok and not short and not lost_figure and not session.mock:
+                        # Q9: the last step of an exercise writes « À retenir »; refused on
+                        # the first answer only, then signalled
+                        missing = rappels.retenir_error(header, report.step)
+                        if missing and strict and attempt == 0:
+                            short = missing
+                        elif missing:
+                            log.warning(
+                                "lesson %s step %s: signalled (retenir_missing)",
+                                session.id,
+                                expect,
                             )
                     if report.ok and not short and strict and attempt == 0:
                         # Q7 (point 3): the board is the skeleton of the speech: two beats
@@ -1719,6 +1732,8 @@ class FilGenerator:
         info["attente_s"] = round(time.monotonic() - waited, 3)
         info["entete_s"] = round(time.monotonic() - sent, 3)
         merged = pedagogie.merged_plan(header, planned) if planned is not None else None
+        if merged is not None:  # Q9: the plan's level when the start's was only guessed
+            merged = rappels.planned_level(merged, planned, session.niveau_source)
         if planned is not None and merged is None:
             info["raison"] = "plan trop court"
         if merged is None or fit_plan(merged)[0] is None:
@@ -1808,7 +1823,8 @@ class FilGenerator:
     def _leveled(session: FilSession, header: Header) -> Header:
         """Q6 (point 3): the class the statement states (collège, lycée), then the length of
         the level (S13i)."""
-        header, line = with_stated_level(header, session.request.statement)
+        # Q9: always a level (the student's, the class stated, the model's, else guessed)
+        header, session.niveau_source, line = rappels.leveled(header, session.request)
         if line:
             log.warning("lesson %s header: %s", session.id, line)
         return level_header(header)

@@ -696,6 +696,11 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
     start += "\n" + FIL_VARS  # M2
+    from app.generation import rappels
+
+    rappel = rappels.start_note(req)  # Q9: the level, reminders, intuition, « À retenir »
+    if rappel:
+        start += "\n" + rappel
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -919,6 +924,11 @@ def fil_next_message(session, after: str, expect: str) -> str:
     alive = anime.note(session.header, session.steps, expect)  # M2: the scene's variables
     if alive:
         message += "\n" + alive
+    from app.generation import rappels
+
+    rappel = rappels.step_note(session, expect)  # Q9: the level, reminders, « À retenir »
+    if rappel:
+        message += "\n" + rappel
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 
