@@ -1627,3 +1627,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Niveau : en-tête sans niveau (ni élève, ni énoncé) refusé une fois, puis `lycee` noté au journal.
 - Phrase coupée : un texte retiré seul ne coupe plus la phrase ; texte de figure sans `at` réparé (placé ou sorti de la figure).
 - Tests : pytest 3211 + 3 sautés (`test_q11_coherence.py` 12), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.
+## 14/12/2026 — M4 (étiquettes placées par le code), branche `s-m4-etiquettes`
+- `validate._place_labels` : une étiquette courte `near` qui chevauche va à la 1re place libre autour de son ancre (côtés, puis écarts 8 à 160 ; figure de l'étape agrandie si besoin), reste `near` (suit un point animé), flèche `points_to` si elle va loin ; réparation `label moved`, ligne au log.
+- `_precise` : refus restant → place vérifiée libre proposée en JSON, ou « erase » pour une étiquette d'une étape passée.
+- `check.py` : un `overlaps` avec un id inconnu est retiré et noté, plus un refus.
+- `repair.py` : guillemets dans un texte échappés (« Expecting ',' delimiter »).
+- Site : `marks.nearEdge`, la flèche d'une étiquette déplacée va au côté de son ancre.
+- Tests : pytest 3209 + 3 sautés (`test_m4_etiquettes.py` 10), ruff, Vitest `marks` 17, tsc, build ; e2e `lecon-cone` 4/4, `zones` 1/1. Aucun appel réel.

@@ -14,7 +14,7 @@ import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import { MENU_GAP, menuPlace, revealShift } from "./menu-place";
 import { dist, eraserMs, penAt, PEN_REST_MS, travelMs, wipedZone, type Pt } from "./gestures";
-import { ANNOTATE_GAP, FLUO, MARK_INK, MARK_WIDTH, annotationArrow, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { ANNOTATE_GAP, FLUO, MARK_INK, MARK_WIDTH, annotationArrow, boxPath, nearEdge, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -1193,12 +1193,15 @@ export function Board(props: BoardProps) {
   // end of its text is written; it leaves with its text or with its target
   const arrows = shownEls.map((e) => {
     const aim = e.isAsk ? null : (e.el as { points_to?: string | null }).points_to;
-    const lay = layout.els[e.id] as { box: Box; near?: { gap: number } } | undefined;
+    const lay = layout.els[e.id] as { box: Box; near?: { id: string; side: string; gap: number } } | undefined;
     const target = aim ? shownEls.find((t) => t.id === aim) : undefined;
-    const to = aim ? (layout.els[aim] as { box?: Box } | undefined)?.box : undefined;
+    const own = aim ? (layout.els[aim] as { box?: Box } | undefined)?.box : undefined;
+    // M4: a label moved away from a drawing by the code points at the side of its anchor
+    const edge = !own && lay?.near && lay.near.id === aim ? nearEdge(lay.box, lay.near.side, lay.near.gap) : undefined;
+    const to = own ?? edge;
     if (!aim || !lay || !target || !to || (lay.near?.gap ?? 0) < ANNOTATE_GAP || e.draw < 0.7) return null;
     const move = (b: Box, id: string): Box => [b[0] + (shifts[id]?.[0] ?? 0) + (moves[id]?.[0] ?? 0), b[1] + (shifts[id]?.[1] ?? 0) + (moves[id]?.[1] ?? 0), b[2], b[3]];
-    const d = annotationArrow(move(lay.box, e.id), move(to, aim), markSeed(e.id));
+    const d = annotationArrow(move(lay.box, e.id), move(to, own ? aim : e.id), markSeed(e.id));
     if (!d) return null;
     const p = Math.min(1, (e.draw - 0.7) / 0.3);
     return (

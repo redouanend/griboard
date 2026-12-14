@@ -226,6 +226,15 @@ export function shares(lengths: number[], p: number): number[] {
  * at least this far from the element it annotates gets an arrow. */
 export const ANNOTATE_GAP = 44;
 
+/** M4: the side of the anchor that a text placed `near` it faces (a thin box `gap` away from
+ * the text): where the arrow of a label moved away from a drawing ends. */
+export function nearEdge(box: Box, side: string, gap: number): Box {
+  if (side === "above") return [box[0], box[1] + box[3] + gap, box[2], 1];
+  if (side === "right") return [box[0] - gap - 1, box[1], 1, box[3]];
+  if (side === "left") return [box[0] + box[2] + gap, box[1], 1, box[3]];
+  return [box[0], box[1] - gap - 1, box[2], 1]; // below
+}
+
 /** SN3: the small hand-drawn arrow of an annotation, from the side of its text that faces the
  * target to the target (boxes on the board). Null when they touch or are too close. */
 export function annotationArrow(from: Box, to: Box, seed: number): { shaft: string; head: string } | null {

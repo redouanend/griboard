@@ -78,6 +78,7 @@ from .metrics import (
     the_student_font,
 )
 from .models import (
+    ANNOTATE_GAP,
     TEXT_TYPES,
     Anchor,
     Center,
@@ -1584,7 +1585,8 @@ def _candidates(p: _Pass, el_id: str, problem: Problem | None = None):
                     ("at", Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
                 )
         if fig is not None and problem.type in ("out_of_figure", "overlap"):
-            tried += _label_spots(p, el_id, fig, problem)  # R5
+            if not _follows(p, el_id):  # M4: a label of a moving point stays `near` it
+                tried += _label_spots(p, el_id, fig, problem)  # R5
         return tried
     zones = p.zones[d.board]
     here = zones[at.zone]
@@ -1736,6 +1738,12 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
     fixes: list[Fix] = []
     first = _Pass(scenario, scope, shared)
     problems = first.check()
+    # M4: where each text of this step was placed `near` (a move of the fixes may center it)
+    anchors = {
+        i: d.el.at
+        for i, d in first.drawn.items()
+        if d.step >= scope and isinstance(getattr(d.el, "at", None), Anchor)
+    }
     if fix and first.overflow and _grow_figures(first, fixes, first.overflow):
         problems = _Pass(scenario, scope, shared).check()
     budget = MAX_TRIALS if fix else 0
@@ -1757,6 +1765,10 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
             break
         problems = _Pass(scenario, scope, shared).check()
         problems, budget = _fix_loop(scenario, scope, shared, problems, fixes, budget)
+    if fix and any(p.type == "overlap" for p in problems):  # M4: labels placed by the code
+        problems = _place_labels(scenario, scope, shared, problems, fixes, anchors)
+        if any(p.type == "overlap" for p in problems):
+            _precise(scenario, scope, shared, problems)
     return fixes, problems
 
 
@@ -1806,6 +1818,307 @@ def _declare_overlaps(p: _Pass, problems: list[Problem], fixes: list[Fix]) -> bo
         fixes.append(Fix(step.id, ids[1], f"overlap of {ids[0]!r} and {ids[1]!r} declared"))
         added = True
     return added
+
+
+# --- M4: labels placed by the code ------------------------------------------------------------
+# Bench « visuel » of 14/12 (Haiku, the derivative and the RAG): a label that overlaps another
+# was refused three times, the model copying the same place at each repair. A label or a short
+# text placed `near` an element is now moved by the code to the first free place around its
+# anchor (its sides, then a larger gap; a short arrow `points_to` when it goes far); it stays
+# `near` its anchor, so a label of a moving point still follows it. A shape, a curve or a block
+# of the text column keeps the refusal; when the refusal stays, its message proposes a place
+# that the code checked free (or the erase of a text written in an earlier step).
+
+LABEL_CHARS = 48  # a label or a short text: at most this many characters
+LABEL_GAPS = (8, 16, 28, 44, 64, 88, 120, 160)  # gaps tried around the anchor, nearest first
+LABEL_ROUNDS = 4  # labels placed by the code in one validation
+LABEL_TRIALS = 36  # trial passes for one label (4 sides x 9 gaps)
+LABEL_BUDGET = 80  # trial passes for all the labels of one validation
+LABEL_EDGES = 3  # places just out of a figure of this step tried with the figure grown
+SUGGEST_GAPS = (8, 16, 28, 44)  # gaps tried near another element for a proposed place
+SUGGEST_ANCHORS = 3  # other elements tried as anchors of a proposed place
+SUGGEST_TRIALS = 24  # trial passes to find the place proposed in one message
+SUGGEST_PROBLEMS = 2  # messages made precise with a searched place in one validation
+LABEL_MOVED = "label moved"
+
+
+def _short(el) -> bool:
+    """A label or a short text (not a question, not an engine's piece, not an aside)."""
+    if isinstance(el, Question) or getattr(el, "of", None) or getattr(el, "aside", False):
+        return False
+    if el.type == "text":
+        return len(plain_text(el.text)) <= LABEL_CHARS
+    if el.type == "math":
+        return len(el.tex) <= LABEL_CHARS
+    return False
+
+
+def _label(p: _Pass, el_id: str, anchors: dict | None = None) -> bool:
+    """M4: a label of this step that the code may place: a short text `near` an element (or
+    written `near` one and centered by a fix of this validation: `anchors`)."""
+    d = p.drawn.get(el_id)
+    at = getattr(d.el, "at", None) if d is not None else None
+    return (
+        d is not None
+        and d.step >= p.scope
+        and (isinstance(at, Anchor) or (isinstance(at, Center) and el_id in (anchors or {})))
+        and el_id not in p.tl.sections
+        and _short(d.el)
+    )
+
+
+def _follows(p: _Pass, el_id: str) -> bool:
+    """M4: the text is placed near something that moves (a point bound to a variable, or a
+    label of one): a place in the figure (`center`) would leave it behind."""
+    seen: set[str] = set()
+    at = getattr(p.drawn[el_id].el, "at", None)
+    while isinstance(at, Anchor):
+        near = at.near.split(".")[0]
+        d = p.drawn.get(near)
+        if d is None or near in seen:
+            return False
+        if p.moved(d):
+            return True
+        seen.add(near)
+        at = getattr(d.el, "at", None)
+    return False
+
+
+def _spots(at: Anchor, near: str | None = None, gaps: tuple = LABEL_GAPS):
+    """Places around an anchor, nearest first: the other sides at the same gap, then each gap."""
+    near = near or at.near
+    same = near == at.near
+    order = [at.gap, *[g for g in gaps if g != at.gap]] if same else list(gaps)
+    for gap in order:
+        for side in (at.side, *[x for x in SIDES if x != at.side]):
+            if same and gap == at.gap and side == at.side:
+                continue
+            yield Anchor(near=near, side=side, gap=gap, box=at.box if same else None)
+
+
+def _try_place(
+    scenario: Scenario,
+    scope: int,
+    shared: _Shared,
+    d: Drawn,
+    place,
+    keys: set,
+    edges: list | None = None,
+) -> list[Problem] | None:
+    """The problems with the text at `place`, if it is free there (nothing of it, nothing new).
+    `edges` receives the places only out of its figure (a figure of this step may grow)."""
+    old = _set(d.el, "at", place)
+    try:
+        trial = _Pass(scenario, scope, shared).check()
+    finally:
+        _set(d.el, "at", old)
+    mine = [t for t in trial if d.id in t.ids]
+    if not {t.key for t in trial if d.id not in t.ids} <= keys:
+        return None
+    if mine:
+        if edges is not None and all(t.type == "out_of_figure" for t in mine):
+            edges.append(place)
+        return None
+    return trial
+
+
+def _grown_place(
+    scenario: Scenario, scope: int, shared: _Shared, d: Drawn, place, keys: set, fixes: list
+) -> list[Problem] | None:
+    """M4: the label at a place just out of its figure, the figure grown to hold it (a figure
+    of this step only, `_grow_figures`); everything put back if it is still not free."""
+    fig = _Pass(scenario, scope, shared).fig_of.get(d.id)
+    figure = _Pass(scenario, scope, shared).drawn.get(fig) if fig else None
+    if figure is None or figure.step < scope:
+        return None
+    el = figure.el
+    before = (el.w, el.h, el.fit, el.shift)
+    old = _set(d.el, "at", place)
+    trial = None
+    try:
+        p = _Pass(scenario, scope, shared)
+        p.check()
+        needs = {f: t for f, t in p.text_overflow.items() if f == fig}
+        got: list[Fix] = []
+        if needs and _grow_figures(p, got, needs):
+            trial = _Pass(scenario, scope, shared).check()
+            if any(d.id in t.ids for t in trial) or not {t.key for t in trial} <= keys:
+                trial = None
+    finally:
+        _set(d.el, "at", old)
+        if trial is None:
+            el.w, el.h, el.fit, el.shift = before
+    if trial is not None:
+        fixes += got
+    return trial
+
+
+def _place_desc(at: Anchor) -> str:
+    return f'"at": {{"near": "{at.near}", "side": "{at.side}", "gap": {at.gap:g}}}'
+
+
+def _place_labels(
+    scenario: Scenario,
+    scope: int,
+    shared: _Shared,
+    problems: list[Problem],
+    fixes: list[Fix],
+    anchors: dict[str, Anchor],
+) -> list[Problem]:
+    """M4: each label of an overlap goes to the first free place around its anchor (the one it
+    was written near, when a fix of this validation centered it in its figure)."""
+    tried: set[str] = set()
+    budget = LABEL_BUDGET
+    for _ in range(LABEL_ROUNDS):
+        base = _Pass(scenario, scope, shared)
+        target, why = None, None
+        for problem in problems:
+            if problem.type != "overlap":
+                continue
+            ids = [i for i in problem.ids if i not in tried and _label(base, i, anchors)]
+            if ids:
+                target, why = max(ids, key=lambda i: base.drawn[i].order), problem
+                break
+        if target is None:
+            break
+        tried.add(target)
+        d = base.drawn[target]
+        at = d.el.at if isinstance(d.el.at, Anchor) else anchors[target]
+        keys = {t.key for t in problems if target not in t.ids}
+        found, edges = None, []
+        for n, place in enumerate(_spots(at)):
+            if n >= LABEL_TRIALS or budget <= 0:
+                break
+            budget -= 1
+            trial = _try_place(scenario, scope, shared, d, place, keys, edges)
+            if trial is not None:
+                found = (place, trial)
+                break
+        grown: list[Fix] = []
+        for place in edges[:LABEL_EDGES] if found is None else []:
+            budget -= 1
+            trial = _grown_place(scenario, scope, shared, d, place, keys, grown)
+            if trial is not None:
+                found = (place, trial)
+                break
+        if found is None:
+            continue
+        place, problems = found
+        if not isinstance(d.el.at, Anchor):  # back near its anchor: the centering is undone
+            fixes[:] = [f for f in fixes if not (f.id == target and "-> center" in f.msg)]
+        _set(d.el, "at", place)
+        fixes += grown
+        desc = [f"side: {at.side} -> {place.side}"] if place.side != at.side else []
+        if place.gap != at.gap:
+            desc.append(f"gap: {at.gap:g} -> {place.gap:g}")
+        far = place.gap >= ANNOTATE_GAP and place.gap > at.gap and "." not in place.near
+        if far and hasattr(d.el, "points_to") and d.el.points_to is None:
+            d.el.points_to = place.near  # the player draws a short arrow to its anchor
+            desc.append(f"arrow to `{place.near}`")
+        fixes.append(
+            Fix(
+                scenario.steps[d.step].id,
+                target,
+                f"{LABEL_MOVED} near `{at.near}`: {', '.join(desc)} (was: {why.msg})",
+            )
+        )
+    return problems
+
+
+def _neighbours(p: _Pass, el_id: str) -> list[str]:
+    """Drawings of the text's figure on the board when it is written, nearest to its anchor
+    first: other anchors for a proposed place."""
+    fig = p.fig_of.get(el_id)
+    at = p.drawn[el_id].el.at
+    got = _first_env(p, el_id)
+    if fig is None or got is None:
+        return []
+    env, step, beat = got
+    frame = next((fr for fr in p.tl.frames if el_id in fr.visible), None)
+    visible = frame.visible if frame is not None else ()
+
+    def centre(i: str) -> tuple[float, float] | None:
+        ink = p.ink(i, dict(env), step, beat)
+        if ink is None or ink.bbox is None:
+            return None
+        return ink.bbox.x + ink.bbox.w / 2, ink.bbox.y + ink.bbox.h / 2
+
+    here = centre(at.near.split(".")[0])
+    out = []
+    for i, f in p.fig_of.items():
+        if f != fig or i in (el_id, at.near) or i not in visible or i not in p.drawn:
+            continue
+        if p._is_text(p.drawn[i]) or getattr(p.drawn[i].el, "type", "") in ("axes", "group"):
+            continue
+        c = centre(i)
+        if c is not None:
+            out.append((math.dist(c, here) if here else 0.0, p.drawn[i].order, i))
+    return [i for _, _, i in sorted(out)][:SUGGEST_ANCHORS]
+
+
+def _proposal(scenario: Scenario, scope: int, shared: _Shared, el_id: str, problems) -> str:
+    """A place checked free for a text of this step: near its own anchor (a text the code does
+    not move), else near another drawing of its figure. "" when there is none."""
+    base = _Pass(scenario, scope, shared)
+    d = base.drawn[el_id]
+    at = d.el.at
+    keys = {t.key for t in problems if el_id not in t.ids}
+    places = [] if _label(base, el_id) else list(_spots(at))  # a label: tried by the code
+    for other in _neighbours(base, el_id):
+        places += list(_spots(at, other, SUGGEST_GAPS))
+    for place in places[:SUGGEST_TRIALS]:
+        if _try_place(scenario, scope, shared, d, place, keys) is not None:
+            return f"put `{el_id}` at `{_place_desc(place)}`: this place is free"
+    return ""
+
+
+def _precise(scenario: Scenario, scope: int, shared: _Shared, problems: list[Problem]) -> None:
+    """M4: the overlaps that stay refused say what to do precisely (in place)."""
+    done = 0
+    for k, problem in enumerate(problems):
+        if problem.type != "overlap" or done >= SUGGEST_PROBLEMS:
+            continue
+        base = _Pass(scenario, scope, shared)
+        drawn = [base.drawn[i] for i in problem.ids if i in base.drawn]
+        if len(drawn) != 2:
+            continue
+        texts = [x for x in drawn if base._is_text(x)]
+        mine = [
+            x for x in texts if x.step >= scope and isinstance(getattr(x.el, "at", None), Anchor)
+        ]
+        suggest = ""
+        if mine:
+            done += 1
+            text = max(mine, key=lambda x: x.order)
+            other = next(x for x in drawn if x is not text)
+            suggest = _proposal(scenario, scope, shared, text.id, problems)
+            if not suggest:
+                erase = f", or erase `{other.id}` before" if base._is_text(other) else ""
+                suggest = (
+                    f"no free place for `{text.id}` near `{text.el.at.near}` (every side, gap 8"
+                    f" to {LABEL_GAPS[-1]:g}, tried by the code): place it near another element"
+                    f" of the figure, or write it shorter{erase}"
+                )
+        elif texts and all(x.step < scope for x in texts):
+            # a text of an earlier step cannot move now: something of this step meets it
+            old = max(texts, key=lambda x: x.order)
+            other = next(x for x in drawn if x is not old)
+            erase = f'{{"do": "erase", "ids": ["{old.id}"]}}'
+            if other.step < scope:
+                suggest = (
+                    f"`{old.id}` and `{other.id}` were written in earlier steps and meet now"
+                    f" (a drawing moves): erase `{old.id}` in `{problem.beat}` before"
+                    f" ({erase}), or stop the animation before they meet"
+                )
+            else:
+                suggest = (
+                    f"`{old.id}` was written in an earlier step and cannot move now: erase it"
+                    f" before drawing `{other.id}` ({erase}), or move `{other.id}`"
+                )
+        if suggest:
+            problems[k] = Problem(
+                problem.type, problem.step, problem.beat, problem.ids, problem.msg, suggest
+            )
 
 
 def _fix_loop(

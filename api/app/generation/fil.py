@@ -141,6 +141,16 @@ def _json_fixes(step: str, repaired: list[str]) -> list[Fix]:
     return [Fix(step, "", f"JSON: {what}") for what in repaired]
 
 
+PLACED = ("label moved", "overlaps: unknown element")  # M4: what the code placed or left out
+
+
+def _log_placed(session_id: str, step: str, fixes: list) -> None:
+    """M4: each label moved by the code, each unknown id left out of `overlaps`, in the log."""
+    for fix in fixes:
+        if fix.msg.startswith(PLACED):
+            log.info("lesson %s step %s: %s [%s]: %s", session_id, step, fix.step, fix.id, fix.msg)
+
+
 def _dump(model: Any) -> dict[str, Any]:
     return model.model_dump(mode="json", exclude_unset=True, by_alias=True)
 
@@ -786,6 +796,7 @@ class FilGenerator:
                             raw, ghosts = without
                             report = validate_step(raw, header, session.steps)
                     report.fixes[:0] = _json_fixes(expect, repaired)
+                    _log_placed(session.id, expect, report.fixes)
                     kept = None
                     if not report.ok:  # R5: a placement error never stops the lesson
                         # the whole figure goes only as a last resort, never an escalation

@@ -747,13 +747,18 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
         ctx.conditional = True
         _beats(ctx, f"{path}.question.solution", q.solution)
         ctx.conditional = False
+    # M4 (bench « visuel » of 14/12, the RAG): an overlap naming an element that does not exist
+    # only says that two things may touch: left out (noted), never a refusal of the schema
+    for ov in list(step.overlaps):
+        unknown = [ref for ref in ov.ids if ref not in ctx.elements]
+        if unknown:
+            step.overlaps.remove(ov)
+            ctx.fixes.append(
+                (ctx.step_id, unknown[0], f"overlaps: unknown element {unknown[0]!r} left out")
+            )
     for i, ov in enumerate(step.overlaps):
-        opath = f"{path}.overlaps[{i}]"
         if ov.ids[0] == ov.ids[1]:
-            ctx.err(f"{opath}.ids", "an overlap needs two different elements")
-        for j, ref in enumerate(ov.ids):
-            if ref not in ctx.elements:
-                ctx.err(f"{opath}.ids[{j}]", f"unknown element {ref!r}")
+            ctx.err(f"{path}.overlaps[{i}].ids", "an overlap needs two different elements")
     _figures_show(ctx)
     ctx.step_index += 1
 
