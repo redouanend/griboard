@@ -880,3 +880,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **Q8** : 0,6 % de faux refus sur l'écrit et l'oral, accepté ou à resserrer ? Les résultats dits sans nombre ne sont pas encore vérifiés.
   - **Q10** : réglage des seuils (3 mots d'ouverture, au plus 2 répétitions) ; faire varier aussi « Étape suivante : … » (côté API et côté site).
   - **M3** : la mesure « courbe liée » du banc (M1) ne compte pas comme le contrôle M3 (la voiture a sa courbe pour M3, 0 pour M1) ; risque de faux refus de `time_double`.
+- **Banc Haiku du 14/12 18 h** (après M3, Q8, Q9, Q10 ; 0,16 $) :
+  - figures animées 6 sur 7 ; courbe liée 1 (le cône, comme l'exemple fait main) ; cuve valide ;
+  - **2 échecs** (dérivée, RAG), à cause d'étiquettes qui se chevauchent ;
+  - +30 % de coût, à cause des refus « solution courte » et « on pourrait penser » ;
+  - phrase d'intuition coupée ; niveau « lycée » mis par défaut sur des leçons du supérieur.
+  - **Choix de Redouane** : 2 sessions en parallèle, **Q11** (règles contradictoires, tournures prévenues, **niveau exigé du modèle**, phrase gardée) et **M4** (placement des étiquettes par le code).
