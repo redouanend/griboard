@@ -311,6 +311,7 @@ class FilSession:
     # step 1 read, end; the fixes the code made to the header
     start_calls: list[dict] = field(default_factory=list)
     header_fixes: list[str] = field(default_factory=list)
+    level_asked: bool = False  # Q11: the header refused once for a missing `niveau`
     niveau_source: str = ""  # Q9: eleve, enonce, modele, devine or defaut (rappels.leveled)
     # F2: when step 1 was ready (s from the start call's sending)
     start_s: float | None = None
@@ -1521,7 +1522,7 @@ class FilGenerator:
                     and raw_step is None
                 ):  # the header comes first in the answer (a "bad" part before it is it)
                     header, problems = self._read_header(
-                        session, value if kind == "header" else None
+                        session, value if kind == "header" else None, ask_level=True
                     )
                     if header is None:
                         # C5 (feedback 69): logged with its errors (its usage goes with the
@@ -1823,22 +1824,30 @@ class FilGenerator:
             return raw_step, response, name, spec
         return None, None, "debut", None
 
-    def _read_header(self, session: FilSession, raw: Any) -> tuple[Header | None, list[Problem]]:
+    def _read_header(
+        self, session: FilSession, raw: Any, ask_level: bool = False
+    ) -> tuple[Header | None, list[Problem]]:
         """C5: the header of a start answer, valid or mended by the code (`mended_header`:
-        fixes logged, never sent back); (None, its errors) when it stays refused."""
+        fixes logged, never sent back); (None, its errors) when it stays refused. Q11:
+        `ask_level` (the first answer of the start): a header with no level the request nor the
+        statement gives is refused once (`rappels.level_missing`)."""
         if not isinstance(raw, dict):
             return None, [Problem("schema", "", "", (), "header: unreadable JSON")]
         try:
-            return self._leveled(session, validate_header(clip_raw_plan(raw))), []
+            header = validate_header(clip_raw_plan(raw))
         except ScenarioInvalid:
-            pass
-        try:
-            header, fixes = mended_header(clip_raw_plan(raw), session.request.mode)
-        except ScenarioInvalid as err:
-            return None, [Problem("schema", "", "", (), str(i)[:300]) for i in err.issues]
-        session.header_fixes = [f[2] for f in fixes]
-        for fix in fixes:
-            log.warning("lesson %s header: %s", session.id, fix[2])
+            try:
+                header, fixes = mended_header(clip_raw_plan(raw), session.request.mode)
+            except ScenarioInvalid as err:
+                return None, [Problem("schema", "", "", (), str(i)[:300]) for i in err.issues]
+            session.header_fixes = [f[2] for f in fixes]
+            for fix in fixes:
+                log.warning("lesson %s header: %s", session.id, fix[2])
+        if ask_level and not session.level_asked:
+            missing = rappels.level_missing(header, session.request)
+            if missing:  # Q11: the model gives the level; asked once, with the header alone
+                session.level_asked = True
+                return None, [Problem("schema", "", "", (), missing)]
         return self._leveled(session, header), []
 
     @staticmethod
@@ -1849,6 +1858,8 @@ class FilGenerator:
         header, session.niveau_source, line = rappels.leveled(header, session.request)
         if line:
             log.warning("lesson %s header: %s", session.id, line)
+        if session.niveau_source == "defaut" and line not in session.header_fixes:
+            session.header_fixes.append(line)  # Q11: the last resort, in the lesson journal
         return level_header(header)
 
     async def _fix_header(

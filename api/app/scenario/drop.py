@@ -423,9 +423,14 @@ def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[
     names its kind (« la flèche ») while no drawing of that kind stays in the step, or the
     words of its label; in a beat that drew or pointed at it, a sentence that shows
     (« regarde », « ici ») too. What is said is never emptied: a beat whose every sentence
-    cites it keeps its first one. The sentences cut, for the journal."""
+    cites it keeps its first one. The sentences cut, for the journal. Q11 (bench Haiku of
+    14/12, cuve s5: the intuition « La surface de l'eau est large… » cut with its text): when
+    only texts are left out, nothing said is cut (what is said but no longer written is
+    judged by the concordance of Q8, never cut)."""
     if not removed:
         return []
+    if all(el.get("type") in TEXT_TYPES for el in removed.values()):
+        return []  # Q11: a text left out alone never cuts what is said (Q8 judges it)
     figure = any(el.get("type") == "figure" for el in removed.values())
     kept_types = {d.el.get("type") for d in definitions(step).values()}
     nouns: set[str] = set()

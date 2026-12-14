@@ -160,15 +160,39 @@ def warning(previous: list[Any], step: Any, played: int = 0) -> str:
     return f"tournures: step `{found[0].step}` repeats an opening in {[p.beat for p in found]}"
 
 
+def exhausted(steps: list[Any]) -> list[str]:
+    """Q11: the openings already said MAX_SAME times (one more is refused), most recent first."""
+    count, shown, last = openings(steps)
+    keys = sorted((k for k in count if count[k] >= MAX_SAME), key=lambda k: -last.get(k, 0))
+    return [shown[k] for k in keys]
+
+
+EXHAUSTED = (
+    "Ouvertures **épuisées** (déjà {n} fois : interdites désormais, solution comprise) : {forms}. "
+)
+
+
 def note(steps: list[Any]) -> str:
-    """The openings already said in the lesson, told with each step ('' at the start)."""
+    """The openings already said in the lesson, told with each step ('' at the start). Q11:
+    the exhausted ones first, by name (« interdites »), before the model writes anything."""
     count, shown, last = openings(steps)
     if not count:
         return ""
-    return (
-        "Ouvertures de phrase déjà employées (les plus dites d'abord) : "
-        + " ; ".join(_taken(count, shown, last))
-        + f". Change d'ouverture : au-delà de {MAX_SAME} fois dans la leçon, c'est refusé ; "
+    worn = [k for k in count if count[k] >= MAX_SAME]
+    out = ""
+    if worn:  # Q11: named first, before the model writes its beats and its solution
+        forms = ", ".join(f"« {f} »" for f in exhausted(steps))
+        out = EXHAUSTED.format(n=MAX_SAME, forms=forms)
+        count = Counter({k: n for k, n in count.items() if k not in worn})
+    taken = _taken(count, shown, last)
+    if taken:
+        out += (
+            "Ouvertures de phrase déjà employées (les plus dites d'abord) : "
+            + " ; ".join(taken)
+            + ". "
+        )
+    return out + (
+        f"Change d'ouverture : au-delà de {MAX_SAME} fois dans la leçon, c'est refusé ; "
         "transitions et erreurs amenées chaque fois autrement."
     )
 

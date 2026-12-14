@@ -302,12 +302,15 @@ def test_the_echo_never_writes_the_error_and_rounds_as_asked() -> None:
 
 
 def test_a_label_left_out_takes_the_sentence_that_names_it() -> None:
-    # info-sup-sql s7 of 12/12: « 4. HAVING : sur les groupes » left out
+    # info-sup-sql s7 of 12/12: « 4. HAVING : sur les groupes » left out; Q11: a text left out
+    # alone never cuts what is said (Q8 judges it); with a drawing, the sentence still goes
     label = {"type": "text", "id": "c4", "text": "4. HAVING : sur les groupes"}
-    step = {"id": "s7", "kind": "explain", "beats": [
-        {"say": "WHERE agit sur chaque ligne. HAVING agit sur les groupes, car il voit leur "
-                "compte.", "do": []}]}  # fmt: skip
-    cut = trim_says(step, {"c4": label}, [])
+    say = "WHERE agit sur chaque ligne. HAVING agit sur les groupes, car il voit leur compte."
+    step = {"id": "s7", "kind": "explain", "beats": [{"say": say, "do": []}]}
+    assert trim_says(step, {"c4": label}, []) == []
+    assert step["beats"][0]["say"] == say
+    box = {"type": "rect", "id": "b4"}
+    cut = trim_says(step, {"c4": label, "b4": box}, [])
     assert cut == ["HAVING agit sur les groupes, car il voit leur compte."]
     assert step["beats"][0]["say"] == "WHERE agit sur chaque ligne."
 

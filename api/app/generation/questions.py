@@ -11,6 +11,7 @@ application on the example, a quick 3-choice MCQ, complete the board (a missing 
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from app.scenario.models import GENRES, PlanItem, Question, Step
 
@@ -25,6 +26,10 @@ GENRE_NAMES = {
 NO_REPEAT = ("qcm", "predire")
 ASK_MAX = 200  # characters: one short sentence, answered in a few seconds
 SOLUTION_MAX = 2  # beats of the solution: short (the step goes on after it)
+# Q11 (bench Haiku of 14/12 18 h): beats of a solution not counted in SOLUTION_MAX, at most so
+# many: the transition that announces the next step (Q7 asks it in the last beat of the
+# solution) and a reminder, an intuition or « À retenir » (Q9, Q3) said there anyway
+SOLUTION_ASIDES = 2
 QCM_CHOICES = 3
 _MINI = r"q\d+t?"
 
@@ -186,7 +191,7 @@ def question_error(
             " `question` with `question.genre` among " + ", ".join(f"`{g}`" for g in GENRES)
         )
     genre = genre_of(q)
-    errors = question_problems(q, last_genre(previous))
+    errors = question_problems(q, last_genre(previous), _next_title(plan, step.id))
     declared = getattr(item, "genre", None)
     if item is not None and declared == "methode" and item.kind == "question" and not every:
         if genre != "methode":  # Q4: the question of method declared in the plan
@@ -201,8 +206,9 @@ def question_error(
     return f"question_rule: step `{step.id}` ({genre}): " + "; ".join(errors)
 
 
-def question_problems(q: Question, before: str | None) -> list[str]:
-    """What breaks the R7 rule in a question, the genre of the last question being `before`."""
+def question_problems(q: Question, before: str | None, next_title: str = "") -> list[str]:
+    """What breaks the R7 rule in a question, the genre of the last question being `before`
+    (`next_title`: the title of the next step of the plan, for the transition of Q11)."""
     genre = genre_of(q)
     errors = []
     if genre == before and genre in NO_REPEAT:  # Q4: two `calcul` in a row allowed
@@ -231,14 +237,80 @@ def question_problems(q: Question, before: str | None) -> list[str]:
         )
     if len(q.ask) > ASK_MAX or _sentences(q.ask) > 1:
         errors.append(f"`ask` is one short sentence ({ASK_MAX} characters at most)")
-    if len(q.solution) > SOLUTION_MAX:
-        errors.append(f"the solution is short: {SOLUTION_MAX} beats at most")
+    long = solution_too_long(q, next_title)
+    if long:
+        errors.append(long)
     if q.answer.type == "choice" and numeric_choices(q.choices or []):
         errors.append(  # Q3: a calculation is never an MCQ (the bench of 12/12)
             "every choice is a number: a calculation is never an MCQ, ask it as a `calcul`"
             " with a `number` answer (its `expr` checked)"
         )
     return errors
+
+
+# --- Q11: the solution stays short; its asides are not counted ---------------------------------
+
+_ASIDE_HEAD = _rx(
+    r"^\W*(?:pour\s+)?(?:rappel|rappelons|petit\s+rappel|a\s+retenir|retiens|retenons|"
+    r"intuition|l'intuition|pourquoi\s+(?:ce|le|ca|cela|c'est))\b"
+)
+_ANNOUNCE = _rx(
+    r"\b(?:etape\s+suivante|prochaine\s+etape|on\s+passe|passons|il\s+reste|reste\s+a|"
+    r"place\s+a|direction|cap\s+sur|on\s+enchaine|a\s+suivre)\b"
+)
+_WORD4 = _rx(r"[a-z]{4,}")
+
+
+def _flat(text: str) -> str:
+    t = unicodedata.normalize("NFD", str(text).casefold().replace("’", "'"))
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
+def _next_title(plan: list[PlanItem], step_id: str) -> str:
+    ids = [p for p in plan if not _mini(p.id)]
+    k = next((i for i, p in enumerate(ids) if p.id == step_id), None)
+    return ids[k + 1].title if k is not None and k + 1 < len(ids) else ""
+
+
+def _boxes(beat) -> bool:
+    return any(getattr(a, "do", "") == "box" for a in beat.do)
+
+
+def solution_aside(beat, last: bool = False, next_title: str = "") -> str:
+    """Q11: what a beat of a solution is when it is not the solution itself: `rappel` (a
+    reminder, an intuition, « À retenir », said first in the beat), `transition` (the last beat,
+    nothing boxed, announcing the next step: its words, or 2 words of the next title); ''
+    otherwise."""
+    say = _flat(beat.say).strip()
+    if _ASIDE_HEAD.search(say):
+        return "rappel"
+    if not last or _boxes(beat):
+        return ""
+    title = set(_WORD4.findall(_flat(re.sub(r"^\s*\d+\s*[).]\s*", "", next_title))))
+    shared = title & set(_WORD4.findall(say))
+    if _ANNOUNCE.search(say) or (title and len(shared) >= min(2, len(title))):
+        return "transition"
+    return ""
+
+
+def solution_too_long(q: Question, next_title: str = "") -> str:
+    """Q11: a solution longer than SOLUTION_MAX beats once its asides are set apart (the
+    transition, a reminder, an intuition, « À retenir »: SOLUTION_ASIDES at most), '' if not."""
+    beats = list(q.solution)
+    if len(beats) <= SOLUTION_MAX:
+        return ""
+    kinds = [solution_aside(b, i == len(beats) - 1, next_title) for i, b in enumerate(beats)]
+    asides = sum(1 for k in kinds if k)
+    core = len(beats) - asides
+    if core <= SOLUTION_MAX and asides <= SOLUTION_ASIDES:
+        return ""
+    return (
+        f"the solution is short: {SOLUTION_MAX} beats at most (the typical error struck and "
+        "refuted, then the right answer boxed; the transition to the next step may follow). A "
+        "reminder of a tool goes in the beats before the question (the student needs it to "
+        "answer); the intuition and « À retenir » go in the last step of the plan, never in a "
+        "solution"
+    )
 
 
 _NUMERIC_CHOICE = _rx(
@@ -271,7 +343,8 @@ FIL_MOCK_PLAN = (
 )
 FIL_QUESTION_GENRE = (
     "Question de l'étape (mode « Je participe ») : **courte**, une phrase (200 caractères au "
-    "plus), l'élève répond en quelques secondes ; la solution en 1 ou 2 temps. Écris "
+    "plus), l'élève répond en quelques secondes ; la solution en 1 ou 2 temps (rappel d'outil "
+    "**avant** la question ; intuition, « À retenir » : dernière étape). Écris "
     "`question.genre` : `predire` (prédire la suite **avant** que le tableau la montre ; "
     "`choice` à 2 ou 3 choix), `calcul` (calcul ou application sur l'exemple ; `number` ou "
     "`expr` ; **tout nombre à calculer**), `qcm` (QCM rapide : `choice` à **3** choix courts), "
@@ -279,10 +352,21 @@ FIL_QUESTION_GENRE = (
     "ce seul mot comme critère), `methode` (« À ton avis, on fait quoi ? » : `choice` à **3** "
     "démarches, les fausses étant des démarches fautives fréquentes, posée avant que la "
     "méthode soit au tableau). La solution part de l'**erreur la plus fréquente** à ce niveau "
-    "(« On pourrait penser à … ») : écrite, barrée (`strike`, seulement sur ce texte d'erreur), "
-    "réfutée par une vraie raison (unité, ordre de grandeur, contre-exemple), puis la bonne "
-    "réponse encadrée.{previous}"
+    ": écrite, barrée (`strike`, seulement sur ce texte d'erreur), réfutée par une vraie raison "
+    "(unité, ordre de grandeur, contre-exemple), puis la bonne réponse encadrée.{previous}"
+    "{ways}"
 )
+# Q11 (bench of 14/12 18 h: « on pourrait penser » refused 4 times; the rule above gave it as
+# THE way): the ways to bring the error, the next one not yet taken by the lesson suggested
+ERROR_WAYS = (
+    ("beaucoup d'eleves", "« Beaucoup d'élèves écrivent … »"),
+    ("le piege", "« Le piège ici : … »"),
+    ("et si on", "une question (« Et si on gardait r = 3 ? »)"),
+    ("si on oublie", "« Si on oublie …, on trouve … »"),
+    ("qu'est-ce qui cloche", "la ligne fausse, puis « Qu'est-ce qui cloche ? »"),
+    ("", "la ligne fausse sans l'annoncer, puis ce qui ne colle pas"),
+)
+WAYS_NOTE = " Amène l'erreur autrement, par exemple {suggested}."
 # P2 (feedback 93): the first question of a notion; Q3: after the example, never before it
 FIRST_GENRE = (
     "C'est la 1re question de la leçon, après l'exemple : l'élève refait ce que l'exemple "
@@ -323,12 +407,24 @@ def genre_note(previous: list[Step]) -> str:
     """The genre rule told with a question step, the genre of the last question excluded (Q4:
     only `qcm` and `predire` are never repeated)."""
     before = last_genre(previous)
+    ways = ways_note(previous)
     if before is None or before not in NO_REPEAT:
-        return FIL_QUESTION_GENRE.format(previous="")
+        return FIL_QUESTION_GENRE.format(previous="", ways=ways)
     others = ", ".join(f"`{g}`" for g in GENRES if g != before)
     return FIL_QUESTION_GENRE.format(
-        previous=f" La question précédente était `{before}` : prends {others}."
+        previous=f" La question précédente était `{before}` : prends {others}.", ways=ways
     )
+
+
+def ways_note(previous: list[Step]) -> str:
+    """Q11: how to bring the typical error this time: the first way the lesson has not said yet
+    (the others are in `tournures.FIL_TOURNURES`, told with the start). The openings already
+    exhausted are told by `tournures.note`, with every step, before the model writes."""
+    from app.generation import tournures
+
+    said = " ".join(_flat(t) for t in tournures.said_texts(previous))
+    fresh = [w for key, w in ERROR_WAYS if not key or key not in said]  # the last one: always
+    return WAYS_NOTE.format(suggested=fresh[0])
 
 
 # --- the code's judgement of a word to complete ------------------------------------------------

@@ -82,8 +82,10 @@ def test_the_haiku_bench_is_refused_where_it_repeats_and_hand_made_examples_neve
 def test_the_step_prompt_tells_the_openings_already_said() -> None:
     cone = _steps(HAIKU_M2 / "visuel-cone.scenario.json")
     note = tournures.note(cone[:4])
-    assert note.startswith("Ouvertures de phrase déjà employées")
-    assert "« on pourrait penser » ×3 ; « maintenant qu'on a » ×2" in note
+    # Q11: the exhausted openings named first, by name
+    assert note.startswith("Ouvertures **épuisées**")
+    assert "« maintenant qu'on a », « on pourrait penser »." in note
+    assert "Ouvertures de phrase déjà employées" in note and "×3" not in note
     assert tournures.note([]) == ""
     session = _session_after_s2()
     message = fil_next_message(session, "s2", "s3")

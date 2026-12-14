@@ -1620,3 +1620,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `answers.words_to_digits` avant `student_math` : entiers, décimales, « moins trois », « un demi », « trois quarts », « deux et demi » ; « un » article gardé sauf réponse seule ou à côté d'une opération ; aucun autre mot touché.
 - « racine de cinq fois cinq », « cinq racine de cinq », « onze virgule dix-huit », « vingt-cinq sur racine de cinq » : justes par le code ; « racine de cinq » faux ; « un triangle » non lu.
 - Tests : pytest 3239 + 3 sautés (`test_r40_nombres_lettres.py` 40, R38 adapté sur 3 assertions), ruff ; e2e `reponses` 13/13. Aucun appel réel.
+## 14/12/2026 — Q11 (règles qui se contredisent, coût des refus, niveau, phrase coupée), branche `s-q11-coherence`
+- Reprise d'une session arrêtée : diff gardé (à-côtés de solution, façons d'amener l'erreur, ouvertures épuisées), nettoyé (doublon des ouvertures épuisées retiré, consigne raccourcie : +1 008 jetons sur la leçon simulée au lieu de +5 396), puis niveau et phrase coupée faits.
+- Solution courte : transition, rappel, intuition, « À retenir » hors des 2 temps (2 à-côtés au plus) ; 3 vrais temps toujours refusés ; consigne : rappel avant la question, intuition et « À retenir » à la dernière étape.
+- Tournures : une façon d'amener l'erreur pas encore prise, proposée à chaque question ; ouvertures épuisées nommées d'abord.
+- Niveau : en-tête sans niveau (ni élève, ni énoncé) refusé une fois, puis `lycee` noté au journal.
+- Phrase coupée : un texte retiré seul ne coupe plus la phrase ; texte de figure sans `at` réparé (placé ou sorti de la figure).
+- Tests : pytest 3211 + 3 sautés (`test_q11_coherence.py` 12), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.
