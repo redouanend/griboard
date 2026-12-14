@@ -27,12 +27,16 @@ const samples = [
   { code: "1b1b1b", fichier: "1b1b1b.wav", serie: "phrases", phrase: "calcul", texte: "dh sur dt vaut…" },
   { code: "2c2c2c", fichier: "2c2c2c.wav", serie: "lecon-reservoir", phrase: "reservoir", texte: "On remplit…" },
   { code: "3d3d3d", fichier: "3d3d3d.wav", serie: "libres", phrase: "formule", texte: "U indice p moins 3x au carré." },
+  { code: "4e4e4e", fichier: "4e4e4e.mp3", serie: "lecon-2", phrase: "reservoir", texte: "On remplit d'eau un réservoir…" },
+  { code: "5f5f5f", fichier: "5f5f5f.mp3", serie: "lecon-2", phrase: "reservoir", texte: "On remplit d'eau un réservoir…" },
 ];
 const entry = (voix: string, libelle: string) => ({ voix, libelle, fournisseur: "x", modele: "m", timbre: "grave", duree_s: 1, cout_usd: 0, mots_horodates: 0 });
 const key = {
   simule: true,
   echantillons: {
     "0a0a0a": entry("a", "Voix A"), "1b1b1b": entry("b", "Voix B"), "2c2c2c": entry("a", "Voix A"),
+    "4e4e4e": { ...entry("speechify-romain", "Speechify Simba 3.5, Romain"), mots_horodates: 400, horodatage: "natif", prix: "15 $ / million de caractères", cout_par_min_usd: 0.016, premier_son_s: 1.2, attente_mediane_s: 0.9 },
+    "5f5f5f": { ...entry("voxtral-marie", "Mistral Voxtral TTS 3, Marie"), horodatage: "estimé", prix: "13 $ / million de caractères", cout_par_min_usd: 0.0139, premier_son_s: 0.8, attente_mediane_s: 0.7 },
     "3d3d3d": { ...entry("p", "Pocket TTS, Voix P"), fournisseur: "pocket", mots_horodates: 6, horodatage: "estimé", prix: "0 $ (calcul local)", calcul_par_s: 0.31 },
   },
 };
@@ -83,4 +87,34 @@ test("samples are rated blind, kept, exported and revealed", async ({ page }) =>
   await expect(page.getByTestId("revealed")).toContainText("Pocket TTS, Voix P");
   await expect(page.getByTestId("revealed")).toContainText("mots horodatés (estimés)");
   await expect(page.getByTestId("revealed")).toContainText("0 $ (calcul local) · 0,31 s de calcul par s de son");
+});
+
+test("SV2: the series « lecon-2 » is listed, rated on its own notes, and shows its cost after « Révéler »", async ({ page }) => {
+  await page.route("**/api/voix/echantillons?simule=1", (r) => r.fulfill({ json: { echantillons: samples } }));
+  await page.route("**/api/voix/cle?simule=1", (r) => r.fulfill({ json: key }));
+  await page.route("**/api/voix/audio/**", (r) => r.fulfill({ body: wav(1), contentType: "audio/wav" }));
+  await page.goto("/dev/voix?simule=1");
+
+  const series = page.getByLabel("Série");
+  await expect(series.locator("option", { hasText: "lecon-2" })).toHaveCount(1);
+  await series.selectOption("lecon-2");
+  const rows = page.getByTestId("sample");
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText("Voxtral")).toHaveCount(0); // blind
+  await expect(page.getByTestId("consigne")).toContainText("maths bien lues");
+  await expect(page.getByLabel("Prononciation 4e4e4e")).toHaveCount(0);
+
+  for (const [label, v] of [["Naturel", "5"], ["Clarté", "4"], ["Maths bien lues", "3"]]) {
+    await page.getByLabel(`${label} 4e4e4e`).selectOption(v);
+  }
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2 notés");
+
+  await page.getByRole("button", { name: "Révéler" }).click();
+  const revealed = page.getByTestId("revealed");
+  await expect(revealed).toHaveCount(2);
+  await expect(revealed.filter({ hasText: "Romain" })).toContainText("0,0160 $ / min de parole · premier son 1,20 s");
+  await expect(revealed.filter({ hasText: "Voxtral" })).toContainText("mots horodatés (estimés)");
+  const ranking = page.getByTestId("ranking");
+  await expect(ranking.locator("thead")).toContainText("Maths bien lues");
+  await expect(ranking.locator("tbody tr").first()).toContainText("4.00");
 });

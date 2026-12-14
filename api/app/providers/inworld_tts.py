@@ -1,4 +1,5 @@
-"""Inworld adapter (REST `POST /tts/v1/voice`, TTS-2 and TTS-2 Flash).
+"""Inworld adapter (REST `POST /tts/v1/voice`, TTS-2 and TTS-2 Flash; SV2: TTS-1.5 Max and
+Mini, `inworld-tts-1.5-max` / `inworld-tts-1.5-mini`, same request, chosen by `modelId`).
 
 Reached only through `LimitedTTS`. `Authorization: Basic <key>` (the Base64 credential of
 the portal, as is). MP3 out; word timings from `timestampInfo.wordAlignment`

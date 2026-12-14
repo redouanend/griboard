@@ -978,3 +978,16 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 ## Après R32
 - [ ] Si `/admin` affiche « La base n'est pas à jour » : `cd api; uv run alembic upgrade head`, puis recharger `/admin`.
 - [ ] Gribou et tuteurs en cache sous la nouvelle forme (gratuit pour les phrases déjà en cache : elles sont retrouvées sous l'ancienne forme) : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.03`. Relancer l'API après tout changement de `GRIBOU_VOIX`.
+
+## Après SV2 — Écoute à l'aveugle d'une leçon entière : Inworld 1.5 Max et Mini, Voxtral TTS, face à Speechify Romain (≈ 0,18 $, plafond 1 $)
+
+_La leçon `reservoir` (20 phrases, 2 615 caractères, telles que la voix les lit en leçon), la même pour les 4 voix : Speechify Romain (référence), Inworld TTS-1.5 Max et TTS-1.5 Mini (voix Étienne), Mistral Voxtral TTS 3 (voix prédéfinie Marie, sans clonage). Prix lus le 14/12 : Inworld affiche maintenant 25 $ (Max) et 15 $ (Mini) le million de caractères (10 $ et 5 $ au lancement) ; Voxtral 13 $ (0,016 $ pour 1 000 caractères était le prix de l'ancien modèle). Coût estimé ≈ 0,18 $ pour les 4._
+
+- [ ] **Inworld** : `INWORLD_API_KEY` déjà dans le `.env` (clé Base64 du portail, telle quelle). Vérifier que le compte a du crédit.
+- [ ] **Mistral** : ajouter du crédit sur https://console.mistral.ai (la clé répondait **402** le 12/12), `MISTRAL_API_KEY` dans le `.env` (jamais dans le chat). Sans crédit, Voxtral est noté en erreur et les 3 autres voix sont faites quand même.
+- [ ] Facultatif, gratuit : vérifier les voix françaises : `cd api; uv run python -m app.scenario.cli voix lister --fournisseur inworld` (Étienne doit être « <- dans voix.toml ») et `... voix lister --fournisseur mistral` (`voice_592` = Marie).
+- [ ] Fabriquer les fichiers (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli voix ecoute --budget 1`
+  Il affiche le coût estimé avant de commencer, s'arrête avant 1 $, et reprend là où il s'est arrêté si on le relance. Changer une voix : `--voix speechify-romain,inworld15-max-etienne,inworld15-mini-etienne,voxtral-marie` (noms de `api/config/voix.toml`).
+- [ ] Écouter : `http://localhost:3000/dev/voix`, série **« lecon-2 »** ; noter chaque leçon de 1 à 5 : **naturel**, **clarté**, **maths bien lues** ; puis « Révéler » : voix, prix, coût par minute de parole, attente avant le premier son, horodatage (natif ou estimé). « Exporter les notes (JSON) » et me les donner. Tableau des coûts et des attentes : `docs/recette/voix/couts.md` (section « série lecon-2 »).
+- [ ] Après l'écoute : relever sur le tableau de bord Inworld le prix réellement facturé pour 1.5 Max et Mini (25/15 $ ou 10/5 $), pour corriger `api/config/voix.toml` si besoin.
