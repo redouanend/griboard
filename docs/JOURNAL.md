@@ -1599,3 +1599,7 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Phrases du code (validation, bonne réponse) : 3 à 4 variantes, la moins dite, jamais deux fois de suite, déterministe. `transition` / `prepare_reponse` tournaient déjà (site).
 - Crédibilité des erreurs : consigne seulement, pas de contrôle (faux refus). Exemples faits main : aucun refus ; Haiku du 14/12 : refus là où ça se répète.
 - Tests : pytest 3114 + 3 sautés (`test_q10_tournures.py` 9), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.
+## 14/12/2026 — R39 (zoom entre deux étapes), branche `s-r39-zoom`
+- Cause : une étape finie sur une vue rapprochée d'une figure (`zoom_view`, figure animée ou reprise) ; le passage gardait ce zoom centré sur la page : la carte « Au programme » coupée dans la marge, la figure montrée. Au fil, la caméra quittait même la vue du programme à l'arrivée de l'étape.
+- Correctif `camera.ts` (`planShot`) : depuis une vue plus rapprochée, le passage prend la vue du programme ; sinon le zoom est gardé (S13n). Retour direct vers le début du temps suivant (sa figure lointaine d'abord).
+- Tests : Vitest 1337 (`r39-zoom.test.ts` 3, rouges sans le correctif), tsc, eslint, build ; e2e `lecon-cone` 4/4, `r27-retour` 6/7 et `s13zf` 1/2 (échecs identiques sur `main`). Aucun appel réel.
