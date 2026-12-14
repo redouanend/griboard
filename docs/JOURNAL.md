@@ -1587,3 +1587,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Cuve : une `def` est calculée sur tout l'intervalle de ses variables, bornes comprises (`header_defs.domain_errors`), sinon l'en-tête est refusé et redemandé seul ; `header_env_partial` et un filet dans `validate_step` / `validate_scenario` : plus aucune `ExprError` ne remonte ; `repeat.count` incalculable → `SymbolError`.
 - Dérivée : cause dans notre code : deux points d'étapes d'avant rapprochés par `h` étaient refusés à chaque reprise (le modèle ne peut pas les déplacer) ; ils sont maintenant déclarés par le code dans l'étape qui les rapproche.
 - Tests : pytest 3116 + 3 sautés (`test_m3_courbe.py` 11), ruff, tsc, build ; e2e `m1-banc` 2/2, `lecon-cone` 4/4. Aucun appel réel.
+## 14/12/2026 — Q8 (ce qui est écrit suit ce qui est dit ; numéro des titres), branche `s-q8-ecrit-oral`
+- Nouveau module `api/app/generation/ecrit_oral.py` : dans un temps, ce qui est écrit (texte, formule, liste) est dit dans son sens (mots, nombres en lettres ou en chiffres, lettres ou noms des grandeurs, opérations) ; un résultat chiffré dit est montré dans ce temps ou le suivant.
+- Refus avec message précis, une reprise des temps en faute (1re réponse seulement), puis signal ; remplace le refus Q7. Pendant le flux F1, un temps en faute n'est plus publié (avant : le contrôle Q7 ne refusait jamais en flux).
+- Mesure sans appel : exemples faits main et recette 0 refus ; banc visuel 2 étapes sur 142 (vraies) ; q5/q5e 6 sur 211 (4 vraies, 2 fausses) : faux refus 0,6 %.
+- Numéro des titres : le code écrit le numéro de l'étape dans le programme (« 5. Conclusion » à la 7e étape → « 7. »).
+- Bloc de prompt `FIL_ECRIT_ORAL` au départ. Tests : pytest 3116 + 3 sautés (`test_q8_ecrit_oral.py` 11), ruff, tsc, build ; e2e `lecon-cone` 4/4. Aucun appel réel.

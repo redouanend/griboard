@@ -290,9 +290,10 @@ def _q7_warnings(header: Any, raw: list[dict]) -> list[str]:
         bare = [str(s.get("id")) for s in raw if pedagogie.schema_error(header, s)]
         if bare:
             out.append(f"schema: no schema in {', '.join(bare)}")
-    off = [
-        f"{s.get('id')}{pedagogie.skeleton_beats(s)}" for s in raw if pedagogie.skeleton_beats(s)
-    ]
+    from app.generation import ecrit_oral  # Q8: the same reading as the refusal
+
+    beats = [[i for i, _ in ecrit_oral.beat_problems(s, 0, raw[:k])] for k, s in enumerate(raw)]
+    off = [f"{s.get('id')}{b}" for s, b in zip(raw, beats, strict=True) if b]
     if off:
         out.append(f"ecrit_oral: written off the speech in {', '.join(off)}")
     mains = [s for s in raw if not re.fullmatch(r"q\d+t?", str(s.get("id")))]
