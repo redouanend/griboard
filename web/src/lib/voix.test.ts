@@ -105,3 +105,11 @@ describe("SV2: series « lecon-2 »", () => {
     expect(exported.classement[0]).toMatchObject({ serie: "lecon-2", voix: "romain" });
   });
 });
+
+describe("SV3: series « tuteurs-inworld »", () => {
+  it("is heard as a lesson: same three notes as « lecon-2 »", () => {
+    expect(criteriaFor("tuteurs-inworld").map((c) => c.key)).toEqual(["naturel", "clarte", "maths"]);
+    const key = { m1: { ...entry("inworld2-flash-mercedes"), prix: "15 $ / million de caractères", cout_par_min_usd: 0.0153, premier_son_s: 0.83, attente_mediane_s: 0.7 } };
+    expect(priceText(key.m1)).toBe("15 $ / million de caractères · 0,0153 $ / min de parole · premier son 0,83 s · attente médiane 0,70 s");
+  });
+});

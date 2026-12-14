@@ -130,6 +130,39 @@ LECON2_VOICES = (
 )
 LECON2_BUDGET_USD = 1.0
 
+# SV3: the tutors' voices on Inworld (series « tuteurs-inworld », `cli voix ecoute --serie
+# tuteurs-inworld`): a short passage of `reservoir` (6 sentences said with formulas and numbers,
+# as the voice reads them), the same for every voice; 4 men and 4 women, each on TTS-1.5 Mini
+# and on TTS-2 Flash (config/voix.toml, « SV3 »). Same notes as « lecon-2 » (naturel, clarté,
+# maths bien lues), price, cost per minute and first sound after « Révéler ». ≈ 0.21 $.
+TUTEURS_INWORLD_SERIES = "tuteurs-inworld"
+TUTEURS_INWORLD_PHRASES = (
+    "reservoir-03",
+    "reservoir-11",
+    "reservoir-12",
+    "reservoir-13",
+    "reservoir-16",
+    "reservoir-17",
+)
+TUTEURS_INWORLD_PEOPLE = (
+    "etienne",
+    "mathieu",
+    "rafael",
+    "ruben",
+    "mercedes",
+    "matilde",
+    "renata",
+    "ioana",
+)
+TUTEURS_INWORLD_VOICES = tuple(
+    f"{model}-{who}"
+    for who in TUTEURS_INWORLD_PEOPLE
+    for model in ("inworld15-mini", "inworld2-flash")
+)
+TUTEURS_INWORLD_BUDGET_USD = 0.40
+# The series heard as a lesson (same notes, same costs and waits after « Révéler »)
+LESSON_SERIES = (LECON2_SERIES, TUTEURS_INWORLD_SERIES)
+
 
 class BudgetReached(Exception):
     pass
@@ -164,6 +197,12 @@ def spoken_phrases(name: str, examples_dir: Path = EXAMPLES_DIR) -> dict[str, st
 
     said = {key: spoken_text(text) for key, text in lesson_phrases(name, examples_dir).items()}
     return {key: text for key, text in said.items() if text}
+
+
+def tutors_passage(examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
+    """SV3: the short passage of the series « tuteurs-inworld » (as said in a lesson)."""
+    said = spoken_phrases(LECON2_LESSON, examples_dir)
+    return {key: said[key] for key in TUTEURS_INWORLD_PHRASES}
 
 
 def _median(values: list[float]) -> float:
@@ -340,7 +379,11 @@ class SampleRun:
             and r.series == series
             and r.outcome == "ok"
             and (
-                r.phrase == phrase or (series.startswith("lecon-") and r.phrase.startswith(phrase))
+                r.phrase == phrase
+                or (
+                    (series.startswith("lecon-") or series in LESSON_SERIES)
+                    and r.phrase.startswith(phrase)
+                )
             )
         ]
         extra = {}
@@ -354,7 +397,7 @@ class SampleRun:
             }
             if spec.local and audio_s:
                 extra["calcul_par_s"] = round(sum(r.total_s for r in calls) / audio_s, 3)
-        if series == LECON2_SERIES:  # SV2: price, timings, first sound, cost per minute
+        if series in LESSON_SERIES:  # SV2: price, timings, first sound, cost per minute
             extra = {
                 "prix": price_text(spec),
                 "horodatage": "natif" if spec.word_timings else "estimé",
@@ -554,17 +597,29 @@ def costs_markdown(run: SampleRun) -> str:
 
 
 def lesson_wait(run: SampleRun) -> list[str]:
-    """SV2: series « lecon-2 »: price, cost per minute of speech and wait before the first
-    sound of each voice."""
+    """SV2: series « lecon-2 » (SV3: and « tuteurs-inworld »): price, cost per minute of speech
+    and wait before the first sound of each voice."""
+    out: list[str] = []
+    for series in LESSON_SERIES:
+        out += _series_wait(run, series)
+    return out
+
+
+def _series_wait(run: SampleRun, series: str) -> list[str]:
     rows: dict[str, list[TtsCallRecord]] = {}
     for r in run.journal.records:
-        if r.series == LECON2_SERIES and r.outcome == "ok":
+        if r.series == series and r.outcome == "ok":
             rows.setdefault(r.voice, []).append(r)
     if not rows:
         return []
     specs = {v.name: v for v in run.voices}
+    title = (
+        "Écoute d'une leçon entière"
+        if series == LECON2_SERIES
+        else "Voix des tuteurs sur Inworld, extrait de la leçon"
+    )
     lines = [
-        "## Écoute d'une leçon entière (série lecon-2)",
+        f"## {title} (série {series})",
         "",
         "_Premier son : attente de l'appel de la 1re phrase (une leçon commence quand sa 1re "
         "phrase est dite ; appel entier, sans flux). Attente médiane : d'une phrase. Coût par "

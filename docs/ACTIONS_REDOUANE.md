@@ -991,3 +991,22 @@ _La leçon `reservoir` (20 phrases, 2 615 caractères, telles que la voix les li
   Il affiche le coût estimé avant de commencer, s'arrête avant 1 $, et reprend là où il s'est arrêté si on le relance. Changer une voix : `--voix speechify-romain,inworld15-max-etienne,inworld15-mini-etienne,voxtral-marie` (noms de `api/config/voix.toml`).
 - [ ] Écouter : `http://localhost:3000/dev/voix`, série **« lecon-2 »** ; noter chaque leçon de 1 à 5 : **naturel**, **clarté**, **maths bien lues** ; puis « Révéler » : voix, prix, coût par minute de parole, attente avant le premier son, horodatage (natif ou estimé). « Exporter les notes (JSON) » et me les donner. Tableau des coûts et des attentes : `docs/recette/voix/couts.md` (section « série lecon-2 »).
 - [ ] Après l'écoute : relever sur le tableau de bord Inworld le prix réellement facturé pour 1.5 Max et Mini (25/15 $ ou 10/5 $), pour corriger `api/config/voix.toml` si besoin.
+
+## Après SV3 — Voix des tuteurs sur Inworld : écoute courte, puis bascule (≈ 0,21 $ + ≈ 0,23 $)
+
+_Inworld n'a que **4 voix françaises** (Alain, Étienne, Mathieu : hommes ; Hélène : femme). Alain et Hélène écartés (2 et 3/5 le 02/12), il reste 2 hommes français et **aucune femme française**. La série ajoute donc des voix d'autres langues romanes qui parlent français en « cross-lingual » (TTS-2 le fait officiellement ; sur 1.5 Mini, c'est à l'oreille). **Hommes** : Étienne, Mathieu (français), Rafael, Ruben (espagnols). **Femmes** : Mercedes (espagnole), Matilde (portugaise), Renata (brésilienne), Ioana (roumaine). Chacune en **TTS-1.5 Mini** (dépréciée, toujours appelable) et en **TTS-2 Flash** (`inworld-tts-2-flash`, active), 15 $ le million de caractères toutes les deux : 16 échantillons d'un extrait de `reservoir` (6 phrases, 857 caractères, formules et nombres)._
+
+- [ ] Facultatif, gratuit : vérifier les identifiants des voix (la doc dit de ne pas se fier au nom affiché) : `cd api; uv run python -m app.scenario.cli voix lister --fournisseur inworld --langue tous`. Si une voix a un autre `voiceId` que son nom (Étienne, Mathieu, Rafael, Ruben, Mercedes, Matilde, Renata, Ioana), corriger la ligne `voix = "…"` de ses 2 entrées dans `api/config/voix.toml` (sections « SV3 »). Une voix inconnue échoue seule, sans rien facturer, et les autres sont faites.
+- [ ] **1. L'écoute** (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli voix ecoute --serie tuteurs-inworld`
+  Coût estimé affiché avant (≈ 0,21 $), arrêt avant **0,40 $**, reprise sans rien refaire si on relance. Puis `http://localhost:3000/dev/voix`, série **« tuteurs-inworld »**, notes **naturel / clarté / maths bien lues**, « Révéler » (voix, modèle, prix, $ / min, premier son), « Exporter les notes (JSON) ».
+- [ ] **2. Le choix** : une voix par tuteur (Léa et Inès : femmes ; Hugo et Samuel : hommes). Changer les **4 lignes `voix_inworld = "…"`** de `api/config/tuteurs.toml` (une par tuteur ; valeurs provisoires : Léa `inworld2-flash-mercedes`, Hugo `inworld15-mini-mathieu`, Inès `inworld2-flash-matilde`, Samuel `inworld15-mini-etienne`).
+- [ ] **3. Les relances et le Bonjour** avec ces voix (avant la bascule ; ce qui est déjà en cache n'est pas refait) :
+  `uv run python -m app.scenario.cli voix relances --jeu inworld --estimer` (coût, sans appel : **≈ 0,23 $**, 536 phrases pour les 4 tuteurs) puis
+  `uv run python -m app.scenario.cli voix relances --jeu inworld --budget 0.30`
+- [ ] **4. La bascule** : dans le `.env`, puis redémarrer l'API :
+  `VOIX_TUTEURS=inworld`
+  `VOIX_SECOURS=pocket-estelle` (Inworld parle, Pocket en secours)
+  `VOIX_FOURNISSEURS_COUPES=speechify` (Speechify hors de la chaîne tant qu'il n'a pas de crédit)
+  Variante sans toucher `VOIX_TUTEURS` : `VOIX_SECOURS=inworld,pocket-estelle` et `VOIX_FOURNISSEURS_COUPES=speechify` font déjà parler la voix Inworld de chaque tuteur (Speechify sauté), Pocket ensuite.
+- [ ] Après quelques leçons : `/admin` et `/cout` comptent les phrases Inworld à 15 $ le million de caractères (journal `tts_calls`, voix et modèle). Comparer avec le tableau de bord Inworld.

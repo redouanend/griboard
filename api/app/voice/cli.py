@@ -2,8 +2,9 @@
 
 - `voix normaliser [--dossier D] [--sonie -16]` (P2), also `uv run python -m app.voice.cli
   normaliser`: every sentence of the voice cache brought to VOIX_SONIE_LUFS (ffmpeg, no call).
-- `voix lister [--fournisseur gemini|google|speechify|inworld|tous]`: the French voices of
-  each provider (free calls), to check the ids of `config/voix.toml` before a run.
+- `voix lister [--fournisseur gemini|google|speechify|inworld|tous] [--langue tous]`: the French
+  voices of each provider (free calls), to check the ids of `config/voix.toml` before a run
+  (SV3: `--langue tous`, Inworld only: every language, its voices speak French cross-lingual).
 - `voix echantillons [--voix a,b | tous] [--budget 2] [--sortie D] [--simule]`: the six
   test phrases × each voice; `--lecon reservoir --voix a,b`: a whole lesson.
 - `voix relances [--tuteur x] [--budget 0.10] [--simule]` (S11d): the preview and the short
@@ -30,6 +31,12 @@
   TTS-1.5 Max and Mini and Voxtral TTS, series « lecon-2 » of /dev/voix (blind); price, cost
   per minute of speech and wait before the first sound after « Révéler » and in couts.md.
   Stops before going over the budget (1 $); a run started again skips what exists.
+  SV3: `voix ecoute --serie tuteurs-inworld [--budget 0.40]`: a short passage of `reservoir`
+  (6 sentences with formulas and numbers) by 4 men and 4 women of Inworld, each on TTS-1.5 Mini
+  and on TTS-2 Flash (16 samples, ≈ 0.21 $), series « tuteurs-inworld » of /dev/voix.
+- `voix relances … [--jeu inworld] [--estimer]` (SV3): `--jeu` says the phrases with the
+  tutors' voices of a set (`voix_inworld` of config/tuteurs.toml) before switching to it;
+  `--estimer` prints the phrases to say and their cost, without any call.
 """
 
 import argparse
@@ -50,6 +57,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     lst = vsub.add_parser("lister", help="French voices of each provider (free)")
     real = [p for p in PROVIDERS if p != "fake"]
     lst.add_argument("--fournisseur", default="tous", choices=[*real, "tous"])
+    lst.add_argument("--langue", default="fr-FR", help="SV3: « tous » for every language")
     ech = vsub.add_parser("echantillons", help="voice samples to compare (blind)")
     ech.add_argument("--voix", default="tous", help="short names of config/voix.toml")
     ech.add_argument("--budget", type=float, default=None, help="dollars (default: .env)")
@@ -61,6 +69,8 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     rel.add_argument("--budget", type=float, default=0.10, help="dollars")
     rel.add_argument("--sortie", type=Path, default=None, help="cache folder")
     rel.add_argument("--simule", action="store_true", help="fake voice, no API call")
+    rel.add_argument("--jeu", default="", help="SV3: a set of tutor voices (voix_<jeu>)")
+    rel.add_argument("--estimer", action="store_true", help="SV3: the cost only, no call")
     gri = vsub.add_parser("gribou", help="Gribou's candidate voices (blind samples)")
     gri.add_argument("--voix", default="candidates", help="short names (default: <serie>-*)")
     gri.add_argument("--serie", default="gribou", help="gribou (S12b) or gribou2 (S13f)")
@@ -80,9 +90,10 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     lib.add_argument("--budget", type=float, default=0.10, help="dollars (Speechify only)")
     lib.add_argument("--sortie", type=Path, default=None)
     lib.add_argument("--simule", action="store_true", help="fake voices, no model")
-    eco = vsub.add_parser("ecoute", help="a whole lesson heard blind (SV2, series lecon-2)")
-    eco.add_argument("--voix", default="ecoute", help="short names (default: the 4 of SV2)")
-    eco.add_argument("--budget", type=float, default=samples.LECON2_BUDGET_USD, help="dollars")
+    eco = vsub.add_parser("ecoute", help="a lesson heard blind (SV2 lecon-2, SV3 tuteurs-inworld)")
+    eco.add_argument("--voix", default="ecoute", help="short names (default: the series')")
+    eco.add_argument("--serie", default=samples.LECON2_SERIES, choices=samples.LESSON_SERIES)
+    eco.add_argument("--budget", type=float, default=None, help="dollars (1 $, SV3: 0.40 $)")
     eco.add_argument("--sortie", type=Path, default=None)
     eco.add_argument("--simule", action="store_true", help="fake voices, no API call")
 
@@ -156,10 +167,15 @@ def run(args: argparse.Namespace) -> int:
         if args.reference:
             args.voix = ",".join([args.voix, *LIBRES_REFERENCE])
         return _echantillons(args)
-    if args.voix_command == "ecoute":  # SV2
-        args.serie, args.lecon = samples.LECON2_SERIES, samples.LECON2_LESSON
+    if args.voix_command == "ecoute":  # SV2, SV3
+        args.serie = getattr(args, "serie", samples.LECON2_SERIES)
+        args.lecon = samples.LECON2_LESSON
+        sv3 = args.serie == samples.TUTEURS_INWORLD_SERIES
         if args.voix == "ecoute":
-            args.voix = ",".join(samples.LECON2_VOICES)
+            chosen = samples.TUTEURS_INWORLD_VOICES if sv3 else samples.LECON2_VOICES
+            args.voix = ",".join(chosen)
+        if args.budget is None:
+            args.budget = samples.TUTEURS_INWORLD_BUDGET_USD if sv3 else samples.LECON2_BUDGET_USD
     return _echantillons(args)
 
 
@@ -181,6 +197,8 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     """Says the phrases of the tutors into the cache, under the budget (see the docstring)."""
     from app.providers.limits import Priority
     from app.providers.tts import LimitedTTS
+    from app.providers.voices import backup_voices, cut_providers
+    from app.routes.voix import HELLO_BARE, HELLO_FIXED
     from app.voice.gribou import get_gribou
     from app.voice.lesson import DEFAULT_CACHE_DIR, LessonVoice, VoiceCache, fingerprint
     from app.voice.speech import spoken_text
@@ -189,27 +207,69 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     settings = get_settings()
     found = get_tutors(settings)
     gribou = get_gribou(settings)
-    with_gribou = args.tuteur in ("", "gribou")
+    jeu = getattr(args, "jeu", "") or ""
+    with_gribou = args.tuteur in ("", "gribou") and not jeu  # SV3: a set is the tutors' only
     ids = [] if args.tuteur == "gribou" else [args.tuteur] if args.tuteur else list(found.tutors)
     unknown = [i for i in ids if i not in found.tutors]
     if unknown:
         print(f"tuteurs inconnus : {', '.join(unknown)} (connus : {', '.join(found.tutors)})")
+        return 2
+    missing = [i for i in ids if jeu and jeu not in found.tutors[i].sets]
+    if missing:
+        print(f"pas de voix_{jeu} dans tuteurs.toml pour : {', '.join(missing)}")
         return 2
     folder = args.sortie or (
         SIMULATED_CACHE if args.simule else Path(settings.voix_cache_dir or DEFAULT_CACHE_DIR)
     )
     cache = VoiceCache(folder)
     voices = get_voices(settings)
+    cut = cut_providers(settings)
     spent, said, kept, code = 0.0, 0, 0, 0
+
+    def tutor_spec(t):
+        # SV3: the set asked (`--jeu inworld`), else the voice a lesson would speak with (a
+        # provider cut by VOIX_FOURNISSEURS_COUPES gives way to the first backup voice)
+        spec = voices[t.sets[jeu] if jeu else t.voice]
+        if not jeu and spec.provider in cut:
+            chain = backup_voices(settings, t.sets, spec.name)
+            spec = chain[0] if chain else spec
+        return spec
+
+    def tutor_phrase(t):
+        # R36 / SV3: the fixed parts of the greeting of the loading screen (routes/voix.py)
+        extra = {"bonjour": HELLO_FIXED, "bonjour-seul": HELLO_BARE}
+        return lambda key: extra.get(key) or t.phrase(key)
+
     # (id, name, voice, keys, text of a key, series): the tutors, then Gribou (S12b)
     speakers = [
-        (t.id, t.name, t.voice, t.keys(), t.phrase, "relances")
+        (
+            t.id,
+            t.name,
+            tutor_spec(t),
+            [*t.keys(), "bonjour", "bonjour-seul"],
+            tutor_phrase(t),
+            "relances",
+        )
         for t in (found.tutors[i] for i in ids)
     ]
     if with_gribou:
-        speakers.append(("gribou", "Gribou", gribou.voice, gribou.keys(), gribou.phrase, "gribou"))
-    for tid, name, voice_name, keys, phrase_of, series in speakers:
-        spec = voices[voice_name]
+        speakers.append(
+            ("gribou", "Gribou", voices[gribou.voice], gribou.keys(), gribou.phrase, "gribou")
+        )
+    # SV3: what is left to say and its cost, before any call (`--estimer`: only that)
+    todo, guess = 0, 0.0
+    for _tid, _name, spec, keys, phrase_of, _series in speakers:
+        for key in keys:
+            written = phrase_of(key) or ""
+            text = spoken_text(written)
+            if text and not any(cache.get(fingerprint(spec, t)) for t in (text, written)):
+                todo += 1
+                guess += estimate(spec, text)
+    voices_used = ", ".join(dict.fromkeys(s[2].name for s in speakers))
+    print(f"À dire : {todo} phrases, coût estimé {guess:.4f} $ ({voices_used})")
+    if getattr(args, "estimer", False):
+        return 0
+    for tid, name, spec, keys, phrase_of, series in speakers:
         if tts_for is not None:
             tts: LimitedTTS = tts_for(spec)
         else:
@@ -253,7 +313,9 @@ def _lister(args: argparse.Namespace) -> int:
     for provider in wanted:
         used = {v.voice for v in registry.values() if v.provider == provider}
         try:
-            voices = asyncio.run(get_tts(provider=provider).voices("fr-FR"))
+            every = args.langue == "tous" and provider == "inworld"  # SV3: cross-lingual
+            language = "" if every else "fr-FR" if args.langue == "tous" else args.langue
+            voices = asyncio.run(get_tts(provider=provider).voices(language))
         except (ProviderError, OSError) as err:
             failed += 1
             print(f"{provider} : ERREUR {type(err).__name__}: {err}")
@@ -263,7 +325,7 @@ def _lister(args: argparse.Namespace) -> int:
             mark = "  <- dans voix.toml" if v.id in used else ""
             print(f"  {v.id} | {v.name} | {v.gender} | {v.language} | {v.detail}{mark}")
         missing = used - {v.id for v in voices}
-        if missing and provider != "gemini":
+        if missing and provider != "gemini" and args.langue != "tous":
             print(f"  ABSENTES de la liste : {', '.join(sorted(missing))}")
     return 1 if failed else 0
 
@@ -309,15 +371,20 @@ def _echantillons(args: argparse.Namespace) -> int:
     )
     code = 0
     try:
-        if getattr(args, "serie", "") == samples.LECON2_SERIES:  # SV2: as said in a lesson
-            phrases = samples.spoken_phrases(args.lecon)
+        serie = getattr(args, "serie", "")
+        if serie in samples.LESSON_SERIES:  # SV2 (SV3: a passage), as said in a lesson
+            phrases = (
+                samples.tutors_passage()
+                if serie == samples.TUTEURS_INWORLD_SERIES
+                else samples.spoken_phrases(args.lecon)
+            )
             guess = sum(estimate(v, t) for v in sample_run.voices for t in phrases.values())
             print(
                 f"Leçon {args.lecon} : {len(phrases)} phrases, "
                 f"{sum(len(t) for t in phrases.values())} caractères par voix ; "
                 f"coût estimé {guess:.3f} $ pour {len(sample_run.voices)} voix"
             )
-            asyncio.run(sample_run.lesson(args.lecon, phrases, samples.LECON2_SERIES))
+            asyncio.run(sample_run.lesson(args.lecon, phrases, serie))
         elif args.lecon:
             phrases = samples.lesson_phrases(args.lecon)
             asyncio.run(sample_run.lesson(args.lecon, phrases))

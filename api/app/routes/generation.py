@@ -114,7 +114,7 @@ from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, Usage, get_registry
 from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
-from app.providers.voices import backup_voice, get_voices
+from app.providers.voices import VoiceSpec, backup_voices, cut_providers, get_voices
 from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
 from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
@@ -606,6 +606,8 @@ async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
     settings = get_settings()
     generator = fil_generator_for(settings)
     generator.tone = str(meta.get("tone") or "")
+    # SV3: the lesson's tutor (its backup chain names its own Inworld voice)
+    tutor = get_tutors(settings).tutors.get(str((meta.get("tutor") or {}).get("id") or ""))
     try:
         voice = lesson_voice(
             settings,
@@ -613,6 +615,7 @@ async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
             session.id,
             str(meta.get("student") or "anonyme"),
             bool(meta.get("voix_active")),
+            tutor,
         )
     except HTTPException:  # a voice gone from the registry: the lesson's default one
         voice = lesson_voice(
@@ -661,15 +664,33 @@ def voice_cache(settings: Settings) -> VoiceCache:
     return _CACHES[folder]
 
 
-def lesson_voice(
-    settings: Settings, name: str | None, lesson: str, student: str, enabled: bool
-) -> LessonVoice:
+def voice_chain(
+    settings: Settings, name: str | None, tutor: Tutor | None = None
+) -> tuple[VoiceSpec, list[VoiceSpec]]:
+    """SV3: the voice of a lesson and its backup voices, in order (VOIX_SECOURS; `inworld`:
+    the tutor's `voix_inworld`). A voice whose provider is cut (VOIX_FOURNISSEURS_COUPES, no
+    credit) gives way to the first backup voice from the start; kept when there is none."""
     name = name or settings.voix_lecon
     spec = get_voices(settings).get(name)
     if spec is None:
         raise HTTPException(422, f"Voix inconnue : {name!r}.")
-    override = settings.tts_provider.strip().lower()
-    tts = get_tts(provider=spec.provider if override == "registre" else override)
+    chain = backup_voices(settings, tutor.sets if tutor else None, spec.name)
+    if spec.provider in cut_providers(settings) and chain:
+        spec, chain = chain[0], chain[1:]
+    # SV1b: never the provider that just failed (the same failure again)
+    return spec, [b for b in chain if b.provider != spec.provider]
+
+
+def lesson_voice(
+    settings: Settings,
+    name: str | None,
+    lesson: str,
+    student: str,
+    enabled: bool,
+    tutor: Tutor | None = None,
+) -> LessonVoice:
+    spec, chain = voice_chain(settings, name, tutor)
+    tts = _tts_for(settings, spec)
     if settings.database_url:
         from app.db import get_sessionmaker, shared_ledger
         from app.voice.journal import TtsDbJournal
@@ -681,12 +702,19 @@ def lesson_voice(
     student = "" if student == "anonyme" else student
     voice = LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
     voice.groups = settings.voix_groupes  # SN1: off by default
-    # SV1b: a sentence that fails at the provider is said again by the backup voice
-    # (VOIX_SECOURS), through its own adapter and limits; none when it is the same provider
-    backup = backup_voice(settings)
-    if backup is not None and backup.provider != tts.name:
-        voice.backup = (backup, get_tts(provider=backup.provider))
+    # SV1b: a sentence that fails at the provider is said again by the backup voices
+    # (VOIX_SECOURS, SV3: a chain), each through its own adapter and limits
+    voice.backups = _backups(settings, chain, tts)
     return voice
+
+
+def _tts_for(settings: Settings, spec: VoiceSpec):
+    override = settings.tts_provider.strip().lower()
+    return get_tts(provider=spec.provider if override == "registre" else override)
+
+
+def _backups(settings: Settings, chain: list[VoiceSpec], tts) -> list:
+    return [(b, get_tts(provider=b.provider)) for b in chain if b.provider != tts.name]
 
 
 def tutor_for(settings: Settings, tutor_id: str | None) -> Tutor:
@@ -1308,7 +1336,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
     temps_routes.serving(session.id)  # B0f: the time the server serves it is counted
     name = body.voix or tutor_voice(settings, tutor)
-    voice = lesson_voice(settings, name, session.id, body.student, body.voix_active)
+    voice = lesson_voice(settings, name, session.id, body.student, body.voix_active, tutor)
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
@@ -1932,9 +1960,12 @@ async def fil_tutor(session_id: str, body: TutorBody) -> dict:
         generator.tone = f"{generator.tone}\n\n{safety.SOBER}".strip()
     voice = _VOICE.get(session_id)
     if voice is not None:
-        spec = get_voices(settings).get(tutor_voice(settings, tutor))
-        if spec is not None:
-            voice.switch(spec)
+        # SV3: the new tutor's voice with its own provider, and its backup chain
+        spec, chain = voice_chain(settings, tutor_voice(settings, tutor), tutor)
+        tts = _tts_for(settings, spec)
+        voice.switch(
+            spec, tts if tts.name != voice.tts.name else None, _backups(settings, chain, tts)
+        )
     return {"type": "tutor", "tutor": tutor.public(), "voice": voice.spec.name if voice else ""}
 
 

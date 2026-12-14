@@ -79,16 +79,20 @@ class InworldTTS:
         )
 
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
+        """The voices of a language (AIP-160 `filter`, docs of the Voice API read on 14/12/2026);
+        SV3: an empty language lists them all (TTS-2 voices speak French « cross-lingual »)."""
         url = f"{self.base_url}/voices/v1/voices"
         lang = language.split("-")[0]
-        params = {"filter": f'lang_code = "{lang}"', "pageSize": "200"}
+        params = {"pageSize": "2000"}
+        if lang:
+            params["filter"] = f'lang_code = "{lang}"'
         payload = await get_json(self.client, self.name, url, self._headers, params)
         return [
             VoiceInfo(
                 v.get("voiceId", ""),
                 v.get("displayName", ""),
                 v.get("gender", ""),
-                v.get("languageCode", ""),
+                v.get("langCode") or v.get("languageCode", ""),
                 v.get("ageGroup", ""),
             )
             for v in payload.get("voices", [])

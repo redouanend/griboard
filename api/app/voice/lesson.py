@@ -14,6 +14,8 @@
   whose voice failed at the provider (retries exhausted, timeout); cached under the backup
   voice's own fingerprint, logged as its own record (never the text). The lesson voice and the
   tutor are unchanged: the next sentence asks the lesson voice again.
+  SV3: a chain of backup voices (`backups`, VOIX_SECOURS « inworld,pocket-estelle »): each one
+  tried in order until one says the sentence; `backup` is the first one.
 - S11d: `start(...)` says the spoken start while step 1 is written (« Voyons ça… », the
   statement, `_debut`), `announce(titles)` the plan once the header is there (`_plan`);
   `switch(spec)` changes the voice (another tutor): the steps already said are said again
@@ -294,8 +296,9 @@ class LessonVoice:
     says: dict[str, tuple[list[str], list[str]]] = field(default_factory=dict)
     planned: asyncio.Event = field(default_factory=asyncio.Event)
     announces: dict[str, str] = field(default_factory=dict)  # S11f: step id -> announce
-    # SV1b: the backup voice and its TTS (through the same adapter and limits), None: none
-    backup: tuple[VoiceSpec, LimitedTTS] | None = None
+    # SV1b: the backup voices and their TTS (through the same adapter and limits), tried in
+    # order (SV3: a chain, Inworld then Pocket); empty: none
+    backups: list[tuple[VoiceSpec, LimitedTTS]] = field(default_factory=list)
     # SN1: the beats of a step said by groups of sentences in one call (VOIX_GROUPES); False:
     # one call per beat, as before (same texts, same cache keys)
     groups: bool = False
@@ -307,6 +310,15 @@ class LessonVoice:
     # D4: the last failure of a synthesis (None: none yet), read by `voix relances`
     last_error: Exception | None = None
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
+
+    @property
+    def backup(self) -> tuple[VoiceSpec, LimitedTTS] | None:
+        """SV1b: the first backup voice (None: none)."""
+        return self.backups[0] if self.backups else None
+
+    @backup.setter
+    def backup(self, value: tuple[VoiceSpec, LimitedTTS] | None) -> None:
+        self.backups = [value] if value is not None else []
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
 
@@ -332,12 +344,22 @@ class LessonVoice:
         with call_context(priority=priority):
             self.tasks[part] = asyncio.create_task(self._step(part, texts, []))
 
-    def switch(self, spec: VoiceSpec) -> None:
+    def switch(
+        self,
+        spec: VoiceSpec,
+        tts: LimitedTTS | None = None,
+        backups: list[tuple[VoiceSpec, LimitedTTS]] | None = None,
+    ) -> None:
         """Another voice from now on: what was already said is said again with it (in
-        background, the texts unchanged); the player asks for it again."""
+        background, the texts unchanged); the player asks for it again. SV3: with its own TTS
+        when it is another provider, and the backup chain of the new tutor."""
+        if backups is not None:
+            self.backups = backups
         if spec == self.spec:
             return
         self.spec = spec
+        if tts is not None:
+            self.tts = tts
         for step_id, (beats, solution) in list(self.says.items()):
             with call_context(priority=Priority.VOICE):
                 self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
@@ -384,7 +406,7 @@ class LessonVoice:
         its connection opened, nothing said nor billed (`LimitedTTS.wake`)."""
         if not self.enabled:
             return
-        for tts in [self.tts, *([self.backup[1]] if self.backup else [])]:
+        for tts in [self.tts, *(b[1] for b in self.backups)]:
             task = asyncio.create_task(tts.wake())
             _WAKES.add(task)  # kept until done (never collected while it runs)
             task.add_done_callback(_WAKES.discard)
@@ -469,7 +491,7 @@ class LessonVoice:
         # R32: the text said (`spoken_text`, as `beat` says it), then the text as written: before
         # R32, `voix relances` cached the phrases as written (« Pas grave, on regarde ensemble ! »
         # with its space before « ! »), so `?cache=seul` never found them; then the backup voice
-        for spec in [self.spec, *([self.backup[0]] if self.backup else [])]:
+        for spec in [self.spec, *(b[0] for b in self.backups)]:
             for variant in dict.fromkeys([text, normalized(say)]):
                 digest = fingerprint(spec, variant)
                 said = self.cache.get(digest)
@@ -570,13 +592,23 @@ class LessonVoice:
         return said
 
     async def _backup(self, text: str, phrase: str, cause: Exception) -> Said | None:
-        """SV1b: the sentence said by the backup voice after a failure of the provider (not
-        of the configuration, not of the disk); None when there is no backup or it fails too."""
-        if self.backup is None or not isinstance(cause, ProviderError):
+        """SV1b: the sentence said by the backup voices after a failure of the provider (not
+        of the configuration, not of the disk), each in order (SV3); None when there is no
+        backup or they all fail."""
+        if not isinstance(cause, ProviderError) or isinstance(cause, ProviderConfigError):
             return None
-        spec, tts = self.backup
-        if isinstance(cause, ProviderConfigError) or tts.name == self.tts.name:
-            return None
+        for spec, tts in self.backups:
+            if tts.name == self.tts.name:
+                continue
+            said = await self._backup_one(spec, tts, text, phrase, cause)
+            if said is not None:
+                return said
+        return None
+
+    async def _backup_one(
+        self, spec: VoiceSpec, tts: LimitedTTS, text: str, phrase: str, cause: Exception
+    ) -> Said | None:
+        """SV1b: one backup voice says the sentence (None: it failed too)."""
         digest = fingerprint(spec, text)
         why = f"secours de {self.spec.name} ({type(cause).__name__})"
         cached = self.cache.get(digest)

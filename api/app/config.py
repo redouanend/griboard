@@ -94,6 +94,12 @@ class Settings(BaseSettings):
     # voice failed at the provider (retries exhausted, timeout). Empty: no backup. Used only
     # when its provider can run here (Pocket: the optional dependency `voix-libres`)
     voix_secours: str = ""
+    # SV3: the backup voices tried in order, comma separated: registry names, or a set of the
+    # tutors' voices (`inworld`: each tutor's `voix_inworld` of tuteurs.toml), e.g.
+    # « inworld,pocket-estelle ». VOIX_FOURNISSEURS_COUPES: providers left out of the chain
+    # (no credit, e.g. « speechify »): a tutor whose voice is there is said by the first
+    # backup voice from the start (no failing call per sentence)
+    voix_fournisseurs_coupes: str = ""
 
     # Voice registry (empty: api/config/voix.toml) and voice samples folder (empty: the repo's
     # docs/recette/voix; docker compose: /docs/recette/voix)
@@ -121,7 +127,8 @@ class Settings(BaseSettings):
     tuteurs_file: str = ""
     tuteur_defaut: str = ""
     # 11/12: one voice (registry name) for every tutor, replacing their own while the paid
-    # provider has no credit (e.g. `pocket-estelle`, free). Empty: each tutor's voice
+    # provider has no credit (e.g. `pocket-estelle`, free). Empty: each tutor's voice.
+    # SV3: or a set of the tutors' voices (`inworld`: each tutor's `voix_inworld`)
     voix_tuteurs: str = ""
     # S12b: Gribou's voice (a name of config/voix.toml; empty: `[gribou] voix` of tuteurs.toml)
     gribou_voix: str = ""

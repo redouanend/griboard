@@ -447,6 +447,201 @@ horodatage = true
 date_prix = "2026-12-14 (à vérifier : 5 $ au lancement)"
 source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
 
+# --- SV3: the tutors' voices on Inworld (INWORLD_API_KEY), docs read on 14/12/2026 -----------
+# Series « tuteurs-inworld » (`cli voix ecoute --serie tuteurs-inworld`): each voice on TTS-1.5
+# Mini (`inworld-tts-1.5-mini`, deprecated, still callable) and on Realtime TTS-2 Flash
+# (`inworld-tts-2-flash`, active), model ids of docs.inworld.ai/tts/tts-models. Prices of
+# inworld.ai/pricing on 14/12/2026: TTS-2 Flash 15 $ / M characters (on demand); 1.5 Mini 15 $
+# (Inworld's 1.5 launch post; no longer on the pricing page).
+# Inworld has only 4 French voices (inworld.ai/voices): Alain, Étienne, Mathieu (men) and Hélène
+# (woman); Alain and Hélène were marked 2 and 3/5 on 02/12. No other French woman: the women
+# below are voices of other Romance languages speaking French « cross-lingual » (TTS-2:
+# « best-effort attempt to speak the target language natively, without carrying over the
+# accent », docs.inworld.ai/tts/capabilities/multilingual; 1.5 Mini: not documented, heard in
+# the series). Ids = display names of inworld.ai/voices, à vérifier with
+# `cli voix lister --fournisseur inworld` (an unknown id fails alone, nothing billed).
+# Gender (`timbre`) from the name and the description: Inworld's pages do not say it.
+
+# Mathieu: fr, « serein, voix fine, débit régulier »
+[voix.inworld15-mini-mathieu]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Mathieu"
+libelle = "Inworld TTS-1.5 Mini, Mathieu"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Rafael: es-ES, « grave, rassurant ; narration, e-learning »
+[voix.inworld15-mini-rafael]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Rafael"
+libelle = "Inworld TTS-1.5 Mini, Rafael"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Ruben: es-ES, « naturel, posé ; éducation, narration »
+[voix.inworld15-mini-ruben]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Ruben"
+libelle = "Inworld TTS-1.5 Mini, Ruben"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Mercedes: es-ES, « vive, naturelle ; éducation, narration »
+[voix.inworld15-mini-mercedes]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Mercedes"
+libelle = "Inworld TTS-1.5 Mini, Mercedes"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Matilde: pt-PT, « mélodieuse, gracieuse ; éducation, narration »
+[voix.inworld15-mini-matilde]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Matilde"
+libelle = "Inworld TTS-1.5 Mini, Matilde"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Renata: pt-BR, « sereine, éloquente ; éducation, narration »
+[voix.inworld15-mini-renata]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Renata"
+libelle = "Inworld TTS-1.5 Mini, Renata"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Ioana: ro, « douce, précise ; explications, cours de langue »
+[voix.inworld15-mini-ioana]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Ioana"
+libelle = "Inworld TTS-1.5 Mini, Ioana"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# Étienne (fr)
+[voix.inworld2-flash-etienne]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Étienne"
+libelle = "Inworld TTS-2 Flash, Étienne"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Mathieu (fr)
+[voix.inworld2-flash-mathieu]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Mathieu"
+libelle = "Inworld TTS-2 Flash, Mathieu"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Rafael (es-ES)
+[voix.inworld2-flash-rafael]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Rafael"
+libelle = "Inworld TTS-2 Flash, Rafael"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Ruben (es-ES)
+[voix.inworld2-flash-ruben]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Ruben"
+libelle = "Inworld TTS-2 Flash, Ruben"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Mercedes (es-ES)
+[voix.inworld2-flash-mercedes]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Mercedes"
+libelle = "Inworld TTS-2 Flash, Mercedes"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Matilde (pt-PT)
+[voix.inworld2-flash-matilde]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Matilde"
+libelle = "Inworld TTS-2 Flash, Matilde"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Renata (pt-BR)
+[voix.inworld2-flash-renata]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Renata"
+libelle = "Inworld TTS-2 Flash, Renata"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
+# Ioana (ro)
+[voix.inworld2-flash-ioana]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Ioana"
+libelle = "Inworld TTS-2 Flash, Ioana"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14"
+source = "https://inworld.ai/pricing"
+
 # --- SV2: Mistral Voxtral TTS 3 (MISTRAL_API_KEY, the key of the microphone), 14/12/2026 -------
 # Model `voxtral-mini-tts-3-0` (aliases voxtral-mini-tts-3, voxtral-mini-tts-latest; the older
 # voxtral-mini-tts-2603 is deprecated since 31/10/2026). 13 $ per million characters on the

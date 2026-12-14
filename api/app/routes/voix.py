@@ -106,7 +106,7 @@ async def tutor_phrase(tutor_id: str, key: str, cache: str = "") -> dict | JSONR
     text = tutor.phrase(key) if tutor is not None else None
     if text is None:
         return JSONResponse({"detail": "unknown phrase"}, status_code=404)
-    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True)
+    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True, tutor)
     voice.priority, voice.series = Priority.LIVE, "relances"
     said = await (voice.cached_beat(text) if cache == "seul" else voice.beat(key, text))
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
@@ -140,7 +140,7 @@ async def tutor_hello(tutor_id: str, prenom: str = "") -> dict | JSONResponse:
     name, refused = check_name(prenom[:60] or None)
     name = "" if refused or not name else name
     texts = [f"Bonjour {name},", HELLO_FIXED] if name else [HELLO_BARE]
-    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True)
+    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True, tutor)
     voice.priority, voice.series = Priority.LIVE, "relances"
     keys = [f"bonjour:{name}", "bonjour"] if name else ["bonjour"]
     said = await asyncio.gather(*(voice.beat(k, t) for k, t in zip(keys, texts, strict=True)))

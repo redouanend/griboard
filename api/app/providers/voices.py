@@ -172,15 +172,41 @@ def _cached(path: str) -> dict[str, VoiceSpec]:
 def backup_voice(settings: Settings) -> VoiceSpec | None:
     """SV1b: the voice that says again a sentence whose own voice failed (VOIX_SECOURS), None
     when the setting is empty, names no voice of the registry, or names a voice whose provider
-    cannot run here (Pocket TTS not installed): the failure then stays what it was."""
-    name = settings.voix_secours.strip()
-    if not name:
-        return None
-    spec = get_voices(settings).get(name)
-    if spec is None:
-        log.warning("VOIX_SECOURS: %r is not a voice of the registry, no backup voice", name)
-        return None
-    return spec if provider_available(spec.provider) else None
+    cannot run here (Pocket TTS not installed): the failure then stays what it was. SV3: the
+    first voice of the chain (`backup_voices`)."""
+    chain = backup_voices(settings)
+    return chain[0] if chain else None
+
+
+def cut_providers(settings: Settings) -> set[str]:
+    """SV3: the providers left out of the voices (VOIX_FOURNISSEURS_COUPES, no credit)."""
+    return {p.strip().lower() for p in settings.voix_fournisseurs_coupes.split(",") if p.strip()}
+
+
+def backup_voices(
+    settings: Settings, sets: dict[str, str] | None = None, main: str = ""
+) -> list[VoiceSpec]:
+    """SV3: the chain of backup voices (VOIX_SECOURS, comma separated), in order: a registry
+    name, or the name of a set of the tutor's voices (`inworld` → its `voix_inworld`, `sets`).
+    Left out: unknown names, the main voice, a provider that cannot run here (Pocket TTS not
+    installed) and the providers cut (VOIX_FOURNISSEURS_COUPES)."""
+    registry = get_voices(settings)
+    cut = cut_providers(settings)
+    chain: list[VoiceSpec] = []
+    for raw in settings.voix_secours.split(","):
+        name = (sets or {}).get(raw.strip(), raw.strip())
+        if not name:
+            continue
+        spec = registry.get(name)
+        if spec is None:
+            if "-" in name:  # a set name (one word) without a tutor: Gribou, a voice by name
+                log.warning("VOIX_SECOURS: %r is not a voice of the registry, left out", name)
+            continue
+        if name == main or spec in chain or spec.provider in cut:
+            continue
+        if provider_available(spec.provider):
+            chain.append(spec)
+    return chain
 
 
 def get_voices(settings: Settings | None = None) -> dict[str, VoiceSpec]:

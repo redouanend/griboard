@@ -1599,3 +1599,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Phrases du code (validation, bonne réponse) : 3 à 4 variantes, la moins dite, jamais deux fois de suite, déterministe. `transition` / `prepare_reponse` tournaient déjà (site).
 - Crédibilité des erreurs : consigne seulement, pas de contrôle (faux refus). Exemples faits main : aucun refus ; Haiku du 14/12 : refus là où ça se répète.
 - Tests : pytest 3114 + 3 sautés (`test_q10_tournures.py` 9), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.
+
+## SV3 — Voix Inworld des tuteurs (14/12/2026)
+- Inworld n'a que 4 voix françaises (Alain, Étienne, Mathieu, Hélène) ; série « tuteurs-inworld » : 4 hommes (Étienne, Mathieu, Rafael, Ruben) et 4 femmes d'autres langues romanes en « cross-lingual » (Mercedes, Matilde, Renata, Ioana), chacune en 1.5 Mini et TTS-2 Flash (15 $ / M) ; `cli voix ecoute --serie tuteurs-inworld` (≈ 0,21 $, plafond 0,40 $), `/dev/voix`.
+- Bascule par configuration : `voix_inworld` par tuteur (provisoire), `VOIX_TUTEURS=inworld`, `VOIX_SECOURS` en chaîne (`inworld,pocket-estelle`), `VOIX_FOURNISSEURS_COUPES=speechify` ; `switch` prend maintenant l'adaptateur du nouveau fournisseur.
+- `cli voix relances --jeu inworld [--estimer]` (relances + Bonjour, ≈ 0,23 $) ; `voix lister --langue tous`.
+- Tests : pytest 3166 + 3 sautés (`test_sv3_inworld.py` 21), Vitest voix 9, tsc, build, e2e `voix` 3/3. Aucun appel réel.

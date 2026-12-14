@@ -174,9 +174,12 @@ async def test_relances_are_said_once_into_the_cache(tmp_path: Path) -> None:
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
     lea = TUTORS.tutors["lea"]
     # R32: said as the routes say them (`spoken_text`), so that `?cache=seul` finds them
+    from app.routes.voix import HELLO_BARE, HELLO_FIXED
     from app.voice.speech import spoken_text
 
-    assert sorted(inner.calls) == sorted({spoken_text(lea.phrase(k)) for k in lea.keys()})
+    # SV3: the fixed parts of the greeting of the loading screen too
+    said = {spoken_text(lea.phrase(k)) for k in lea.keys()} | {HELLO_FIXED, HELLO_BARE}
+    assert sorted(inner.calls) == sorted(said)
     first = len(inner.calls)
     assert await relances(args, tts_for=lambda spec: limited(inner)) == 0
     assert len(inner.calls) == first  # all in the cache: no call
