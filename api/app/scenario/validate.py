@@ -93,7 +93,7 @@ from .pace import pace_warnings
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .symbol_labels import label_warnings, mislabelled
-from .timeline import Drawn, Timeline, header_env, played, replay
+from .timeline import Drawn, Timeline, header_env, header_env_partial, played, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
 JOIN_PX = 2.0  # S11d: two lines whose ends are this close meet (a corner)
@@ -348,6 +348,10 @@ class _Pass:
                 out |= self._vars_of(set(ex.names_of(self.def_exprs[n])), seen)
         return out
 
+    def moved(self, d) -> bool:
+        """M3: the drawing's geometry depends on a variable (it moves when one changes)."""
+        return bool(self._relevant(d.el))
+
     def _relevant(self, el) -> tuple[str, ...]:
         if el.id not in self.relevant:
             names: set[str] = set()
@@ -507,7 +511,8 @@ class _Pass:
             if fr.step == step and fr.beat == label:
                 break
         if env is None:
-            env = header_env(self.header, {v.name: v.init for v in self.header.vars})
+            # M3: a def undefined at the initial values never raises here
+            env = header_env_partial(self.header, {v.name: v.init for v in self.header.vars})
         return env
 
     def mark_layout(self, act, step: int, label: str) -> dict | None:
@@ -1783,7 +1788,14 @@ def _declare_overlaps(p: _Pass, problems: list[Problem], fixes: list[Fix]) -> bo
             continue
         later = max(a.step, b.step)
         if later < p.scope:
-            continue
+            # M3 (bench « visuel » of 14/12, the derivative: point `b` at (1 + h, (1 + h)^2)
+            # reaching `a` while h goes to 0, refused 4 times): two drawings of earlier steps
+            # brought together now by a variable: declared in the step where they meet (the
+            # model cannot move what earlier steps drew)
+            at = next((i for i, st in enumerate(p.s.steps) if st.id == problem.step), -1)
+            if at < p.scope or not (p.moved(a) or p.moved(b)):
+                continue
+            later = at
         step = p.s.steps[later]
         if len(step.overlaps) >= MAX_OVERLAPS:
             continue
@@ -1940,6 +1952,19 @@ def _schema_report(err: ScenarioInvalid) -> Report:
     return Report(False, [], errors)
 
 
+def _expr_problem(step_id: str, err: Exception) -> Problem:
+    """M3: an expression that does not evaluate (a def at a bound of its variable, a value
+    computed by the code) is a format error asked again to the model, never an exception."""
+    return Problem(
+        "expr",
+        step_id,
+        "",
+        (),
+        str(err),
+        "guard the expression (max, clamp, if) for every value of its variables, bounds included",
+    )
+
+
 def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> Report:
     """Structure, then geometry with automatic fixes, of a whole scenario."""
     early: list[tuple[str, str, str]] = []  # S08o: slips fixed by the structure check
@@ -1948,15 +1973,19 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
     except ScenarioInvalid as err:
         return _schema_report(err)
     dropped: list[Fix] = []
-    while True:
-        fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
-        geo_fixes, geo_errors = _geometry(scenario, 0, fix)
-        fixes, errors = fixes + geo_fixes, errors + geo_errors
-        gone = _drop_annotations(scenario.steps, errors)  # SN3: at most once per annotation
-        gone += _drop_marks(scenario, 0, errors) if fix else []  # G1
-        if not gone:
-            break
-        dropped += gone
+    try:
+        while True:
+            fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
+            geo_fixes, geo_errors = _geometry(scenario, 0, fix)
+            fixes, errors = fixes + geo_fixes, errors + geo_errors
+            gone = _drop_annotations(scenario.steps, errors)  # SN3: once per annotation
+            gone += _drop_marks(scenario, 0, errors) if fix else []  # G1
+            if not gone:
+                break
+            dropped += gone
+    except ex.ExprError as err:  # M3: refused, never raised up to the caller
+        first = scenario.steps[0].id if scenario.steps else ""
+        fixes, errors, dark = [], [_expr_problem(first, err)], {}
     fixes = [Fix(*f) for f in early] + dropped + fixes
     warnings = pace_warnings(scenario.header, scenario.steps) if complete else []
     if not errors:  # R3: a label that names something else than its `lib:` symbol
@@ -2127,15 +2156,18 @@ def validate_step(
     scenario = Scenario.model_construct(header=header, steps=[*previous, step])
     scope = len(previous)
     dropped: list[Fix] = []
-    while True:
-        fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
-        geo_fixes, geo_errors = _geometry(scenario, scope, fix)
-        fixes, errors = fixes + geo_fixes, errors + geo_errors
-        gone = _drop_annotations([step], errors)  # SN3: at most once per annotation
-        gone += _drop_marks(scenario, scope, errors) if fix else []  # G1
-        if not gone:
-            break
-        dropped += gone
+    try:
+        while True:
+            fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
+            geo_fixes, geo_errors = _geometry(scenario, scope, fix)
+            fixes, errors = fixes + geo_fixes, errors + geo_errors
+            gone = _drop_annotations([step], errors)  # SN3: at most once per annotation
+            gone += _drop_marks(scenario, scope, errors) if fix else []  # G1
+            if not gone:
+                break
+            dropped += gone
+    except ex.ExprError as err:  # M3: refused and repaired, never raised up to the lesson
+        fixes, errors, dark = [], [_expr_problem(step.id, err)], {}
     fixes = [Fix(*f) for f in early] + dropped + fixes
     warnings = label_warnings(step) if not errors else []  # R3: symbol used by image
     report = Report(not errors, fixes, errors, step=step, dark=dark, warnings=warnings)

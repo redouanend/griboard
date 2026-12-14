@@ -245,3 +245,68 @@ def mend_defs(raw: Any) -> list[Fix]:
     _reorder(raw, fixes)
     _drop_refused(raw, fixes)
     return fixes
+
+
+# --- M3: a def evaluated on the whole range of the variables -----------------------------
+
+DOMAIN_SAMPLES = 41  # values of each variable, both bounds included
+DOMAIN_CORNERS = 3  # at most this many variables: every combination of their bounds too
+
+
+def _samples(header) -> list[dict[str, float]]:
+    """Values of the variables where the defs must evaluate: each variable over [min, max]
+    (bounds included) with the others at their initial value, then every combination of the
+    bounds (a few variables)."""
+    variables = list(header.vars)
+    init = {v.name: float(v.init) for v in variables}
+    out: list[dict[str, float]] = [dict(init)]
+    for v in variables:
+        lo, hi = float(v.min), float(v.max)
+        for k in range(DOMAIN_SAMPLES):
+            out.append({**init, v.name: lo + (hi - lo) * k / (DOMAIN_SAMPLES - 1)})
+    if 1 < len(variables) <= DOMAIN_CORNERS:
+        corners: list[dict[str, float]] = [{}]
+        for v in variables:
+            corners = [{**c, v.name: float(b)} for c in corners for b in (v.min, v.max)]
+        out += corners
+    return out
+
+
+def _where(values: dict[str, float], header) -> str:
+    parts = []
+    for v in header.vars:
+        x = values[v.name]
+        bound = " (min)" if x == v.min else " (max)" if x == v.max else ""
+        parts.append(f"{v.name} = {x:g}{bound}")
+    return ", ".join(parts)
+
+
+def domain_errors(header) -> list[tuple[int, str, str]]:
+    """M3 (bench « visuel » of 14/12, the lying tank: `Q / (2 * sqrt(R^2 - (R - h)^2) * L)`
+    divides by zero at h = 0, the lesson died): each def computed by the restricted
+    evaluator (never Python's) on the range of the variables, bounds included; a def that
+    fails somewhere -> (index, name, message). The model guards it or narrows the range."""
+    if not header.defs:
+        return []
+    consts = {c.name: float(c.value) for c in header.consts}
+    failed: dict[int, str] = {}
+    for values in _samples(header):
+        env = {**consts, **values}
+        for i, d in enumerate(header.defs):
+            if i in failed:
+                env.pop(d.name, None)
+                continue
+            try:
+                env[d.name] = ex.evaluate(d.expr, env)
+            except ex.ExprError as err:
+                if "unknown name" in str(err):  # told by the lexical check
+                    break
+                where = _where(values, header)
+                failed[i] = (
+                    f"does not evaluate at {where}: {err}. A def must evaluate on the whole "
+                    "range of the variables, bounds included: guard it (e.g. "
+                    "`max(<denominator>, 0.001)`, `if(h > 0, <expr>, 0)`) or move `min`/`max` "
+                    "of the variable where it is defined"
+                )
+                break
+    return [(i, header.defs[i].name, msg) for i, msg in sorted(failed.items())]

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from app.generation.anime import FIL_TIME  # M3: the time animates the scene
 from app.generation.domains import choose_domains
 from app.generation.questions import (
     FIL_MOCK_PLAN,
@@ -695,7 +696,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
-    start += "\n" + FIL_VARS  # M2
+    start += "\n" + FIL_VARS + "\n" + FIL_TIME  # M2, M3
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -726,7 +727,9 @@ def fil_plan_notion_message(req: LessonRequest, mode: str) -> str:
         plan_moyen=MIN_PLAN_LENGTH["moyen"],
         plan_long=MIN_PLAN_LENGTH["long"],
     )
-    return lesson_message(req) + "\n\n" + plan + "\n" + FIL_NOTION + "\n" + FIL_VARS  # M2
+    return (
+        lesson_message(req) + "\n\n" + plan + "\n" + FIL_NOTION + "\n" + FIL_VARS + "\n" + FIL_TIME
+    )  # M2, M3
 
 
 # S13i: the level is found by the model (no field on the form); licence and master go deeper,

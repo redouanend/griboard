@@ -854,20 +854,22 @@ class FilGenerator:
                                 session.id,
                                 expect,
                             )
-                    if report.ok and not short and not lost_figure and not session.mock:
+                    if report.ok and not lost_figure and not session.mock:
                         # M2: the variables declared in the header bound to the scene and
-                        # animated by the step after it; refused on the first answer only,
-                        # then signalled (never a failed lesson)
+                        # animated by the step after it; M3: a curve traced with the time, the
+                        # time animated, never backward; refused on the first answer only (with
+                        # a refusal of the checks above: one repair), then signalled
                         unused = anime.error(header, session.steps, report.step)
                         if unused and strict and attempt == 0:
-                            short = unused
+                            short = f"{short}\n{unused}" if short else unused
                         elif unused:
-                            log.warning(
-                                "lesson %s step %s: signalled (%s)",
-                                session.id,
-                                expect,
-                                unused.split(":")[0],
-                            )
+                            for line in unused.split("\n"):
+                                log.warning(
+                                    "lesson %s step %s: signalled (%s)",
+                                    session.id,
+                                    expect,
+                                    line.split(":")[0],
+                                )
                     if report.ok and not short and strict and attempt == 0:
                         # Q7 (point 3): the board is the skeleton of the speech: two beats
                         # written off their sentence, asked again once (those beats only)

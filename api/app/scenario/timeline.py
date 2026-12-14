@@ -147,6 +147,19 @@ def header_env(header: Header, values: dict[str, float]) -> dict[str, float]:
     return env
 
 
+def header_env_partial(header: Header, values: dict[str, float]) -> dict[str, float]:
+    """M3: like `header_env`, a def that does not evaluate there left out instead of raising
+    (an expression that uses it then reports its own `expr` error where it is drawn)."""
+    env = {c.name: c.value for c in header.consts}
+    env.update(values)
+    for d in header.defs:
+        try:
+            env[d.name] = evaluate(d.expr, env)
+        except ExprError:
+            continue
+    return env
+
+
 class _Replay:
     def __init__(self, scenario: Scenario):
         self.s = scenario
