@@ -115,6 +115,22 @@ GROUPES_PASSAGES: dict[str, list[str]] = {
 }
 
 
+# SV2: a whole lesson heard blind after M2 (series « lecon-2 » of /dev/voix, `cli voix ecoute`):
+# the sentences said of `reservoir` (as the voice reads them, `spoken_text`), the same for every
+# voice; the reference Speechify Romain against Inworld TTS-1.5 Max and Mini and Voxtral TTS.
+# Notes: naturel, clarté, maths bien lues (web/src/lib/voix.ts); price, cost per minute of
+# speech and wait before the first sound shown after « Révéler ».
+LECON2_SERIES = "lecon-2"
+LECON2_LESSON = "reservoir"
+LECON2_VOICES = (
+    "speechify-romain",
+    "inworld15-max-etienne",
+    "inworld15-mini-etienne",
+    "voxtral-marie",
+)
+LECON2_BUDGET_USD = 1.0
+
+
 class BudgetReached(Exception):
     pass
 
@@ -139,6 +155,39 @@ def lesson_phrases(name: str, examples_dir: Path = EXAMPLES_DIR) -> dict[str, st
 
     walk(json.loads(path.read_text(encoding="utf-8")))
     return {f"{name}-{i:02d}": text for i, text in enumerate(found, 1)}
+
+
+def spoken_phrases(name: str, examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
+    """SV2: every `say` of an example as the voice reads it in a lesson (`spoken_text`), the
+    silent beats left out: the text of the series « lecon-2 »."""
+    from app.voice.speech import spoken_text
+
+    said = {key: spoken_text(text) for key, text in lesson_phrases(name, examples_dir).items()}
+    return {key: text for key, text in said.items() if text}
+
+
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        return 0.0
+    mid = len(ordered) // 2
+    return ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def lesson_timings(calls: list[TtsCallRecord]) -> dict[str, float]:
+    """SV2: the wait before the first sound (the call of the lesson's first sentence: a lesson
+    starts when its first sentence is said), the median wait of a sentence, and the cost per
+    minute of speech, from the calls of one voice in one lesson series."""
+    if not calls:
+        return {}
+    first = min(calls, key=lambda r: r.phrase)
+    audio_s = sum(r.duration_s for r in calls)
+    spent = sum(r.cost_usd for r in calls)
+    return {
+        "premier_son_s": round(first.total_s, 2),
+        "attente_mediane_s": round(_median([r.total_s for r in calls]), 2),
+        "cout_par_min_usd": round(spent / audio_s * 60, 5) if audio_s else 0.0,
+    }
 
 
 def _extension(mime: str) -> str:
@@ -305,6 +354,12 @@ class SampleRun:
             }
             if spec.local and audio_s:
                 extra["calcul_par_s"] = round(sum(r.total_s for r in calls) / audio_s, 3)
+        if series == LECON2_SERIES:  # SV2: price, timings, first sound, cost per minute
+            extra = {
+                "prix": price_text(spec),
+                "horodatage": "natif" if spec.word_timings else "estimé",
+                **lesson_timings(calls),
+            }
         return {
             **extra,
             "fichier": file,
@@ -396,8 +451,8 @@ class SampleRun:
                     self._save()
                     self.log(f"  {spec.name} / {name} / {label} : {entry['duree_s']:.1f} s")
 
-    async def lesson(self, name: str, phrases: dict[str, str]) -> None:
-        series = f"lecon-{name}"
+    async def lesson(self, name: str, phrases: dict[str, str], series: str = "") -> None:
+        series = series or f"lecon-{name}"
         full_text = " ".join(phrases.values())
         for spec in self.voices:
             if self._find(series, spec.name, name):
@@ -416,7 +471,10 @@ class SampleRun:
                         (
                             r
                             for r in reversed(self.journal.records)
-                            if r.voice == spec.name and r.phrase == phrase and r.outcome == "ok"
+                            if r.voice == spec.name
+                            and r.series == series
+                            and r.phrase == phrase
+                            and r.outcome == "ok"
                         ),
                         None,
                     )
@@ -485,6 +543,7 @@ def costs_markdown(run: SampleRun) -> str:
             f"| {timed} | {wait:.2f} |"
         )
     lines += ["", f"**Total : {total:.4f} $** (plafond {run.budget_usd:.2f} $)", ""]
+    lines += lesson_wait(run)
     lines += gribou_costs(run)
     lines += local_compute(run)
     if run.failed:
@@ -492,6 +551,39 @@ def costs_markdown(run: SampleRun) -> str:
         lines += [f"- `{v}` : {msg}" for v, msg in sorted(run.failed.items())]
         lines.append("")
     return "\n".join(lines)
+
+
+def lesson_wait(run: SampleRun) -> list[str]:
+    """SV2: series « lecon-2 »: price, cost per minute of speech and wait before the first
+    sound of each voice."""
+    rows: dict[str, list[TtsCallRecord]] = {}
+    for r in run.journal.records:
+        if r.series == LECON2_SERIES and r.outcome == "ok":
+            rows.setdefault(r.voice, []).append(r)
+    if not rows:
+        return []
+    specs = {v.name: v for v in run.voices}
+    lines = [
+        "## Écoute d'une leçon entière (série lecon-2)",
+        "",
+        "_Premier son : attente de l'appel de la 1re phrase (une leçon commence quand sa 1re "
+        "phrase est dite ; appel entier, sans flux). Attente médiane : d'une phrase. Coût par "
+        "minute de parole : coût réel / durée du son._",
+        "",
+        "| Voix | Prix officiel | Phrases | Parole (s) | Coût ($) | $ / min de parole "
+        "| Premier son (s) | Attente médiane (s) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for voice, recs in sorted(rows.items()):
+        timing = lesson_timings(recs)
+        spec = specs.get(voice)
+        price = price_text(spec) if spec else "?"
+        lines.append(
+            f"| {voice} | {price} | {len(recs)} | {sum(r.duration_s for r in recs):.1f} "
+            f"| {sum(r.cost_usd for r in recs):.4f} | {timing['cout_par_min_usd']:.4f} "
+            f"| {timing['premier_son_s']:.2f} | {timing['attente_mediane_s']:.2f} |"
+        )
+    return [*lines, ""]
 
 
 def local_compute(run: SampleRun) -> list[str]:

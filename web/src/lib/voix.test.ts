@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportJson, isComplete, lessonCostText, parseNotes, priceText, scores, setNote, storageKey, timingsText, type KeyEntry, type Sample } from "./voix";
+import { criteriaFor, exportJson, isComplete, lessonCostText, parseNotes, priceText, scores, setNote, storageKey, timingsText, type KeyEntry, type Sample } from "./voix";
 
 const sample = (code: string, phrase = "calcul"): Sample => ({ code, fichier: `${code}.mp3`, serie: "phrases", phrase, texte: "…" });
 const entry = (voix: string): KeyEntry => ({
@@ -76,5 +76,32 @@ describe("voice notes", () => {
     expect(timingsText({ mots_horodates: 0 })).toBe("sans horodatage");
     expect(priceText({ prix: "15 $ / million de caractères" })).toBe("15 $ / million de caractères");
     expect(scores([sample("p1")], {}, { p1: local })[0].cout).toContain("0 $ (calcul local)");
+  });
+});
+
+describe("SV2: series « lecon-2 »", () => {
+  const lecon = (code: string): Sample => ({ code, fichier: `${code}.mp3`, serie: "lecon-2", phrase: "reservoir", texte: "…" });
+
+  it("asks naturel, clarté and maths bien lues", () => {
+    expect(criteriaFor("lecon-2").map((c) => c.key)).toEqual(["naturel", "clarte", "maths"]);
+    expect(criteriaFor("phrases").map((c) => c.key)).toEqual(["naturel", "prononciation", "envie"]);
+    expect(isComplete({ naturel: 4, clarte: 3, maths: 5 }, criteriaFor("lecon-2"))).toBe(true);
+    expect(isComplete({ naturel: 4, clarte: 3, maths: 5 })).toBe(false);
+    expect(parseNotes(JSON.stringify({ a: { clarte: 4, maths: 2 } }))).toEqual({ a: { clarte: 4, maths: 2 } });
+  });
+
+  it("ranks on its own notes and shows the cost per minute and the first sound", () => {
+    const key = {
+      r1: { ...entry("romain"), prix: "15 $ / million de caractères", cout_par_min_usd: 0.016, premier_son_s: 1.23, attente_mediane_s: 0.9, horodatage: "natif" as const, mots_horodates: 400 },
+      v1: { ...entry("voxtral"), prix: "13 $ / million de caractères", cout_par_min_usd: 0.0139, premier_son_s: 0.8, attente_mediane_s: 0.7, horodatage: "estimé" as const },
+    };
+    const notes = { r1: { naturel: 5, clarte: 5, maths: 4 }, v1: { naturel: 3, clarte: 4, maths: 2 } };
+    const ranking = scores([lecon("r1"), lecon("v1")], notes, key, criteriaFor("lecon-2"));
+    expect(ranking.map((r) => r.voix)).toEqual(["romain", "voxtral"]);
+    expect(ranking[0].moyennes).toEqual({ naturel: 5, clarte: 5, maths: 4 });
+    expect(priceText(key.r1)).toBe("15 $ / million de caractères · 0,0160 $ / min de parole · premier son 1,23 s · attente médiane 0,90 s");
+    expect(timingsText(key.v1)).toBe("mots horodatés (estimés)");
+    const exported = JSON.parse(exportJson([lecon("r1"), lecon("v1")], notes, key));
+    expect(exported.classement[0]).toMatchObject({ serie: "lecon-2", voix: "romain" });
   });
 });

@@ -412,6 +412,58 @@ mots_par_s = 2.4
 date_prix = "2026-12-02"
 source = "https://inworld.ai/pricing"
 
+# --- SV2: Inworld TTS-1.5 Max and Mini (INWORLD_API_KEY), docs read on 14/12/2026 -----------
+# Model ids `inworld-tts-1.5-max` and `inworld-tts-1.5-mini` (docs.inworld.ai, release notes of
+# 21/01/2026; the models page now calls them « deprecated, not recommended for new projects »,
+# still callable; TTS-1 and TTS-1 Max were stopped on 15/06/2026). Same request as TTS-2 Flash,
+# word timings (`timestampType: WORD`), French among the 15 languages.
+# Prices: the session prompt said 10 $ (Max) and 5 $ (Mini) per million characters, the prices
+# of the launch (press of 22/01/2026, DeepInfra: 10 $ for Max); Inworld's own launch post now
+# reads « $15/million characters for 1.5 Mini and $25/million characters for 1.5 Max » and the
+# pricing page no longer lists 1.5. The registry keeps Inworld's page (25 $ and 15 $, prudent);
+# à vérifier on the Inworld dashboard after the run (usage.processedCharactersCount is logged).
+# Voice: Étienne (« calm, plain, evenly paced; e-learning modules » on inworld.ai/voices), a man
+# like Romain; Alain and Hélène were heard on TTS-2 Flash on 02/12 (2 and 3/5). The other
+# French voices: Mathieu, Alain, Hélène (`cli voix lister --fournisseur inworld`, free).
+[voix.inworld15-max-etienne]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-max"
+voix = "Étienne"
+libelle = "Inworld TTS-1.5 Max, Étienne"
+timbre = "grave"
+par_million_caracteres = 25.0
+horodatage = true
+date_prix = "2026-12-14 (à vérifier : 10 $ au lancement)"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+[voix.inworld15-mini-etienne]
+fournisseur = "inworld"
+modele = "inworld-tts-1.5-mini"
+voix = "Étienne"
+libelle = "Inworld TTS-1.5 Mini, Étienne"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-14 (à vérifier : 5 $ au lancement)"
+source = "https://inworld.ai/blog/introducing-inworld-tts-1-5"
+
+# --- SV2: Mistral Voxtral TTS 3 (MISTRAL_API_KEY, the key of the microphone), 14/12/2026 -------
+# Model `voxtral-mini-tts-3-0` (aliases voxtral-mini-tts-3, voxtral-mini-tts-latest; the older
+# voxtral-mini-tts-2603 is deprecated since 31/10/2026). 13 $ per million characters on the
+# pricing page of 14/12/2026 (the prompt said 0.016 $ per 1 000 characters: the 2603 price).
+# Preset French voices of Voxtral 3, all female: Marie (voice_592), Manon (voice_3137), Lea
+# (voice_589), Camille (voice_3141); no cloning. No word timings: estimated like Gemini.
+[voix.voxtral-marie]
+fournisseur = "mistral"
+modele = "voxtral-mini-tts-3-0"
+voix = "voice_592"
+libelle = "Mistral Voxtral TTS 3, Marie"
+timbre = "aigue"
+par_million_caracteres = 13.0
+horodatage = false
+date_prix = "2026-12-14"
+source = "https://docs.mistral.ai/models/voxtral-mini-tts-3-0"
+
 # --- SV1: Pocket TTS (Kyutai, open source), computed on our CPU: 0 $, no provider ----------
 # `uv sync --extra voix-libres`; facts, licences, speed: docs/recherche/voix-libres.md (read on
 # 08/12/2026). Code MIT, weights CC-BY 4.0 (credit Kyutai). No word timings from the model:

@@ -6,7 +6,21 @@ export const CRITERIA = [
   { key: "prononciation", label: "Prononciation" },
   { key: "envie", label: "Envie d'écouter 5 min" },
 ] as const;
-export type Criterion = (typeof CRITERIA)[number]["key"];
+/** SV2: a whole lesson heard blind after M2: naturel, clarté, maths bien lues. */
+export const LECON2_SERIES = "lecon-2";
+export const LECON2_CRITERIA = [
+  { key: "naturel", label: "Naturel" },
+  { key: "clarte", label: "Clarté" },
+  { key: "maths", label: "Maths bien lues" },
+] as const;
+export type Criterion = (typeof CRITERIA)[number]["key"] | (typeof LECON2_CRITERIA)[number]["key"];
+export type CriterionDef = { readonly key: Criterion; readonly label: string };
+const ALL_KEYS: Criterion[] = [...new Set([...CRITERIA, ...LECON2_CRITERIA].map((c) => c.key))];
+
+/** The notes asked for a series (SV2: « lecon-2 » has its own three). */
+export function criteriaFor(serie: string): readonly CriterionDef[] {
+  return serie === LECON2_SERIES ? LECON2_CRITERIA : CRITERIA;
+}
 export type Note = Partial<Record<Criterion, number>>;
 export type Notes = Record<string, Note>; // by sample code
 
@@ -31,7 +45,12 @@ export interface KeyEntry {
   cout_lecon_usd?: number;
   horodatage?: "natif" | "estimé"; // SV1: series « libres »
   calcul_par_s?: number; // SV1: compute seconds per second of audio (local voices)
+  premier_son_s?: number; // SV2: wait before the first sound (call of the 1st sentence)
+  attente_mediane_s?: number; // SV2: median wait of a sentence
+  cout_par_min_usd?: number; // SV2: real cost per minute of speech
 }
+
+const comma = (v: number, digits: number) => v.toFixed(digits).replace(".", ",");
 
 /** S13f: « 15 $ / million de caractères · ≈ 0,0045 $ par leçon (8 % d'une leçon) ». */
 export const LESSON_COST_USD = 0.06;
@@ -45,16 +64,23 @@ export function lessonCostText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd">)
 
 /** SV1: the price of a sample after « Révéler »: per lesson (Gribou), or the price and the
  * compute time per second of audio (local voices, « libres »). */
-export function priceText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd" | "calcul_par_s">): string {
+export function priceText(
+  entry: Pick<KeyEntry, "prix" | "cout_lecon_usd" | "calcul_par_s" | "cout_par_min_usd" | "premier_son_s" | "attente_mediane_s">,
+): string {
   if (entry.cout_lecon_usd !== undefined) return lessonCostText(entry);
-  const calc = entry.calcul_par_s !== undefined ? `${entry.calcul_par_s.toFixed(2).replace(".", ",")} s de calcul par s de son` : "";
-  return [entry.prix ?? "", calc].filter(Boolean).join(" · ");
+  const calc = entry.calcul_par_s !== undefined ? `${comma(entry.calcul_par_s, 2)} s de calcul par s de son` : "";
+  // SV2: the cost per minute of speech and the wait before the first sound
+  const perMin = entry.cout_par_min_usd !== undefined ? `${comma(entry.cout_par_min_usd, 4)} $ / min de parole` : "";
+  const first = entry.premier_son_s !== undefined ? `premier son ${comma(entry.premier_son_s, 2)} s` : "";
+  const median = entry.attente_mediane_s !== undefined ? `attente médiane ${comma(entry.attente_mediane_s, 2)} s` : "";
+  return [entry.prix ?? "", calc, perMin, first, median].filter(Boolean).join(" · ");
 }
 
 /** « mots horodatés », « mots horodatés (estimés) » or « sans horodatage ». */
 export function timingsText(entry: Pick<KeyEntry, "mots_horodates" | "horodatage">): string {
-  if (!entry.mots_horodates) return "sans horodatage";
-  return entry.horodatage === "estimé" ? "mots horodatés (estimés)" : "mots horodatés";
+  // SV2: a voice without word timings (Voxtral) is estimated by the player
+  if (entry.horodatage === "estimé") return "mots horodatés (estimés)";
+  return entry.mots_horodates ? "mots horodatés" : "sans horodatage";
 }
 
 export function storageKey(simulated: boolean): string {
@@ -70,7 +96,7 @@ export function parseNotes(raw: string | null): Notes {
     for (const [code, note] of Object.entries(data as Record<string, unknown>)) {
       if (!note || typeof note !== "object") continue;
       const clean: Note = {};
-      for (const { key } of CRITERIA) {
+      for (const key of ALL_KEYS) {
         const v = (note as Record<string, unknown>)[key];
         if (typeof v === "number" && v >= 1 && v <= 5) clean[key] = Math.round(v);
       }
@@ -89,8 +115,8 @@ export function setNote(notes: Notes, code: string, criterion: Criterion, value:
   return { ...notes, [code]: note };
 }
 
-export function isComplete(note: Note | undefined): boolean {
-  return !!note && CRITERIA.every(({ key }) => typeof note[key] === "number");
+export function isComplete(note: Note | undefined, criteria: readonly CriterionDef[] = CRITERIA): boolean {
+  return !!note && criteria.every(({ key }) => typeof note[key] === "number");
 }
 
 export interface VoiceScore {
@@ -98,13 +124,18 @@ export interface VoiceScore {
   libelle: string;
   echantillons: number;
   notes: number; // samples with at least one note
-  moyennes: Record<Criterion, number | null>;
+  moyennes: Partial<Record<Criterion, number | null>>;
   total: number | null; // mean of the three means
   cout?: string; // S13f: price and cost per lesson (Gribou's series)
 }
 
 /** Means per voice and criterion, best first (voices without notes last). */
-export function scores(samples: Sample[], notes: Notes, key: Record<string, KeyEntry>): VoiceScore[] {
+export function scores(
+  samples: Sample[],
+  notes: Notes,
+  key: Record<string, KeyEntry>,
+  criteria: readonly CriterionDef[] = CRITERIA,
+): VoiceScore[] {
   const byVoice = new Map<string, { libelle: string; cout: string; codes: string[] }>();
   for (const s of samples) {
     const entry = key[s.code];
@@ -115,12 +146,12 @@ export function scores(samples: Sample[], notes: Notes, key: Record<string, KeyE
   }
   const out: VoiceScore[] = [];
   for (const [voix, { libelle, cout, codes }] of byVoice) {
-    const moyennes = {} as Record<Criterion, number | null>;
-    for (const { key: c } of CRITERIA) {
+    const moyennes: Partial<Record<Criterion, number | null>> = {};
+    for (const { key: c } of criteria) {
       const vals = codes.map((code) => notes[code]?.[c]).filter((v): v is number => typeof v === "number");
       moyennes[c] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     }
-    const means = Object.values(moyennes).filter((v): v is number => v !== null);
+    const means = Object.values(moyennes).filter((v): v is number => typeof v === "number");
     out.push({
       voix,
       libelle,
@@ -142,7 +173,19 @@ export function exportJson(samples: Sample[], notes: Notes, key: Record<string, 
       notes: samples
         .filter((s) => notes[s.code])
         .map((s) => ({ code: s.code, serie: s.serie, phrase: s.phrase, ...notes[s.code], ...(key?.[s.code] ? { voix: key[s.code].voix } : {}) })),
-      ...(key ? { classement: scores(samples, notes, key) } : {}),
+      // SV2: each series ranked on its own notes
+      ...(key
+        ? {
+            classement: [...new Set(samples.map((s) => s.serie))].flatMap((serie) =>
+              scores(
+                samples.filter((s) => s.serie === serie),
+                notes,
+                key,
+                criteriaFor(serie),
+              ).map((r) => ({ serie, ...r })),
+            ),
+          }
+        : {}),
     },
     null,
     1,

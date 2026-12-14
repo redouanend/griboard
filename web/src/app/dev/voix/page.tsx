@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  CRITERIA,
+  LECON2_SERIES,
+  criteriaFor,
   exportJson,
   isComplete,
   priceText,
@@ -47,7 +48,8 @@ export default function Voix() {
 
   const allSeries = useMemo(() => [...new Set((samples ?? []).map((s) => s.serie))], [samples]);
   const shown = useMemo(() => (samples ?? []).filter((s) => s.serie === series), [samples, series]);
-  const done = shown.filter((s) => isComplete(notes[s.code])).length;
+  const criteria = criteriaFor(series); // SV2: « lecon-2 » has its own three notes
+  const done = shown.filter((s) => isComplete(notes[s.code], criteria)).length;
 
   function rate(code: string, c: Criterion, v: number | null) {
     const next = setNote(notes, code, c, v);
@@ -78,14 +80,20 @@ export default function Voix() {
     if (next) void audios.current[next.code]?.play();
   }
 
-  const ranking = key && samples ? scores(shown, notes, key) : [];
+  const ranking = key && samples ? scores(shown, notes, key, criteria) : [];
 
   return (
     <main style={{ padding: 16, fontFamily: "system-ui", maxWidth: 1100, margin: "0 auto" }}>
       <h1>Voix : écoute à l&apos;aveugle (dev){simulated ? " — simulé" : ""}</h1>
-      <p style={{ color: "#555" }}>
-        Note chaque échantillon de 1 à 5 sur trois critères : <b>naturel</b>, <b>prononciation</b> (français, termes anglais, nombres, formules dites), <b>envie d&apos;écouter 5 minutes</b>. Les notes restent dans ce navigateur.
-      </p>
+      {series === LECON2_SERIES ? (
+        <p style={{ color: "#555" }} data-testid="consigne">
+          Une leçon entière, la même pour chaque voix. Note chaque échantillon de 1 à 5 : <b>naturel</b>, <b>clarté</b> (on comprend tout du premier coup), <b>maths bien lues</b> (nombres, unités, formules dites). Le prix, le coût par minute de parole et l&apos;attente avant le premier son s&apos;affichent après « Révéler ». Les notes restent dans ce navigateur.
+        </p>
+      ) : (
+        <p style={{ color: "#555" }} data-testid="consigne">
+          Note chaque échantillon de 1 à 5 sur trois critères : <b>naturel</b>, <b>prononciation</b> (français, termes anglais, nombres, formules dites), <b>envie d&apos;écouter 5 minutes</b>. Les notes restent dans ce navigateur.
+        </p>
+      )}
       {error && <p role="alert" style={{ color: "#b00" }}>Erreur : {error}</p>}
       {samples && (
         <p style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -135,7 +143,7 @@ export default function Voix() {
                 src={`/api/voix/audio/${s.fichier}${q}`}
                 onEnded={() => ended(i)}
               />
-              {CRITERIA.map(({ key: c, label }) => (
+              {criteria.map(({ key: c, label }) => (
                 <label key={c}>
                   {label}{" "}
                   <select
@@ -162,7 +170,7 @@ export default function Voix() {
           <table data-testid="ranking" style={{ borderCollapse: "collapse" }}>
             <thead>
               <tr>
-                {["Voix", "Notés", ...CRITERIA.map((c) => c.label), "Moyenne", ...(ranking.some((r) => r.cout) ? ["Coût"] : [])].map((h) => (
+                {["Voix", "Notés", ...criteria.map((c) => c.label), "Moyenne", ...(ranking.some((r) => r.cout) ? ["Coût"] : [])].map((h) => (
                   <th key={h} style={{ textAlign: "left", padding: "4px 10px", borderBottom: "1px solid #999" }}>
                     {h}
                   </th>
@@ -176,7 +184,7 @@ export default function Voix() {
                   <td style={{ padding: "4px 10px" }}>
                     {r.notes} / {r.echantillons}
                   </td>
-                  {CRITERIA.map(({ key: c }) => (
+                  {criteria.map(({ key: c }) => (
                     <td key={c} style={{ padding: "4px 10px" }}>
                       {r.moyennes[c]?.toFixed(2) ?? "–"}
                     </td>

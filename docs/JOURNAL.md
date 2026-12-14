@@ -1567,3 +1567,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Rappel des variables et de leurs liaisons à chaque étape ; `FIL_VARS` au départ et au plan d'une notion (déclarer une grandeur qui change).
 - Exemples faits main inchangés ; banc du 14/12 : refus là où il a échoué, voiture d'Opus acceptée. Coût du prompt +1 à 3 %, une reprise +9 à 17 % quand elle a lieu.
 - Tests : pytest 3091 + 3 sautés (`test_m2_anime.py` 8), ruff, tsc, build ; e2e `m1-banc` 2/2, `lecon-cone` 4/4. Aucun appel réel.
+
+## 14/12/2026 — SV2 (écoute à l'aveugle : Inworld 1.5 Max et Mini, Voxtral TTS, face à Speechify Romain), branche `s-sv2-ecoute`
+- Inworld TTS-1.5 Max et Mini : même adaptateur, `modelId` `inworld-tts-1.5-max` / `-mini` vérifiés dans la doc ; voix Étienne. Prix : Inworld affiche maintenant 25 / 15 $ le million de caractères (10 / 5 $ au lancement) : registre à 25 / 15, à vérifier.
+- Voxtral TTS : fournisseur `mistral` (`providers/mistral_tts.py`) sous `LimitedTTS`, modèle `voxtral-mini-tts-3-0`, 13 $ le million de caractères, voix prédéfinie Marie (`voice_592`). Pas de mots horodatés : repli comme Gemini (temps estimés).
+- Série « lecon-2 » : `cli voix ecoute --budget 1` (≈ 0,18 $ estimés pour les 4 voix), phrases dites de `reservoir` ; premier son, attente médiane et coût par minute mesurés par voix ; `/dev/voix` note naturel, clarté, maths bien lues.
+- Tests : pytest 3105 + 3 sautés (`test_sv2_ecoute.py` 14), Vitest 1334, ruff, tsc, eslint, build ; e2e `voix` 2/2. Aucun appel réel.

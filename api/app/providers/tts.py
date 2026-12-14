@@ -2,9 +2,10 @@
 
 Real adapters (S11), one module each: `gemini_tts` (Gemini 3.8 Flash / Flash-Lite TTS),
 `google_tts` (Google Cloud Text-to-Speech, WaveNet and Neural2), `speechify_tts` (Simba)
-and `inworld_tts` (TTS-2); SV1: `pocket_tts` (Kyutai Pocket TTS, open source, on our CPU,
-optional dependency `voix-libres`). The voice registry (`config/voix.toml`, `voices.py`) names the
-provider, model, voice and price of each voice; every call goes through `LimitedTTS`.
+and `inworld_tts` (TTS-2; SV2: TTS-1.5 Max and Mini); SV2: `mistral_tts` (Voxtral TTS); SV1:
+`pocket_tts` (Kyutai Pocket TTS, open source, on our CPU, optional dependency `voix-libres`).
+The voice registry (`config/voix.toml`, `voices.py`) names the provider, model, voice and
+price of each voice; every call goes through `LimitedTTS`.
 """
 
 import asyncio
@@ -224,6 +225,12 @@ def _speechify(settings: Settings) -> TTSProvider:
     return SpeechifyTTS(settings.speechify_api_key, settings.speechify_base_url)
 
 
+def _mistral(settings: Settings) -> TTSProvider:
+    from app.providers.mistral_tts import MistralTTS
+
+    return MistralTTS(settings.mistral_api_key, settings.mistral_base_url)
+
+
 def _pocket(settings: Settings) -> TTSProvider:
     from app.providers.pocket_tts import PocketTTS
 
@@ -242,6 +249,7 @@ _FACTORIES: dict[str, Callable[[Settings], TTSProvider]] = {
     "google": _google,
     "speechify": _speechify,
     "inworld": _inworld,
+    "mistral": _mistral,  # SV2: Voxtral TTS
     "pocket": _pocket,
 }
 PROVIDERS = tuple(_FACTORIES)

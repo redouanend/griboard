@@ -25,6 +25,11 @@
   on the tutors' phrases plus three hard ones, series « libres » of /dev/voix (blind), with the
   compute time per second of audio. `--reference` adds Speechify Léa and Romain to the series
   (real cost, ≈ 0.04 $). Needs `uv sync --extra voix-libres` (not with `--simule`).
+- `voix ecoute [--voix a,b | ecoute] [--budget 1] [--sortie D] [--simule]` (SV2): the whole
+  lesson `reservoir` (its sentences as the voice reads them) by Speechify Romain, Inworld
+  TTS-1.5 Max and Mini and Voxtral TTS, series « lecon-2 » of /dev/voix (blind); price, cost
+  per minute of speech and wait before the first sound after « Révéler » and in couts.md.
+  Stops before going over the budget (1 $); a run started again skips what exists.
 """
 
 import argparse
@@ -34,7 +39,7 @@ from pathlib import Path
 from app.config import get_settings
 from app.providers.errors import ProviderError, ProviderHTTPError
 from app.providers.tts import PROVIDERS, build_tts, get_tts
-from app.providers.voices import get_voices
+from app.providers.voices import estimate, get_voices
 from app.voice import samples
 
 
@@ -75,6 +80,11 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     lib.add_argument("--budget", type=float, default=0.10, help="dollars (Speechify only)")
     lib.add_argument("--sortie", type=Path, default=None)
     lib.add_argument("--simule", action="store_true", help="fake voices, no model")
+    eco = vsub.add_parser("ecoute", help="a whole lesson heard blind (SV2, series lecon-2)")
+    eco.add_argument("--voix", default="ecoute", help="short names (default: the 4 of SV2)")
+    eco.add_argument("--budget", type=float, default=samples.LECON2_BUDGET_USD, help="dollars")
+    eco.add_argument("--sortie", type=Path, default=None)
+    eco.add_argument("--simule", action="store_true", help="fake voices, no API call")
 
 
 LIBRES_REFERENCE = ("speechify-lea", "speechify-romain")
@@ -146,6 +156,10 @@ def run(args: argparse.Namespace) -> int:
         if args.reference:
             args.voix = ",".join([args.voix, *LIBRES_REFERENCE])
         return _echantillons(args)
+    if args.voix_command == "ecoute":  # SV2
+        args.serie, args.lecon = samples.LECON2_SERIES, samples.LECON2_LESSON
+        if args.voix == "ecoute":
+            args.voix = ",".join(samples.LECON2_VOICES)
     return _echantillons(args)
 
 
@@ -167,7 +181,6 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     """Says the phrases of the tutors into the cache, under the budget (see the docstring)."""
     from app.providers.limits import Priority
     from app.providers.tts import LimitedTTS
-    from app.providers.voices import estimate
     from app.voice.gribou import get_gribou
     from app.voice.lesson import DEFAULT_CACHE_DIR, LessonVoice, VoiceCache, fingerprint
     from app.voice.speech import spoken_text
@@ -296,7 +309,16 @@ def _echantillons(args: argparse.Namespace) -> int:
     )
     code = 0
     try:
-        if args.lecon:
+        if getattr(args, "serie", "") == samples.LECON2_SERIES:  # SV2: as said in a lesson
+            phrases = samples.spoken_phrases(args.lecon)
+            guess = sum(estimate(v, t) for v in sample_run.voices for t in phrases.values())
+            print(
+                f"Leçon {args.lecon} : {len(phrases)} phrases, "
+                f"{sum(len(t) for t in phrases.values())} caractères par voix ; "
+                f"coût estimé {guess:.3f} $ pour {len(sample_run.voices)} voix"
+            )
+            asyncio.run(sample_run.lesson(args.lecon, phrases, samples.LECON2_SERIES))
+        elif args.lecon:
             phrases = samples.lesson_phrases(args.lecon)
             asyncio.run(sample_run.lesson(args.lecon, phrases))
         else:
