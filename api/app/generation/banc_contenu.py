@@ -346,11 +346,9 @@ def _beats(beats: list[dict], indent: str = "") -> list[str]:
 
 def _by_code(say: str) -> bool:
     """A sentence the code says before a step (the echo, the right answer), not a take-up."""
-    from app.generation import fil
+    from app.generation import tournures
 
-    said = (fil.RESULT_SAY, fil.CHOICE_SAY, fil.FIRST_SAY, fil.HELPED_SAY)
-    said += (fil.FIRST_RESULT_SAY, fil.FIRST_CHOICE_SAY)
-    return say in said or say.startswith(("La bonne réponse", "Voici la bonne réponse"))
+    return tournures.by_code(say)  # Q10: every variant of the code's sentences
 
 
 def expected(question: dict) -> str:

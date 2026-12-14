@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from app.generation import tournures
 from app.generation.domains import choose_domains
 from app.generation.questions import (
     FIL_MOCK_PLAN,
@@ -521,7 +522,8 @@ FIL_SHOW = (
     # Q7 (point 2): transitions
     "**Transitions** : le dernier temps de chaque étape (d'une étape `question` : le dernier "
     "temps de sa solution) annonce l'étape suivante du plan en une phrase qui la nomme "
-    "(« Maintenant qu'on a les bases, voyons comment ça marche. »), sauf la dernière étape."
+    "(une question, un constat, ce qui reste à faire, chaque fois autrement), sauf la "
+    "dernière étape."
 )
 FIL_SHOW_AGAIN = (
     "Rappel : un objet visuel construit pendant la voix, l'image fil rouge qui revient, des "
@@ -696,6 +698,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
     start += "\n" + FIL_VARS  # M2
+    start += "\n" + tournures.FIL_TOURNURES  # Q10: varied turns, credible typical errors
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -919,6 +922,9 @@ def fil_next_message(session, after: str, expect: str) -> str:
     alive = anime.note(session.header, session.steps, expect)  # M2: the scene's variables
     if alive:
         message += "\n" + alive
+    worn = tournures.note(session.steps)  # Q10: the openings already said
+    if worn:
+        message += "\n" + worn
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 

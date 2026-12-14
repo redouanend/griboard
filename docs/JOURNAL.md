@@ -1573,3 +1573,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Voxtral TTS : fournisseur `mistral` (`providers/mistral_tts.py`) sous `LimitedTTS`, modèle `voxtral-mini-tts-3-0`, 13 $ le million de caractères, voix prédéfinie Marie (`voice_592`). Pas de mots horodatés : repli comme Gemini (temps estimés).
 - Série « lecon-2 » : `cli voix ecoute --budget 1` (≈ 0,18 $ estimés pour les 4 voix), phrases dites de `reservoir` ; premier son, attente médiane et coût par minute mesurés par voix ; `/dev/voix` note naturel, clarté, maths bien lues.
 - Tests : pytest 3105 + 3 sautés (`test_sv2_ecoute.py` 14), Vitest 1334, ruff, tsc, eslint, build ; e2e `voix` 2/2. Aucun appel réel.
+
+## 14/12/2026 — Q10 (tournures variées, erreurs typiques crédibles), branche `s-q10-tournures`
+- Module `api/app/generation/tournures.py` : ouverture = 3 premiers mots normalisés ; plus de 2 fois dans la leçon → refus des temps ou de la solution fautifs, une seule réécriture, puis signalé ; en flux (F1), le temps fautif n'est pas publié.
+- Ouvertures déjà employées dites au modèle à chaque étape ; au départ, bloc `FIL_TOURNURES` (transitions variées, erreurs crédibles avec exemples par domaine, façons d'amener l'erreur) ; exemple de transition moule retiré de `FIL_SHOW`.
+- Phrases du code (validation, bonne réponse) : 3 à 4 variantes, la moins dite, jamais deux fois de suite, déterministe. `transition` / `prepare_reponse` tournaient déjà (site).
+- Crédibilité des erreurs : consigne seulement, pas de contrôle (faux refus). Exemples faits main : aucun refus ; Haiku du 14/12 : refus là où ça se répète.
+- Tests : pytest 3114 + 3 sautés (`test_q10_tournures.py` 9), ruff, tsc, build ; e2e `lecon-cone` 4/4, `lecon-nouvelle` 21/21. Aucun appel réel.

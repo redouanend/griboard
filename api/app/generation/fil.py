@@ -51,6 +51,7 @@ from app.generation import (
     pedagogie,
     structure,
     tolerance,
+    tournures,
 )
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
@@ -875,6 +876,16 @@ class FilGenerator:
                         if off:
                             report.errors += off
                             report.ok = False
+                    if report.ok and not short and not session.mock:
+                        # Q10: an opening said more than twice in the lesson, asked again once
+                        # (those beats or the solution only), then signalled
+                        worn = tournures.problems(session.steps, report.step, played)
+                        if worn and strict and attempt == 0:
+                            report.errors += worn
+                            report.ok = False
+                        elif worn:
+                            log.warning("lesson %s step %s: signalled (tournures)", session.id,
+                                        expect)  # fmt: skip
                     if report.ok and not short and header.mode == "exercise" and not session.mock:
                         short = structure.result_error(
                             header.plan, session.request.statement, report.step
@@ -1087,6 +1098,8 @@ class FilGenerator:
         dumped = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         if await asyncio.to_thread(controls.problems, dumped, len(flux.sent)):
             return None
+        if not session.mock and tournures.problems(session.steps, report.step, len(flux.sent)):
+            return None  # Q10: a worn opening held back: the whole step refuses it once
         step = flux.shape(report.step) if flux.shape is not None else report.step
         try:
             if await asyncio.to_thread(_refused, header, [*session.steps, step]):
@@ -3400,7 +3413,7 @@ def json_context(text: str, around: int = 80) -> str:
     )
 
 
-RESULT_SAY = "C'est bien ça : j'écris le résultat."
+RESULT_SAY = tournures.RESULT[0]  # Q10: one of `tournures.RESULT`, rotating
 
 
 def _number_fr(value: float) -> str:
@@ -3521,7 +3534,7 @@ def _number_result(question: Any) -> dict:
     return {"type": "text", "text": f"**Résultat :** {_number_fr(value)}{unit}"}
 
 
-CHOICE_SAY = "C'est bien ça : j'écris la réponse."
+CHOICE_SAY = tournures.CHOICE[0]  # Q10: one of `tournures.CHOICE`, rotating
 
 
 def _digits(text: str) -> str:
@@ -3600,7 +3613,9 @@ def wrong_answered(session: FilSession, after: str) -> bool:
     return last.correct is False or (last.correct is None and last.verdict == "faux")
 
 
-def correction_beat(question: Any, after: str, explain: bool = True) -> dict:
+def correction_beat(
+    question: Any, after: str, explain: bool = True, earlier: list[str] | None = None
+) -> dict:
     """R9 (feedback 59): after a wrong answer, the next step starts by writing the question
     again (its « À toi » box went away with the step) and the right answer under it, with one
     sentence of explanation said. Written by the code, no call. Q5: `explain` false when the
@@ -3612,7 +3627,9 @@ def correction_beat(question: Any, after: str, explain: bool = True) -> dict:
         {"do": "draw", "el": {"type": "text", "id": f"cq_{after}", "text": ask[:200]}},
         {"do": "draw", "el": {"type": "text", "id": f"res_{after}", "text": written}},
     ]
-    first = f"La bonne réponse, c'était {said}." if said else "Voici la bonne réponse."
+    # Q10: `earlier` (the sentences said so far): the first sentence rotates
+    group = tournures.CORRECTION if said else tournures.CORRECTION_BARE
+    first = tournures.pick(group, earlier or []).format(said=said)
     why = _explanation(question) if explain else ""
     say = f"{first} {why}".strip() if why and why not in first else first
     return {"say": say[:300], "do": lines}
@@ -3641,7 +3658,12 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     taken_up = _taken_up(step)
     if wrong_answered(session, after):
         # R9 (feedback 59): a wrong answer is corrected on the board before going on
-        fixed = correction_beat(question, after, explain=not taken_up)
+        fixed = correction_beat(
+            question,
+            after,
+            explain=not taken_up,
+            earlier=tournures.said_in(getattr(session, "steps", None) or []),
+        )
         fixed["do"] = [*fixed["do"], *box]
         beat = type(step.beats[0]).model_validate(fixed)
         return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
@@ -3663,22 +3685,30 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     method = getattr(question, "genre", None) == "methode"
     # Q6 (point 7): never written again when the same result is already boxed on the board
     if method or _result_written(question, step) or _boxed_on_board(session, question):
-        say = FIRST_SAY if first_time else HELPED_SAY
+        said = tournures.said_in(
+            getattr(session, "steps", None) or []
+        )  # Q10: never the same twice in a row
+        say = tournures.pick(tournures.FIRST if first_time else tournures.HELPED, said)
         beat = type(step.beats[0]).model_validate({"say": say})
         return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
     el = result_element(question, el_id)
-    say = RESULT_SAY if question.answer.type == "number" else CHOICE_SAY
+    number = question.answer.type == "number"
+    group = tournures.RESULT if number else tournures.CHOICE
     if first_time:
-        say = FIRST_RESULT_SAY if question.answer.type == "number" else FIRST_CHOICE_SAY
+        group = tournures.FIRST_RESULT if number else tournures.FIRST_CHOICE
+    say = tournures.pick(
+        group, tournures.said_in(getattr(session, "steps", None) or [])
+    )  # Q10: rotating
     beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}, *box]})
     return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
 
 
 # Q5 (point 5): right first time, a short validation (and the result when nothing shows it)
-FIRST_SAY = "Du premier coup, c'est ça."
-HELPED_SAY = "C'est bien ça."
-FIRST_RESULT_SAY = "Du premier coup ! J'écris le résultat."
-FIRST_CHOICE_SAY = "Du premier coup ! J'écris la réponse."
+# Q10: the first variant of each group of `tournures`; the sentence said rotates (`tournures.pick`)
+FIRST_SAY = tournures.FIRST[0]
+HELPED_SAY = tournures.HELPED[0]
+FIRST_RESULT_SAY = tournures.FIRST_RESULT[0]
+FIRST_CHOICE_SAY = tournures.FIRST_CHOICE[0]
 
 
 def _taken_up(step: Step) -> bool:
