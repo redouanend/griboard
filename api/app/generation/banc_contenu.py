@@ -866,7 +866,7 @@ def hand_made_check(path: Path) -> dict:
     refused step, the duplicates of Q6, then /scenario/preparer; zones layout: the whole
     scenario by `validate_scenario`). Returns its measures before and after, the messages
     that touch an animated figure and the animated drawings lost on the way."""
-    from app.generation import controls
+    from app.generation import anime, controls
     from app.scenario.check import ScenarioInvalid, validate_header
     from app.scenario.drop import keep_without
     from app.scenario.prepare import preparation_problems
@@ -894,6 +894,9 @@ def hand_made_check(path: Path) -> dict:
                 removed_lines += [f"{raw_step.get('id')} : {line}" for line in kept.lines()]
                 report = kept.report
             step = report.step.model_dump(mode="json", exclude_unset=True, by_alias=True)
+            unused = anime.error(header, steps, step)  # M2: the variables used by the scene
+            if unused:
+                messages.append(unused)
             step, dup = controls.without_duplicates(step, dumped)
             removed_lines += [f"{step.get('id')} : {line}" for line in dup]
             steps.append(type(report.step).model_validate(step))

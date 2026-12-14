@@ -415,6 +415,15 @@ FIL_START = (
     "`question` (`predire`, `qcm` vont dans `question.genre`) ; un `flow` horizontal a 3 "
     "boîtes au plus (sinon vertical)."
 )
+# M2 (bench « visuel » of 14/12): a quantity that changes is declared, then used by the scene
+FIL_VARS = (
+    "**Variables** : si l'énoncé décrit une grandeur qui change (temps, remplissage, vitesse, "
+    "position, prix…), l'en-tête la déclare dans `vars` (bornes tirées de l'énoncé) avec ses "
+    "`defs`. La scène s'en sert : au plus tard à l'étape qui suit son dessin, au moins 2 "
+    "dessins liés à la variable ou à ses `defs` (niveau d'eau, point, courbe "
+    '`"domain": [0, "t"]`) et un `animate` ou un `clock`, sinon l\'étape est refusée ; '
+    "jamais une position fixe pour ce qui bouge."
+)
 # S13k2: au fil, the question of the « À toi » box is asked by Gribou or by the box, never by
 # the tutor (trial of 08/12: the tutor asked it, then Gribou asked it again)
 FIL_QUESTION_RULE = (
@@ -686,6 +695,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_SHOW  # Q3 (merges R6 and P3)
+    start += "\n" + FIL_VARS  # M2
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -716,7 +726,7 @@ def fil_plan_notion_message(req: LessonRequest, mode: str) -> str:
         plan_moyen=MIN_PLAN_LENGTH["moyen"],
         plan_long=MIN_PLAN_LENGTH["long"],
     )
-    return lesson_message(req) + "\n\n" + plan + "\n" + FIL_NOTION
+    return lesson_message(req) + "\n\n" + plan + "\n" + FIL_NOTION + "\n" + FIL_VARS  # M2
 
 
 # S13i: the level is found by the model (no field on the form); licence and master go deeper,
@@ -904,6 +914,11 @@ def fil_next_message(session, after: str, expect: str) -> str:
         message += "\n" + FIL_WORD
     message += adapt_note(session, after, expect)  # Q4: the plan's structure, the answer
     message += practice_note(session, expect)  # X1: the practice exercise at the end
+    from app.generation import anime
+
+    alive = anime.note(session.header, session.steps, expect)  # M2: the scene's variables
+    if alive:
+        message += "\n" + alive
     return message + "\n" + FIL_SHOW_AGAIN  # Q3 (R6, P3 merged)
 
 

@@ -233,6 +233,8 @@ def _ids_of(message: str) -> set[str]:
 def touches(message: str, ids: set[str], names: set[str]) -> bool:
     """A message about an animated figure: one of its ids or figures, a name of `vars` or
     `defs` quoted, or an expression error."""
+    if message.startswith("vars_unused"):  # M2: a declared variable the scene ignores
+        return True
     found = _ids_of(message)
     if found & ids or found & names:
         return True
