@@ -1971,7 +1971,11 @@ async def fil_tutor(session_id: str, body: TutorBody) -> dict:
         spec, chain = voice_chain(settings, tutor_voice(settings, tutor), tutor)
         tts = _tts_for(settings, spec)
         voice.switch(
-            spec, tts if tts.name != voice.tts.name else None, _backups(settings, chain, tts)
+            spec,
+            tts if tts.name != voice.tts.name else None,
+            _backups(settings, chain, tts),
+            # SV6: in pieces only when VOIX_FLUX names the new tutor's provider
+            flux=spec.provider in flux_providers(settings),
         )
     return {"type": "tutor", "tutor": tutor.public(), "voice": voice.spec.name if voice else ""}
 
