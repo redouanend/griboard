@@ -934,7 +934,3 @@ def document_title(reading: Reading) -> str:
     """S10c: what a document is about (a lesson on its notion)."""
     first = reading.exercises[0].title if reading.exercises else ""
     return (reading.title or first or "le document").strip()
-
-
-def exercise_titles(reading: Reading) -> list[str]:
-    return [re.sub(r"\s+", " ", ex.title).strip() or "Exercice" for ex in reading.exercises]

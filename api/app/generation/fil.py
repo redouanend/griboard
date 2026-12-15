@@ -30,13 +30,12 @@ import contextlib
 import copy
 import json
 import logging
-import math
 import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal
+from typing import Any
 
 from app.config import get_settings
 from app.generation import (
@@ -59,6 +58,101 @@ from app.generation import (
 )
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
+
+# moved in N1a: still importable from here
+from app.generation.fil_base import (  # noqa: F401
+    Event,
+    EventKind,
+    FilError,
+    FilMode,
+    FilRequestError,
+    StreamCut,
+    Written,
+    _dump,
+    cut_usage,
+)
+
+# moved in N1a: still importable from here
+from app.generation.fil_compte import (  # noqa: F401
+    _BEAT_OF,
+    _SCHEMA_AT,
+    KEEP_AT_ONCE,
+    REFUSED,
+    _call_times,
+    _decoded_beat,
+    faulty_parts,
+    generation_counts,
+    refusals,
+    sent_kept,
+    short_beat,
+    start_refusals,
+    start_refused,
+)
+
+# moved in N1a: still importable from here
+from app.generation.fil_coupe import (  # noqa: F401
+    _MINI,
+    APPROACHES,
+    BACK_TO_QUESTION,
+    MINI_TITLES,
+    _after,
+    _board_without_farewell,
+    _drawn_ids,
+    _drawn_in,
+    _explained,
+    _split,
+    _with_drawing,
+    _with_example,
+    _without_praise,
+    approach_of,
+    board_error,
+    board_number,
+    chained,
+    cut_step,
+    json_context,
+    other_error,
+    renumbered,
+)
+
+# moved in N1a: still importable from here
+from app.generation.fil_entrainement import (  # noqa: F401
+    PRACTICE_LABEL,
+    PRACTICE_SECTION,
+    PRACTICE_STEPS,
+    practice_finals,
+    practice_of,
+    practice_zone,
+)
+
+# moved in N1a: still importable from here
+from app.generation.fil_resultat import (  # noqa: F401
+    _ERROR_START,
+    _PLACES,
+    CHOICE_SAY,
+    FIRST_CHOICE_SAY,
+    FIRST_RESULT_SAY,
+    FIRST_SAY,
+    HELPED_SAY,
+    LETTERS,
+    RESULT_SAY,
+    _boxed_on_board,
+    _digits,
+    _errors_of,
+    _explanation,
+    _number_fr,
+    _number_result,
+    _number_tex,
+    _result_written,
+    _rounded,
+    _rounding,
+    _solution_result,
+    _taken_up,
+    correct_answer,
+    correction_beat,
+    result_element,
+    result_line,
+    unit_text,
+)
 from app.generation.flux import BeatStream, Flux, with_sent_beats
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import (
@@ -108,9 +202,9 @@ from app.generation.questions import (
     with_stops,
 )
 from app.generation.zones import board_elements, zone_anchor
-from app.providers.errors import ProviderError, ProviderHTTPError, ProviderTimeoutError
+from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
-from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for, rough_tokens
+from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
@@ -118,7 +212,7 @@ from app.scenario.drop import Kept, keep_without, leave_out, with_first_beat, wi
 from app.scenario.greeting import strip_greeting
 from app.scenario.layout import is_annex, on_pages
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
-from app.scenario.models import Beat, Header, PlanItem, Section, Step
+from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
 from app.scenario.titres import unprefixed
@@ -126,10 +220,6 @@ from app.scenario.validate import validate_step
 
 log = logging.getLogger(__name__)
 
-FilMode = Literal["interactif", "expose"]
-# S13: "intervention": what the student said during the lesson and the tutor's spoken answer
-# (told to the next step; it does not throw the prepared step away by itself)
-EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question", "intervention"]
 MINI_DUR = 20.0  # plan duration of a mini-step (s)
 # S08o: output cap of one call (thinking included), below the model's own `max_tokens`: a
 # step answer is far shorter, and a long escalation costs and waits less
@@ -156,23 +246,6 @@ def _log_placed(session_id: str, step: str, fixes: list) -> None:
             log.info("lesson %s step %s: %s [%s]: %s", session_id, step, fix.step, fix.id, fix.msg)
 
 
-def _dump(model: Any) -> dict[str, Any]:
-    return model.model_dump(mode="json", exclude_unset=True, by_alias=True)
-
-
-@dataclass(frozen=True)
-class Event:
-    """What the student did at a step (sent by the player)."""
-
-    step: str
-    kind: EventKind
-    text: str = ""  # the answer or the question (data, never an instruction)
-    correct: bool | None = None  # an answer: right or wrong (None: not judged)
-    # S12: the verdict of an answer (juste, presque, faux, hors_sujet), told to the next step
-    verdict: str | None = None
-    reply: str = ""  # S13: an intervention: what the tutor answered
-
-
 def wrong(e: Event) -> bool:
     """An answer judged wrong (or almost right: not yet acquired)."""
     if e.kind != "reponse":
@@ -192,60 +265,6 @@ def matters(events: list[Event]) -> tuple[str, ...]:
         elif wrong(e):
             out.append(f"{e.step}:faux:{e.text}")
     return tuple(out)
-
-
-class FilError(Exception):
-    """A step could not be written (after the repairs and the fallback model)."""
-
-
-class StreamCut(ProviderError):
-    """R37: the stream of a step broke after its first chunk (connection reset, stall): the
-    limiter never retries then (text already given). `response`: the partial answer, with the
-    tokens spent (counted in the journal); `error`: the provider error."""
-
-    def __init__(self, error: ProviderError, response: LLMResponse) -> None:
-        super().__init__(f"coupure en plein flux ({len(response.text)} caractères reçus) : {error}")
-        self.error = error
-        self.response = response
-
-    @property
-    def retryable(self) -> bool:
-        """A cut of the network or a stall (never a refusal, never a 4xx)."""
-        err = self.error
-        return isinstance(err, ProviderTimeoutError) or (
-            isinstance(err, ProviderHTTPError) and err.retryable
-        )
-
-
-def cut_usage(request: Any, error: ProviderError, text: str) -> Usage:
-    """R37: the tokens of a cut stream: the adapter's count when it has one (Anthropic: the
-    input of the first event), else an estimate (the whole request read, the text received)."""
-    known = getattr(error, "usage", None)
-    if isinstance(known, Usage):
-        return known
-    try:
-        read = request.full_system + "".join(m.content for m in request.messages)
-    except AttributeError:
-        read = ""
-    return Usage(input_tokens=rough_tokens(read) if read else 0, output_tokens=rough_tokens(text))
-
-
-class FilRequestError(ValueError):
-    """The player asked for something impossible (unknown step, lesson not started…)."""
-
-
-@dataclass
-class Written:
-    """A step written for `after`, not committed yet (it may still be thrown away)."""
-
-    signature: tuple
-    task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
-    rev: int = 0  # R2: the plan revision it was written for (`FilSession.plan_rev`)
-    flux: Flux | None = None  # F1: its beats sent as they are written (None: whole only)
-    # Q5: a step taken up after a wrong answer: the step prepared before it (never thrown
-    # away, the take-up is added at its head) and whether a later take-up replaced this one
-    base: asyncio.Task | None = None
-    superseded: bool = False
 
 
 @dataclass
@@ -3067,150 +3086,7 @@ class FilGenerator:
         }
 
 
-_rx = re.compile  # patterns only (no Python evaluation anywhere)
-_BEAT_OF = _rx(r"^beats\[(\d+)\]")
-_SCHEMA_AT = _rx(r"^steps\[\d+\](?:\{[^}]*\})?\.(?:beats\[(\d+)\]|(question))")
-
-
-def faulty_parts(errors: list[Problem], raw: dict) -> tuple[list[int], bool] | None:
-    """C5: the beats (indexes) and whether the question are at fault, when every error is in
-    one of them and the rest of the step can be kept; None: the whole step is asked again."""
-    beats = raw.get("beats")
-    if not isinstance(beats, list) or not errors:
-        return None
-    found: set[int] = set()
-    question = False
-    for e in errors:
-        m = _BEAT_OF.match(e.beat or "")
-        if m:
-            found.add(int(m.group(1)))
-            continue
-        if (e.beat or "").startswith(("question", "solution")):
-            question = True
-            continue
-        m = _SCHEMA_AT.match(e.msg) if e.type == "schema" and not e.beat else None
-        if m is None:
-            return None  # the step as a whole (its kind, its length, the plan)
-        if m.group(1) is not None:
-            found.add(int(m.group(1)))
-        else:
-            question = True
-    if any(i >= len(beats) for i in found) or (
-        question and not isinstance(raw.get("question"), dict)
-    ):
-        return None
-    if len(found) >= len(beats) or (not found and not question):
-        return None  # everything at fault: the whole step is as short to ask
-    return sorted(found), question
-
-
-REFUSED = ("invalide", "illisible")
-
-
-def start_refused(attempt: str, outcome: str) -> bool:
-    """F2: a call of the start (header and step 1) whose answer the code refused."""
-    return (attempt or "").split(":")[0] == "debut" and outcome in REFUSED
-
-
-def start_refusals(records: list[CallRecord], session: FilSession) -> dict:
-    """F2: whether the start was refused (header or step 1 answer refused by the code), how
-    many times, the header fixes made by the code instead, and the time lost: step 1 ready
-    (`start_s`) minus the moment the first answer had written it (`etape1_s`, else its end)."""
-    refused = [r for r in records if start_refused(r.attempt, r.outcome)]
-    first = session.start_calls[0] if session.start_calls else {}
-    written = first.get("etape1_s") or first.get("fin_s")
-    lost = None
-    if session.start_s is not None:
-        lost = round(max(0.0, session.start_s - written), 3) if refused and written else 0.0
-    return {
-        "refuse": bool(refused),
-        "refus": len(refused),
-        "reparations_code": list(session.header_fixes),
-        "pret_s": session.start_s,
-        "temps_perdu_s": lost,
-    }
-
-
-def refusals(records: list[CallRecord]) -> list[dict]:
-    """C5: each answer refused, its type(s) and the first 3 errors of the validator (200
-    characters each: messages of the validator, never the student's text)."""
-    return [
-        {
-            "appel": r.attempt,
-            "etape": r.step,
-            "types": r.error_types,
-            "erreurs": [m[:200] for m in r.error_messages[:3]],
-        }
-        for r in records
-        if r.outcome in ("invalide", "illisible")
-    ]
-
-
-def generation_counts(records: list[CallRecord]) -> dict:
-    """G1: what the generation of a lesson cost in refusals: answers refused (and their error
-    types), fixes made by the code, escalations to the bigger model and their cost."""
-    refused = [r for r in records if r.outcome in ("invalide", "illisible")]
-    types: dict[str, int] = {}
-    for r in refused:
-        for t in filter(None, r.error_types.split(",")):
-            types[t] = types.get(t, 0) + 1
-    escalations = [r for r in records if r.role == "escalade"]
-    return {
-        "refused": len(refused),
-        "refused_types": dict(sorted(types.items())),
-        "fixes": sum(r.fixes for r in records),
-        "repairs": sum(1 for r in records if "reprise" in r.attempt),
-        "escalations": len(escalations),
-        "escalation_cost_usd": round(sum(r.cost_usd for r in escalations), 6),
-        # R5: elements (or figures) left out of steps kept for their layout
-        "dropped": sum(len(r.dropped) for r in records),
-        "dropped_steps": sorted({r.step for r in records if r.dropped}),
-        "dropped_items": [f"{r.step}: {line}" for r in records for line in r.dropped],
-    }
-
-
 HEADER_FIX_MAX_TOKENS = 3000  # C5: the header alone (a plan of 12 steps is ≈ 800 tokens)
-
-
-def _call_times(name: str, response: LLMResponse) -> dict:
-    """C5: the times of a whole (not streamed) call of the start."""
-    return {
-        "appel": name,
-        "premier_octet_s": round(response.ttft_s, 3),
-        "fin_s": round(response.total_s, 3),
-    }
-
-
-# R5: elements of a figure left out at once (before any new call); more, or a whole figure,
-# only at the last try of a model (instead of a repair call that failed again)
-KEEP_AT_ONCE = 3
-
-
-# R11: told with each repair of step 1 once its first beat was sent alone (and played)
-def sent_kept(count: int) -> str:
-    """F1: told with a repair: the beats already sent stay as they are."""
-    which = "Le premier temps" if count == 1 else f"Les {count} premiers temps"
-    return (
-        f"{which} de cette étape (`beats[0]` à `beats[{count - 1}]`) sont déjà au tableau et "
-        "déjà dits : ils restent tels quels. Ne les réécris pas et n'écris plus ce qu'ils "
-        "écrivent ; les temps suivants continuent après eux."
-    )
-
-
-def short_beat(step: Step) -> bool:
-    """F1: a beat with nothing said and nothing drawn is never sent alone."""
-    beat = step.beats[-1] if step.beats else None
-    return beat is None or (not (beat.say or "").strip() and not beat.do)
-
-
-def _decoded_beat(beat: dict) -> dict:
-    """F1: a beat of the forced format with its collapsed fields parsed back."""
-    out = decode({"step": {"beats": [beat]}})
-    try:
-        found = out["step"]["beats"][0]
-    except (KeyError, IndexError, TypeError):
-        return beat
-    return found if isinstance(found, dict) else beat
 
 
 FIL_FIRST_KEPT = (
@@ -3218,166 +3094,6 @@ FIL_FIRST_KEPT = (
     "tel quel. Ne le réécris pas et n'écris plus ce qu'il écrit ; les temps suivants "
     "continuent après lui."
 )
-
-
-MINI_TITLES = {
-    "question": "Ta question",
-    "autrement": "Autrement",
-    # A1: our wordings of the menu shown at a click on an element (identite-et-limites.md)
-    "expliquer": "Explique-moi ça",
-    "simple": "Encore plus simple",
-    "exemple": "Montre un exemple",
-}
-APPROACHES = ("analogie", "schema", "exemple_chiffre", "petites_etapes")
-
-
-def _split(
-    step: Step, mini: str, cut: int | None, waiting: bool = False
-) -> tuple[Step, Step] | None:
-    """S13b: an `explain` step cut after its beat `cut` (the mini-step goes between): the head
-    (same id) and the rest (`{mini}t`); None when there is no rest. R11 (essai du 10/12 18 h 28,
-    point 72): a question step too, so that the answer is played at once (before, it came after
-    the student's answer): the head is an explanation (its beats up to `cut`), the rest keeps
-    the question; cut after its last beat, or while its question awaits the answer
-    (`waiting`), the rest is « Revenons à la question. » and the question."""
-    if step.question is not None:
-        if waiting:
-            cut = len(step.beats) - 1
-        if cut is None or not 0 <= cut < len(step.beats):
-            return None
-    elif cut is None or step.kind != "explain" or not 0 <= cut < len(step.beats) - 1:
-        return None
-    beats = _dump(step)["beats"]
-    now, later = _drawn_ids(beats[: cut + 1]), _drawn_ids(beats[cut + 1 :])
-    if step.question is not None:
-        later.add("question")
-    # S13c: a declared overlap goes with the part that draws its last element (the beats only
-    # refer to what is drawn already, so the overlaps are the only forward references)
-    head_ov, tail_ov = [], []
-    for ov in step.overlaps:
-        (tail_ov if any(_drawn_in(ref, now, later) for ref in ov.ids) else head_ov).append(ov)
-    head = step.model_copy(update={"beats": step.beats[: cut + 1], "overlaps": head_ov})
-    rest = {"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None, "overlaps": tail_ov}
-    if step.question is not None:  # R11: the question goes with the rest
-        head = head.model_copy(update={"kind": "explain", "question": None})
-        if not rest["beats"]:
-            rest["beats"] = [Beat(say=BACK_TO_QUESTION)]
-    tail = step.model_copy(update=rest)
-    return head, tail
-
-
-BACK_TO_QUESTION = "Revenons à la question."
-
-
-_MINI = _rx(r"^q\d+t?$")
-
-
-def chained(session: FilSession, after: str) -> str:
-    """R11 (essai du 10/12 18 h 28, point 72): `/suite` or a question about the step `after`
-    while a mini-step (and the rest of the step it cut) was inserted after it meanwhile (the
-    browser asked before the answer came): the last of them is the step being played. `after`
-    itself otherwise (the usual check refuses any other step)."""
-    ids = session.ids()
-    if after not in ids or ids[-1] == after:
-        return after
-    later = ids[ids.index(after) + 1 :]
-    return ids[-1] if all(_MINI.match(i) for i in later) else after
-
-
-def _after(asked: str, after: str) -> dict:
-    """R11: the step the answer comes after, told when it is not the one asked about."""
-    return {"apres": after} if after != asked else {}
-
-
-def _explained(session: FilSession, step_id: str) -> None:
-    """A question step cut before its question (R4, R6) is an explanation in the plan too
-    (R7: the plan of « Je participe » says `question`; the next steps are checked against it)."""
-    assert session.header is not None
-    plan = [
-        p.model_copy(update={"kind": "explain"}) if p.id == step_id else p
-        for p in session.header.plan
-    ]
-    session.header = session.header.model_copy(update={"plan": plan})
-
-
-def cut_step(step: Step, cut: int | None) -> Step | None:
-    """R4: the step stopped after its beat `cut` (an `explain` step: its question and solution
-    go too); None when nothing is cut (no beat known, or the step ends there anyway)."""
-    if cut is None or not 0 <= cut < len(step.beats):
-        return None
-    if cut == len(step.beats) - 1 and step.question is None:
-        return None
-    beats = _dump(step)["beats"]
-    later = _drawn_ids(beats[cut + 1 :])
-    if step.question is not None:
-        later.add("question")
-    now = _drawn_ids(beats[: cut + 1])
-    kept = [ov for ov in step.overlaps if not any(_drawn_in(r, now, later) for r in ov.ids)]
-    update = {"beats": step.beats[: cut + 1], "overlaps": kept, "kind": "explain"}
-    return step.model_copy(update=update | {"question": None})
-
-
-_rx = re.compile  # patterns only (no Python evaluation anywhere)
-
-
-def board_number(session: FilSession, kept: list[PlanItem], after: str) -> int:
-    """R9 (feedback 60): the number the board gives the step `after` (its section « N. … »):
-    the number the code gave it, else its rank among the steps of the plan (mini-steps aside)."""
-    ids = [p.id for p in kept]
-    if is_mini(after) and after in ids:  # R27: a mini-step: the step it follows
-        after = next((i for i in reversed(ids[: ids.index(after)]) if not is_mini(i)), after)
-    if after in session.numbering:
-        return session.numbering[after]
-    steps = [p.id for p in kept if not is_mini(p.id)]
-    return steps.index(after) + 1 if after in steps else len(steps)
-
-
-def renumbered(step: Step, number: int) -> Step:
-    """R4 (night test, point 39): the section titles of a step of a new programme carry its
-    rank in that programme (« 1. L'idée du boosting »), not the one the model guessed."""
-    beats = []
-    changed = False
-    for beat in step.beats:
-        acts = []
-        for act in beat.do:
-            if getattr(act, "do", "") == "section":
-                title = f"{number}. {unprefixed(act.title)}"[:80]  # R43: any list prefix
-                if title != act.title:
-                    act = act.model_copy(update={"title": title})
-                    changed = True
-            acts.append(act)
-        beats.append(beat.model_copy(update={"do": acts}))
-    return step.model_copy(update={"beats": beats}) if changed else step
-
-
-def _drawn_ids(beats: list[dict]) -> set[str]:
-    """The ids of the elements drawn in these beats (figure children included)."""
-    out: set[str] = set()
-
-    def walk(node: Any) -> None:
-        if isinstance(node, dict):
-            if isinstance(node.get("id"), str) and "type" in node:
-                out.add(node["id"])
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    for beat in beats:
-        for act in beat.get("do") or []:
-            if act.get("do") == "draw":
-                walk(act.get("el"))
-    return out
-
-
-def _drawn_in(ref: str, head: set[str], ids: set[str]) -> bool:
-    """`ref` names one of the elements `ids`, a part of one (`tree.leaf`) or a piece of an
-    engine or a symbol developed later (`tree_leaf`), and none of the elements `head`."""
-    root = ref.split(".")[0]
-    if root in ids:
-        return True
-    return root not in head and any(root.startswith(f"{i}_") for i in ids)
 
 
 def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Step]) -> bool:
@@ -3391,330 +3107,6 @@ def _refused(header: Header, steps: list[Step]) -> list[Problem]:
     return preparation_problems(_dump(header), [_dump(s) for s in steps])
 
 
-def board_error(step: Step) -> str:
-    """S13o: an answer on an annex page writes while it is said: never a voice over an empty
-    page (essai du 04/12). Its first beat writes, and at least half of its beats."""
-    writes = [
-        any(a.get("do") in ("draw", "section") for a in b.get("do", []))
-        for b in _dump(step)["beats"]
-    ]
-    if writes and writes[0] and 2 * sum(writes) >= len(writes):
-        return ""
-    return (
-        f"step `{step.id}` is shown on a page of its own: write on it while you speak "
-        "(a `draw` in the first beat, and in at least half of the beats)"
-    )
-
-
-def _with_example(check):
-    """R28 (retour 1): the check of a mini-step, then « at least one calculation written »."""
-
-    def both(step: Step) -> str:
-        return check(step) or demandes.example_error(step)
-
-    return both
-
-
-def _with_drawing(check):
-    """R35: the check of a mini-step, then « at least one figure drawn », refused once only
-    (then logged: never an answer lost for a drawing missing)."""
-    refused: list[bool] = []
-
-    def both(step: Step) -> str:
-        if found := check(step):
-            return found
-        if (missing := forme.drawing_error(step)) and not refused:
-            refused.append(True)
-            return missing
-        if missing:
-            log.warning("mini-step %s explains without a figure (kept)", getattr(step, "id", ""))
-        return ""
-
-    return both
-
-
-def other_error(step: Step) -> str:
-    """S13b: « Autrement »: 2 to 5 beats, at least a figure or a number on the board."""
-    count = len(step.beats)
-    if not 2 <= count <= 5:
-        return f"step `{step.id}` has {count} beat(s): « Autrement » has 2 to 5"
-    drawn = [
-        a.get("el") or {}
-        for b in _dump(step)["beats"]
-        for a in b.get("do", [])
-        if a.get("do") == "draw"
-    ]
-    figure = any(el.get("type") not in ("text", "math", "list", None) for el in drawn)
-    number = any(re.search(r"\d", json.dumps(el, ensure_ascii=False)) for el in drawn)
-    if figure or number:
-        return ""
-    return f"step `{step.id}`: « Autrement » shows a figure or a worked example with numbers"
-
-
-def approach_of(answer: str) -> str:
-    """The approach the model says it took (`approche`), `autre` when unreadable."""
-    try:
-        raw, _ = extract_json_fixed(answer)
-    except Exception:  # noqa: BLE001
-        return "autre"
-    found = str(raw.get("approche", "")) if isinstance(raw, dict) else ""
-    return found if found in APPROACHES else "autre"
-
-
-def _without_praise(step: Step) -> Step:
-    """R2 (test of 10/12, point 33): a mini-step answers the student: its sentences never say
-    « bonne question » (forbidden since I3; checked by the code, whatever the model wrote)."""
-    from app.generation.judge import no_praise
-
-    def clean(beats: list) -> list:
-        out = []
-        for beat in beats:
-            said = no_praise(beat.say)
-            out.append(beat.model_copy(update={"say": said}) if said and said != beat.say else beat)
-        return out
-
-    update: dict = {"beats": clean(step.beats)}
-    # R25: nor a farewell written on the board (« Bon sport ! »)
-    update["beats"] = [_board_without_farewell(beat) for beat in update["beats"]]
-    if step.question is not None:
-        update["question"] = step.question.model_copy(
-            update={"solution": clean(step.question.solution)}
-        )
-    return step.model_copy(update=update)
-
-
-def _board_without_farewell(beat):
-    """R25: the texts and list items a mini-step writes, without a farewell sentence (a text
-    made only of one is kept as it is: never an empty block)."""
-    from app.generation.judge import no_praise
-
-    acts, changed = [], False
-    for act in beat.do or []:
-        el = getattr(act, "el", None)
-        kind = getattr(el, "type", "")
-        if kind == "text" and (fixed := no_praise(el.text)) and fixed != el.text:
-            act = act.model_copy(update={"el": el.model_copy(update={"text": fixed})})
-            changed = True
-        elif kind == "list":
-            items = [no_praise(i) or i for i in el.items]
-            if items != el.items:
-                act = act.model_copy(update={"el": el.model_copy(update={"items": items})})
-                changed = True
-        acts.append(act)
-    return beat.model_copy(update={"do": acts}) if changed else beat
-
-
-def json_context(text: str, around: int = 80) -> str:
-    """Q3: the place of a JSON error (« … at char 1141 ») shown in the answer, `⟦ici⟧` at it,
-    for the repair to see what to mend; '' when the error has no place."""
-    import json as _json
-
-    first = max(0, text.find("{"))  # a code fence or a word before the object is skipped
-    try:
-        _json.loads(text[first:])
-    except _json.JSONDecodeError as err:
-        pos = first + err.pos
-    except Exception:  # noqa: BLE001 - not a JSON error: nothing to show
-        return ""
-    else:
-        return ""
-    start, end = max(0, pos - around), min(len(text), pos + around)
-    snippet = (text[start:pos] + "⟦ici⟧" + text[pos:end]).replace("\n", " ")
-    return (
-        f" ; around char {pos}: «{'…' if start else ''}{snippet}{'…' if end < len(text) else ''}»"
-    )
-
-
-RESULT_SAY = tournures.RESULT[0]  # Q10: one of `tournures.RESULT`, rotating
-
-
-def _number_fr(value: float) -> str:
-    """2.0 -> « 2 », 18000 -> « 18 000 », 25.2 -> « 25,2 » (French writing)."""
-    text = f"{value:,.6f}".rstrip("0").rstrip(".")
-    return text.replace(",", "\u202f").replace(".", ",")
-
-
-# Q3 (bench of 12/12): the echo wrote the error of the solution, the raw value (« 5 m/s^2 »)
-# or more decimals than asked (« 1 591,5 Hz » for « arrondi à l'unité »)
-_ERROR_START = _rx(r"^\W*(?:on pourrait|erreur|pi[eè]ge|faux|attention|non\b|pas\b)", re.I)
-_PLACES = {"l'unité": 0, "l’unité": 0, "dixième": 1, "centième": 2, "millième": 3}
-
-
-def _rounding(question: Any) -> tuple[int | None, int | None]:
-    """The rounding the question asks (decimals, or significant figures), else from its
-    tolerance (tol 0.5: the unit, 0.05: the tenth)."""
-    ask = question.ask.casefold()
-    for word, places in _PLACES.items():
-        if re.search(rf"\b(?:arrondie?s?|à|au)\s+(?:l[’']unité|{word})", ask) or (
-            word in ask and "arrondi" in ask
-        ):
-            return places, None
-    m = re.search(r"(\d)\s*chiffres?\s*significatifs?", ask)
-    if m:
-        return None, int(m.group(1))
-    tol = question.answer.tol or 0
-    if tol > 0:
-        return max(0, math.ceil(-math.log10(2 * tol) - 1e-9)), None
-    return None, None
-
-
-def _rounded(question: Any) -> float:
-    value = float(question.answer.value)
-    places, figures = _rounding(question)
-    if figures and value:
-        places = max(0, figures - 1 - math.floor(math.log10(abs(value))))
-    return round(value, places) if places is not None else value
-
-
-def unit_text(unit: str | None) -> str:
-    """« m/s^2 » → « m/s² », « kg*m » → « kg·m » (the unit as written by hand)."""
-    if not unit:
-        return ""
-    sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
-    unit = re.sub(r"\^\{?(-?\d+)\}?", lambda m: m.group(1).translate(sup), unit)
-    return unit.replace("*", "·")
-
-
-def _errors_of(question: Any) -> set[str]:
-    """The elements of a solution that show the error (struck, crossed, circled, in red)."""
-    out: set[str] = set()
-    for beat in question.solution:
-        for act in beat.do:
-            kind = getattr(act, "do", "")
-            if kind in ("strike", "erase"):
-                out |= set(getattr(act, "ids", None) or [])
-            elif kind in ("cross", "circle"):
-                out.add(str(getattr(act, "id", "")).split(".")[0])
-            el = getattr(act, "el", None)
-            if kind == "draw" and str(getattr(el, "color", "") or "").upper() == "#C0392B":
-                out.add(el.id)
-    return out
-
-
-def _solution_result(question: Any, wants: set[str]) -> dict | None:
-    """The last line of the solution (a formula first, else a text) whose last number is the
-    value (`wants`: its digits), never a line that shows the error."""
-    errors = _errors_of(question)
-    found: dict | None = None
-    for beat in reversed(question.solution):
-        for act in reversed(beat.do):
-            if getattr(act, "do", "") != "draw":
-                continue
-            el = getattr(act, "el", None)
-            kind = getattr(el, "type", "")
-            if kind not in ("text", "math") or getattr(el, "id", "") in errors:
-                continue
-            text = getattr(el, "text", None) if kind == "text" else getattr(el, "tex", None)
-            if not isinstance(text, str) or _digits(text) not in wants:
-                continue
-            if kind == "text" and (_ERROR_START.search(text) or "≠" in text):
-                continue
-            if kind == "math":
-                return {"type": "math", "tex": text[:400]}
-            found = found or {"type": "text", "text": text[:200]}
-    return found
-
-
-def _number_tex(value: float) -> str:
-    return _number_fr(value).replace(",", "{,}").replace("\u202f", "\\,")
-
-
-def result_line(question: Any) -> str:
-    """R2: the line written under the calculation: the solution's last text that shows the
-    value (« $I = 2\\,A$ »), else « Résultat : 2 A ». Q3: never a line of the error, the
-    value rounded as asked, the unit written by hand (« m/s² »), the symbol asked when the
-    question names one (« $u_1 = 4$ »)."""
-    found = _number_result(question)
-    return found["text"] if found["type"] == "text" else f"${found['tex']}$"
-
-
-def _number_result(question: Any) -> dict:
-    answer = question.answer
-    value = _rounded(question)
-    wants = {re.sub(r"\D", "", _number_fr(v)) for v in (value, float(answer.value))} - {""}
-    found = _solution_result(question, wants)
-    if found is not None:
-        return found
-    unit = f" {unit_text(answer.unit)}" if answer.unit else ""
-    symbols = [c.strip() for c in re.findall(r"\$([^$]{1,16})\$", question.ask)]
-    symbols = [c for c in symbols if re.fullmatch(r"[A-Za-z\\][\w\\{}^()',]*", c)]
-    if len(symbols) == 1:
-        return {
-            "type": "text",
-            "text": f"**Résultat :** ${symbols[0]} = {_number_tex(value)}${unit}",
-        }
-    return {"type": "text", "text": f"**Résultat :** {_number_fr(value)}{unit}"}
-
-
-CHOICE_SAY = tournures.CHOICE[0]  # Q10: one of `tournures.CHOICE`, rotating
-
-
-def _digits(text: str) -> str:
-    numbers = re.findall(r"\d[\d\s\u202f{},.~\\]*", text)
-    return re.sub(r"\D", "", numbers[-1]) if numbers else ""
-
-
-def result_element(question: Any, el_id: str) -> dict:
-    """R2: the text written under the calculation (`result_line`, Q3: a formula of the
-    solution when there is one). R4: a right choice: the solution's last line (text or
-    formula) that ends on the number of the choice (« ŷ = 7 + 0,5 × 3 = 8,5 »), else
-    « Réponse : <the choice> ». Q3: never a line that shows the error."""
-    if question.answer.type != "choice":
-        return {"id": el_id, **_number_result(question)}
-    choice = (question.choices or [""])[question.answer.index]
-    want = _digits(choice)
-    if want:
-        found = _solution_result(question, {want})
-        if found is not None:
-            return (
-                {"id": el_id, **found}
-                if found["type"] == "math"
-                else {
-                    "type": "text",
-                    "id": el_id,
-                    "text": found["text"],
-                }
-            )
-    shown = re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice).strip() or choice
-    return {"type": "text", "id": el_id, "text": f"**Réponse :** {shown}"[:200]}
-
-
-LETTERS = "ABCDEF"
-
-
-def correct_answer(question: Any) -> tuple[str, str]:
-    """R9 (feedback 59): the right answer of a question, as written on the board and as said
-    (« **Bonne réponse :** C. Un vote », « la C »)."""
-    answer = question.answer
-    if answer.type == "choice":
-        letter = LETTERS[answer.index] if answer.index < len(LETTERS) else str(answer.index + 1)
-        choice = (question.choices or [""])[answer.index]
-        shown = re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice).strip() or choice
-        return f"**Bonne réponse :** {letter}. {shown}"[:200], f"la {letter}"
-    if answer.type == "number":
-        value = _number_fr(answer.value)
-        unit = f" {answer.unit}" if answer.unit else ""
-        return f"**Bonne réponse :** {value}{unit}"[:200], f"{value}{unit}"
-    if answer.type == "expr":
-        shown = str(answer.value).replace("**", "^").replace("*", "×")
-        return f"**Bonne réponse :** {shown}"[:200], ""
-    return f"**Bonne réponse :** {answer.criteria[0]}"[:200], ""
-
-
-def _explanation(question: Any) -> str:
-    """R9: one sentence that says why (the solution's first sentence, else the first hint),
-    without board marks."""
-    from app.generation.judge import sentences
-
-    for text in [*(b.say for b in question.solution), *question.hints]:
-        plain = re.sub(r"\$[^$]*\$|\*", "", text or "")
-        plain = re.sub(r"\s+", " ", plain).strip()
-        for sentence in sentences(plain):
-            if len(sentence) >= 12:
-                return sentence[:220]
-    return ""
-
-
 def wrong_answered(session: FilSession, after: str) -> bool:
     """R9: the last answer the student gave at `after` was wrong (a wrong choice, an answer
     judged « faux »)."""
@@ -3723,28 +3115,6 @@ def wrong_answered(session: FilSession, after: str) -> bool:
         return False
     last = answers[-1]
     return last.correct is False or (last.correct is None and last.verdict == "faux")
-
-
-def correction_beat(
-    question: Any, after: str, explain: bool = True, earlier: list[str] | None = None
-) -> dict:
-    """R9 (feedback 59): after a wrong answer, the next step starts by writing the question
-    again (its « À toi » box went away with the step) and the right answer under it, with one
-    sentence of explanation said. Written by the code, no call. Q5: `explain` false when the
-    step holds the take-up of the error (it says why, from the student's own answer: the
-    solution's first sentence often refutes another error)."""
-    written, said = correct_answer(question)
-    ask = re.sub(r"\s+", " ", question.ask).strip()
-    lines = [
-        {"do": "draw", "el": {"type": "text", "id": f"cq_{after}", "text": ask[:200]}},
-        {"do": "draw", "el": {"type": "text", "id": f"res_{after}", "text": written}},
-    ]
-    # Q10: `earlier` (the sentences said so far): the first sentence rotates
-    group = tournures.CORRECTION if said else tournures.CORRECTION_BARE
-    first = tournures.pick(group, earlier or []).format(said=said)
-    why = _explanation(question) if explain else ""
-    say = f"{first} {why}".strip() if why and why not in first else first
-    return {"say": say[:300], "do": lines}
 
 
 def _with_result(session: FilSession, after: str, step: Step) -> Step:
@@ -3813,91 +3183,6 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     )  # Q10: rotating
     beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}, *box]})
     return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
-
-
-# Q5 (point 5): right first time, a short validation (and the result when nothing shows it)
-# Q10: the first variant of each group of `tournures`; the sentence said rotates (`tournures.pick`)
-FIRST_SAY = tournures.FIRST[0]
-HELPED_SAY = tournures.HELPED[0]
-FIRST_RESULT_SAY = tournures.FIRST_RESULT[0]
-FIRST_CHOICE_SAY = tournures.FIRST_CHOICE[0]
-
-
-def _taken_up(step: Step) -> bool:
-    """Q5: the step starts with a take-up of the error (its elements `rp_…`, or its first
-    sentence quoting the answer)."""
-    head = _dump(step.beats[0]) if step.beats else {}
-    text = json.dumps(head, ensure_ascii=False)
-    return '"rp_' in text or "tu as répondu" in text.casefold()
-
-
-def _result_written(question: Any, step: Step) -> bool:
-    """Q5 (point 5): the step already writes the result of `question` (its value's digits, or
-    the words of the right choice) in its first beats: the code copies nothing under it."""
-    if question.answer.type == "number":
-        wants = {
-            re.sub(r"\D", "", _number_fr(v)) for v in (_rounded(question), question.answer.value)
-        }
-        wants -= {""}
-        if not wants:
-            return False
-    else:
-        choice = (question.choices or [""])[question.answer.index]
-        want_words = controls.keywords(re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice))
-        if not want_words:
-            return False
-    for beat in step.beats[:2]:
-        for act in beat.do:
-            el = getattr(act, "el", None)
-            if getattr(act, "do", "") != "draw" or el is None:
-                continue
-            text = getattr(el, "text", None) or getattr(el, "tex", None)
-            if not isinstance(text, str):
-                continue
-            if question.answer.type == "number":
-                if _digits(text) in wants:
-                    return True
-            elif want_words <= controls.keywords(text):
-                return True
-    return False
-
-
-def _boxed_on_board(session: FilSession, question: Any) -> bool:
-    """Q6 (point 7): the result of `question` is already boxed on the board, the same (its
-    value's digits, or the words of the right choice), in the beats of the steps played."""
-    if question.answer.type == "number":
-        wants = {
-            re.sub(r"\D", "", _number_fr(v)) for v in (_rounded(question), question.answer.value)
-        } - {""}
-        want_words: set[str] = set()
-    else:
-        wants = set()
-        choice = (question.choices or [""])[question.answer.index]
-        want_words = controls.keywords(re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice))
-    if not wants and not want_words:
-        return False
-    for st in getattr(session, "steps", None) or []:
-        raw = _dump(st)
-        beats = [b for b in raw.get("beats") or [] if isinstance(b, dict)]
-        boxed = {
-            str(a.get("id"))
-            for b in beats
-            for a in b.get("do") or []
-            if isinstance(a, dict) and a.get("do") == "box"
-        }
-        for b in beats:
-            for a in b.get("do") or []:
-                el = a.get("el") if isinstance(a, dict) and a.get("do") == "draw" else None
-                if not isinstance(el, dict) or str(el.get("id")) not in boxed:
-                    continue
-                text = el.get("tex") or el.get("text")
-                if not isinstance(text, str):
-                    continue
-                if wants and _digits(text) in wants:
-                    return True
-                if want_words and want_words <= controls.keywords(text):
-                    return True
-    return False
 
 
 def _kept(session: FilSession, after: str, step: Step) -> Step:
@@ -3989,53 +3274,3 @@ def _programme_ids(session: FilSession) -> list[str]:
         heads = [h for h in (f"{list_id}_t", f"{list_id}_n") if f'"{h}"' in written]
         out += [*heads, list_id]
     return out
-
-
-# --- X1: the practice exercise at the end of the board -----------------------------------------
-
-PRACTICE_LABEL = "Entraînement"
-PRACTICE_SECTION = "à toi de jouer"
-# (title, kind, genre) of each step of a practice exercise: the structure of Q4 (a question of
-# method, the student computes, the result boxed, « À retenir »)
-PRACTICE_STEPS: tuple[tuple[str, str, str | None], ...] = (
-    ("l'énoncé", "explain", None),
-    ("on fait quoi ?", "question", "methode"),
-    ("à toi le calcul", "question", "calcul"),
-    ("à retenir", "explain", None),
-)
-
-
-def practice_of(session: Any, step_id: str) -> dict | None:
-    """X1: the practice exercise the step `step_id` belongs to, None when it is none."""
-    for done in getattr(session, "practice", None) or []:
-        if step_id in done["ids"]:
-            return done
-    return None
-
-
-def practice_finals(session: Any) -> set[str]:
-    """X1: the step where the student computes the practice's result (boxed when written)."""
-    return {p["ids"][2] for p in getattr(session, "practice", None) or [] if len(p["ids"]) > 2}
-
-
-def practice_zone(session: Any, expect: str, step: Step) -> Step:
-    """X1: the first step of a practice exercise starts on a blank zone of the board, under
-    everything written (never over it): its first section opens it (`Section.blank`); a step
-    that does not start with a section gets one, written by the code. Cahier layout only."""
-    done = practice_of(session, expect)
-    header = getattr(session, "header", None)
-    if done is None or done["ids"][0] != expect or getattr(header, "layout", "") != "cahier":
-        return step
-    first = step.beats[0]
-    acts = list(first.do)
-    if acts and isinstance(acts[0], Section):
-        if acts[0].blank:
-            return step
-        acts[0] = acts[0].model_copy(update={"blank": True})
-    else:
-        title = done["title"]
-        if expect in getattr(session, "numbering", {}):
-            title = f"{session.numbering[expect]}. {title}"
-        acts.insert(0, Section(do="section", title=title[:80], blank=True))
-    beat = first.model_copy(update={"do": acts})
-    return step.model_copy(update={"beats": [beat, *step.beats[1:]]})

@@ -839,7 +839,7 @@ def validate_step(
     ctx = _replay(header, list(previous))
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
-        slips = fix_slips(raw)  # S08p
+        slips = fix_slips(raw, header.vars)  # S08p
         sid = raw.get("id") if isinstance(raw.get("id"), str) else ""
         if index == 0:  # R15 (retour 86): the player already said « Bonjour »
             slips += strip_step_greeting(raw, sid)
@@ -866,9 +866,10 @@ def validate_scenario(raw: Any, *, complete: bool = True, fixes: list | None = N
     slips: list[tuple[str, str, str]] = []
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
-        for raw_step in raw.get("steps") if isinstance(raw.get("steps"), list) else []:
-            slips += fix_slips(raw_step)  # S08p
         header = raw.get("header")
+        variables = header.get("vars") if isinstance(header, dict) else None
+        for raw_step in raw.get("steps") if isinstance(raw.get("steps"), list) else []:
+            slips += fix_slips(raw_step, variables)  # S08p
         _expand(raw.get("steps"), header.get("symbols") if isinstance(header, dict) else None, None)
     scenario = _parse_mended(Scenario, raw, "", slips)  # G1
     ctx = _replay(scenario.header, scenario.steps)

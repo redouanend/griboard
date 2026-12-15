@@ -123,10 +123,6 @@ def chunks(pcm: bytes, chunk_ms: int = CHUNK_MS) -> list[bytes]:
     return [pcm[i : i + size] for i in range(0, len(pcm), size)]
 
 
-def _seconds(pcm: bytes) -> float:
-    return len(pcm) / (RATE * 2)
-
-
 async def _send_paced(
     ws: Socket,
     parts: list[bytes],

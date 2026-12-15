@@ -135,12 +135,13 @@ function motionsOf(vars: VarSpec[], events: VarEvent[]): Tracks["motions"] {
 export const ANIM_MIN = 3;
 /** R41: the short pause between the end of an animation and the next beat (s at 1x). */
 export const ANIM_PAUSE = 0.6;
-/** R41: the longest wait for an animation (s at 1x, from the start of its beat): a slower one
- * (a clock with a tiny rate) goes on under the next beats, as before. The examples made by hand
- * go up to 12.5 s (the cone's clock). */
-export const ANIM_WAIT_MAX = 15;
+/** R41, R44: the longest wait for an animation (s at 1x, from the start of its beat): a longer one
+ * goes on under the next beats, as before. 10 s (Redouane, 15/12; 15 s in R41): the clock of the
+ * cone made by hand (12.5 s) ends 2.5 s into the next beat. */
+export const ANIM_WAIT_MAX = 10;
 
-/** R41: the lesson where an animation is seen whole: an `animate` lasts at least ANIM_MIN, and
+/** R41: the lesson where an animation is seen whole: an `animate` lasts at least ANIM_MIN, a
+ * `clock` whose run to its bound would be shorter is slowed to last ANIM_MIN (R44), and
  * the beat that starts a motion (`animate`, `clock`) lasts until that motion ends (at most
  * ANIM_WAIT_MAX after the beat's start), plus ANIM_PAUSE: the next beat (and the camera's move to
  * it) never starts before. `hold`: s into the beat the motions end (the camera stays on the view
@@ -159,7 +160,9 @@ export function holdMotions(lesson: Segment[], header: Header): Segment[] {
     if (acts.some((a) => a.act.do === "animate" && a.act.dur < ANIM_MIN))
       acts = acts.map((a) => (a.act.do === "animate" && a.act.dur < ANIM_MIN ? { ...a, act: { ...a.act, dur: ANIM_MIN } } : a));
     const started = new Map<string, Motion>();
-    for (const { act, t0 } of [...acts].sort((a, b) => a.t0 - b.t0)) {
+    const slowed = new Map<(typeof acts)[number], (typeof acts)[number]>();
+    for (const timed of [...acts].sort((a, b) => a.t0 - b.t0)) {
+      const { act, t0 } = timed;
       if (act.do !== "set" && act.do !== "animate" && act.do !== "clock") continue;
       const s = spec.get(act.var);
       if (!s) continue;
@@ -169,10 +172,21 @@ export function holdMotions(lesson: Segment[], header: Header): Segment[] {
           : act.do === "animate"
             ? { t: t + t0, var: act.var, kind: "animate", to: act.to, dur: act.dur, ease: act.ease ?? "smooth" }
             : { t: t + t0, var: act.var, kind: "clock", rate: act.rate };
-      const m = apply(cur.get(act.var)!, ev, s);
+      let m = apply(cur.get(act.var)!, ev, s);
+      if (act.do === "clock" && m.kind === "clock") {
+        // R44: a clock reaching its bound in less than ANIM_MIN is slowed to last ANIM_MIN
+        const span = (m.bound - m.from) * Math.sign(m.rate); // <= 0: already at its bound
+        const run = span / Math.abs(m.rate);
+        if (run > 0 && run < ANIM_MIN) {
+          const rate = (Math.sign(m.rate) * span) / ANIM_MIN;
+          m = { ...m, rate };
+          slowed.set(timed, { ...timed, act: { ...act, rate } });
+        }
+      }
       cur.set(act.var, m);
       started.set(act.var, m);
     }
+    if (slowed.size) acts = acts.map((a) => slowed.get(a) ?? a);
     let hold = 0;
     for (const m of started.values()) {
       const end = endOf(m) - t;
