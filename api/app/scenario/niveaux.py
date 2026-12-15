@@ -27,7 +27,7 @@ _GIVEN = (
     ("licence", _rx(r"\b(?:licence|l[123]|fac|universite|bac\s*\+\s*3)\b")),
     (
         "prepa_bts_but",
-        _rx(r"\b(?:prepa|cpge|mpsi|pcsi|mp|pc|psi|bts|but|iut|dut|sup|spe|bac\s*\+\s*[12])\b"),
+        _rx(r"\b(?:prepa|cpge|mpsi|pcsi|mp|pc|psi|bts|but|iut|dut|spe|bac\s*\+\s*[12])\b"),
     ),
     ("lycee", _rx(r"\b(?:lycee|seconde|2nde|premiere|1re|1ere|terminale|tle|bac(?!\s*\+))\b")),
     (
@@ -37,10 +37,12 @@ _GIVEN = (
 )
 
 
-# R45: higher education with nothing more said (« supérieur », « post-bac », « études
-# supérieures »): its first years, unless the text names a level too (« supérieur (L2) »)
-_SUP = _rx(r"\b(?:(?:enseignement |etudes? )?superieure?s?|post-?bac)\b")
-SUP_LEVEL = "prepa_bts_but"
+# R45: higher education with nothing more said (« sup », « supérieur », « post-bac », « études
+# supérieures »), unless the text names a level too (« supérieur (L2) », « maths sup » stays
+# what its other words say). R47 (decision of Redouane, 15/12): `licence`, no longer
+# `prepa_bts_but`
+_SUP = _rx(r"\b(?:(?:enseignement |etudes? )?superieure?s?|sup|post-?bac)\b")
+SUP_LEVEL = "licence"
 
 
 def level_of(text: str) -> str | None:
