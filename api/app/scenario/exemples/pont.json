@@ -567,7 +567,7 @@
                 "do": "animate",
                 "var": "a",
                 "to": 10,
-                "dur": 2
+                "dur": 3
               },
               {
                 "do": "highlight",
@@ -700,7 +700,7 @@
               "do": "animate",
               "var": "a",
               "to": 5,
-              "dur": 2
+              "dur": 3
             },
             {
               "do": "draw",
@@ -925,7 +925,7 @@
                 "do": "animate",
                 "var": "a",
                 "to": 10,
-                "dur": 2
+                "dur": 3
               },
               {
                 "do": "highlight",
@@ -947,13 +947,13 @@
               "do": "animate",
               "var": "a",
               "to": 10,
-              "dur": 2
+              "dur": 3
             },
             {
               "do": "animate",
               "var": "trace",
               "to": 20,
-              "dur": 1
+              "dur": 3
             },
             {
               "do": "draw",
