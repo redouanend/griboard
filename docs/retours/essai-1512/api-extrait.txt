@@ -1,0 +1,82 @@
+12:03:26.7 WARNING app.generation.fil: lesson a87828446b77 step s2_m: geste: 2 of 2 gestures aim at what the same beat just wrote
+12:03:26.7 WARNING app.generation.fil: lesson a87828446b77 step s2_m: geste_meme_temps: circle t_data on what the same beat just wrote
+12:05:43.5 WARNING app.generation.fil: lesson a87828446b77 step s2: dropped signalé (choice_given) : answer_given: the right choice « plus petite » is already said before the question (its approach): « son rayon est plus petit. ». Set the situation and the data
+12:10:49.0 WARNING app.generation.fil: lesson a87828446b77 step s3: geste: 3 of 3 gestures aim at what the same beat just wrote
+12:10:49.0 WARNING app.generation.fil: lesson a87828446b77 step s3: geste_meme_temps: underline f_rel, box f_r2 on what the same beat just wrote
+12:12:25.6 WARNING app.generation.fil: lesson a87828446b77 step s4: ask cut to its question (69 → 26 characters)
+12:12:26.0 WARNING app.generation.fil: lesson a87828446b77 step s4: geste: 3 of 3 gestures aim at what the same beat just wrote
+12:12:26.0 WARNING app.generation.fil: lesson a87828446b77 step s4: geste_meme_temps: underline f_vol, box f_vol_h3 on what the same beat just wrote
+12:16:55.7 WARNING app.generation.fil: lesson a87828446b77 step q1: geste_meme_temps: underline q1_a on what the same beat just wrote
+12:17:27.9 WARNING app.generation.fil: lesson a87828446b77 step s5: geste: 3 of 3 gestures aim at what the same beat just wrote
+12:17:27.9 WARNING app.generation.fil: lesson a87828446b77 step s5: geste_meme_temps: underline f_rap, circle t_manque, box f_dv_fin on what the same beat just wrote
+12:19:39.4 WARNING app.generation.fil: lesson a87828446b77 step s6: geste: 2 of 2 gestures aim at what the same beat just wrote
+12:19:39.4 WARNING app.generation.fil: lesson a87828446b77 step s6: geste_meme_temps: circle f_q_eq, box f_res6 on what the same beat just wrote
+12:19:39.4 INFO app.generation.fil: lesson a87828446b77 step s6: tolérance 0.007 → 0.01 (arrondi (±0.01))
+12:19:56.7 WARNING app.routes.generation: fil a87828446b77: lesson stopped in the browser (gel) at -: image longue 2317 ms : performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 2216 ms ; étape s6 · temps 51 · playing
+12:28:39.1 WARNING app.generation.fil: lesson a87828446b77 step s7: geste: 3 of 3 gestures aim at what the same beat just wrote
+12:28:39.1 WARNING app.generation.fil: lesson a87828446b77 step s7: geste_meme_temps: underline t_regle, box t_retenir on what the same beat just wrote
+12:35:41.1 INFO app.routes.generation: start eb757c894243: génération at 0.0 s
+12:35:41.4 INFO app.routes.generation: start eb757c894243: 1re voix at 0.4 s (accueil)
+12:35:42.4 INFO app.routes.generation: start eb757c894243: vérification at 1.4 s
+12:35:43.7 INFO app.generation.fil: lesson eb757c894243: plan: question de méthode ajoutée avant `s2`
+12:35:43.7 INFO app.routes.generation: start eb757c894243: plan at 2.7 s
+12:35:45.0 INFO app.routes.generation: start eb757c894243: 1er temps at 4.0 s
+12:35:46.1 INFO app.routes.generation: start eb757c894243: 1re étape at 5.1 s
+12:35:46.1 INFO app.routes.generation: start eb757c894243: first_step_s 5.1 s from the click, 5.1 s from the generation (browser delay 45 s)
+12:35:47.4 INFO app.routes.generation: start eb757c894243: 1re voix prête at 6.4 s
+12:35:47.9 INFO app.routes.generation: start eb757c894243: voix du plan prête at 6.9 s
+12:35:48.4 INFO app.routes.generation: start eb757c894243: voix de l'étape 1 prête at 7.4 s
+12:35:49.2 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2446 ms : aucun script (navigateur ou système occupé) ; étape accueil · temps 0 · paused
+12:35:54.7 INFO app.routes.generation: start eb757c894243: 1er mot joué at 13.8 s (navigateur)
+12:35:54.7 INFO app.routes.generation: start eb757c894243 times: generation_s 0.0, plan_s 2.7, first_beat_s 4.0, first_voice_s 6.4, first_word_s 13.8
+12:36:01.5 INFO app.routes.generation: start eb757c894243: 1er mot de l'étape 1 at 20.6 s (navigateur)
+12:36:01.5 INFO app.routes.generation: start eb757c894243 times: generation_s 0.0, plan_s 2.7, first_beat_s 4.0, first_voice_s 6.4, first_word_s 13.8, first_step_word_s 20.6
+12:36:24.9 WARNING app.generation.fil: lesson eb757c894243 step s2_m: geste_meme_temps: box f_eq on what the same beat just wrote
+12:36:24.9 WARNING app.generation.fil: lesson eb757c894243 step s2_m: ecrit_oral: step `s2_m` writes off its speech in beat(s) [2]
+12:36:29.7 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2456 ms : aucun script (navigateur ou système occupé) ; étape s1 · temps 4 · loading
+12:36:32.0 INFO app.routes.generation: fluidity a87828446b77: step p95 0.0 ms, beat gaps over 1 s 5, freezes 2
+12:38:03.4 WARNING app.generation.fil: lesson eb757c894243 step s2: geste_meme_temps: box f_t on what the same beat just wrote
+12:38:03.4 INFO app.generation.fil: lesson eb757c894243 step s2: tolérance 0.07 → 0.81 (arrondi (±1) ; erreur typique exclue)
+12:38:08.8 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: page figée depuis 4 s ; étape s2_m · temps 11 · loading
+12:38:09.8 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2423 ms : aucun script (navigateur ou système occupé) ; étape s2_m · temps 11 · loading
+12:38:13.1 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2488 ms : performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 166 ms ; performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 56 ms ; performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 24 ms ; étape s2 · temps 12 · playing
+12:39:27.2 WARNING app.generation.fil: lesson eb757c894243 step s3: geste_meme_temps: box f_a on what the same beat just wrote
+12:39:33.6 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2564 ms : aucun script (navigateur ou système occupé) ; étape s2 · temps 17 · loading
+12:39:33.9 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2125 ms : aucun script (navigateur ou système occupé) ; étape s2 · temps 17 · playing
+12:40:47.7 WARNING app.generation.fil: lesson eb757c894243 step s4: geste_meme_temps: box f_t2 on what the same beat just wrote
+12:40:50.8 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 1851 ms : dispatchEvent (1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js) 836 ms ; étape s3 · temps 27 · loading
+12:42:09.2 INFO app.routes.generation: start 7886f5becbad: génération at 0.0 s
+12:42:09.8 INFO app.routes.generation: start 7886f5becbad: 1re voix at 0.6 s (accueil)
+12:42:11.0 INFO app.routes.generation: start 7886f5becbad: vérification at 1.9 s
+12:42:13.8 INFO app.generation.fil: lesson 7886f5becbad: plan of the notion by sonnet-bas (7 steps, header waited 1.64 s more)
+12:42:13.8 INFO app.routes.generation: start 7886f5becbad: plan at 4.7 s
+12:42:13.9 INFO app.routes.generation: start 7886f5becbad: 1er temps at 4.7 s
+12:42:14.2 INFO app.routes.generation: start 7886f5becbad: 1re étape at 5.1 s
+12:42:14.2 INFO app.routes.generation: start 7886f5becbad: first_step_s 5.1 s from the click, 5.1 s from the generation (browser delay 45 s)
+12:42:17.2 INFO app.routes.generation: start 7886f5becbad: 1re voix prête at 8.0 s
+12:42:17.4 INFO app.routes.generation: start 7886f5becbad: voix de l'étape 1 prête at 8.3 s
+12:42:19.9 WARNING app.routes.generation: fil 7886f5becbad: lesson stopped in the browser (gel) at -: page figée depuis 4 s ; étape accueil · temps 0 · paused
+12:42:20.2 INFO app.routes.generation: start 7886f5becbad: voix du plan prête at 11.0 s
+12:42:20.3 WARNING app.routes.generation: fil 7886f5becbad: lesson stopped in the browser (gel) at -: image longue 5632 ms : performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 5624 ms ; étape accueil · temps 0 · playing
+12:42:24.5 INFO app.routes.generation: start 7886f5becbad: 1er mot joué at 15.5 s (navigateur)
+12:42:24.5 INFO app.routes.generation: start 7886f5becbad times: generation_s 0.0, plan_s 4.7, first_beat_s 4.7, first_voice_s 8.0, first_word_s 15.5
+12:42:32.1 INFO app.routes.generation: start 7886f5becbad: 1er mot de l'étape 1 at 23.1 s (navigateur)
+12:42:32.1 INFO app.routes.generation: start 7886f5becbad times: generation_s 0.0, plan_s 4.7, first_beat_s 4.7, first_voice_s 8.0, first_word_s 15.5, first_step_word_s 23.1
+12:42:48.8 WARNING app.generation.fil: lesson 7886f5becbad step s2: dropped 'flo_po' left out
+12:42:48.8 WARNING app.generation.fil: lesson 7886f5becbad step s2: dropped 'flo_cg' left out
+12:43:49.3 INFO app.generation.fil: lesson 7886f5becbad step s3: s3 [p_cg]: label moved near `g_cg`: side: right -> left, gap: 16 -> 44, arrow to `g_cg` (was: 'flo_cg_b' and 'p_cg' overlap; `flo` box (x=37, y=48, w=339, h=650))
+12:43:49.3 INFO app.generation.fil: lesson 7886f5becbad step s3: s3 [p_co]: label moved near `g_co`: gap: 16 -> 88, arrow to `g_co` (was: 'p_corps' and 'p_co' overlap)
+12:43:49.3 WARNING app.loop: event loop held 2.0 s (every request waited)
+12:43:49.5 WARNING app.generation.fil: lesson 7886f5becbad step s3: geste_meme_temps: circle p_po on what the same beat just wrote
+12:43:49.5 WARNING app.generation.fil: lesson 7886f5becbad step s3: dropped 'g_cd' left out
+12:43:49.5 WARNING app.generation.fil: lesson 7886f5becbad step s3: dropped 'p_cd' left out
+12:44:04.8 WARNING app.generation.fil: lesson 7886f5becbad step s4: signalled (schema_missing)
+12:44:05.1 WARNING app.generation.fil: lesson 7886f5becbad step s4: geste_meme_temps: box f_bonne on what the same beat just wrote
+12:44:05.1 WARNING app.generation.fil: lesson 7886f5becbad step s4: dropped signalé (choice_given) : answer_given: the right choice « pour pousser plus loin » is already said before the question (its approach): « Il doit donc pousser le sang beaucoup plus loin.
+12:44:09.9 WARNING app.routes.generation: fil 7886f5becbad: lesson stopped in the browser (gel) at -: image longue 3489 ms : step (src_09nv_an_m_qg_._.js) 17 ms ; performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 16 ms ; LessonScreen.useEffect.t (src_lib_lesson_19b24tab5hzs-._.js) 6 ms ; étape s3 · temps 15 · playing
+12:44:39.1 WARNING app.generation.fil: lesson eb757c894243 step s5: geste: 3 of 3 gestures aim at what the same beat just wrote
+12:44:39.1 WARNING app.generation.fil: lesson eb757c894243 step s5: geste_meme_temps: underline f_v, box f_vres on what the same beat just wrote
+12:44:43.7 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 2773 ms : aucun script (navigateur ou système occupé) ; étape s4 · temps 35 · loading
+12:44:51.8 WARNING app.routes.generation: fil eb757c894243: lesson stopped in the browser (gel) at -: image longue 1217 ms : performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 27 ms ; performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 11 ms ; performWorkUntilDeadline (node_modules_next_dist_compiled_1amofcmz--cdp._.js) 9 ms ; étape s5 · temps 39 · playing
+12:45:03.4 INFO app.routes.generation: fluidity 7886f5becbad: step p95 0.0 ms, beat gaps over 1 s 0, freezes 41
+12:45:04.2 INFO app.routes.generation: fluidity eb757c894243: step p95 0.0 ms, beat gaps over 1 s 5, freezes 212
