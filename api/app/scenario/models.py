@@ -5,7 +5,7 @@ geometry (placement, overlaps, reserved areas over time) in validate.py.
 """
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -31,6 +31,7 @@ from .layout import (
     WIDE_COL,
     Rect,
 )
+from .niveaux import LEVELS, level_of
 
 SCHEMA_VERSION = 1
 ACTIONS_MAX = 12  # actions written per beat
@@ -1296,6 +1297,16 @@ class Header(_Model):
     # S13i: the student's level, found by the model from the statement and the document
     # (French curricula); licence and master raise the length (prompts.level_header)
     niveau: Literal["college", "lycee", "prepa_bts_but", "licence", "master"] | None = None
+
+    @field_validator("niveau", mode="before")
+    @classmethod
+    def _level_in_words(cls, value: Any) -> Any:
+        """R45: the model may name the level in its own words (« sup », « supérieur », « L2 »,
+        « terminale »): read as one of the five, never refused nor lost for that."""
+        if isinstance(value, str) and value not in LEVELS:
+            return level_of(value) or value
+        return value
+
     # S13p: the request completed by the model (4 to 7 sub-notions a good lesson of this level
     # covers, in order; for an exercise, what each question asks to know how to do): the plan
     # covers them, the tutor announces them

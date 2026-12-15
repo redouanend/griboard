@@ -628,6 +628,16 @@ class SimulatedLLM(_Paced):
             return json.dumps({"header": raw["header"], "steps": [first_step]}, ensure_ascii=False)
         from app.generation.prompts import REPRISE_MARK
 
+        if REPRISE_MARK in last and "« Je ne sais pas »" in last:  # R45: nothing to quote
+            return json.dumps(
+                {
+                    "reprise": [
+                        {"say": "On repart du début : on regarde d'abord ce qu'on cherche."},
+                        {"say": "Regardons-la sous un autre angle, avec une image simple."},
+                    ]
+                },
+                ensure_ascii=False,
+            )
         if REPRISE_MARK in last:  # Q5: the take-up alone, quoting the student's answer
             said = re.search(r'réponse "([^"]{0,200})"', last)
             given = said.group(1) if said else "ça"

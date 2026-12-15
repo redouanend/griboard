@@ -175,7 +175,9 @@ async def test_rewrite_message_has_the_student_events() -> None:
         await g.next_step(session, after, [])
     await g.next_step(session, "s3", [Event("s3", "ne_sais_pas"), Event("s3", "solution")])
     text = spy.requests[-1].messages[-1].content
-    assert "« Je ne sais pas »" in text and "solution montrée" in text and "<eleve>" in text
+    # R45: « Je ne sais pas » keeps the step prepared: the take-up alone is asked
+    assert "« Je ne sais pas »" in text and "telle quelle" in text
+    assert session.discarded == 0
     assert (
         spy.requests[-1].messages[0].content == spy.requests[1].messages[0].content
     )  # cached prefix
@@ -229,7 +231,9 @@ async def test_question_inserts_a_mini_step() -> None:
     out = await g.ask(session, "s1", "Pourquoi un cône ?", [])
     assert out["type"] == "step" and out["step"]["id"] == "q1"
     ids = [p["id"] for p in out["plan"]]
-    assert ids[:3] == ["s1", "q1", "s2"] and session.discarded == 1
+    # R45: a question about the lesson keeps the step prepared (another subject:
+    # tests/test_r45_restes.py)
+    assert ids[:3] == ["s1", "q1", "s2"] and session.discarded == 0
     assert session.ids() == ["s1", "q1"]
     nxt = await g.next_step(session, "q1", [])
     assert nxt["step"]["id"] == "s2"

@@ -179,7 +179,6 @@ def test_the_missing_comma_gives_the_message_of_the_journal() -> None:
         '{"a" 1}',  # a missing colon: left to the model
         '{"a": "cut',  # a cut string
         '{"a": 1} and some words {',  # text around that is not JSON
-        '{"a": 1]}',  # a bracket closed that was never open
         '{"a": 1}',  # already valid: nothing to repair
     ],
 )

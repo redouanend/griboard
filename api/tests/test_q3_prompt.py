@@ -353,8 +353,10 @@ async def test_the_same_unreadable_json_twice_is_written_again_from_the_request(
     _ = [e async for e in g.start(session)]
     out = await g.next_step(session, "s1", [])
     assert out["type"] == "step" and out["step"]["id"] == "s2"
-    second, third = llm.requests[2].messages, llm.requests[3].messages
-    assert "⟦ici⟧" in second[-1].content  # the repair shows the place
+    first, second, third = (r.messages for r in llm.requests[1:4])
+    # R45: asked again from the request at the first unreadable answer already (the place of
+    # the error is shown when a mend is asked: tests/test_r45_restes.py)
+    assert [m.content for m in second] == [m.content for m in first]
     assert not any(bad in m.content for m in third)  # written again, never mended again
 
 

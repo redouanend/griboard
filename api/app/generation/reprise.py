@@ -7,6 +7,10 @@ take-up (`problems`): 1 or 2 beats, the student's answer quoted in the first, no
 the solution copied, nothing of the next question's answer; and that the prepared step is
 whole behind it (`kept_problems`: its beats, its question, its drawings, its boxes: its
 sub-questions and objectives). Patterns only, never Python's evaluation.
+
+R45: « Je ne sais pas » at the question (no wrong answer, the solution shown) is taken up the
+same way: the prepared step kept, a take-up at its head; there is no answer to quote (`given`
+empty: the first beat starts from what blocked).
 """
 
 from __future__ import annotations
@@ -88,7 +92,7 @@ def problems(beats: list[dict], combined: dict, question: Any, given: str) -> li
     if not 1 <= len(beats) <= BEATS_MAX:
         bad("reprise", f"reprise: 1 or 2 beats (not {len(beats)})")
     first = str(beats[0].get("say") or "") if beats else ""
-    if beats and not cites(first, question, given):
+    if beats and given and not cites(first, question, given):  # R45: nothing to quote
         bad(
             "reprise",
             "reprise_cite: the first beat quotes the student's answer"
@@ -133,8 +137,8 @@ def said_only(beats: list[dict], question: Any, given: str) -> list[dict]:
     out = [b for b in out if b["say"]]
     if not out:
         return []
-    if not cites(out[0]["say"], question, given):
-        shown = mistakes._pieces(given)[-1][:60] if given else ""
+    if given and not cites(out[0]["say"], question, given):
+        shown = mistakes._pieces(given)[-1][:60]
         lead = f"Tout à l'heure, tu as répondu « {shown} »."
         if len(lead) + len(out[0]["say"]) + 1 <= 400:
             out[0]["say"] = f"{lead} {out[0]['say']}"

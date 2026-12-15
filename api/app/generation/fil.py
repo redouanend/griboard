@@ -9,11 +9,14 @@ the student did.
   ahead); for a question step it is written as if the answer were right. Called again once the
   student answered: when the answer changes the game (`matters`: any wrong answer (Q4),
   « Je ne sais pas », a question asked, the mode changed) the prepared step is **thrown away
-  and written again** with that context; otherwise the same step comes back.
+  and written again** with that context; otherwise the same step comes back. Q5, R45: after a
+  wrong answer or « Je ne sais pas » at a question, the prepared step is kept and only a short
+  take-up is written at its head.
   A step is committed (it joins the conversation) when the next one is asked after it.
 - `ask(after, text, events)`: the student's question during a pause: a short **mini-step**
-  inserted after `after` in the plan (`q1`, `q2`…), then the lesson goes on (the step prepared
-  after `after` is thrown away: the next one is asked after the mini-step).
+  inserted after `after` in the plan (`q1`, `q2`…), then the lesson goes on (R45: the step
+  prepared after `after` is kept and played after the mini-step; a question on another subject
+  throws it away as before: the next one is asked after the mini-step).
 - Modes: `interactif` (stops and questions) and `expose` (no stop: the remaining steps of the
   plan become `explain`; back to `interactif` gives them their kind back). Applies to the next
   step written.
@@ -712,6 +715,7 @@ class FilGenerator:
             repairs = self.max_repairs if spec is self.spec else self.fallback_repairs
             last_raw: dict | None = None  # C5: the step the faulty parts are put back into
             unreadable = ""  # Q3: the last JSON error (the same twice: written again)
+            reasked = False  # R45: a first answer unreadable is asked again once, as it was
             asked: tuple[list[int], bool] | None = None  # C5: the parts asked for
             for attempt in range(repairs + 1):
                 name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
@@ -781,9 +785,14 @@ class FilGenerator:
                         )
                         asked = None
                         same, unreadable = str(why) == unreadable, str(why)
-                        if same and messages and messages[-1].role == "user":
+                        # R45: the first answer of the step, still unreadable after the code's
+                        # repairs (`repair_json`): asked again once from the request (a mend
+                        # costs as much and keeps the faulty JSON in the conversation)
+                        again = not reasked and len(convo) == len(messages)
+                        if (same or again) and messages and messages[-1].role == "user":
                             # Q3: unreadable twice the same way: written again from the request
                             # (the faulty answers out of the conversation), never mended again
+                            reasked = reasked or again
                             convo = list(messages)
                             continue
                         convo += [
@@ -2222,7 +2231,7 @@ class FilGenerator:
             return False
 
         def kept(sig: tuple) -> tuple:
-            return tuple(x for x in sig if ":faux:" not in x)
+            return tuple(x for x in sig if ":faux:" not in x and ":ne_sais_pas:" not in x)
 
         if kept(old.signature) != kept(signature):
             return False
@@ -2230,7 +2239,9 @@ class FilGenerator:
         for x in old.signature:
             if x in new:
                 new.remove(x)
-        return bool(new) and all(x.startswith(f"{after}:faux:") for x in new)
+        # R45: « Je ne sais pas » at `after` is taken up the same way (never written again)
+        light = (f"{after}:faux:", f"{after}:ne_sais_pas:")
+        return bool(new) and all(x.startswith(light) for x in new)
 
     async def _remediated(self, session: FilSession, after: str, expect: str, base):
         """Q5 (point 2): the step prepared (`base`, awaited, never written again) with the
@@ -2239,7 +2250,8 @@ class FilGenerator:
         step, header, user, text = await asyncio.shield(base)
         asked = session.find_step(after)
         here = [e for e in session.events if e.step == after]
-        if asked is None or asked.question is None or not any(wrong(e) for e in here):
+        missed = any(wrong(e) or e.kind == "ne_sais_pas" for e in here)  # R45
+        if asked is None or asked.question is None or not missed:
             return step, header, user, text
         with on_pages(session.pages, session.anchors):
             combined = await self._take_up(session, after, expect, step, header, user, text)
@@ -2526,6 +2538,14 @@ class FilGenerator:
             raise FilRequestError(f"{after!r} is not the step being played")
         session.events = [*events, Event(after, "question", text)]
         old = session.written.pop(after, None)
+        typed = False
+        if old is not None and not keep and purpose == "question":
+            # R45: a question typed about the lesson keeps the step prepared (played after
+            # the mini-step, never written again); another subject: as before
+            # (a step still being written is thrown away: its plan changes under it)
+            ready = old.task.done() and not old.task.cancelled() and not old.task.exception()
+            words = demandes.lesson_words(session)
+            typed = keep = ready and not demandes.off_subject(text, words)
         if old is not None and keep:
             kept = old
             old = None
@@ -2660,9 +2680,9 @@ class FilGenerator:
             session.origin[split[1].id] = target
         last = split[1].id if split is not None else mini
         if kept is not None:  # S13: played after the mini-step, its plan keeps the mini-step
-            session.written[last] = Written(
-                matters(events), _with_minis(kept.task, session), kept.rev
-            )
+            # R45: a question typed is in the events the browser sends with the next call
+            signature = matters(session.events if typed else events)
+            session.written[last] = Written(signature, _with_minis(kept.task, session), kept.rev)
         out = {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
         if unsplit:  # F1: the step cut while its beats came is whole again in the browser
             out["entiere"] = _dump(current)
