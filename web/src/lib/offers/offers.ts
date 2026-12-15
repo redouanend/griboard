@@ -235,6 +235,8 @@ export interface TimeLeft {
   upgrade: boolean;
   /** B0b: « il te reste environ 2 leçons » (the real balance only). */
   lessons?: string;
+  /** A1: an account of ADMIN_EMAILS (« ∞ admin », minutes not limited). */
+  admin?: boolean;
 }
 
 export function timeLeft(plan: Plan): TimeLeft {

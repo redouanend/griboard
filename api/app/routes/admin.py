@@ -402,6 +402,7 @@ async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
 
     # the students
     visits = await _last_visits(db)
+    admin_cost = _zero()  # A1: the cost of the admins' lessons (counted in the total too)
     rows: list[dict[str, Any]] = []
     subscribers: dict[str, int] = defaultdict(int)
     for s in (await db.scalars(select(Student).order_by(Student.created_at))).all():
@@ -417,6 +418,10 @@ async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
             for w in _windows(lesson.started_at, starts):
                 used[w] += lesson.debited or 0.0
         paid = paid_of.get(s.id, 0.0)
+        admin = temps.is_admin(s, settings)
+        if admin:
+            for w in WINDOWS:
+                admin_cost[w] += cost[w]
         visit = max(
             [aware(s.last_login_at)] + ([visits[s.id]] if s.id in visits else []),
             default=None,
@@ -430,6 +435,7 @@ async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
             {
                 "id": s.id,
                 "email": s.email,
+                "admin": admin,  # A1: minutes not limited, cost counted
                 "prenom": s.display_name or "",
                 "inscrit": _iso(s.created_at),
                 "visite": _iso(visit),
@@ -471,6 +477,7 @@ async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
             "cout": {
                 "usd": _round(cost_all, 4),
                 "hors_lecons_usd": _round({w: cost_all[w] - known_cost[w] for w in WINDOWS}, 4),
+                "admin_usd": _round(admin_cost, 4),
                 "minutes": _round(minutes_all, 1),
                 "par_minute_usd": per_minute,
                 "plafond_jour_usd": settings.plafond_jour_usd,

@@ -56,7 +56,7 @@ export function AdminBoard() {
         <div data-testid="admin-cost">
           <span>Coût (modèles et voix)</span>
           <b>{three(cost.usd, (v) => usd(v))}</b>
-          <small>hors leçons {three(cost.hors_lecons_usd, (v) => usd(v))} · plafond du jour {usd(cost.plafond_jour_usd)}</small>
+          <small>hors leçons {three(cost.hors_lecons_usd, (v) => usd(v))}{cost.admin_usd && <> · dont admin {three(cost.admin_usd, (v) => usd(v))}</>} · plafond du jour {usd(cost.plafond_jour_usd)}</small>
         </div>
         <div data-testid="admin-per-minute">
           <span>Coût par minute décomptée</span>
@@ -100,7 +100,7 @@ export function AdminBoard() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} data-student={r.email}>
-                <td>{r.email}</td>
+                <td>{r.email}{r.admin && <small className="admin-badge" data-field="admin"> admin</small>}</td>
                 <td>{r.prenom || "—"}</td>
                 <td>{day(r.inscrit)}</td>
                 <td>{day(r.visite)}</td>
