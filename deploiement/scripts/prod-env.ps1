@@ -1,5 +1,6 @@
 # Builds the production .env from the local .env that works (docs/DEPLOIEMENT.md, section 4).
 # Run from the repo root on the PC:  powershell -ExecutionPolicy Bypass -File deploiement\scripts\prod-env.ps1
+# (PowerShell names ignore case: the list is $result, never $out, which is $Out.)
 # Writes $HOME\griboard-prod.env (outside the repo). Secrets are read from the local .env or typed
 # here (hidden): nothing is printed but the names of the keys.
 param(
@@ -60,19 +61,19 @@ foreach ($k in @("STRIPE_SECRET_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"
 }
 if (-not $local["ADMIN_EMAILS"]) { $set["ADMIN_EMAILS"] = (Read-Host "ADMIN_EMAILS (your e-mail)").Trim() }
 
-$out = New-Object System.Collections.Generic.List[string]
+$result = New-Object System.Collections.Generic.List[string]
 foreach ($l in $lines) {
     if ($l -match '^\s*([A-Z0-9_]+)\s*=') {
         $k = $Matches[1]
         if ($drop -contains $k -or $set.Contains($k)) { continue }
     }
-    $out.Add($l)
+    $result.Add($l)
 }
-$out.Add("")
-$out.Add("# --- production (deploiement/scripts/prod-env.ps1) ---")
-foreach ($k in $set.Keys) { $out.Add("$k=$($set[$k])") }
+$result.Add("")
+$result.Add("# --- production (deploiement/scripts/prod-env.ps1) ---")
+foreach ($k in $set.Keys) { $result.Add("$k=$($set[$k])") }
 
 # UTF-8 without BOM, LF line ends (read by docker compose on Linux)
-[IO.File]::WriteAllText($Out, (($out -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
-Write-Host "Written: $Out ($($out.Count) lines). Keys set for production: $($set.Keys -join ', ')"
+[IO.File]::WriteAllText($Out, (($result -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
+Write-Host "Written: $Out ($($result.Count) lines). Keys set for production: $($set.Keys -join ', ')"
 Write-Host "Next: scp `"$Out`" carrieretudes-vps:/srv/griboard/.env"
