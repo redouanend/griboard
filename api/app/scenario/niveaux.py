@@ -43,6 +43,8 @@ _GIVEN = (
 # `prepa_bts_but`
 _SUP = _rx(r"\b(?:(?:enseignement |etudes? )?superieure?s?|sup|post-?bac)\b")
 SUP_LEVEL = "licence"
+# « maths sup », « math spé », « taupe » name the classes préparatoires, not « sup » alone
+_PREPA_NAMES = _rx(r"\b(?:maths?\s*(?:sup|spe)|hypokhagne|khagne|taupe)\b")
 
 
 def level_of(text: str) -> str | None:
@@ -51,6 +53,8 @@ def level_of(text: str) -> str | None:
     flat = plain(text).strip()
     if flat in LEVELS:
         return flat
+    if _PREPA_NAMES.search(flat):
+        return "prepa_bts_but"
     rest = _SUP.sub(" ", flat)
     found = {level for level, rx in _GIVEN if rx.search(rest)}
     if not found and rest != flat:

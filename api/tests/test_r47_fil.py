@@ -564,3 +564,12 @@ def test_a_step_unreadable_twice_goes_straight_to_the_fallback_model() -> None:
     assert len(main.requests) == 3 and len(other.requests) == 1  # no third try, no mend
     every = [m.content for r in [*main.requests, *other.requests] for m in r.messages]
     assert not any("⟦ici⟧" in c or bad in c for c in every)
+
+
+def test_maths_sup_is_prepa_not_licence():
+    from app.scenario.niveaux import level_of
+
+    assert level_of("maths sup") == "prepa_bts_but"
+    assert level_of("Math spé") == "prepa_bts_but"
+    assert level_of("sup") == "licence"
+    assert level_of("supérieur") == "licence"
