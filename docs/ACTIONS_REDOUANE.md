@@ -1040,3 +1040,16 @@ _Clés : `GEMINI_API_KEY`, `INWORLD_API_KEY`, `SPEECHIFY_API_KEY` (déjà dans `
 - [ ] **2b. Sinon**, Inworld (`VOIX_TUTEURS=inworld`, `VOIX_FLUX=` vide, puis `voix relances --jeu inworld --estimer` et sans `--estimer`) **ou** Speechify (rien à changer, `VOIX_TUTEURS=` vide), selon le coût par minute affiché et le choix d'une voix de femme (Inworld n'en a pas en français).
 - [ ] **3. Dire à Claude** le tableau « Premier son en flux » et la décision.
 
+
+## Envoyer des leçons à analyser (après O1, aucun coût)
+
+_Rien n'est appelé : la commande lit seulement la base (une leçon y reste 24 h après sa dernière activité). L'API et Postgres doivent tourner (`docker compose up`)._
+
+- [ ] **1. Jouer** une ou plusieurs leçons sur le site, comme d'habitude.
+- [ ] **2. Exporter** (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli exporter` : les **5 dernières** leçons ;
+  `uv run python -m app.scenario.cli exporter --dernieres 2` : les 2 dernières ;
+  `uv run python -m app.scenario.cli exporter --lecon <id>` : une seule (l'id est dans l'adresse de la leçon) ;
+  ajouter `--zip` pour un seul fichier à envoyer ; `--dossier <dossier>` pour écrire ailleurs.
+- [ ] **3. Trouver le fichier** : `docs/recette/scripts\<date>-<id>-<titre>.md` (un par leçon, chemins affichés par la commande ; avec `--zip` : `docs/recette/scripts\scripts-griboard.zip`). Ce dossier n'est jamais dans git. Des captures du tableau (`.png`, `.jpg`, `.webp`) posées à la main dans `docs/recette/scripts\captures\` entrent dans le zip.
+- [ ] **4. Envoyer** le fichier (ou le zip) dans le chat. Il ne contient ni prénom (remplacé par « l'élève »), ni adresse e-mail, ni clé.
