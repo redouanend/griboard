@@ -98,13 +98,13 @@ def test_the_mode_sets_the_kinds_and_jecoute_asks_nothing() -> None:
     session.header = validate_header(header)
     session.kinds = {p.id: p.kind for p in session.header.plan}
     session.set_mode("interactif")
-    # Q3: a notion asks nothing before its example (step 2 explains)
-    assert [p.kind for p in session.header.plan] == ["explain", "explain", "question",
+    # Q12 (was Q3): a notion asks at step 2 at the latest (a short plan: step 2 asks)
+    assert [p.kind for p in session.header.plan] == ["explain", "question", "question",
                                                      "question", "explain"]  # fmt: skip
     session.set_mode("expose")  # « J'écoute »: no question at all
     assert {p.kind for p in session.header.plan} == {"explain"}
     session.set_mode("interactif")
-    assert [p.kind for p in session.header.plan].count("question") == 2
+    assert [p.kind for p in session.header.plan].count("question") == 3
     # an exercise asks from step 2
     session.header = session.header.model_copy(update={"mode": "exercise"})
     session.set_mode("interactif")
@@ -114,7 +114,7 @@ def test_the_mode_sets_the_kinds_and_jecoute_asks_nothing() -> None:
 def test_q3_a_notion_asks_after_its_example_a_short_one_still_asks() -> None:
     plan = _plan("Le sujet", "Un exemple", "La règle", "Le piège", "À retenir")
     kinds = [p.kind for p in with_questions(plan, set(), example_first=True)]
-    assert kinds == ["explain", "explain", "question", "question", "explain"]
+    assert kinds == ["explain", "question", "question", "question", "explain"]  # Q12
     short = _plan("Le sujet", "Un exemple", "À retenir")  # too short to lose a question
     assert [p.kind for p in with_questions(short, set(), example_first=True)][1] == "question"
 

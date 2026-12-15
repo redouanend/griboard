@@ -1650,3 +1650,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
 - Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
 - Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.
+
+## 15/12/2026 — Q12 (notion en « Je participe » : une question à l'étape 2, puis au moins toutes les 2 étapes), branche `s-q12-notion`
+- Cause (essai du 15/12, point 12) : `questions.exempt(example_first=True)` dispensait les étapes 1 à 3 d'une notion (Q3/Q7) : 1re question à l'étape 4.
+- Nouvelle règle : seuls l'introduction, l'exemple (étape 3 d'un plan de 6 étapes ou plus) et la fin expliquent ; l'étape 2 (schéma) finit sur une question courte.
+- Contrôle `questions.stops_error` sur le plan (1re question au plus tard à l'étape 2, jamais 2 étapes de suite sans question ; « À retenir » et la dernière étape non comptées) : refus une fois (en-tête seul au départ, `stops_asked` ; étape réécrite pour un plan renvoyé), puis `with_stops` met les questions.
+- Consignes `FIL_QUESTIONS_PLAN` et `FIRST_GENRE` mises à jour ; « J'écoute », exercices et examen blanc inchangés.
+- Tests : pytest 3303 + 3 sautés (`test_q12_notion_participe.py` 9 ; 4 fichiers de tests adaptés), ruff. Site inchangé. Aucun appel réel.

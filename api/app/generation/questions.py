@@ -1,5 +1,7 @@
 """R7 (DECISIONS 10/12 10 h 27, test of 10/12 point 54): one short question per step in the
 « Je participe » mode, the introduction and « À retenir » excepted; none in « J'écoute ».
+Q12: in a notion, the first question at step 2 at the latest, then one every 2 steps at least
+(`stops_error`: the plan refused once, then `with_stops`).
 
 The code sets the kind of each step of the plan (no call: the plan is fixed, not refused) and
 checks each step written: a step without its question, a genre given twice in a row, a question
@@ -38,6 +40,12 @@ def _mini(step_id: str) -> bool:
     return re.fullmatch(_MINI, step_id) is not None
 
 
+def _bases_min() -> int:
+    from app.generation.pedagogie import BASES_MIN
+
+    return BASES_MIN
+
+
 def example_index(count: int) -> int:
     """Q7 (« les bases d'abord »): the index of the example in a notion's plan of `count` steps
     (mini-steps aside): 2 from `pedagogie.BASES_MIN` steps on (bases, schema, example), else 1
@@ -55,7 +63,10 @@ def exempt(
     (the mock exam): a question on every step of the plan. Q3 (DECISIONS 12/12 20 h 30):
     `example_first` (a notion): the student is made to search only once an example was done,
     so the step after the introduction (the example) asks nothing either; Q7: in a plan of
-    bases, schema and example, neither do the schema and the example."""
+    bases, schema and example, neither do the schema and the example. Q12 (essai du 15/12,
+    point 12: no question in 4 steps of a notion): the first question at step 2 at the latest
+    (the schema ends on a short question: predict, choose, complete a box), so only the
+    example of a plan of bases, schema and example apart (step 3) explains."""
     ids = [p.id for p in plan if not _mini(p.id)]
     if step_id not in ids:
         return True
@@ -63,8 +74,8 @@ def exempt(
         return False
     if step_id in (ids[0], ids[-1]):
         return True
-    if example_first and len(ids) > 3 and step_id in ids[1 : example_index(len(ids)) + 1]:
-        return True
+    if example_first and len(ids) >= _bases_min() and step_id == ids[example_index(len(ids))]:
+        return True  # Q12: only the example of a plan of bases, schema and example apart
     item = next(p for p in plan if p.id == step_id)
     return "retenir" in item.title.casefold()
 
@@ -88,6 +99,78 @@ def with_questions(
             p = p.model_copy(update={"kind": kind}) if p.kind != kind else p
         out.append(p)
     return out
+
+
+# --- Q12: the stops of a notion in « Je participe » ---------------------------------------------
+
+STOPS_GAP = 1  # main steps in a row without a question, at most (a question every 2 steps)
+STOPS_FIRST = 2  # the first question at this step of the plan at the latest (1-based)
+
+
+def _gaps(
+    plan: list[PlanItem], done: set[str] | frozenset[str], openers: set[str] | frozenset[str]
+) -> list[str]:
+    """The steps of the plan (mini-steps aside) where the stops of a notion fail: the first
+    question after step 2, or a second main step in a row without a question. The closing
+    steps (« À retenir », the last step of the plan) are not counted: they neither ask nor
+    break the count. A step already written is never at fault; another notion's first step
+    (R8, `openers`) starts the count again (it explains, the step after it asks)."""
+    mains = [p for p in plan if not _mini(p.id)]
+    if len(mains) < 3:
+        return []
+    out: list[str] = []
+    run = 0  # main steps in a row without a question
+    for k, p in enumerate(mains):
+        if p.kind == "question":
+            run = 0
+            continue
+        if k == len(mains) - 1 or "retenir" in p.title.casefold():
+            continue
+        run = 1 if p.id in openers else run + 1
+        if p.id in done:
+            continue
+        late = k + 1 == STOPS_FIRST and not any(m.kind == "question" for m in mains[:k])
+        if run > STOPS_GAP or late:
+            out.append(p.id)
+    return out
+
+
+def stops_error(
+    plan: list[PlanItem],
+    done: set[str] | frozenset[str] = frozenset(),
+    openers: set[str] | frozenset[str] = frozenset(),
+) -> str:
+    """Q12: the error of the plan of a notion in « Je participe » (kinds already set), '' if
+    none: a question at step 2 at the latest, then at least one every 2 steps."""
+    bad = _gaps(plan, done, openers)
+    if not bad:
+        return ""
+    return (
+        "stops_missing: mode « Je participe », a notion: the first question at step 2 at the"
+        " latest, then at least one question every 2 steps (never 2 steps in a row that only"
+        " explain). Steps at fault: " + ", ".join(f"`{s}`" for s in bad) + ". Give them a short"
+        " question (`kind` `question`: predict, choose, complete a box of the schema, at the"
+        " student's level)"
+    )
+
+
+def with_stops(
+    plan: list[PlanItem],
+    done: set[str] | frozenset[str] = frozenset(),
+    openers: set[str] | frozenset[str] = frozenset(),
+) -> tuple[list[PlanItem], list[str]]:
+    """Q12, the last resort (after one refusal): the steps at fault become `question` (never
+    the first step of the plan); the plan and the ids changed."""
+    mains = [p.id for p in plan if not _mini(p.id)]
+    edge = {mains[0]} if mains else set()
+    out = list(plan)
+    changed: list[str] = []
+    while True:
+        bad = [s for s in _gaps(out, done, openers) if s not in edge]
+        if not bad:
+            return out, changed
+        out = [p.model_copy(update={"kind": "question"}) if p.id == bad[0] else p for p in out]
+        changed.append(bad[0])
 
 
 def genre_of(question: Question | None) -> str | None:
@@ -178,10 +261,10 @@ def question_error(
 ) -> str:
     """The error of a step of the « Je participe » mode about its question, '' if none (E2:
     `every`, the mock exam: every step of the plan asks one)."""
+    item = next((p for p in plan if p.id == step.id), None)
     if exempt(plan, step.id, every):
         return ""
     q = step.question
-    item = next((p for p in plan if p.id == step.id), None)
     if q is None and item is not None and item.kind == "explain" and not every:
         return ""  # R8 (point 6): the code made it an explanation (another notion's first step)
     if q is None:
@@ -330,8 +413,10 @@ FIL_QUESTIONS_PLAN = (
     "complète (ta règle « 2 ou 3 questions » ne vaut pas ici). **Exercice** : sur le pas "
     'qui résiste (une sous-question), deux étapes : `"genre": "methode"` (« 2) À ton avis, '
     "on fait quoi ? »), puis l'étape où l'élève calcule ; au moins une par exercice. "
-    "**Notion** : jamais avant un exemple (l'étape 2 fait l'exemple, en `explain`), au "
-    "moins 3 questions ensuite (4 au supérieur). Chaque étape d'explication "
+    "**Notion** : la 1re question **au plus tard à l'étape 2** (à la fin du schéma : "
+    "prédire, choisir, compléter une case), puis **au moins une toutes les 2 étapes** "
+    "(l'exemple de l'étape 3 en `explain`), au moins 3 questions (4 au supérieur) ; "
+    "« À retenir » seulement en dernière étape. Chaque étape d'explication "
     'déclare son `objet` : `"nouveau:<id>"` (la figure qu\'elle crée) ou '
     '`"reprend:<id>"` (un nouveau dessin dans une figure déjà au tableau) ; l\'image fil '
     "rouge (étape 1 ou 2) est reprise dans au moins 2 étapes."
@@ -367,10 +452,12 @@ ERROR_WAYS = (
     ("", "la ligne fausse sans l'annoncer, puis ce qui ne colle pas"),
 )
 WAYS_NOTE = " Amène l'erreur autrement, par exemple {suggested}."
-# P2 (feedback 93): the first question of a notion; Q3: after the example, never before it
+# P2 (feedback 93): the first question of a notion; Q12 (essai du 15/12, point 12): at step 2
+# at the latest, on what the board just built (Q3 put it after the example: 4 steps silent)
 FIRST_GENRE = (
-    "C'est la 1re question de la leçon, après l'exemple : l'élève refait ce que l'exemple "
-    "vient de montrer sur un autre cas, ou prédit la suite d'un mécanisme déjà vu."
+    "C'est la 1re question de la leçon : **courte, au niveau de l'élève**, sur ce que le "
+    "tableau vient de construire : prédire la suite du mécanisme (`predire`), choisir entre "
+    "2 ou 3 propositions (`qcm`), ou compléter une case du schéma (`completer`)."
 )
 
 

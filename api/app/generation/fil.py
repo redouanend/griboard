@@ -99,9 +99,11 @@ from app.generation.prompts import (
 from app.generation.questions import (
     question_error,
     shorter_ask,
+    stops_error,
     with_declared_genre,
     with_genre,
     with_questions,
+    with_stops,
 )
 from app.generation.zones import board_elements, zone_anchor
 from app.providers.errors import ProviderError, ProviderHTTPError, ProviderTimeoutError
@@ -322,6 +324,9 @@ class FilSession:
     start_calls: list[dict] = field(default_factory=list)
     header_fixes: list[str] = field(default_factory=list)
     level_asked: bool = False  # Q11: the header refused once for a missing `niveau`
+    # Q12: a plan of a notion without its stops (« Je participe ») refused once, then the
+    # code puts them (`questions.with_stops`)
+    stops_asked: bool = False
     niveau_source: str = ""  # Q9: eleve, enonce, modele, devine or defaut (rappels.leveled)
     # F2: when step 1 was ready (s from the start call's sending)
     start_s: float | None = None
@@ -409,6 +414,15 @@ class FilSession:
                 every=self.mock,
                 example_first=self.header.mode == "notion",
             )
+            if self.header.mode == "notion" and not self.mock:  # Q12: the last resort
+                plan, forced = with_stops(plan, done, self.openers)
+                if forced:
+                    log.warning(
+                        "lesson %s: plan: question(s) mise(s) par le code (notion, une toutes"
+                        " les 2 étapes) : %s",
+                        self.id,
+                        ", ".join(forced),
+                    )
         self.header = self.header.model_copy(update={"plan": plan})
 
 
@@ -641,6 +655,13 @@ class FilGenerator:
                 every=session.mock,
                 example_first=session.header.mode == "notion",  # Q3
             )
+            if session.header.mode == "notion" and not session.mock:
+                # Q12: a question every 2 steps at least: refused once, then put by the code
+                err = stops_error(items, set(done), session.openers)
+                if err and not session.stops_asked:
+                    session.stops_asked = True
+                    return session.header, err
+                items, _forced = with_stops(items, set(done), session.openers)
         if session.mock and plan_count(items) > MOCK_MAX:  # E2: 3 to 5 questions
             return session.header, f"a mock exam has {MOCK_MAX} questions at most"
         return session.header.model_copy(update={"plan": items}), ""
@@ -1859,7 +1880,22 @@ class FilGenerator:
             if missing:  # Q11: the model gives the level; asked once, with the header alone
                 session.level_asked = True
                 return None, [Problem("schema", "", "", (), missing)]
+        if ask_level and not session.stops_asked:
+            stops = self._stops_missing(session, header)
+            if stops:  # Q12: the stops of a notion, asked once with the header alone
+                session.stops_asked = True
+                return None, [Problem("question", "", "", (), stops)]
         return self._leveled(session, header), []
+
+    @staticmethod
+    def _stops_missing(session: FilSession, header: Header) -> str:
+        """Q12: the error of the plan of a notion in « Je participe » whose questions (kinds
+        set by the code, R7) leave a step 2 or two steps in a row without one; '' if none, in
+        « J'écoute », in an exercise and in the mock exam."""
+        if session.mode != "interactif" or header.mode != "notion" or session.mock:
+            return ""
+        plan = with_questions(list(header.plan), set(), example_first=True)
+        return stops_error(plan)
 
     @staticmethod
     def _leveled(session: FilSession, header: Header) -> Header:

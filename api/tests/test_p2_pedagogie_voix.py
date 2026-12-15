@@ -76,8 +76,8 @@ def test_first_question_is_a_prediction_but_not_in_the_mock_exam():
     assert banc.RULE_METHOD in METHOD_NOTE and "(`tick`)" in METHOD_NOTE
     assert first_question_note([], exam=True) == ""
     assert first_question_note([_step("s2", "predire")]) == ""
-    # Q3: in a notion, never before an example; in an exercise, on the step that resists
-    assert "jamais avant un exemple" in FIL_QUESTIONS_PLAN and "après l'exemple" in FIRST_GENRE
+    # Q12 (was Q3): in a notion, the first question at step 2 at the latest, short
+    assert "au plus tard à l'étape 2" in FIL_QUESTIONS_PLAN and "courte" in FIRST_GENRE
     rule = FIL_QUESTION_GENRE.format(previous="", ways="")
     assert "erreur la" in rule and "barrée" in rule  # Q11: no single way to bring it
     assert "On pourrait penser à" not in rule
