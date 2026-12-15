@@ -1695,3 +1695,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
 - Exemples faits main : aucune horloge sous 3 s, rien à corriger.
 - Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.
+
+## 15/12/2026 — R45 (petits restes : JSON mal fermé, niveau du supérieur, « Je ne sais pas » sans réécriture), branche `s-r45-restes`
+
+- JSON (`generation/repair.py`) : le cas exact du banc n'est pas archivé ; reproduit sur la cuve de `haiku-q10`. La virgule manquante était déjà réparée ; ajout : fermant en trop, fermant du mauvais genre, objet ou liste resté ouvert au milieu, guillemet dans un texte avant une virgule ou deux-points. Plusieurs lectures essayées (32 au plus), la moins réparée gardée. Jamais `eval`.
+- Étape encore illisible : redemandée une fois telle quelle (`fil.py`), puis comme avant.
+- Niveau : le modèle peut dire « sup », « supérieur », « L2 »… (`scenario/niveaux.py`, lu par `Header.niveau`) ; vocabulaire du supérieur deviné (`rappels._SUP_WORDS`) ; « de première espèce », « une seconde », « bac+2 » ne sont plus une classe du lycée. 16 énoncés du supérieur sur 17 reconnus ; la cuve non (seul le modèle peut le dire).
+- « Je ne sais pas » : étape préparée gardée, reprise courte en tête (`FIL_REPRISE_SAIS_PAS`). Question tapée : étape préparée prête gardée après la mini-étape ; autre sujet ou étape en cours d'écriture : comme avant.
+- `origin/main` fusionnée dans la branche (N1a, R44) sans conflit.
+- Tests : pytest 3450 + 3 sautés (`test_r45_restes.py` 90), ruff ; site inchangé. Aucun appel réel.
