@@ -1681,13 +1681,6 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Préfixes de liste (« 1) », « a. », « 2- »…) retirés à l'affichage (`scenario/titres.py`, `lesson/titres.ts`) : sections, programme, passage ; les titres du plan les gardent en interne (Q4, Q6).
 - Ponctuation : `ponctue` (API et site), plus de « ?. ».
 - Tests : pytest 3329 + 3 sautés (`test_r43_verdict_ordre.py` 35), ruff ; Vitest 1352, tsc, eslint, build ; e2e `reponses` 14/14, `lecon-nouvelle` 21/21. Aucun appel réel.
-## 15/12/2026 — R46 (corrections de la relecture V5 hors `fil.py`), branche `s-r46-v5`
-- Point 4 : `scenario/titres.py` et `lesson/titres.ts` : un préfixe de liste n'est retiré que suivi d'un espace puis d'une lettre, jamais dans un titre avec « = », « 1° » n'est plus un préfixe ; cas communs `api/tests/fixtures/titres_cas.json` (pytest et Vitest).
-- Point 10 : `generation/ordre.py`, `_METHOD` gagne « la formule », « la loi », « l'équation », « la relation », « le théorème » ; 0 refus sur 40 plans d'exercice archivés.
-- Point 9 : la suite d'une question est demandée dès le verdict final (`ready` dans `answer-flow.ts`, `onVerdict` dans `LessonScreen` / `LiveLoader`), jamais deux fois (`askedAtVerdict`) ; `fil.ts` attend la mise en page sans la solution cachée.
-- Mineurs : `propres.error` ne lève plus (journalisé) ; « 5 cents » n'est plus lu 5100. Non faits : « Reste de R46 » dans ETAT.
-- Tests : pytest 3424 + 3 sautés (`test_r46_v5.py` 68), ruff ; Vitest 1423 (`r46.test.ts` 55), tsc, eslint, build ; e2e `reponses` 15/15. Aucun appel réel.
-
 ## 15/12/2026 — N1a (nettoyage de l'API, 1re partie), branche `s-n1a-nettoyage`
 - Règle : aucun changement de comportement ; aucun test modifié.
 - Inventaire `docs/revue/N1-inventaire.md` : gros fichiers et fonctions, code mort, doublons, constantes Python / TypeScript (jumeaux voulus notés).
@@ -1701,3 +1694,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
 - Exemples faits main : aucune horloge sous 3 s, rien à corriger.
 - Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.
+## 15/12/2026 — R46 (corrections de la relecture V5 hors `fil.py`), branche `s-r46-v5`
+- Point 4 : `scenario/titres.py` et `lesson/titres.ts` : un préfixe de liste n'est retiré que suivi d'un espace puis d'une lettre, jamais dans un titre avec « = », « 1° » n'est plus un préfixe ; cas communs `api/tests/fixtures/titres_cas.json` (pytest et Vitest).
+- Point 10 : `generation/ordre.py`, `_METHOD` gagne « la formule », « la loi », « l'équation », « la relation », « le théorème » ; 0 refus sur 40 plans d'exercice archivés.
+- Point 9 : la suite d'une question est demandée dès le verdict final (`ready` dans `answer-flow.ts`, `onVerdict` dans `LessonScreen` / `LiveLoader`), jamais deux fois (`askedAtVerdict`) ; `fil.ts` attend la mise en page sans la solution cachée.
+- Mineurs : `propres.error` ne lève plus (journalisé) ; « 5 cents » n'est plus lu 5100. Non faits : « Reste de R46 » dans ETAT.
+- Tests : pytest 3424 + 3 sautés (`test_r46_v5.py` 68), ruff ; Vitest 1423 (`r46.test.ts` 55), tsc, eslint, build ; e2e `reponses` 15/15. Aucun appel réel.
