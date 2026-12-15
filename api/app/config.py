@@ -348,6 +348,11 @@ class Settings(BaseSettings):
     legal_hebergement: str = "Londres (Royaume-Uni)"  # where the OVH server stands
     # « Signaler un problème »: reports per hour and per account
     signalements_par_heure: int = 5
+    # BETA1: the « Remarque » button of the lesson (1 during the beta, 0 at the paid opening;
+    # read by the site at each lesson through GET /beta, no rebuild), remarks per hour and per
+    # account, one recap a day to ADMIN_EMAILS when there were some
+    beta_remarques: bool = True
+    remarques_par_heure: int = 60
 
 
 # B0f: names that are never a public site (RFC 2606 / 6761): the tests and the smoke test

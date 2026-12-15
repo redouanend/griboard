@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.accounts.models import (
     MIN_AGE,
     AuthSession,
+    BetaRemark,
     Board,
     CourseSpace,
     CourseText,
@@ -599,6 +600,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
         await db.scalars(select(LessonUsage).where(LessonUsage.student_id == student.id))
     ).all()
     reports = (await db.scalars(select(Report).where(Report.student_id == student.id))).all()
+    remarks = (  # BETA1: the remarks written during the lessons
+        await db.scalars(select(BetaRemark).where(BetaRemark.student_id == student.id))
+    ).all()
     courses = (  # V1: the text of the courses kept 30 days
         await db.scalars(select(CourseText).where(CourseText.student_id == student.id))
     ).all()
@@ -661,6 +665,20 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             }
             for r in reports
         ],
+        "remarques_beta": [  # BETA1
+            {
+                "le": _iso(r.created_at),
+                "texte": r.text,
+                "lecon": r.lesson,
+                "tableau": r.board,
+                "etape": r.step,
+                "temps": r.beat,
+                "moment": r.at_s,
+                "navigateur": r.browser,
+                "ecran": r.screen,
+            }
+            for r in remarks
+        ],
         "cours_gardes": [  # V1: the text extracted (never the file), kept 30 days
             {
                 "nom": c.name or c.title,
@@ -715,6 +733,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     account), so that erasing never gives a second trial."""
     await db.execute(delete(Board).where(Board.student_id == student.id))
     await db.execute(delete(Report).where(Report.student_id == student.id))  # B0e
+    await db.execute(delete(BetaRemark).where(BetaRemark.student_id == student.id))  # BETA1
     await db.execute(delete(CourseText).where(CourseText.student_id == student.id))  # V1
     await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
     await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3

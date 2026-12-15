@@ -129,6 +129,7 @@ def start(settings: Settings) -> asyncio.Task | None:
         return None
 
     async def run() -> None:
+        from app.accounts import remarques
         from app.db import get_sessionmaker
         from app.entree import espace, kept
         from app.generation import durable
@@ -139,5 +140,6 @@ def start(settings: Settings) -> asyncio.Task | None:
             await espace.purge(db)  # B3: the courses unused for 30 days
             await durable.purge(db)  # R20: lesson states idle for 24 h (also by the writes)
             await sweep(db, email_sender(), settings)
+            await remarques.digest(db, email_sender(), settings)  # BETA1: once a day
 
     return asyncio.create_task(_loop(run, FIRST_RUN_S, EVERY_S))
