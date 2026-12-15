@@ -28,32 +28,11 @@ EVERY_S = 24 * 3600.0
 
 
 def warning_message(student: Student, erase_on: datetime, public_url: str) -> EmailMessage:
-    day = aware(erase_on).strftime("%d/%m/%Y")
-    link = public_url.rstrip("/") + "/connexion"
-    hello = f"Bonjour {student.display_name}," if student.display_name else "Bonjour,"
-    text = (
-        f"{hello}\n\n"
-        "Tu ne t'es pas connecté à Griboard depuis bientôt 3 ans. Comme le dit notre politique "
-        f"de confidentialité, ton compte et ses données (tableaux, réglages) seront effacés le "
-        f"{day}.\n\n"
-        f"Pour les garder, il suffit de te connecter avant cette date : {link}\n\n"
-        "Si tu ne veux plus de ton compte, tu n'as rien à faire.\n\n"
-        "Gribou, de Griboard"
-    )
-    html = (
-        f"<p>{hello}</p><p>Tu ne t'es pas connecté à Griboard depuis bientôt 3 ans. Comme le "
-        "dit notre politique de confidentialité, ton compte et ses données (tableaux, réglages) "
-        f"seront effacés le {day}.</p>"
-        f'<p>Pour les garder, il suffit de <a href="{link}">te connecter</a> avant cette '
-        "date.</p><p>Si tu ne veux plus de ton compte, tu n'as rien à faire.</p>"
-        "<p>Gribou, de Griboard</p>"
-    )
-    return EmailMessage(
-        to=student.email,
-        subject="Ton compte Griboard sera bientôt effacé",
-        text=text,
-        html=html,
-        idempotency_key=f"inactif-{student.id}-{aware(erase_on):%Y%m%d}",
+    """A1: laid out by the one template of the students' e-mails."""
+    from app.emails import eleves
+
+    return eleves.inactive_warning(
+        student.email, student.display_name, erase_on, public_url, student.id
     )
 
 

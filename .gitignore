@@ -79,3 +79,5 @@ docs/recette/contenu/q*-20*/
 
 # O1: lessons played, exported as scripts to be read (they hold what the student said)
 docs/recette/scripts/
+# A1: the preview of the e-mails to the students (`cli mails --apercu`)
+docs/recette/mails/

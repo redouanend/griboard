@@ -130,6 +130,7 @@ class Start:
     student_id: str | None = None
     device_id: str | None = None
     deferred: bool = False
+    admin: bool = False  # A1: an account of ADMIN_EMAILS (its minutes never stop it)
 
 
 async def _who_may_start(
@@ -150,7 +151,10 @@ async def _who_may_start(
         if lesson_id is not None:  # B0f: the start's minutes, taken with the check
             await temps.start(db, lesson_id, student, device, settings.temps_depart_min)
         await db.commit()
-        return Start(student.id if student else None, device.id if device else None)
+        admin = temps.is_admin(student, settings)
+        if admin and lesson_id is not None:  # A1: its cost is counted, marked in the journal
+            log.info("lesson %s: admin account, minutes not limited (cost counted)", lesson_id)
+        return Start(student.id if student else None, device.id if device else None, admin=admin)
 
 
 # B0f (review B0, I1): the start has its own circuit breaker, apart from the journal's (a write
@@ -413,7 +417,7 @@ def refused_response(_request: Request, exc: Exception) -> Response:
 
 
 def admins(settings: Settings) -> set[str]:
-    return {x.strip().lower() for x in settings.admin_emails.split(",") if x.strip()}
+    return temps.admin_emails(settings)
 
 
 @router.get("/admin/resume")
@@ -451,12 +455,25 @@ async def admin_summary(db: Db, who: Who) -> JSONResponse:
         ).all()
     )
     per: dict[str, dict[str, Any]] = {}
+    chiefs = admins(settings)
+    admin_cost = 0.0
     for x in lessons:
         name = emails.get(x.student_id or "", "sans compte")
-        row = per.setdefault(name, {"eleve": name, "lecons": 0, "minutes": 0.0, "cout_usd": 0.0})
+        row = per.setdefault(
+            name,
+            {
+                "eleve": name,
+                "lecons": 0,
+                "minutes": 0.0,
+                "cout_usd": 0.0,
+                "admin": name.strip().lower() in chiefs,  # A1: minutes not limited
+            },
+        )
         row["lecons"] += 1
         row["minutes"] += x.minutes or 0.0
         row["cout_usd"] += cost.get(x.id, 0.0)
+        if row["admin"]:
+            admin_cost += cost.get(x.id, 0.0)
     students = sorted(per.values(), key=lambda r: -r["cout_usd"])
     for row in students:
         row["minutes"] = round(row["minutes"], 1)
@@ -467,6 +484,7 @@ async def admin_summary(db: Db, who: Who) -> JSONResponse:
             "jour": temps.paris_day(moment).isoformat(),
             "cout_jour_usd": round(total, 4),
             "cout_hors_lecons_usd": round(total - known, 4),
+            "cout_admin_usd": round(admin_cost, 4),  # A1: counted in cout_jour_usd too
             "plafond_jour_usd": settings.plafond_jour_usd,
             "minutes_jour": round(sum(x.minutes or 0.0 for x in lessons), 1),
             "lecons_jour": len(lessons),
