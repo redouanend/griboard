@@ -61,6 +61,12 @@ test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   // the admin: the student, its offer, its cancellation, the revenue
   await context.clearCookies();
   await signIn(page, "admin-e2e@exemple.fr");
+  // A1: an admin's minutes are not limited: « ∞ admin », never « Passer à Major »
+  await page.goto("/");
+  const pill = page.getByTestId("time-pill").first();
+  await expect(pill).toContainText("∞ admin", { timeout: 30_000 });
+  await expect(pill).toHaveAttribute("data-admin", "1");
+  await expect(pill.locator('[data-action="major-open"]')).toHaveCount(0);
   await page.goto("/admin");
   const board = page.getByTestId("admin-board");
   await expect(board).toBeVisible({ timeout: 30_000 });
@@ -83,6 +89,9 @@ test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   await expect(follow.locator('[data-row="escalade"]')).toContainText("Étapes passées à Sonnet");
   await expect(follow.locator('[data-row="cache"]')).toContainText("servies par le cache");
   await expect(follow.locator('[data-row="minute"]')).toContainText("minute de leçon");
+  // A1: the admin's row is marked « admin »
+  await page.getByTestId("admin-search").fill("admin-e2e@exemple.fr");
+  await expect(page.getByTestId("admin-students").locator('[data-field="admin"]').first()).toHaveText(/admin/);
   await page.getByTestId("admin-search").fill(email);
   const rows = page.getByTestId("admin-students").locator("tbody tr");
   await expect(rows).toHaveCount(1);

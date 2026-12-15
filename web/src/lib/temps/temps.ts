@@ -38,6 +38,8 @@ export interface Balance {
   periode: string; // "sans_compte", "offertes", "semaine", "mois", "pass"
   bonus: Bonus | null;
   repos: boolean; // Gribou rests (the daily cap): everyone, subscribers too (B0f)
+  /** A1: an account of ADMIN_EMAILS: never stopped by its minutes (« ∞ admin », no « Passer à Major »). */
+  admin?: boolean;
   /** B0e: without an account, the minutes a new account gets (no lesson without one). */
   offertes?: number;
 }
@@ -70,12 +72,14 @@ export function readBalance(raw: unknown): Balance {
     periode: str(o.periode),
     bonus: b ? { minutes: num(b.minutes), instagram: str(b.instagram), tiktok: str(b.tiktok) } : null,
     repos: o.repos === true,
+    ...(o.admin === true ? { admin: true } : {}),
     ...(o.connecte !== true && num(o.offertes) > 0 ? { offertes: num(o.offertes) } : {}),
   };
 }
 
 /** « il te reste environ 2 leçons ». */
-export function lessonsLine(b: Pick<Balance, "minutes" | "lecons">): string {
+export function lessonsLine(b: Pick<Balance, "minutes" | "lecons" | "admin">): string {
+  if (b.admin) return "minutes illimitées (compte admin)"; // A1
   if (b.minutes <= 0) return "plus de minutes de leçon";
   if (b.lecons <= 1) return b.minutes >= 1 ? "il te reste environ 1 leçon" : "il te reste moins d'une leçon";
   return `il te reste environ ${b.lecons} leçons`;
@@ -83,6 +87,7 @@ export function lessonsLine(b: Pick<Balance, "minutes" | "lecons">): string {
 
 /** The text of the pill: the minutes left, said for the period. */
 export function pillLabel(b: Balance): string {
+  if (b.admin) return "∞ admin"; // A1: never stopped by its minutes
   const m = Math.floor(b.minutes);
   if (b.abonne) return `${m} min restantes`;
   if (b.periode === "semaine") return `${m} min cette semaine`;

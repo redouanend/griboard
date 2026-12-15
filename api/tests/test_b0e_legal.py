@@ -69,7 +69,8 @@ def google(c: TestClient, cgu: bool = True, email: str = "") -> str:
 def outbox() -> list:
     inner = comptes.email_sender().inner
     assert isinstance(inner, FakeEmail)
-    return inner.outbox
+    # A1: the welcome e-mails apart (tested in test_a1_mails.py)
+    return [m for m in inner.outbox if not m.idempotency_key.startswith("bienvenue-")]
 
 
 # --- the legal pages -----------------------------------------------------------------------------
@@ -109,14 +110,18 @@ def test_an_account_needs_the_cgu_kept_with_version_and_date(client) -> None:
 def test_a_magic_link_creates_the_account_only_with_the_cgu(client) -> None:
     body = {"email": "lien@exemple.fr", "age": 16, "next": "/"}
     assert client.post("/auth/email", json=body, headers=csrf(client)).status_code == 200
-    token = parse_qs(urlsplit(outbox()[-1].text.split("\n")[3]).query)["jeton"][0]
+    token = parse_qs(
+        urlsplit(next(x for x in outbox()[-1].text.splitlines() if "jeton=" in x)).query
+    )["jeton"][0]
     used = client.post("/auth/email/lien", json={"jeton": token}, headers=csrf(client))
     assert used.status_code == 400 and used.json()["code"] == "cgu"
     assert (
         client.post("/auth/email", json=body | {"cgu": True}, headers=csrf(client)).status_code
         == 200
     )
-    token = parse_qs(urlsplit(outbox()[-1].text.split("\n")[3]).query)["jeton"][0]
+    token = parse_qs(
+        urlsplit(next(x for x in outbox()[-1].text.splitlines() if "jeton=" in x)).query
+    )["jeton"][0]
     assert (
         client.post("/auth/email/lien", json={"jeton": token}, headers=csrf(client)).status_code
         == 200

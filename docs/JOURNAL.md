@@ -1735,3 +1735,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Fichier : en-tête, plan affiché, étapes et temps (dit, écrit, animations, gestes, questions), ce que l'élève a fait et ce que le code a corrigé à l'endroit concerné, délais, scénario brut replié ; prénom remplacé par « l'élève », clés et e-mails masqués ; stable.
 - `--zip` avec les captures posées dans `captures/` ; doc dans `ACTIONS_REDOUANE.md`.
 - Tests : pytest 3604 + 3 sautés après fusion de `main` (`test_o1_export.py` 11), ruff. Aucun appel réel.
+
+## 15/12/2026 — A1 (minutes illimitées des admins, e-mails soignés), branche `s-a1-admin-mails`
+- Admins (`ADMIN_EMAILS`, casse et espaces ignorés) jamais refusés pour leurs minutes ; plafond du jour et limites inchangés ; coût compté et marqué « admin » (`/admin/resume`, `/admin/tableau`, journal) ; site : « ∞ admin », pas de « Passer à Major ».
+- Gabarit unique `api/app/emails/gabarit.py`, direction « Le tableau » : bandeau PNG par type (`bandeaux.py`, `web/public/mails/`), corps crème Lexend, bouton pilule, lien en clair, pied ; tableaux et styles en ligne, 560 px, mode sombre, version texte.
+- E-mails : lien, compte inactif, bienvenue (une fois, `welcome_sent_at`), paiement confirmé, minutes bientôt épuisées (une fois sous 5 min, `low_warned_at`, jamais à un admin), résiliation, fin d'abonnement ; migration 0022 ; un échec d'envoi ne casse rien.
+- Aperçu `cli mails --apercu` (et `--bandeaux`) dans `docs/recette/mails/`, captures Chrome au même endroit.
+- Tests : pytest 3636 + 3 sautés (`test_a1_admin_mails.py` 32), ruff ; Vitest 1444, tsc, eslint, build ; e2e `b0h-admin` 2/2, `b0b-temps` 4/4. Aucun appel réel.

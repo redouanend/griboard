@@ -97,7 +97,8 @@ def google(c: TestClient, age: int | None = 17, next_path: str = "/tableaux"):
 def outbox(c: TestClient) -> list[EmailMessage]:
     inner = comptes.email_sender().inner
     assert isinstance(inner, FakeEmail)
-    return inner.outbox
+    # A1: the welcome e-mails apart (tested in test_a1_mails.py)
+    return [m for m in inner.outbox if not m.idempotency_key.startswith("bienvenue-")]
 
 
 def link_token(message: EmailMessage) -> str:

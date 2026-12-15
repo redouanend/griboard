@@ -17,6 +17,11 @@ Balances (DECISIONS « Gratuit, version finale », « Grille de la bêta, en min
   the subscription (T1: <offre>_<periode>, app/grille.py), over its days for the pass.
 A lesson started always ends: a balance only stops the next start.
 
+A1 (DECISIONS 15/12 22 h 11): an account of ADMIN_EMAILS is never stopped by its minutes (the
+offered ones, the week's, a plan's); its minutes and its cost are still counted, and the other
+guards (daily cap, limits per IP and per account) apply to it as to anyone. Its balance says
+`admin: true` (the site shows « ∞ admin »).
+
 B0f (review B0, C2): the server debits too. TEMPS_DEPART_MIN when a lesson starts (`start`),
 then the lesson costs the most of what the browser reported and of what the server served
 (`serve`: the time between two requests of the lesson, each gap counted SERVED_GAP_S at most,
@@ -30,6 +35,7 @@ written by the server when the browser asks the step after it (`shown`).
 """
 
 import calendar
+import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -40,6 +46,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import grille
 from app.accounts.models import Device, LessonUsage, Student, Trial, aware, now
 from app.config import Settings
+
+log = logging.getLogger(__name__)
 
 # B0h: the plans and their minutes come from the grid (app/grille.py, ONE place); the minutes
 # credited are those of the Stripe product (`plan_minutes`), the grid is their fallback
@@ -155,21 +163,42 @@ def period_start(student: Student, moment: datetime) -> datetime:
 # --- balances ----------------------------------------------------------------------------------
 
 
+def admin_emails(settings: Settings) -> set[str]:
+    """A1: the addresses of ADMIN_EMAILS (comma-separated), case and spaces ignored."""
+    return {x.strip().lower() for x in settings.admin_emails.split(",") if x.strip()}
+
+
+def is_admin(student: Student | None, settings: Settings) -> bool:
+    """A1: an account whose e-mail is in ADMIN_EMAILS (its minutes never stop it)."""
+    if student is None or not student.email:
+        return False
+    return student.email.strip().lower() in admin_emails(settings)
+
+
 @dataclass
 class Balance:
     offer: str  # "sans_compte", "gratuit" or the plan
     subscriber: bool
     minutes: float  # left (>= 0)
     period: str  # "sans_compte", "offertes", "semaine", "mois", "pass"
+    admin: bool = False  # A1: an account of ADMIN_EMAILS (never stopped by its minutes)
 
     def out(self, per_lesson: float) -> dict[str, Any]:
-        return {
+        body: dict[str, Any] = {
             "offre": self.offer,
             "abonne": self.subscriber,
             "minutes": round(self.minutes, 1),
             "lecons": round(self.minutes / per_lesson) if per_lesson > 0 else 0,
             "periode": self.period,
         }
+        if self.admin:  # A1: said only for an admin (« ∞ admin » on the site)
+            body["admin"] = True
+        return body
+
+    @property
+    def stops(self) -> bool:
+        """No lesson may start on this balance (A1: never for an admin)."""
+        return self.minutes <= 0 and not self.admin
 
 
 def anonymous_balance(device: Device, settings: Settings) -> Balance:
@@ -178,7 +207,12 @@ def anonymous_balance(device: Device, settings: Settings) -> Balance:
 
 
 def balance(student: Student, settings: Settings, moment: datetime | None = None) -> Balance:
-    moment = moment or now()
+    held = _balance(student, settings, moment or now())
+    held.admin = is_admin(student, settings)
+    return held
+
+
+def _balance(student: Student, settings: Settings, moment: datetime) -> Balance:
     if plan_active(student, moment):
         key = period_start(student, moment).isoformat()
         used = student.period_used if student.period_key == key else 0.0
@@ -191,12 +225,36 @@ def balance(student: Student, settings: Settings, moment: datetime | None = None
     return Balance("gratuit", False, max(0.0, settings.temps_semaine_min - used), "semaine")
 
 
+def left(student: Student, settings: Settings, moment: datetime) -> float:
+    """A1: the minutes the student still has before a start is refused: the balance, plus the
+    week's minutes behind the offered ones (they come right after)."""
+    held = _balance(student, settings, moment)
+    if held.period != "offertes":
+        return held.minutes
+    used = student.week_used if student.week_key == week_key(moment) else 0.0
+    return held.minutes + max(0.0, settings.temps_semaine_min - used)
+
+
 def debit(student: Student, minutes: float, moment: datetime | None = None) -> None:
     """Takes `minutes` from the balance; a lesson that goes beyond it is never stopped (the
-    week or the period simply ends used)."""
+    week or the period simply ends used). A1: the e-mail « minutes bientôt épuisées » when the
+    balance goes under its threshold (`emails.avis.minutes_checked`)."""
     moment = moment or now()
     if minutes <= 0:
         return
+    from app.config import get_settings
+    from app.emails import avis
+
+    settings = get_settings()
+    before = left(student, settings, moment)
+    _debit(student, minutes, moment)
+    try:
+        avis.minutes_checked(student, before, left(student, settings, moment), moment, settings)
+    except Exception:  # noqa: BLE001 - an e-mail never stops a debit
+        log.exception("minutes warning: check failed")
+
+
+def _debit(student: Student, minutes: float, moment: datetime) -> None:
     if plan_active(student, moment):
         key = period_start(student, moment).isoformat()
         if student.period_key != key:
