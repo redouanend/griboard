@@ -28,6 +28,7 @@ Repaired by the code before the step is read (`fix_raw`, each a fix, never told 
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 import unicodedata
@@ -37,6 +38,8 @@ from typing import Any
 
 from app.generation import visuel
 from app.scenario import expr
+
+log = logging.getLogger(__name__)
 
 CHECKS = ("figure_empty_node", "figure_orphan", "figure_repeated", "figure_poor", "axis_short")
 TOUCH = 20.0  # px: an end of an arrow this close to a shape's outline touches it
@@ -525,7 +528,18 @@ def _mode(header: dict) -> str:
 
 def error(header: Any, previous: list[Any], step: Any) -> str:
     """The problems of the figures touched by `step`, one line each ('' when none): refused
-    once (the first answer), then signalled."""
+    once (the first answer), then signalled.
+
+    R46 (review V5): this check never fails a step: an exception in the geometry is logged
+    and counts as « no problem » (it made the step fail: a 500, a paid retry)."""
+    try:
+        return _error(header, previous, step)
+    except Exception:  # noqa: BLE001 - the check never stops the writing
+        log.exception("propres.error failed: the figures of the step are not checked")
+        return ""
+
+
+def _error(header: Any, previous: list[Any], step: Any) -> str:
     head = _dump(header)
     steps = [_dump(s) for s in previous] + [_dump(step)]
     sid = str(steps[-1].get("id") or "")
@@ -573,7 +587,7 @@ def held(header: Any, previous: list[Any], step: Any) -> bool:
     written 3 times: not published (the whole step follows, refused once). A figure still
     poor or an axis drawn before do not hold a beat back (the next beats may complete it)."""
     try:
-        found = error(header, previous, step)
+        found = _error(header, previous, step)
     except Exception:  # noqa: BLE001 - the check never stops the writing
         return False
     return any(line.split(":")[0] in HELD for line in found.split("\n") if line)

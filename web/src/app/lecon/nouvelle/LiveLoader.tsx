@@ -50,7 +50,7 @@ import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, exerciseUrl, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
   documentChoice, missingFigure, nextExercise, notionUrl, otherNotions, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
-import type { Judged } from "@/lib/lesson/answer-flow";
+import { askedAtVerdict, type EarlyCall, type Judged } from "@/lib/lesson/answer-flow";
 import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } from "@/lib/lesson/startWatch";
 import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
@@ -271,6 +271,7 @@ export function LiveLoader() {
   const begun = useRef(new Set<string>());
   const calls = useRef(0);
   const latest = useRef(new Map<string, number>());
+  const atVerdict = useRef<EarlyCall | null>(null); // R46: the call made at a final verdict
   // C3: the student's turns (an answer to an older turn is ignored), what the student erased
   // (each change a new board revision) and the steps already thrown away for it
   const turns = useRef(new Turns());
@@ -1831,11 +1832,26 @@ export function LiveLoader() {
           events.current = [...events.current, ev];
           keep();
         },
-        onDecide: (stepId, shown) => {
+        // R46 (review V5, point 9): the verdict is final: the step after the question (the
+        // reprise of a wrong answer) is asked now, written while the relance is said and the
+        // verdict read (2,5 s), not after them
+        onVerdict: (stepId, shown) => {
           if (shown) events.current = [...events.current, { step: stepId, kind: "solution" }];
           keep();
-          dispatch({ type: "decided", step: stepId, shown });
           void call(stepId, true);
+          atVerdict.current = { step: stepId, shown, seq: latest.current.get(stepId) ?? 0 };
+        },
+        onDecide: (stepId, shown) => {
+          // already asked at the verdict, and no later call about this step since (a question
+          // of the student, another decision): nothing is asked twice
+          const e = atVerdict.current;
+          atVerdict.current = null;
+          const asked = askedAtVerdict(e, stepId, shown, latest.current.get(stepId));
+          const told = !!e && e.step === stepId && e.shown; // its « solution » event is there
+          if (shown && !told) events.current = [...events.current, { step: stepId, kind: "solution" }];
+          keep();
+          dispatch({ type: "decided", step: stepId, shown });
+          if (!asked) void call(stepId, true);
         },
         onAsk: (text) => {
           // S11h: a question asked during the opening waits for step 1 (it was lost); S13b:

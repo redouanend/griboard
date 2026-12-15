@@ -47,11 +47,15 @@ export interface FlowHooks {
   // R43: when the verdict was put on the card, and the clock: the pause keeps it readable
   shownAt?: number;
   now?: () => number;
+  // R46 (review V5, point 9): the question is over (the verdict is final): what follows is
+  // asked at once, written while the relance is said and the verdict read
+  ready?: (withSolution: boolean) => void;
 }
 
 /** Says the relance, waits RESUME_PAUSE_MS, then goes on (nothing if the student moved). */
 export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean> {
   const plan = afterAnswer(a);
+  h.ready?.(plan.solution); // R46: a clicked choice is final at once
   // S13h: a clicked choice when Gribou asked: Gribou reacts (« Trop fort ! », « Pas encore ! »);
   // a wrong one: the solution follows (the tutor says it)
   if (a.kind === "qcm" && h.gribou) await h.gribou(a.correct ? "juste" : "faux");
@@ -162,10 +166,15 @@ export interface VerdictHooks {
   go: (withSolution: boolean) => void;
   shownAt?: number; // R43: see FlowHooks
   now?: () => number;
+  ready?: (withSolution: boolean) => void; // R46: see FlowHooks (never in step-by-step mode)
 }
 
 /** Says the relance, then: tries again (the bar stays open), or goes on after a short pause. */
 export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = false): Promise<Next> {
+  // R46 (review V5, point 9): a final verdict: the next step (the reprise of a wrong answer) is
+  // asked now, not after the relance and the VERDICT_READ_MS of display: they hide the wait
+  const final = plan.next === "continue" || plan.next === "solution";
+  if (final && !stepMode && h.alive()) h.ready?.(plan.next === "solution");
   // S13i: what the tutor says next is made ready while Gribou reacts (it starts ≤ 300 ms after)
   if (plan.gribou && h.gribou) {
     h.preload?.(plan.voiceUrl ? { url: plan.voiceUrl } : plan.say ? { situation: plan.say } : {});
@@ -180,6 +189,19 @@ export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = 
   if (!h.alive()) return plan.next;
   h.go(plan.next === "solution");
   return plan.next;
+}
+
+// --- R46 (review V5, point 9): what follows a question, asked at its final verdict -----------
+
+/** The call made at the final verdict of the question of `step` (`seq`: its number among the
+ * calls about that step). */
+export interface EarlyCall { step: string; shown: boolean; seq: number }
+
+/** Whether the call made at the verdict still stands when the lesson leaves the question: same
+ * step, same decision, and no later call about that step (a question of the student in
+ * between): then nothing is asked again. */
+export function askedAtVerdict(e: EarlyCall | null, step: string, shown: boolean, latestSeq: number | undefined): boolean {
+  return !!e && e.step === step && e.shown === shown && e.seq > 0 && e.seq === latestSeq;
 }
 
 // --- R13 (point 80): after an intervention, the question of the step still open ------------

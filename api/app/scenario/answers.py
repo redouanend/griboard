@@ -371,6 +371,11 @@ def words_to_digits(text: str) -> str:
         if first == last and words[first] in ("cent", "cents") and first > 0:
             if words[first - 1] == "pour":
                 continue  # « pour cent »
+        if first == last and words[first] in ("cent", "cents"):
+            # R46 (review V5): « 5 cents » is money, a unit after a number in digits: it was
+            # read « 5 100 », then 5100
+            if text[: found[first].start()].rstrip()[-1:].isdigit():
+                continue
         out.append((found[first].start(), found[last].end(), value))
     for start, end, repl in reversed(out):
         text = text[:start] + f" {repl} " + text[end:]

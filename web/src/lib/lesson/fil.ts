@@ -203,7 +203,10 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return answered(state, ev, state.rev);
     case "decided": {
       if (ev.shown || state.hidden.includes(ev.step)) return state;
-      return { ...state, hidden: [...state.hidden, ev.step], rev: state.rev + 1 };
+      // R46: the step after this question may be there already (asked at the verdict): the
+      // lesson still waits for the preparation without the hidden solution
+      const held = state.hold !== null && state.steps[state.hold]?.id === ev.step;
+      return { ...state, hidden: [...state.hidden, ev.step], rev: state.rev + 1, ...(held ? { holdRev: Math.max(state.holdRev, state.rev + 1) } : {}) };
     }
     case "mode":
       return { ...state, mode: ev.mode };
