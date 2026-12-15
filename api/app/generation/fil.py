@@ -2243,6 +2243,13 @@ class FilGenerator:
         # S13o: refused by the preparation: read to the end and repaired like any step
         if await asyncio.to_thread(_refused, session.header, [report.step]):
             return False
+        # R47 (found by T1, decision of Redouane 15/12): the figures of step 1 are checked
+        # here too (M5): at fault, it is read to the end, refused once and repaired like any
+        # step (one call more, in that case only)
+        if not session.mock and await asyncio.to_thread(
+            propres.error, session.header, [], report.step
+        ):
+            return False
         step = await asyncio.to_thread(self._same_first, session, report.step)
         session.steps.append(step)
         session.turns = [
