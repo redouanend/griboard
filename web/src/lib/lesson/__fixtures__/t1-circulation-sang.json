@@ -1,0 +1,953 @@
+{
+ "cas": "circulation-sang",
+ "source": "docs/retours/essai-1512/RETOURS-CLAUDE.md (points 9, 10, 11, 12)",
+ "mode": "notion",
+ "fil": "interactif",
+ "enonce": "La circulation du sang (5e)",
+ "reponses": {
+  "s2": "le cœur",
+  "s3": "pauvre en oxygène",
+  "s4": "les organes"
+ },
+ "reponses_fausses": {},
+ "appels": [
+  "debut#0",
+  "entete#0",
+  "s1#0",
+  "s2#0",
+  "s2#1",
+  "s3#0",
+  "s4#0",
+  "s5#0"
+ ],
+ "scenario": {
+  "header": {
+   "version": 1,
+   "lang": "fr",
+   "layout": "cahier",
+   "title": "La circulation du sang",
+   "mode": "notion",
+   "length": "moyen",
+   "niveau": "college",
+   "quatre_zones": true,
+   "plan": [
+    {
+     "id": "s1",
+     "title": "Le sang et son rôle",
+     "kind": "explain",
+     "dur": 35.0
+    },
+    {
+     "id": "s2",
+     "title": "La double circulation",
+     "kind": "question",
+     "dur": 35.0,
+     "objet": "nouveau:schema"
+    },
+    {
+     "id": "s3",
+     "title": "Le trajet d'un globule rouge",
+     "kind": "question",
+     "dur": 35.0
+    },
+    {
+     "id": "s4",
+     "title": "Le cœur, une double pompe",
+     "kind": "question",
+     "dur": 35.0
+    },
+    {
+     "id": "s5",
+     "title": "À retenir",
+     "kind": "explain",
+     "dur": 35.0
+    }
+   ]
+  },
+  "steps": [
+   {
+    "id": "s1",
+    "kind": "explain",
+    "beats": [
+     {
+      "say": "Ton corps a besoin d'oxygène partout, jusqu'au bout des doigts. C'est le sang qui le transporte, grâce à ses globules rouges.",
+      "do": [
+       {
+        "do": "section",
+        "title": "Le sang et son rôle"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_role",
+         "text": "Le **sang** transporte l'oxygène dans tout le corps."
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "figure",
+         "id": "vaisseau",
+         "w": 560.0,
+         "h": 300.0
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "vaisseau",
+         "fill": "#C0392B",
+         "type": "circle",
+         "id": "globule",
+         "cx": 150.0,
+         "cy": 150.0,
+         "r": 34.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#34495E",
+         "in": "vaisseau",
+         "x1": 40.0,
+         "y1": 90.0,
+         "x2": 520.0,
+         "y2": 90.0,
+         "type": "line",
+         "id": "paroi_h"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#34495E",
+         "in": "vaisseau",
+         "x1": 40.0,
+         "y1": 210.0,
+         "x2": 520.0,
+         "y2": 210.0,
+         "type": "line",
+         "id": "paroi_b"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "vaisseau",
+         "type": "text",
+         "id": "l_globule",
+         "text": "globule rouge : oxygène",
+         "at": {
+          "center": [
+           156.4,
+           39.1
+          ],
+          "w": 480.0
+         },
+         "size": "s"
+        },
+        "fade": true
+       }
+      ]
+     },
+     {
+      "say": "Chaque globule rouge porte de l'oxygène et avance dans un vaisseau sanguin, toujours dans le même sens.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_globule",
+         "text": "Un **globule rouge** porte l'oxygène."
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "vaisseau",
+         "fill": "#2E86C1",
+         "type": "circle",
+         "id": "o2",
+         "cx": 150.0,
+         "cy": 150.0,
+         "r": 9.0
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "in": "vaisseau",
+         "x1": 220.0,
+         "y1": 150.0,
+         "x2": 400.0,
+         "y2": 150.0,
+         "type": "arrow",
+         "id": "sens"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "vaisseau",
+         "type": "text",
+         "id": "l_sens",
+         "text": "sens du sang",
+         "at": {
+          "center": [
+           400.8,
+           51.1
+          ],
+          "w": 480.0
+         },
+         "size": "s"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "vaisseau",
+         "type": "text",
+         "id": "l_paroi",
+         "text": "vaisseau sanguin",
+         "at": {
+          "near": "paroi_b",
+          "side": "below"
+         },
+         "size": "s"
+        }
+       }
+      ]
+     },
+     {
+      "say": "Mais qui pousse le sang, et par où passe-t-il ? C'est ce que nous allons voir avec la double circulation.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_question",
+         "text": "Qui pousse le sang ? Par où passe-t-il ?"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "kind": "question",
+    "beats": [
+     {
+      "say": "Voici le schéma de la circulation. Au centre, le cœur : c'est la pompe qui pousse le sang dans tout le corps.",
+      "do": [
+       {
+        "do": "section",
+        "title": "La double circulation"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_double",
+         "text": "Le **cœur** pousse le sang dans deux boucles."
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "figure",
+         "id": "schema",
+         "w": 560.0,
+         "h": 380.0
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "group",
+         "id": "boucles_poumons_b",
+         "items": [
+          {
+           "width": 2.5,
+           "type": "rect",
+           "id": "boucles_poumons_b__0",
+           "x": 150.0,
+           "y": 20.0,
+           "w": 147.14,
+           "h": 66.26,
+           "rx": 12.0
+          }
+         ],
+         "of": "boucles",
+         "in": "schema"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "type": "text",
+         "id": "boucles_poumons",
+         "text": "Poumons",
+         "at": {
+          "center": [
+           223.57,
+           53.13
+          ],
+          "w": 220.0
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "group",
+         "id": "boucles_coeur_b",
+         "items": [
+          {
+           "width": 2.5,
+           "type": "rect",
+           "id": "boucles_coeur_b__0",
+           "x": 171.1,
+           "y": 150.26,
+           "w": 104.93,
+           "h": 66.26,
+           "rx": 12.0
+          }
+         ],
+         "of": "boucles",
+         "in": "schema"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "type": "text",
+         "id": "boucles_coeur",
+         "text": "Cœur",
+         "at": {
+          "center": [
+           223.57,
+           183.38
+          ],
+          "w": 220.0
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "group",
+         "id": "boucles_organes_b",
+         "items": [
+          {
+           "width": 2.5,
+           "type": "rect",
+           "id": "boucles_organes_b__0",
+           "x": 154.03,
+           "y": 280.51,
+           "w": 139.08,
+           "h": 66.26,
+           "rx": 12.0
+          }
+         ],
+         "of": "boucles",
+         "in": "schema"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "type": "text",
+         "id": "boucles_organes",
+         "text": "Organes",
+         "at": {
+          "center": [
+           223.57,
+           313.64
+          ],
+          "w": 220.0
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "width": 2.5,
+         "x1": 235.57,
+         "y1": 140.26,
+         "x2": 235.57,
+         "y2": 96.26,
+         "type": "arrow",
+         "id": "boucles_a0"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "width": 2.5,
+         "x1": 211.57,
+         "y1": 96.26,
+         "x2": 211.57,
+         "y2": 140.26,
+         "type": "arrow",
+         "id": "boucles_a1"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "width": 2.5,
+         "x1": 211.57,
+         "y1": 226.51,
+         "x2": 211.57,
+         "y2": 270.51,
+         "type": "arrow",
+         "id": "boucles_a2"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "of": "boucles",
+         "in": "schema",
+         "width": 2.5,
+         "x1": 235.57,
+         "y1": 270.51,
+         "x2": 235.57,
+         "y2": 226.51,
+         "type": "arrow",
+         "id": "boucles_a3"
+        },
+        "fade": true
+       }
+      ]
+     },
+     {
+      "say": "Première boucle : le cœur envoie le sang vers les poumons, où il se charge en oxygène.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_boucle1",
+         "text": "Boucle 1 : cœur → **poumons** (le sang prend l'oxygène)."
+        }
+       }
+      ]
+     }
+    ],
+    "question": {
+     "ask": "Après les poumons, le sang riche en oxygène va d'abord vers…",
+     "answer": {
+      "type": "choice",
+      "index": 0
+     },
+     "choices": [
+      "le cœur",
+      "les organes",
+      "les poumons encore"
+     ],
+     "hints": [
+      "Regarde le schéma : quelle flèche part des poumons ?"
+     ],
+     "solution": [
+      {
+       "say": "On pense souvent qu'il file droit aux organes. En fait il revient au cœur, qui le relance : c'est la deuxième boucle.",
+       "do": [
+        {
+         "do": "draw",
+         "el": {
+          "type": "text",
+          "id": "t_boucle2",
+          "text": "Boucle 2 : cœur → **organes**, puis retour au cœur."
+         }
+        }
+       ]
+      }
+     ],
+     "genre": "predire"
+    }
+   },
+   {
+    "id": "s3",
+    "kind": "question",
+    "beats": [
+     {
+      "say": "Du premier coup ! J'écris la réponse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "res_s2",
+         "text": "**Réponse :** le cœur"
+        }
+       }
+      ]
+     },
+     {
+      "say": "Suivons un globule rouge. Il quitte le cœur, passe par les poumons, et y prend de l'oxygène : le sang devient rouge vif.",
+      "do": [
+       {
+        "do": "section",
+        "title": "Le trajet d'un globule rouge"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_trajet",
+         "text": "Dans les **poumons**, le globule rouge prend l'oxygène."
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "figure",
+         "id": "trajet",
+         "w": 560.0,
+         "h": 260.0
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#34495E",
+         "in": "trajet",
+         "type": "rect",
+         "id": "r_poumons",
+         "x": 30.0,
+         "y": 90.0,
+         "w": 150.0,
+         "h": 70.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "trajet",
+         "type": "text",
+         "id": "lr_poumons",
+         "text": "Poumons",
+         "at": {
+          "center": [
+           105.0,
+           125.0
+          ]
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#34495E",
+         "in": "trajet",
+         "type": "rect",
+         "id": "r_organes",
+         "x": 380.0,
+         "y": 90.0,
+         "w": 150.0,
+         "h": 70.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "trajet",
+         "type": "text",
+         "id": "lr_organes",
+         "text": "Organes",
+         "at": {
+          "center": [
+           455.0,
+           125.0
+          ]
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "in": "trajet",
+         "x1": 180.0,
+         "y1": 125.0,
+         "x2": 380.0,
+         "y2": 125.0,
+         "type": "arrow",
+         "id": "aller"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "trajet",
+         "type": "text",
+         "id": "l_aller",
+         "text": "sang riche en oxygène",
+         "at": {
+          "near": "aller",
+          "side": "above",
+          "gap": 32.0,
+          "box": null
+         },
+         "size": "s"
+        },
+        "fade": true
+       }
+      ]
+     },
+     {
+      "say": "Relancé par le cœur, il arrive dans un organe, un muscle par exemple, et lui donne son oxygène.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_organe",
+         "text": "Dans un **organe**, il donne son oxygène."
+        }
+       }
+      ]
+     }
+    ],
+    "question": {
+     "ask": "Quand le sang repart d'un muscle, il est…",
+     "answer": {
+      "type": "choice",
+      "index": 0
+     },
+     "choices": [
+      "pauvre en oxygène",
+      "riche en oxygène",
+      "sans globules rouges"
+     ],
+     "hints": [
+      "Le muscle vient de prendre quelque chose au sang."
+     ],
+     "solution": [
+      {
+       "say": "Le muscle a pris l'oxygène : le sang repart pauvre en oxygène, plus sombre, et retourne au cœur.",
+       "do": [
+        {
+         "do": "draw",
+         "el": {
+          "color": "#2E86C1",
+          "in": "trajet",
+          "x1": 380.0,
+          "y1": 150.0,
+          "x2": 180.0,
+          "y2": 150.0,
+          "type": "arrow",
+          "id": "retour"
+         }
+        },
+        {
+         "do": "draw",
+         "el": {
+          "in": "trajet",
+          "type": "text",
+          "id": "l_retour",
+          "text": "sang pauvre en oxygène",
+          "at": {
+           "near": "retour",
+           "side": "below"
+          },
+          "size": "s"
+         }
+        }
+       ]
+      }
+     ],
+     "genre": "qcm"
+    }
+   },
+   {
+    "id": "s4",
+    "kind": "question",
+    "beats": [
+     {
+      "say": "Exact, bien vu ! Je note la réponse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "res_s3",
+         "text": "**Réponse :** pauvre en oxygène"
+        }
+       }
+      ]
+     },
+     {
+      "say": "Le cœur est en réalité deux pompes collées : le côté droit et le côté gauche, qui battent en même temps.",
+      "do": [
+       {
+        "do": "section",
+        "title": "Le cœur, une double pompe"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_pompe",
+         "text": "Le cœur : **deux pompes** côte à côte."
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "figure",
+         "id": "coeur",
+         "w": 560.0,
+         "h": 280.0
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#2E86C1",
+         "in": "coeur",
+         "type": "rect",
+         "id": "c_droit",
+         "x": 60.0,
+         "y": 90.0,
+         "w": 200.0,
+         "h": 110.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "coeur",
+         "type": "text",
+         "id": "lc_droit",
+         "text": "Cœur droit",
+         "at": {
+          "center": [
+           160.0,
+           145.0
+          ]
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "in": "coeur",
+         "type": "rect",
+         "id": "c_gauche",
+         "x": 280.0,
+         "y": 90.0,
+         "w": 220.0,
+         "h": 110.0
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "coeur",
+         "type": "text",
+         "id": "lc_gauche",
+         "text": "Cœur gauche",
+         "at": {
+          "center": [
+           390.0,
+           145.0
+          ]
+         },
+         "size": "s"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#2E86C1",
+         "in": "coeur",
+         "x1": 160.0,
+         "y1": 90.0,
+         "x2": 160.0,
+         "y2": 30.0,
+         "type": "arrow",
+         "id": "vers_poumons"
+        },
+        "fade": true
+       },
+       {
+        "do": "draw",
+        "el": {
+         "in": "coeur",
+         "type": "text",
+         "id": "l_vers_poumons",
+         "text": "vers les poumons",
+         "at": {
+          "near": "vers_poumons",
+          "side": "right",
+          "gap": 16.0,
+          "box": null
+         },
+         "size": "s"
+        },
+        "fade": true
+       }
+      ]
+     },
+     {
+      "say": "Le côté droit reçoit le sang pauvre en oxygène et l'envoie aux poumons, tout près du cœur.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_droit",
+         "text": "Côté **droit** : vers les poumons."
+        }
+       }
+      ]
+     }
+    ],
+    "question": {
+     "ask": "Le côté gauche du cœur envoie le sang vers…",
+     "answer": {
+      "type": "choice",
+      "index": 0
+     },
+     "choices": [
+      "les organes",
+      "les poumons",
+      "le côté droit"
+     ],
+     "hints": [
+      "Le sang qui revient des poumons est riche en oxygène : qui en a besoin ?"
+     ],
+     "solution": [
+      {
+       "say": "Le côté gauche pousse le sang riche en oxygène vers tous les organes : c'est le plus musclé des deux.",
+       "do": [
+        {
+         "do": "draw",
+         "el": {
+          "color": "#C0392B",
+          "in": "coeur",
+          "x1": 390.0,
+          "y1": 200.0,
+          "x2": 390.0,
+          "y2": 260.0,
+          "type": "arrow",
+          "id": "vers_organes"
+         }
+        },
+        {
+         "do": "draw",
+         "el": {
+          "in": "coeur",
+          "type": "text",
+          "id": "l_vers_organes",
+          "text": "vers les organes",
+          "at": {
+           "near": "vers_organes",
+           "side": "left",
+           "gap": 16.0,
+           "box": null
+          },
+          "size": "s"
+         }
+        },
+        {
+         "do": "draw",
+         "el": {
+          "type": "text",
+          "id": "t_gauche",
+          "text": "Côté **gauche** : vers les organes."
+         }
+        }
+       ]
+      }
+     ],
+     "genre": "predire"
+    }
+   },
+   {
+    "id": "s5",
+    "kind": "explain",
+    "beats": [
+     {
+      "say": "Du premier coup, c'est ça."
+     },
+     {
+      "say": "À retenir : le sang fait deux boucles. Une petite, du cœur aux poumons, pour prendre l'oxygène.",
+      "do": [
+       {
+        "do": "section",
+        "title": "À retenir"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_ret1",
+         "text": "**À retenir** : petite boucle, cœur → poumons → cœur."
+        }
+       }
+      ]
+     },
+     {
+      "say": "Et une grande boucle, du cœur aux organes, pour le distribuer. Le cœur est la pompe des deux.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_ret2",
+         "text": "Grande boucle : cœur → organes → cœur."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

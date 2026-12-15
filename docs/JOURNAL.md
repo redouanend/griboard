@@ -1714,3 +1714,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Je ne sais pas » : étape préparée gardée, reprise courte en tête (`FIL_REPRISE_SAIS_PAS`). Question tapée : étape préparée prête gardée après la mini-étape ; autre sujet ou étape en cours d'écriture : comme avant.
 - `origin/main` fusionnée dans la branche (N1a, R44) sans conflit.
 - Tests : pytest 3450 + 3 sautés (`test_r45_restes.py` 89), ruff ; site inchangé. Aucun appel réel.
+## 15/12/2026 — T1 (recette simulée de bout en bout), branche `s-t1-recette`
+- Faux modèle `RecetteLLM` (`api/tests/recette/base.py`) : répond selon ce qui est demandé, compte les appels, échoue au-delà du plafond du cas ; `play` rejoue une leçon entière au fil par la vraie chaîne.
+- Deux leçons de l'essai du 15/12 rejouées avec leurs défauts : chute libre 45 m (9 appels, plan remis en ordre, une balle, axe à 3,1 s, animation à 3 s) et circulation du sang 5e en « Je participe » (8 appels, arrêts, figures refusées puis corrigées).
+- 9 invariants sur le scénario final (`invariants.py`), modèle têtu (aucun appel de plus), scénarios finaux écrits pour le lecteur (`__fixtures__/t1-*.json`), Vitest `t1-recette.test.ts`, e2e `t1-recette` (tampon, cadrage, attentes < 1 s).
+- Doc : `docs/recette/RECETTE_SIMULEE.md` (ajouter un cas depuis un retour d'essai).
+- Trouvé par T1 : l'étape 1 lue dans le flux échappe aux contrôles des figures quand l'en-tête est bon (`xfail` strict, non corrigé) ; sections numérotées à moitié.
+- Tests : pytest : suite entière verte en CI ; en local (machine partagée, `-n 2`) 3391 passés + 1 xfail puis blocage sur `test_r14_depart_robuste` (test de charge, passe seul) (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
