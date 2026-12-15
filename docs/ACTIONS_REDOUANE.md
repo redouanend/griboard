@@ -301,6 +301,17 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Refuser le micro (icône du cadenas → Micro → Bloquer, recharger) : l'écoute continue est coupée (🎙️ barré), ✋, 🎤 et la barre marchent toujours.
 - [ ] Mesure courte (≈ 0,10 $, Haiku) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` puis lire la table **« Interventions (S13) »** de `SYNTHESE-FIL.md` (énoncé 1 : hors sujet → `recentrer` ; énoncé 2 : calcul → `tableau` ; délai < 2–3 s ; suite `garder`).
 
+## Mise en ligne du 15/12 (fait avec Claude)
+- [x] **Site en ligne** : https://griboard.fr (images `sha-b39d83f`, déploiement GitHub « deploy » vert le 15/12 à 22 h 05).
+- [x] **Accès** : utilisateur `deploy` du VPS (raccourci SSH `carrieretudes-vps`), clé dédiée `~/.ssh/griboard_deploy` pour GitHub ; secrets `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` de l'environnement `production`.
+- [x] **Caddy** : celui de Carrieretudes (Docker). Branché sans toucher à ses fichiers suivis : `~/carrieretudes/docker-compose.override.yml` et `/srv/griboard/caddy/{Caddyfile,griboard.caddy}` (copies de `deploiement/caddy/carrieretudes/`). Revenir en arrière : renommer l'override puis `docker compose up -d caddy` dans `~/carrieretudes`.
+- [x] **`.env` de production** : `/srv/griboard/.env`, fabriqué par `deploiement/scripts/prod-env.ps1` (ports sur `GRIBOARD_BIND=172.17.0.1`).
+- [x] **Stripe (test)** : destination `griboard-prod-test` vers `https://griboard.fr/api/stripe/webhook`, 6 événements.
+- [ ] **Micro hors Chrome** : `STT_PROVIDER=mistral` dans `/srv/griboard/.env` (aujourd'hui `fake`), puis `cd /srv/griboard; docker compose -f docker-compose.prod.yml up -d --force-recreate api`.
+- [ ] **Voix en cache** : copier `api/voix-cache` (DEPLOIEMENT §7.5, avec `carrieretudes-vps` à la place de `ubuntu@…`).
+- [ ] **Sauvegarde quotidienne** : demande `sudo` (mot de passe de `deploy`) pour installer la minuterie systemd (DEPLOIEMENT §7.4).
+- [ ] **Google** : écran de consentement en « Test » : ajouter les Gmail des amis en utilisateurs test, ou publier (page Branding). La connexion par e-mail marche pour tous.
+
 ## Avant la bêta (13/12 5 h)
 - [ ] **Mistral** (console.mistral.ai) : moyen de paiement et crédit (la clé a répondu 402 le 12/12), `MISTRAL_API_KEY` dans le `.env` (jamais dans le chat) et `STT_PROVIDER=mistral` : micro de Firefox, Brave et Safari.
 - [ ] Essai réel complet : `git pull`, `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05`, `INTERVENTION_MODE=parole` dans `.env`, relancer API et site, puis « prêt » dans le chat.
