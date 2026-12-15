@@ -235,6 +235,9 @@ def _student(student: Student) -> dict[str, Any]:
         "cgu_a_accepter": student.terms_version != TERMS_VERSION,
         # B1: the writing of the board chosen on this account (None: the browser's own)
         "ecriture": student.board_writing,
+        # P1: an e-mail of ADMIN_EMAILS (« ∞ admin » on the account page)
+        "admin": student.email.strip().lower()
+        in {x.strip().lower() for x in get_settings().admin_emails.split(",") if x.strip()},
     }
 
 

@@ -145,7 +145,7 @@ export function HomeForm() {
   }
   const go = async (ask: Ask) => {
     markDelay("click"); // the start is measured from here (?dev=1)
-    const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: "interactif" };
+    const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: loadSettings(window.localStorage).deroule }; // P1: the mode chosen (account page, lesson bar)
     if (ask.mode === "exam") return goExam(ask); // E1: the page « Mon examen » first
     if (!ask.file && !ask.url) {
       router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
