@@ -36,7 +36,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal
+from typing import Any
 
 from app.config import get_settings
 from app.generation import (
@@ -59,6 +59,36 @@ from app.generation import (
 )
 from app.generation.departs import StartRecord, Starts
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
+
+# moved in N1a: still importable from here
+from app.generation.fil_base import (  # noqa: F401
+    Event,
+    EventKind,
+    FilError,
+    FilMode,
+    FilRequestError,
+    StreamCut,
+    Written,
+    _dump,
+    cut_usage,
+)
+
+# moved in N1a: still importable from here
+from app.generation.fil_compte import (  # noqa: F401
+    _BEAT_OF,
+    _SCHEMA_AT,
+    KEEP_AT_ONCE,
+    REFUSED,
+    _call_times,
+    _decoded_beat,
+    faulty_parts,
+    generation_counts,
+    refusals,
+    sent_kept,
+    short_beat,
+    start_refusals,
+    start_refused,
+)
 from app.generation.flux import BeatStream, Flux, with_sent_beats
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import (
@@ -108,9 +138,9 @@ from app.generation.questions import (
     with_stops,
 )
 from app.generation.zones import board_elements, zone_anchor
-from app.providers.errors import ProviderError, ProviderHTTPError, ProviderTimeoutError
+from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
-from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for, rough_tokens
+from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
@@ -126,10 +156,6 @@ from app.scenario.validate import validate_step
 
 log = logging.getLogger(__name__)
 
-FilMode = Literal["interactif", "expose"]
-# S13: "intervention": what the student said during the lesson and the tutor's spoken answer
-# (told to the next step; it does not throw the prepared step away by itself)
-EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question", "intervention"]
 MINI_DUR = 20.0  # plan duration of a mini-step (s)
 # S08o: output cap of one call (thinking included), below the model's own `max_tokens`: a
 # step answer is far shorter, and a long escalation costs and waits less
@@ -156,23 +182,6 @@ def _log_placed(session_id: str, step: str, fixes: list) -> None:
             log.info("lesson %s step %s: %s [%s]: %s", session_id, step, fix.step, fix.id, fix.msg)
 
 
-def _dump(model: Any) -> dict[str, Any]:
-    return model.model_dump(mode="json", exclude_unset=True, by_alias=True)
-
-
-@dataclass(frozen=True)
-class Event:
-    """What the student did at a step (sent by the player)."""
-
-    step: str
-    kind: EventKind
-    text: str = ""  # the answer or the question (data, never an instruction)
-    correct: bool | None = None  # an answer: right or wrong (None: not judged)
-    # S12: the verdict of an answer (juste, presque, faux, hors_sujet), told to the next step
-    verdict: str | None = None
-    reply: str = ""  # S13: an intervention: what the tutor answered
-
-
 def wrong(e: Event) -> bool:
     """An answer judged wrong (or almost right: not yet acquired)."""
     if e.kind != "reponse":
@@ -192,60 +201,6 @@ def matters(events: list[Event]) -> tuple[str, ...]:
         elif wrong(e):
             out.append(f"{e.step}:faux:{e.text}")
     return tuple(out)
-
-
-class FilError(Exception):
-    """A step could not be written (after the repairs and the fallback model)."""
-
-
-class StreamCut(ProviderError):
-    """R37: the stream of a step broke after its first chunk (connection reset, stall): the
-    limiter never retries then (text already given). `response`: the partial answer, with the
-    tokens spent (counted in the journal); `error`: the provider error."""
-
-    def __init__(self, error: ProviderError, response: LLMResponse) -> None:
-        super().__init__(f"coupure en plein flux ({len(response.text)} caractères reçus) : {error}")
-        self.error = error
-        self.response = response
-
-    @property
-    def retryable(self) -> bool:
-        """A cut of the network or a stall (never a refusal, never a 4xx)."""
-        err = self.error
-        return isinstance(err, ProviderTimeoutError) or (
-            isinstance(err, ProviderHTTPError) and err.retryable
-        )
-
-
-def cut_usage(request: Any, error: ProviderError, text: str) -> Usage:
-    """R37: the tokens of a cut stream: the adapter's count when it has one (Anthropic: the
-    input of the first event), else an estimate (the whole request read, the text received)."""
-    known = getattr(error, "usage", None)
-    if isinstance(known, Usage):
-        return known
-    try:
-        read = request.full_system + "".join(m.content for m in request.messages)
-    except AttributeError:
-        read = ""
-    return Usage(input_tokens=rough_tokens(read) if read else 0, output_tokens=rough_tokens(text))
-
-
-class FilRequestError(ValueError):
-    """The player asked for something impossible (unknown step, lesson not started…)."""
-
-
-@dataclass
-class Written:
-    """A step written for `after`, not committed yet (it may still be thrown away)."""
-
-    signature: tuple
-    task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
-    rev: int = 0  # R2: the plan revision it was written for (`FilSession.plan_rev`)
-    flux: Flux | None = None  # F1: its beats sent as they are written (None: whole only)
-    # Q5: a step taken up after a wrong answer: the step prepared before it (never thrown
-    # away, the take-up is added at its head) and whether a later take-up replaced this one
-    base: asyncio.Task | None = None
-    superseded: bool = False
 
 
 @dataclass
@@ -3068,149 +3023,9 @@ class FilGenerator:
 
 
 _rx = re.compile  # patterns only (no Python evaluation anywhere)
-_BEAT_OF = _rx(r"^beats\[(\d+)\]")
-_SCHEMA_AT = _rx(r"^steps\[\d+\](?:\{[^}]*\})?\.(?:beats\[(\d+)\]|(question))")
-
-
-def faulty_parts(errors: list[Problem], raw: dict) -> tuple[list[int], bool] | None:
-    """C5: the beats (indexes) and whether the question are at fault, when every error is in
-    one of them and the rest of the step can be kept; None: the whole step is asked again."""
-    beats = raw.get("beats")
-    if not isinstance(beats, list) or not errors:
-        return None
-    found: set[int] = set()
-    question = False
-    for e in errors:
-        m = _BEAT_OF.match(e.beat or "")
-        if m:
-            found.add(int(m.group(1)))
-            continue
-        if (e.beat or "").startswith(("question", "solution")):
-            question = True
-            continue
-        m = _SCHEMA_AT.match(e.msg) if e.type == "schema" and not e.beat else None
-        if m is None:
-            return None  # the step as a whole (its kind, its length, the plan)
-        if m.group(1) is not None:
-            found.add(int(m.group(1)))
-        else:
-            question = True
-    if any(i >= len(beats) for i in found) or (
-        question and not isinstance(raw.get("question"), dict)
-    ):
-        return None
-    if len(found) >= len(beats) or (not found and not question):
-        return None  # everything at fault: the whole step is as short to ask
-    return sorted(found), question
-
-
-REFUSED = ("invalide", "illisible")
-
-
-def start_refused(attempt: str, outcome: str) -> bool:
-    """F2: a call of the start (header and step 1) whose answer the code refused."""
-    return (attempt or "").split(":")[0] == "debut" and outcome in REFUSED
-
-
-def start_refusals(records: list[CallRecord], session: FilSession) -> dict:
-    """F2: whether the start was refused (header or step 1 answer refused by the code), how
-    many times, the header fixes made by the code instead, and the time lost: step 1 ready
-    (`start_s`) minus the moment the first answer had written it (`etape1_s`, else its end)."""
-    refused = [r for r in records if start_refused(r.attempt, r.outcome)]
-    first = session.start_calls[0] if session.start_calls else {}
-    written = first.get("etape1_s") or first.get("fin_s")
-    lost = None
-    if session.start_s is not None:
-        lost = round(max(0.0, session.start_s - written), 3) if refused and written else 0.0
-    return {
-        "refuse": bool(refused),
-        "refus": len(refused),
-        "reparations_code": list(session.header_fixes),
-        "pret_s": session.start_s,
-        "temps_perdu_s": lost,
-    }
-
-
-def refusals(records: list[CallRecord]) -> list[dict]:
-    """C5: each answer refused, its type(s) and the first 3 errors of the validator (200
-    characters each: messages of the validator, never the student's text)."""
-    return [
-        {
-            "appel": r.attempt,
-            "etape": r.step,
-            "types": r.error_types,
-            "erreurs": [m[:200] for m in r.error_messages[:3]],
-        }
-        for r in records
-        if r.outcome in ("invalide", "illisible")
-    ]
-
-
-def generation_counts(records: list[CallRecord]) -> dict:
-    """G1: what the generation of a lesson cost in refusals: answers refused (and their error
-    types), fixes made by the code, escalations to the bigger model and their cost."""
-    refused = [r for r in records if r.outcome in ("invalide", "illisible")]
-    types: dict[str, int] = {}
-    for r in refused:
-        for t in filter(None, r.error_types.split(",")):
-            types[t] = types.get(t, 0) + 1
-    escalations = [r for r in records if r.role == "escalade"]
-    return {
-        "refused": len(refused),
-        "refused_types": dict(sorted(types.items())),
-        "fixes": sum(r.fixes for r in records),
-        "repairs": sum(1 for r in records if "reprise" in r.attempt),
-        "escalations": len(escalations),
-        "escalation_cost_usd": round(sum(r.cost_usd for r in escalations), 6),
-        # R5: elements (or figures) left out of steps kept for their layout
-        "dropped": sum(len(r.dropped) for r in records),
-        "dropped_steps": sorted({r.step for r in records if r.dropped}),
-        "dropped_items": [f"{r.step}: {line}" for r in records for line in r.dropped],
-    }
 
 
 HEADER_FIX_MAX_TOKENS = 3000  # C5: the header alone (a plan of 12 steps is ≈ 800 tokens)
-
-
-def _call_times(name: str, response: LLMResponse) -> dict:
-    """C5: the times of a whole (not streamed) call of the start."""
-    return {
-        "appel": name,
-        "premier_octet_s": round(response.ttft_s, 3),
-        "fin_s": round(response.total_s, 3),
-    }
-
-
-# R5: elements of a figure left out at once (before any new call); more, or a whole figure,
-# only at the last try of a model (instead of a repair call that failed again)
-KEEP_AT_ONCE = 3
-
-
-# R11: told with each repair of step 1 once its first beat was sent alone (and played)
-def sent_kept(count: int) -> str:
-    """F1: told with a repair: the beats already sent stay as they are."""
-    which = "Le premier temps" if count == 1 else f"Les {count} premiers temps"
-    return (
-        f"{which} de cette étape (`beats[0]` à `beats[{count - 1}]`) sont déjà au tableau et "
-        "déjà dits : ils restent tels quels. Ne les réécris pas et n'écris plus ce qu'ils "
-        "écrivent ; les temps suivants continuent après eux."
-    )
-
-
-def short_beat(step: Step) -> bool:
-    """F1: a beat with nothing said and nothing drawn is never sent alone."""
-    beat = step.beats[-1] if step.beats else None
-    return beat is None or (not (beat.say or "").strip() and not beat.do)
-
-
-def _decoded_beat(beat: dict) -> dict:
-    """F1: a beat of the forced format with its collapsed fields parsed back."""
-    out = decode({"step": {"beats": [beat]}})
-    try:
-        found = out["step"]["beats"][0]
-    except (KeyError, IndexError, TypeError):
-        return beat
-    return found if isinstance(found, dict) else beat
 
 
 FIL_FIRST_KEPT = (
