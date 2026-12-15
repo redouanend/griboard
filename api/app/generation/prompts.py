@@ -424,7 +424,9 @@ FIL_VARS = (
     "`defs`. La scène s'en sert : au plus tard à l'étape qui suit son dessin, au moins 2 "
     "dessins liés à la variable ou à ses `defs` (niveau d'eau, point, courbe "
     '`"domain": [0, "t"]`) et un `animate` ou un `clock`, sinon l\'étape est refusée ; '
-    "jamais une position fixe pour ce qui bouge."
+    "jamais une position fixe pour ce qui bouge. Ce qui bouge **est** l'objet de la scène : "
+    "dessine-le lié à la variable, ou efface (`erase`) l'objet fixe dans le temps qui dessine "
+    "l'objet animé (jamais deux balles) ; l'axe du temps va jusqu'au bout de l'animation."
 )
 # S13k2: au fil, the question of the « À toi » box is asked by Gribou or by the box, never by
 # the tutor (trial of 08/12: the tutor asked it, then Gribou asked it again)
@@ -555,7 +557,12 @@ FIL_NOTION = (
     "- chronologie : un `timeline` (événements datés, périodes) ;\n"
     "- tableau comparatif : `table` `grid` (`head` : critère, A, B ; une ligne par critère) ;\n"
     "- cycle : un `flow` dont la dernière flèche revient à la 1re boîte (`row` / `col` en "
-    "carré)."
+    "carré) ; **deux boucles autour d'un nœud central** (une double circulation, un double "
+    "échange) : le nœud au milieu (`row` 1), une boîte au-dessus (`row` 0), une dessous "
+    "(`row` 2), une flèche aller et une flèche retour vers chacune ; jamais une seule colonne.\n"
+    "Chaque boîte d'un schéma porte son nom écrit dedans ; chaque flèche part d'un objet et "
+    "arrive à un objet ; une même étiquette au plus 2 fois par figure ; une figure a au moins "
+    "2 dessins (jamais un rond seul)."
 )
 # Q7 (point 2): the next step of the plan, announced by the last beat (with each step)
 FIL_ANNOUNCE = (

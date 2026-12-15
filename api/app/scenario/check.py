@@ -843,6 +843,9 @@ def validate_step(
         sid = raw.get("id") if isinstance(raw.get("id"), str) else ""
         if index == 0:  # R15 (retour 86): the player already said « Bonjour »
             slips += strip_step_greeting(raw, sid)
+        from app.generation.propres import fix_raw  # M5: two balls, a time axis too short
+
+        slips += fix_raw(raw, header, list(previous))
         slips += rename_duplicates(raw, set(ctx.elements), sid)  # G1
         symbols = [s.model_dump(mode="json") for s in header.symbols]
         _expand([raw], symbols, anchors_of(previous), f"steps[{index}]", known_pieces(previous))

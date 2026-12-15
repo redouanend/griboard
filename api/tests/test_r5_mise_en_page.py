@@ -29,6 +29,9 @@ ITEMS = [
     {"type": "rect", "id": "r1", "x": 380, "y": 100, "w": 160, "h": 120, "fill": "#D6E4F0"},
     {"type": "rect", "id": "r2", "x": 20, "y": 100, "w": 160, "h": 120, "fill": "#D6E4F0"},
     {"type": "arrow", "id": "a1", "x1": 180, "y1": 160, "x2": 380, "y2": 160},
+    # M5: a box linked by an arrow has its name written in it
+    {"type": "text", "id": "t_r2", "text": "Urne", "at": {"center": [100, 160]}, "size": "s"},
+    {"type": "text", "id": "t_r1", "text": "Tirage", "at": {"center": [460, 160]}, "size": "s"},
 ]
 
 

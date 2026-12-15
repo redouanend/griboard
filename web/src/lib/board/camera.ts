@@ -5,6 +5,7 @@
 // view ("Suivez-moi").
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { keepText, stepTexts } from "./cadrage";
 import type { Box, Cahier, FigureLayout, Layout } from "./prepared";
 import { ACTIVE, type Segment } from "./timing";
 
@@ -100,7 +101,7 @@ export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Bo
     // S13n: at the same zoom (the camera glides to it, no more step back)
     if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: planShot(plan.view, cur), back: plan.back } : { view: cur };
     const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
-    if (c) cur = c.view;
+    if (c) cur = c.zoom ? keepText(c.view, c.focus, stepTexts(lesson, i, cahier.blocks ?? []), cahier.blocks ?? []) : c.view; // M5
     const shot: Shot = { view: cur };
     // S13n: no step back at the end of a section, but the final view of the lesson
     if (c?.overview && i === lesson.length - 1) shot.overview = c.overview;
