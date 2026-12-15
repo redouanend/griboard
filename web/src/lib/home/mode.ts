@@ -5,11 +5,28 @@ import type { LiveRequest } from "@/lib/lesson/live";
 
 export type Mode = LiveRequest["mode"];
 
-export const MODES: readonly { value: Mode; label: string }[] = [
-  { value: "notion", label: "Une notion" },
-  { value: "exercise", label: "Un exercice" },
-  { value: "exam", label: "Un cours" },
+/** `hint`: the grey text of the field, which says what each mode does (Redouane, 15/12). */
+export const MODES: readonly { value: Mode; label: string; hint: string }[] = [
+  {
+    value: "notion",
+    label: "Une notion",
+    hint: "Une notion à comprendre, au tableau : « les dérivées », « la circulation du sang (5e) »…",
+  },
+  {
+    value: "exercise",
+    label: "Un exercice",
+    hint: "Colle ton énoncé ou prends-le en photo : on le résout ensemble, pas à pas…",
+  },
+  {
+    value: "exam",
+    label: "Un cours",
+    hint: "Dépose ton cours (PDF, photos, notes) ou écris le chapitre : je fais le plan et on avance notion par notion…",
+  },
 ];
+
+export function hintOf(mode: Mode): string {
+  return (MODES.find((m) => m.value === mode) ?? MODES[0]).hint;
+}
 
 export const DEFAULT_MODE: Mode = "notion";
 /** A text this long is a statement pasted, not the name of a notion. */

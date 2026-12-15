@@ -1,0 +1,48 @@
+<!doctype html><html lang=fr><meta charset=utf-8><title>Maquette · Offres</title>
+<style>
+@font-face{font-family:Caveat;src:url(/fonts/x.ttf)}@font-face{font-family:Lexend;src:url(/fonts/x.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#f8f6f1;font-family:Lexend,system-ui;color:#1f2a2b}
+header{display:flex;align-items:center;gap:18px;padding:18px 28px}
+.back{display:inline-flex;align-items:center;gap:8px;color:#1f2a2b;font-size:14px;border:1px solid #e4dfd3;background:#fff;border-radius:999px;padding:8px 14px;text-decoration:none}
+.logo{font-family:Caveat;font-weight:700;font-size:32px;line-height:1}.logo:after{content:"";display:block;height:4px;background:#0e8c96;border-radius:3px;transform:rotate(-1deg)}
+main{max-width:1040px;margin:0 auto 40px;padding:0 24px;text-align:center}
+h1{font-family:Caveat;font-size:56px;margin:6px 0 4px}.lead{color:#5c6667;margin:0 0 22px}
+.toggle{display:inline-flex;background:#fff;border:1px solid #e4dfd3;border-radius:99px;padding:4px;margin-bottom:28px}
+.toggle span{padding:9px 18px;border-radius:99px;font-size:14px}.toggle .on{background:#0e8c96;color:#fff}.toggle em{font-style:normal;font-size:11px;background:#ffe9a8;color:#7a5a00;border-radius:99px;padding:2px 6px;margin-left:6px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch;text-align:left}
+.c{background:#fff;border-radius:18px;padding:26px 24px;border:1px solid #ece7db;display:flex;flex-direction:column;position:relative}
+.c.star{border:2px solid #0e8c96;box-shadow:0 14px 40px rgba(14,140,150,.15);transform:translateY(-8px)}
+.badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#0e8c96;color:#fff;font-size:12px;font-weight:600;border-radius:99px;padding:4px 12px}
+.name{font-family:Caveat;font-weight:700;font-size:34px;line-height:1}.for{color:#6b7475;font-size:14px;margin:4px 0 18px}
+.price{font-size:40px;font-weight:700;line-height:1}.price small{font-size:15px;font-weight:400;color:#6b7475}
+.bill{font-size:12.5px;color:#7a8384;margin:6px 0 16px}
+.mins{background:#eef8f8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:16px}.mins b{color:#0e6f77;font-size:18px}
+ul{list-style:none;padding:0;margin:0 0 22px;font-size:14px;line-height:2}ul li:before{content:"✓ ";color:#0e8c96;font-weight:700}
+.btn{margin-top:auto;display:block;text-align:center;border-radius:999px;padding:13px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid #0e8c96;color:#0e8c96}
+.star .btn{background:#0e8c96;color:#fff}
+.pass{margin:26px auto 0;max-width:1040px;display:flex;align-items:center;justify-content:space-between;background:#23403a;color:#f5f1e6;border-radius:18px;padding:20px 26px;text-align:left}
+.pass .t{font-family:Caveat;font-size:30px;font-weight:700}.pass p{margin:2px 0 0;font-size:14px;opacity:.85}
+.pass a{background:#f5f1e6;color:#23403a;border-radius:99px;padding:12px 20px;font-weight:600;text-decoration:none;font-size:14px}
+.free{margin-top:20px;font-size:13px;color:#6b7475}
+</style>
+<header><a class=back href=#>← Retour</a><div class=logo>Griboard</div></header>
+<main>
+<h1>Choisis ton rythme</h1><p class=lead>Sans engagement. Tu peux changer ou arrêter quand tu veux.</p>
+<div class=toggle><span>Mensuel</span><span>Trimestriel</span><span class=on>Annuel<em>−29 %</em></span></div>
+<div class=cols>
+<div class=c><div class=name>Essentiel</div><div class=for>Pour apprendre de temps en temps</div>
+<div class=price>4,99 € <small>/ mois</small></div><div class=bill>59,88 € facturés une fois par an</div>
+<div class=mins><b>120 min</b> par mois · environ 15 leçons</div>
+<ul><li>Tous les modes</li><li>Tous les tuteurs</li><li>Tous les sujets</li></ul><a class=btn href=#>Choisir Essentiel</a></div>
+<div class="c star"><div class=badge>Conseillé</div><div class=name>Plus</div><div class=for>Pour progresser chaque semaine</div>
+<div class=price>10,49 € <small>/ mois</small></div><div class=bill>125,88 € facturés une fois par an</div>
+<div class=mins><b>360 min</b> par mois · environ 45 leçons</div>
+<ul><li>Tous les modes</li><li>Tous les tuteurs</li><li>Tous les sujets</li></ul><a class=btn href=#>Choisir Plus</a></div>
+<div class=c><div class=name>Intensif</div><div class=for>Pour travailler tous les jours</div>
+<div class=price>19,99 € <small>/ mois</small></div><div class=bill>239,88 € facturés une fois par an</div>
+<div class=mins><b>800 min</b> par mois · environ 100 leçons</div>
+<ul><li>Tous les modes</li><li>Tous les tuteurs</li><li>Tous les sujets</li></ul><a class=btn href=#>Choisir Intensif</a></div>
+</div>
+<div class=pass><div><div class=t>Pass révision</div><p>280 minutes pendant 7 jours, payé une fois. Idéal la semaine d'un examen.</p></div><a href=#>Prendre le pass · 9,99 €</a></div>
+<p class=free>Sans offre : 30 minutes offertes à l'inscription, puis 10 minutes chaque semaine (non cumulables).<br>TVA non applicable, art. 293 B du CGI · Conditions générales de vente</p>
+</main>
