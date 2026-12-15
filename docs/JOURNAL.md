@@ -1694,9 +1694,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
 - Exemples faits main : aucune horloge sous 3 s, rien à corriger.
 - Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.
+## 15/12/2026 — SV6 (voix en flux : jamais payée deux fois, coupure rattrapée, changement de tuteur), branche `s-sv6-flux`
+- Point 3 (V5) : `VoiceCache.streaming` garde la phrase tant que son flux tourne ; une nouvelle demande reçoit la même URL, aucun second flux payant.
+- Point 7A : flux coupé après le 1er morceau : phrase redite une fois par la voix de secours, cachée sous son empreinte, servie sous l'URL déjà donnée (`flux.replace`) ; sans secours : 410 `flux_coupe` (le site joue le sous-titre seul, inchangé), nouvel essai à la demande suivante.
+- Point 7B : `switch(…, flux=…)`, recalculé par `fil_tutor` selon `VOIX_FLUX` et le fournisseur du nouveau tuteur.
+- Tests : pytest 3371 + 3 sautés (`test_sv6_voix_flux.py` 9), ruff. Aucun appel réel. `fil.py` non touché.
 ## 15/12/2026 — R46 (corrections de la relecture V5 hors `fil.py`), branche `s-r46-v5`
 - Point 4 : `scenario/titres.py` et `lesson/titres.ts` : un préfixe de liste n'est retiré que suivi d'un espace puis d'une lettre, jamais dans un titre avec « = », « 1° » n'est plus un préfixe ; cas communs `api/tests/fixtures/titres_cas.json` (pytest et Vitest).
 - Point 10 : `generation/ordre.py`, `_METHOD` gagne « la formule », « la loi », « l'équation », « la relation », « le théorème » ; 0 refus sur 40 plans d'exercice archivés.
 - Point 9 : la suite d'une question est demandée dès le verdict final (`ready` dans `answer-flow.ts`, `onVerdict` dans `LessonScreen` / `LiveLoader`), jamais deux fois (`askedAtVerdict`) ; `fil.ts` attend la mise en page sans la solution cachée.
 - Mineurs : `propres.error` ne lève plus (journalisé) ; « 5 cents » n'est plus lu 5100. Non faits : « Reste de R46 » dans ETAT.
-- Tests : pytest 3424 + 3 sautés (`test_r46_v5.py` 68), ruff ; Vitest 1423 (`r46.test.ts` 55), tsc, eslint, build ; e2e `reponses` 15/15. Aucun appel réel.
+- Tests : pytest 3430 + 3 sautés avant la fusion de SV6 (`test_r46_v5.py` 68), ruff ; Vitest 1428 (`r46.test.ts` 55), tsc, eslint, build ; e2e `reponses` 15/15. Aucun appel réel.
