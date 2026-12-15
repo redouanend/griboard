@@ -44,6 +44,7 @@ LABELS = {
     "master": "master",
 }
 DEFAULT_LEVEL = "lycee"  # no level given, stated nor guessed (logged)
+BELOW_SUP = ("college", "lycee")  # R47: a model's level the statement's vocabulary overrides
 # Q11: a header with no level is asked again once (the tests that script a model answering
 # without `niveau` turn it off: tests/conftest.py)
 ASK_LEVEL = True
@@ -184,9 +185,15 @@ def leveled(header: Any, request: Any) -> tuple[Any, str, str]:
     header, line = with_stated_level(header, statement)
     if line:
         return header, "enonce", line
-    if getattr(header, "niveau", None):
-        return header, "modele", ""
     guess = guessed_level(statement)
+    theirs = getattr(header, "niveau", None)
+    if theirs in BELOW_SUP and guess is not None:
+        # R47 (decision of Redouane, 15/12): the model says « lycée » or « collège » but the
+        # statement uses the vocabulary of higher education: the vocabulary wins
+        line = f"niveau {theirs} → {guess} (mots de l'énoncé, contre le modèle)"
+        return header.model_copy(update={"niveau": guess}), "devine", line
+    if theirs:
+        return header, "modele", ""
     if guess is not None:
         line = f"niveau non donné par le modèle → {guess} (mots de l'énoncé)"
         return header.model_copy(update={"niveau": guess}), "devine", line
@@ -199,7 +206,7 @@ LEVEL_MISSING = (
     "it: write `niveau` (`college`, `lycee`, `prepa_bts_but`, `licence` or `master`), the level "
     "the statement shows (its tools, its vocabulary: a derivative of a composite or a matrix is "
     "not `college`; an integral, an ODE, an embedding is at least `prepa_bts_but`; higher "
-    "education with nothing more said: `prepa_bts_but`, never `lycee`)"
+    "education with nothing more said: `licence`, never `lycee`)"
 )
 
 
@@ -234,7 +241,7 @@ FIL_RAPPELS = (
     "`prepa_bts_but`, `licence` ou `master`) : celui du message s'il est donné, sinon celui "
     "que tu déduis de l'énoncé (un outil du supérieur, comme une intégrale généralisée, "
     "l'algèbre linéaire, un oscillateur amorti ou un RAG : jamais `lycee` ; le supérieur sans "
-    "plus de précision : `prepa_bts_but`) ; toute la leçon est écrite à ce niveau.\n"
+    "plus de précision : `licence`) ; toute la leçon est écrite à ce niveau.\n"
     "**Rappels courts** : avant d'utiliser un outil qui risque de ne pas être acquis à ce "
     "niveau, rappelle-le **au moment où il sert**, en **une phrase dite** et **une ligne "
     "écrite** (« Rappel : $V = \\frac{1}{3}\\pi r^2 h$ »), avec les mots du niveau. Exemples : "

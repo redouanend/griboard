@@ -376,10 +376,31 @@ def words_to_digits(text: str) -> str:
             # read « 5 100 », then 5100
             if text[: found[first].start()].rstrip()[-1:].isdigit():
                 continue
+        if words[first] in _THOUSANDS:
+            # R47: « 5 mille » is 5000 (it was read 5 with a unit « 1000 »), « 5 mille deux
+            # cents » 5200, « 2,5 millions » 2500000: the digits before it multiply it
+            unit = _THOUSANDS[words[first]]
+            m = _DIGITS_BEFORE.search(text[: found[first].start()])
+            if m is not None and value.isdigit() and int(value) >= unit:
+                total = float(m.group(1).replace(",", ".")) * unit + (int(value) - unit)
+                shown = str(int(total)) if total == int(total) else repr(round(total, 6))
+                out.append((m.start(1), found[last].end(), shown))
+                continue
         out.append((found[first].start(), found[last].end(), value))
     for start, end, repl in reversed(out):
         text = text[:start] + f" {repl} " + text[end:]
     return text
+
+
+# R47: a number in digits right before « mille », « million(s) », « milliard(s) »
+_THOUSANDS = {
+    "mille": 1000,
+    "million": 10**6,
+    "millions": 10**6,
+    "milliard": 10**9,
+    "milliards": 10**9,
+}
+_DIGITS_BEFORE = _rx(r"(?<![\d,.])(?<!\d\s)(\d+(?:[.,]\d+)?)\s*$")  # never « 1 000 mille »
 
 
 _LEADING_MINUS = _rx(r"(^|[(*/+\-^=]\s*)moins\s+(?=[\d(√∛.]|pi\b)", re.I)
