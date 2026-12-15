@@ -20,8 +20,16 @@ export function askNextNow(left: number, speed: number, ahead: number = AHEAD_S)
   return left / Math.max(speed, 0.1) <= ahead;
 }
 
+/** R42 (test of 15/12: « Je prépare la suite » of 15 s between two steps): the step after any
+ * step is asked as soon as it starts, so that it is written while the step plays (12-15 s at the
+ * model) or while the student thinks at its question; a wrong answer then only adds a take-up
+ * (Q5). `NEXT_PUBLIC_FIL_AVANCE_DEBUT=0` goes back to S13i (step 1 only; the others ≈ 15 s
+ * before their end, S13e). */
+export const AHEAD_AT_START = process.env.NEXT_PUBLIC_FIL_AVANCE_DEBUT !== "0";
+
 /** S13i: the step after step 1 is asked as soon as step 1 starts (no wait between step 1 and
- * step 2, its voice made as soon as it arrives); the others keep the S13e rule. */
-export function askNextAtStart(lessonStepIds: string[], stepId: string): boolean {
+ * step 2, its voice made as soon as it arrives); R42: every step, unless `everyStep` is off. */
+export function askNextAtStart(lessonStepIds: string[], stepId: string, everyStep: boolean = AHEAD_AT_START): boolean {
+  if (everyStep) return lessonStepIds.includes(stepId);
   return lessonStepIds[0] === stepId;
 }

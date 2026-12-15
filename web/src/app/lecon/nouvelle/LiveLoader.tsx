@@ -71,6 +71,7 @@ import { TutorCards } from "@/lib/lesson/TutorCards";
 import { TutorChoice } from "@/lib/lesson/TutorChoice";
 import { BoardWait, WAIT_TEXT } from "@/lib/lesson/BoardWait";
 import { waitFor, wantsCard } from "@/lib/lesson/tutor-choice";
+import { prewarm } from "@/lib/board/math";
 import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
@@ -101,6 +102,9 @@ import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
 
+// R42: formulas converted while the plan is written: the TeX parser, the fonts and the glyphs
+// most formulas use (fraction, root, powers) ready before the first one is drawn
+const WARM_TEX = [{ tex: "\\frac{dh}{dt} = \\sqrt{x^2 + 1} \\times \\pi", display: false }];
 // S11g: the lesson is gone (a page loaded again more than an hour later, a restarted API)
 const EXPIRED = BOARD_GONE;
 const REFUSED = "Je ne peux pas faire cette leçon. Reformule ta demande : rien n'a été décompté.";
@@ -241,7 +245,12 @@ export function LiveLoader() {
   // S08n: the student's board font, the notebook's lines are cut with it (read in the browser)
   const [font, setFont] = useState<string | null>(null);
   useEffect(() => {
-    Promise.resolve(loadSettings(window.localStorage)).then((s) => setFont(s.font));
+    Promise.resolve(loadSettings(window.localStorage)).then((s) => {
+      setFont(s.font);
+      // R42: MathJax and its fonts made ready while the plan is written (idle time), never in
+      // the first frame of the board
+      prewarm(WARM_TEX, s.font);
+    });
   }, []);
   const wait = Number(params.get("attente")); // tests: the stall delay (ms)
   const stallMs = Number.isFinite(wait) && wait > 0 ? wait : undefined;
@@ -669,6 +678,17 @@ export function LiveLoader() {
       } else dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
+
+  /** S13e / R42: the step after `stepId` asked once (never during the opening). */
+  const askAhead = (stepId: string) => {
+    if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
+    if (begun.current.has(stepId)) return;
+    begun.current.add(stepId);
+    // S13b: a mini-step that cut a step: its rest comes next (already there), the step after
+    // the rest is asked when the rest starts
+    if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
+    void call(stepId, false);
+  };
 
   // C3: the step prepared after the one being played relies on an element the student erased
   // (a new board revision): thrown away before it starts, asked again without it (the API is
@@ -1799,23 +1819,14 @@ export function LiveLoader() {
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
           if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
-          // S13i: step 2 asked as soon as step 1 starts (no wait between them)
+          // S13i: step 2 asked as soon as step 1 starts (no wait between them); R42: the step
+          // after any step, as soon as it starts (written while it plays)
           const ids = now.current.steps.map((st) => st.id).filter((id) => !OPENING.has(id));
-          if (askNextAtStart(ids, stepId) && !begun.current.has(stepId)) {
-            begun.current.add(stepId);
-            void call(stepId, false);
-          }
+          if (askNextAtStart(ids, stepId)) askAhead(stepId);
         },
-        // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started)
-        onStepNearEnd: (stepId) => {
-          if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
-          if (begun.current.has(stepId)) return;
-          begun.current.add(stepId);
-          // S13b: a mini-step that cut a step: its rest comes next (already there), the step
-          // after the rest is asked when the rest nears its end
-          if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
-          void call(stepId, false);
-        },
+        // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started);
+        // R42: already asked at its start, unless NEXT_PUBLIC_FIL_AVANCE_DEBUT=0
+        onStepNearEnd: (stepId) => askAhead(stepId),
         onEvent: (ev) => {
           events.current = [...events.current, ev];
           keep();

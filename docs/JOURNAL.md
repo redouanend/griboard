@@ -1650,3 +1650,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
 - Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
 - Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.
+
+## 15/12/2026 — R42 (délais : l'étape suivante écrite pendant que l'étape joue), branche `s-r42-delais`
+- Mesure en build de production (`e2e/r42-delais.spec.ts`, délais réels rejoués) : avant, l'étape suivante demandée 18 s après le début de l'étape, prête juste à temps, attentes de 2,1 s (15 s par étape) à 7,3 s (20 s) ; après, demandée au début, prête 10 à 16 s d'avance, aucune attente. Le gel de 5,6 s de l'essai n'existe pas en production (au plus 0,64 s).
+- Web : `askNextAtStart` pour chaque étape (`NEXT_PUBLIC_FIL_AVANCE_DEBUT=0` pour revenir à S13e), `askAhead` dans `LiveLoader` ; MathJax préparé pendant le plan ; `warmHello` depuis la page d'accueil.
+- API : validations des étapes hors de la boucle d'événements (`asyncio.to_thread`).
+- Tests : pytest 3297 + 3 sautés (`test_r42_delais.py` 3), ruff ; Vitest 1345, tsc, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `s14-accueil` 9/9, `g2-depart` 2/2. Aucun appel réel.

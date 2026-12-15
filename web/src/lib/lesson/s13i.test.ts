@@ -171,10 +171,10 @@ describe("Gribou cuts in at the end of the tutor's sentence (S13i)", () => {
 import { askNextAtStart } from "./ahead";
 
 describe("no wait between step 1 and step 2 (S13i)", () => {
-  it("step 2 is asked when step 1 starts; the others keep the 15 s rule", () => {
-    expect(askNextAtStart(["s1", "s2", "s3"], "s1")).toBe(true);
-    expect(askNextAtStart(["s1", "s2", "s3"], "s2")).toBe(false);
-    expect(askNextAtStart([], "s1")).toBe(false);
+  it("step 2 is asked when step 1 starts; without R42, the others keep the 15 s rule", () => {
+    expect(askNextAtStart(["s1", "s2", "s3"], "s1", false)).toBe(true);
+    expect(askNextAtStart(["s1", "s2", "s3"], "s2", false)).toBe(false);
+    expect(askNextAtStart([], "s1", false)).toBe(false);
   });
 });
 
