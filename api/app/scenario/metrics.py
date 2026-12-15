@@ -88,10 +88,6 @@ def board_font(key: str | None) -> Iterator[None]:
         _FONT.reset(token)
 
 
-def current_font() -> str | None:
-    return _FONT.get()
-
-
 # The font the student reads the lesson in (`/scenario/preparer?police=`): the code applies it
 # with `board_font` to the blocks of the notebook only. None (validation): prudent everywhere.
 _STUDENT: ContextVar[str | None] = ContextVar("student_font", default=None)

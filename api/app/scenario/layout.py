@@ -307,10 +307,6 @@ def annex_root(step_id: str) -> str:
     return pages.get(step_id, step_id)
 
 
-def annex_pages() -> dict[str, str]:
-    return dict(_PAGES.get() or {})
-
-
 def annex_anchor(step_id: str) -> str | None:
     """A2: the element of the notebook the zone opened by `step_id` explains, if known."""
     return (_ANCHORS.get() or {}).get(step_id)

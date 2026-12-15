@@ -242,11 +242,6 @@ def structured(header: Any, statement: str, *, mode: str, mock: bool) -> tuple[A
 # --- the method question, declared in the plan ---------------------------------------------
 
 
-def declared_genre(plan: list[PlanItem], step_id: str) -> str | None:
-    item = next((p for p in plan if p.id == step_id), None)
-    return item.genre if item is not None and item.kind == "question" else None
-
-
 # --- the final result of each sub-question -------------------------------------------------
 
 
