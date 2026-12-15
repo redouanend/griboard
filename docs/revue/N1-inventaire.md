@@ -6,7 +6,7 @@ Fait en N1a, sur `origin/main` du 15/12 (après R43). Mesures par scripts (`ast`
 
 | Lignes | Fichier | Remarque |
 |---:|---|---|
-| 4 041 | `generation/fil.py` | découpé en N1a (voir §5) |
+| 4 041 | `generation/fil.py` | découpé en N1a (voir §6) |
 | 3 574 | `routes/generation.py` | à découper (N1 suite) : `fil_start` 253 lignes, `_answered` 218 |
 | 2 489 | `scenario/validate.py` | |
 | 2 401 | `generation/judge.py` | banc : hors chemin de l'élève |
@@ -124,3 +124,21 @@ Repérées par nom (`NOM = valeur` au niveau du module en Python, `export const 
 **Même nom, sens différents** (aucun lien) : `CURVE_SAMPLES` (64 côté API pour les boîtes, 128 côté site pour le tracé), `MAX_SHIFT`, `RECENT`, `TICK`, `DONT_KNOW`, `OFF_TOPIC`.
 
 Non couvert par cette recherche : les jumeaux qui n'ont pas le même nom des deux côtés (`ANIM_MIN` / `slips._short_animations`, `titres.py` / `titres.ts`, `ponctuation.py` / `ponctuation.ts`), à lister en N1b avec l'inventaire du site.
+
+## 6. Découpe de `generation/fil.py` (N1a)
+
+Avant : 4 041 lignes. Après : 3 276. Le code est déplacé **tel quel** (arbre syntaxique de chaque définition comparé avant et après : identique) ; `fil.py` réimporte tous les noms déplacés (`# moved in N1a`), donc `from app.generation.fil import …` marche comme avant, dans le code et dans les tests. Le journal Python garde le nom `app.generation.fil`.
+
+| Module | Lignes | Contenu |
+|---|---:|---|
+| `fil_base.py` | 98 | `Event`, `EventKind`, `FilMode`, `FilError`, `StreamCut`, `cut_usage`, `FilRequestError`, `Written`, `_dump` |
+| `fil_compte.py` | 165 | ce que dit le journal des appels : `faulty_parts`, `start_refused`, `start_refusals`, `refusals`, `generation_counts`, `sent_kept`, `short_beat` |
+| `fil_coupe.py` | 324 | la forme d'une étape : mini-étapes (`_split`, `chained`, `cut_step`), numéros (`board_number`, `renumbered`), `board_error`, `other_error`, `_without_praise`, `json_context` |
+| `fil_resultat.py` | 329 | Q10 : nombres en français, arrondi, `result_element`, `correct_answer`, `correction_beat`, `_result_written`, `_boxed_on_board` |
+| `fil_entrainement.py` | 57 | X1 : `practice_of`, `practice_finals`, `practice_zone` |
+
+**Resté dans `fil.py`, et pourquoi :**
+- `FilSession` et les fonctions `_fits`, `_refused` : elles appellent `with_questions`, `validate_step`, `preparation_problems`, que trois tests remplacent **dans le module `fil`** (`monkeypatch.setattr(fil_module, …)` dans `test_r7_questions`, `test_r42_delais`, `test_s13o`). Déplacées, elles ne verraient plus le remplacement et ces tests passeraient sans rien vérifier.
+- `wrong`, `matters`, `wrong_answered`, `_with_result`, `event_of`, `describe` et les méthodes `next_step`, `_take_up`, `ask` : « Je ne sais pas » et les reprises, que R45 modifie.
+- `_json_fixes`, `_parse`, `_parse_part`, `_write_step` : réparation du JSON (R45).
+- La classe `FilGenerator` entière (2 600 lignes) : voir « Reste de N1a » dans `docs/ETAT.md`.

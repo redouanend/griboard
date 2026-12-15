@@ -3,7 +3,8 @@ refusals of a start and of a step, the counts of a generation. Split out of `fil
 
 from __future__ import annotations
 
-import logging
+import re
+from typing import TYPE_CHECKING
 
 from app.generation.forced import decode
 from app.generation.journal import (
@@ -16,7 +17,6 @@ from app.scenario.report import Problem
 if TYPE_CHECKING:
     from app.generation.fil import FilSession
 
-log = logging.getLogger("app.generation.fil")
 
 _rx = re.compile  # patterns only (no Python evaluation anywhere)
 
