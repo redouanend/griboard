@@ -310,7 +310,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Micro hors Chrome** : `STT_PROVIDER=mistral` dans `/srv/griboard/.env` (aujourd'hui `fake`), puis `cd /srv/griboard; docker compose -f docker-compose.prod.yml up -d --force-recreate api`.
 - [ ] **Voix en cache** : copier `api/voix-cache` (DEPLOIEMENT §7.5, avec `carrieretudes-vps` à la place de `ubuntu@…`).
 - [ ] **Sauvegarde quotidienne** : demande `sudo` (mot de passe de `deploy`) pour installer la minuterie systemd (DEPLOIEMENT §7.4).
-- [ ] **Google** : écran de consentement en « Test » : ajouter les Gmail des amis en utilisateurs test, ou publier (page Branding). La connexion par e-mail marche pour tous.
+- [x] **Google** (15/12, 22 h 10) : application **publiée** (« En production »), Branding rempli (accueil, `/confidentialite`, `/cgu`, domaine `griboard.fr`), **sans logo** (un logo demanderait la validation Google). Tout compte Google peut se connecter.
 
 ## Avant la bêta (13/12 5 h)
 - [ ] **Mistral** (console.mistral.ai) : moyen de paiement et crédit (la clé a répondu 402 le 12/12), `MISTRAL_API_KEY` dans le `.env` (jamais dans le chat) et `STT_PROVIDER=mistral` : micro de Firefox, Brave et Safari.
