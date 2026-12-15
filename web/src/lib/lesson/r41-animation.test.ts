@@ -2,7 +2,7 @@
 // montrer le cône avant de continuer. Là, il enchaîne direct : on n'a même pas le temps de voir. »
 // An animation (`animate` / `clock` on `t`) went on under the next beats: the next beat started
 // while it ran, and the camera left for its view (a lower text, the question's box).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -83,8 +83,14 @@ describe("R41: the cone of Haiku (bench of 14/12, haiku-q10): the case reproduce
   it("after: the next beat waits for the end of the filling plus a short pause, filmed whole", () => {
     const { lesson, seen } = play(HAIKU, "haiku-q10-cone", true);
     const fill = seen.find((s) => lesson[s.seg].stepId === "s2")!;
-    expect(fill.nextStart).toBeCloseTo(fill.end + ANIM_PAUSE, 5);
-    expect(fill.onView).toBeGreaterThanOrEqual(fill.end - (fill.nextStart - lesson[fill.seg].dur) - 0.06); // the whole motion
+    // R44: the wait is capped at 10 s (ANIM_WAIT_MAX): the filling of 12 s ends 1.4 s into the
+    // next beat (2 s less the pause), filmed 10 s on its view (5.7 s before R41)
+    const start = fill.nextStart - lesson[fill.seg].dur;
+    expect(fill.end - start).toBeCloseTo(12, 5);
+    expect(fill.nextStart).toBeCloseTo(start + ANIM_WAIT_MAX + ANIM_PAUSE, 5);
+    expect(fill.end - fill.nextStart).toBeCloseTo(12 - ANIM_WAIT_MAX - ANIM_PAUSE, 5);
+    expect(lesson[fill.seg].hold).toBeCloseTo(ANIM_WAIT_MAX, 5);
+    expect(fill.onView).toBeGreaterThanOrEqual(ANIM_WAIT_MAX - 0.06);
     // the view frames the cone and its curve (one figure here, glided next to the text)
     const entry = cameras["haiku-q10-cone"].find((c) => c.step === "s2" && c.beat === "beats[3]")!;
     expect(entry.figures).toEqual(["scene"]);
@@ -102,8 +108,11 @@ describe("R41: the cone made by hand (cone-cahier) stays the same or better", ()
   it("after: every motion is filmed whole, on a view framing the cone and the curve, then the pause", () => {
     const { lesson, seen } = play(HAND, "cone-cahier", true);
     for (const s of seen) {
-      expect(s.nextStart).toBeGreaterThanOrEqual(s.end + ANIM_PAUSE - 1e-6);
-      expect(s.onView).toBeGreaterThanOrEqual(s.end - (s.nextStart - lesson[s.seg].dur) - 0.06);
+      // R44: waited for to its end, or 10 s when longer (the clock of 12.5 s: see the next test)
+      const start = s.nextStart - lesson[s.seg].dur;
+      const waited = Math.min(s.end - start, ANIM_WAIT_MAX);
+      expect(s.nextStart).toBeGreaterThanOrEqual(start + waited + ANIM_PAUSE - 1e-6);
+      expect(s.onView).toBeGreaterThanOrEqual(waited - 0.06);
       const entry = cameras["cone-cahier"].find((c) => c.step === lesson[s.seg].stepId && c.beat === `beats[${lesson[s.seg].index}]`)!;
       expect(entry.figures).toEqual(["cone", "graphe"]); // the animated figure and its linked curve
       expect(contains(s.view, entry.focus as Box)).toBe(true);
@@ -112,6 +121,19 @@ describe("R41: the cone made by hand (cone-cahier) stays the same or better", ()
     const durs = lesson.flatMap((sg) => sg.acts.map((a) => a.act)).filter((a) => a.do === "animate").map((a) => (a as { dur: number }).dur);
     expect(durs).toEqual([3, 6]);
     expect(seen.map((s) => Math.round((s.end - s.nextStart + lesson[s.seg].dur) * 10) / 10)).toEqual([12.5, 3, 6]);
+  });
+
+  it("R44: its clock (12.5 s) is waited for 10 s, then ends 1.9 s into the next beat", () => {
+    const { lesson, seen } = play(HAND, "cone-cahier", true);
+    const clock = seen.find((s) => lesson[s.seg].stepId === "s2")!;
+    const start = clock.nextStart - lesson[clock.seg].dur;
+    expect(clock.end - start).toBeCloseTo(12.5, 5);
+    expect(lesson[clock.seg].dur).toBeCloseTo(ANIM_WAIT_MAX + ANIM_PAUSE, 5);
+    expect(clock.onView).toBeGreaterThanOrEqual(ANIM_WAIT_MAX - 0.06);
+    const under = clock.end - clock.nextStart;
+    expect(under).toBeCloseTo(12.5 - ANIM_WAIT_MAX - ANIM_PAUSE, 5); // 1.9 s
+    // the next beat (« La courbe s'aplatit… ») keeps the same view: the clock is filmed to its end
+    expect(clock.onView).toBeGreaterThanOrEqual(12.5 - 0.06);
   });
 
   it("a beat whose sentence is longer than its animation is unchanged", () => {
@@ -143,6 +165,77 @@ describe("R41: the rule", () => {
     expect(holdMotions(buildLesson(sc), sc.header)[0].dur).toBeCloseTo(10 + ANIM_PAUSE);
     const slow = make({ do: "clock", var: "t", rate: 0.5 });
     expect(holdMotions(buildLesson(slow), slow.header)[0].dur).toBeCloseTo(ANIM_WAIT_MAX + ANIM_PAUSE);
+  });
+
+  it("R44: the wait is capped at 10 s, for an `animate` as for a clock; under it, nothing changes", () => {
+    expect(ANIM_WAIT_MAX).toBe(10);
+    const long = make({ do: "animate", var: "t", to: 50, dur: 12 });
+    const held = holdMotions(buildLesson(long), long.header);
+    expect(held[0].hold).toBe(10);
+    expect(held[0].dur).toBeCloseTo(10.6);
+    expect((held[0].acts[0].act as { dur: number }).dur).toBe(12); // it goes on under the next beat
+    expect(buildTracks(long, held, ALL).motions[0]).toMatchObject({ t0: 0, t1: 12 });
+    const under = make({ do: "animate", var: "t", to: 50, dur: 9.5 });
+    expect(holdMotions(buildLesson(under), under.header)[0].dur).toBeCloseTo(9.5 + ANIM_PAUSE);
+  });
+
+  it("R44: a clock reaching its bound in less than 3 s is slowed to last 3 s", () => {
+    // 0 -> 50 at 25 /s: 2 s
+    const fast = make({ do: "clock", var: "t", rate: 25 });
+    const lesson = holdMotions(buildLesson(fast), fast.header);
+    expect((lesson[0].acts[0].act as { rate: number }).rate).toBeCloseTo(50 / ANIM_MIN);
+    expect(lesson[0].hold).toBeCloseTo(ANIM_MIN);
+    expect(lesson[0].dur).toBeCloseTo(ANIM_MIN + ANIM_PAUSE);
+    const tracks = buildTracks(fast, lesson, ALL);
+    expect(tracks.motions[0].t1 - tracks.motions[0].t0).toBeCloseTo(ANIM_MIN);
+    // the start value counts: after `set t 44`, a rate of 5 runs 1.2 s -> slowed to 2 /s
+    const late = make({ do: "clock", var: "t", rate: 5 });
+    (late.steps[0].beats[0].do as object[]).unshift({ do: "set", var: "t", value: 44 });
+    const got = holdMotions(buildLesson(late), late.header)[0];
+    expect((got.acts.find((a) => a.act.do === "clock")!.act as { rate: number }).rate).toBeCloseTo(2);
+    expect(got.hold).toBeCloseTo(ANIM_MIN);
+    // downwards (towards min), from the value an earlier beat left: 50 -> 0 at -50 /s
+    const down = make({ do: "set", var: "t", value: 50 });
+    (down.steps[0].beats[1] as { do?: object[] }).do = [{ do: "clock", var: "t", rate: -50 }];
+    const back = holdMotions(buildLesson(down), down.header)[1];
+    expect((back.acts[0].act as { rate: number }).rate).toBeCloseTo(-50 / ANIM_MIN);
+    expect(back.hold).toBeCloseTo(ANIM_MIN);
+  });
+
+  it("R44: a slow clock, a stopped one and a clock already at its bound are unchanged", () => {
+    for (const rate of [5, 50 / 3, 0.5]) {
+      const sc = make({ do: "clock", var: "t", rate }); // 10 s, exactly 3 s, 100 s
+      const base = buildLesson(sc);
+      const lesson = holdMotions(base, sc.header);
+      expect(lesson[0].acts).toBe(base[0].acts);
+      expect(lesson[0].hold).toBeCloseTo(Math.min(50 / rate, ANIM_WAIT_MAX));
+    }
+    const stop = make({ do: "clock", var: "t", rate: 0 });
+    const still = buildLesson(stop);
+    expect(holdMotions(still, stop.header)[0]).toBe(still[0]);
+    const there = make({ do: "clock", var: "t", rate: 100 });
+    (there.steps[0].beats[0].do as object[]).unshift({ do: "set", var: "t", value: 50 });
+    const got = holdMotions(buildLesson(there), there.header)[0];
+    expect((got.acts.find((a) => a.act.do === "clock")!.act as { rate: number }).rate).toBe(100);
+    expect(got.hold).toBeUndefined();
+  });
+
+  it("R44: the examples made by hand have no clock shorter than 3 s (none is slowed)", () => {
+    const dirs = ["api/app/scenario/exemples", "docs/recette/scenarios", "web/public/filigrane"];
+    let clocks = 0;
+    for (const dir of dirs)
+      for (const file of readdirSync(join(root, dir)).filter((f) => f.endsWith(".json"))) {
+        const sc = read(join(dir, file));
+        if (!sc.header?.vars?.length) continue;
+        const base = buildLesson(sc);
+        const held = holdMotions(base, sc.header);
+        held.forEach((sg, i) => sg.acts.forEach((a, k) => {
+          if (a.act.do !== "clock") return;
+          clocks += 1;
+          expect(a.act.rate, `${file} ${sg.stepId}`).toBe((base[i].acts[k].act as { rate: number }).rate);
+        }));
+      }
+    expect(clocks).toBeGreaterThan(10);
   });
 
   it("a lesson without variables is unchanged", () => {
