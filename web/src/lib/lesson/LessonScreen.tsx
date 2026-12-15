@@ -151,6 +151,9 @@ export interface LiveHooks {
   onStepNearEnd?: (stepId: string) => void; // S13e: ≈ 15 s left in the step: the next one is asked
   onEvent?: (ev: FilEvent) => void; // an answer, a hint, « Je ne sais pas »
   onDecide?: (stepId: string, shown: boolean) => void; // the question is over (solution or not)
+  // R46: the verdict is final (the lesson leaves the question after the relance and the pause):
+  // what follows may be asked now; `onDecide` still comes when the lesson goes on
+  onVerdict?: (stepId: string, shown: boolean) => void;
   onAsk?: (text: string) => void; // « J'ai une question »: a mini-step
   /** S11c: the voice of the steps said so far, and the pause after a said beat (s). */
   voices?: VoiceMap;
@@ -1233,6 +1236,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
       alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
       go: (withSolution) => latest.current.decide(withSolution),
+      ready: (withSolution) => hooks.current?.onVerdict?.(stepId, withSolution),
       ...(gribouOn && gribouAsked.current.has(stepId) ? { gribou: react } : {}),
     });
   };
@@ -1308,6 +1312,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
           hint: () => hint(true),
           go: (withSolution) => latest.current.decide(withSolution),
+          ready: (withSolution) => hooks.current?.onVerdict?.(stepId, withSolution),
           shownAt,
           now: () => performance.now(),
         }, settings.stepMode);

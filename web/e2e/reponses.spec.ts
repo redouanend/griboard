@@ -68,6 +68,29 @@ test("R43: a right typed answer: the verdict and the expected value on the card,
   await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 10_000 });
 });
 
+test("R46: a wrong answer that ends the question: its reprise is asked at the verdict, before the reading pause ends", async ({ page }) => {
+  await atQuestion(page, [{ verdict: "faux", by: "code", missing: "", relance: "Je te montre.", fin: true }]);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  const before = (await calls(page)).filter((c) => c.kind === "suite" && c.after === "s3").length;
+  await answer(page, "elle augmente");
+  await expect(frame(page).locator('[data-answer-mark="faux"]')).toBeVisible({ timeout: 10_000 });
+  // the call with the wrong answer and its solution has left while the verdict is still read
+  const sent = async () => (await calls(page)).filter((c) => c.kind === "suite" && c.after === "s3").slice(before);
+  await expect.poll(async () => (await sent()).length, { timeout: 1_500 }).toBe(1);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting");
+  expect((await sent())[0].events).toEqual(expect.arrayContaining([
+    { step: "s3", kind: "reponse", text: "elle augmente", correct: false, verdict: "faux" },
+    { step: "s3", kind: "solution" },
+  ]));
+  // the lesson goes on; nothing was asked a second time, the solution event is there once
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 10_000 });
+  await page.waitForTimeout(1_000);
+  const all = await sent();
+  expect(all.length).toBe(1);
+  expect((all[0].events ?? []).filter((e) => e.kind === "solution").length).toBe(1);
+});
+
 test("R12: a question typed at « À toi » is answered, never judged; the question comes back", async ({ page }) => {
   await atQuestion(page, [{ type: "question" }, { verdict: "juste", by: "code", missing: "", relance: "Bien vu !" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });

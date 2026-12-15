@@ -38,7 +38,9 @@ FIL_ORDRE = (
 _METHOD = _rx(
     r"\bm[ée]thode\b|\bquel(?:le)?s? (?:[ée]quation|formule|loi|relation|m[ée]thode|outil|"
     r"th[ée]or[èe]me|principe)|on fait quoi|strat[ée]gie|\b[ée]tabli[rs]?\b|mise en [ée]quation|"
-    r"bilan des forces|principe fondamental|\bpfd\b|mod[ée]lis"
+    r"bilan des forces|principe fondamental|\bpfd\b|mod[ée]lis|"
+    # R46 (review V5, point 10): « Aire du triangle : la formule » asks the method, not the result
+    r"\bla formule\b|\bla loi\b|\bl['’ ][ée]quation\b|\bla relation\b|\ble th[ée]or[èe]me\b"
 )
 _CALC = _rx(
     r"\bcalcul|\bcalculer\b|\br[ée]solution\b|\br[ée]soudre\b|application num[ée]rique|"
