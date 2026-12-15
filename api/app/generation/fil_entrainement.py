@@ -21,6 +21,24 @@ PRACTICE_STEPS: tuple[tuple[str, str, str | None], ...] = (
 )
 
 
+# R48 (trials of 15/12, decisions of Redouane): one more exercise asked in the student's words
+# (« donne-moi un exercice supplémentaire »): its statement alone, one step, one short call, on
+# a free zone of the board; the student searches. Then he asks for the correction of one
+# question (« corrige la question 1 ») or of the whole exercise (« corrige tout »): each
+# correction is one more step, written under the statement (`FilGenerator.correction`).
+PRACTICE_ALONE_TITLE = "à toi de chercher"
+PRACTICE_ALONE: tuple[tuple[str, str, str | None], ...] = ((PRACTICE_ALONE_TITLE, "explain", None),)
+CORRECTION_TITLE = "correction"
+QUESTIONS_MAX = 9
+
+
+def correction_title(label: str, question: int) -> str:
+    """The title of a correction step: of one question (`question` ≥ 1) or of the whole (0)."""
+    if question > 0:
+        return f"{label} : {CORRECTION_TITLE} de la question {question}"
+    return f"{label} : {CORRECTION_TITLE}"
+
+
 def practice_of(session: Any, step_id: str) -> dict | None:
     """X1: the practice exercise the step `step_id` belongs to, None when it is none."""
     for done in getattr(session, "practice", None) or []:
@@ -31,7 +49,10 @@ def practice_of(session: Any, step_id: str) -> dict | None:
 
 def practice_finals(session: Any) -> set[str]:
     """X1: the step where the student computes the practice's result (boxed when written)."""
-    return {p["ids"][2] for p in getattr(session, "practice", None) or [] if len(p["ids"]) > 2}
+    done = getattr(session, "practice", None) or []
+    # R48: the statement alone has no question step; its corrections box their results
+    guided = {p["ids"][2] for p in done if len(p["ids"]) > 2 and not p.get("alone")}
+    return guided | {i for p in done for i in (p.get("corrections") or {})}
 
 
 def practice_zone(session: Any, expect: str, step: Step) -> Step:

@@ -120,9 +120,12 @@ from app.generation.fil_coupe import (  # noqa: F401
 
 # moved in N1a: still importable from here
 from app.generation.fil_entrainement import (  # noqa: F401
+    PRACTICE_ALONE,
     PRACTICE_LABEL,
     PRACTICE_SECTION,
     PRACTICE_STEPS,
+    QUESTIONS_MAX,
+    correction_title,
     practice_finals,
     practice_of,
     practice_zone,
@@ -1492,7 +1495,7 @@ class FilGenerator:
             return None
         if await asyncio.to_thread(_refused, session.header, [report.step]):
             return None
-        step = _dump(report.step)
+        step = _dump(ecrit_oral.numbered(report.step, 1))  # R48: step 1 numbered too
         session.first_beat = step["beats"][0]
         return step
 
@@ -1500,6 +1503,7 @@ class FilGenerator:
         """C4: step 1 keeps the first beat already sent (played, maybe): the same text, the same
         drawings. A first beat that does not fit the whole step any more is logged, never fatal."""
         sent = session.first_beat
+        step = ecrit_oral.numbered(step, 1)  # R48: every section carries the programme's number
         if sent is None or not step.beats or _dump(step)["beats"][0] == sent:
             return step
         assert session.header is not None
@@ -2953,7 +2957,9 @@ class FilGenerator:
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
 
-    async def practice(self, session: FilSession, after: str, wish: str = "") -> dict | None:
+    async def practice(
+        self, session: FilSession, after: str, wish: str = "", alone: bool = False
+    ) -> dict | None:
         """X1 (DECISIONS 12/12 20 h 30): the student said yes to the practice exercise offered at
         the end of the board: the plan goes on after its last step `after` with the steps of the
         exercise (statement, question of method, the student's calculation, « À retenir »),
@@ -2980,7 +2986,8 @@ class FilGenerator:
         rank = len(session.practice) + 1
         label = PRACTICE_LABEL if rank == 1 else f"{PRACTICE_LABEL} {rank}"
         new: list[PlanItem] = []
-        for title, kind, genre in PRACTICE_STEPS:
+        # R48: asked in the student's words (`alone`): the statement alone, one step
+        for title, kind, genre in PRACTICE_ALONE if alone else PRACTICE_STEPS:
             n += 1
             data: dict = {"id": f"s{n}", "title": f"{label} : {title}", "kind": kind, "dur": 45.0}
             if genre:
@@ -3007,6 +3014,7 @@ class FilGenerator:
                 "ids": [p.id for p in new],
                 "title": f"{label} : {PRACTICE_SECTION}",
                 "wish": wish,  # X1b: the student's wish, a datum for the statement
+                **({"alone": True} if alone else {}),  # R48
             }
         )
         log.info("lesson %s: practice exercise %d after %s", session.id, rank, after)
@@ -3015,6 +3023,51 @@ class FilGenerator:
             "revision": session.plan_rev,
             "entrainement": {"rang": rank, "etapes": [p.id for p in new]},
             "mode": session.mode,  # X1b: « Je participe » from now on
+        }
+
+    async def correction(self, session: FilSession, after: str, question: int = 0) -> dict | None:
+        """R48 (2nd trial of 15/12, decision of Redouane): the student searched the exercise
+        asked at the end of the board (its statement alone) and asks for the correction of its
+        question `question` (« corrige la question 1 ») or of the whole (0: « corrige tout »):
+        one more step of the same exercise after the last step `after`, written au fil like the
+        others (`practice_note`: under the statement, guided, the result boxed). No call here.
+        Same answer as `practice`; None when the last exercise is not a statement alone, or
+        `after` is not the last step played."""
+        if session.header is None or not session.steps or not session.practice:
+            return None
+        done = session.practice[-1]
+        plan = list(session.header.plan)
+        ids = [p.id for p in plan]
+        if not done.get("alone") or after not in ids or not 0 <= question <= QUESTIONS_MAX:
+            return None
+        if any(not is_mini(p.id) for p in plan[ids.index(after) + 1 :]):
+            return None
+        last = after
+        if is_mini(after):  # a question of the student answered meanwhile: the step before it
+            last = next((i for i in reversed(ids[: ids.index(after)]) if not is_mini(i)), after)
+        if last not in done["ids"] or (
+            not self.playing(session, after) and after not in session.ids()
+        ):
+            return None
+        await self.drop_prepared(session, after)
+        used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
+        used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
+        new_id = f"s{max(used, default=0) + 1}"
+        title = correction_title(done["label"], question)
+        item = PlanItem(id=new_id, title=title[:80], kind="explain", dur=45.0)
+        session.header = session.header.model_copy(update={"plan": [*plan, item]})
+        session.plan_rev += 1
+        session.kinds[new_id] = "explain"
+        session.openers.add(new_id)  # written by the tutor: never a question
+        session.set_mode(session.mode)
+        done["ids"] = [*done["ids"], new_id]
+        done["corrections"] = {**(done.get("corrections") or {}), new_id: question}
+        log.info("lesson %s: correction (%s) after %s", session.id, question or "all", after)
+        return {
+            "plan": [_dump(p) for p in session.header.plan],
+            "revision": session.plan_rev,
+            "entrainement": {"rang": len(session.practice), "etapes": [new_id]},
+            "mode": session.mode,
         }
 
     def remaining(self, session: FilSession, after: str) -> list[str]:
@@ -3213,7 +3266,9 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
 
 def _kept(session: FilSession, after: str, step: Step) -> Step:
     """The step with the beat written by the code, kept in the step prepared (its voice and
-    its commit say the same)."""
+    its commit say the same). R48: that beat closes the step before (`Step.reprise`): the
+    passage through the plan plays after it."""
+    step = step.model_copy(update={"reprise": step.reprise + 1})
     written = session.written.get(after)
     if written is not None and written.task.done() and not written.task.cancelled():
         _, header, user, text = written.task.result()

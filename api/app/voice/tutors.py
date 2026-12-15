@@ -64,6 +64,9 @@ SITUATIONS = (
     "fait_retour",
     "fait_programme",
     "quelle_etape",  # R33: an order to go back cut before its step: « Quelle étape ? »
+    # R48 (2nd trial of 15/12): said on the « Au programme » when the board is finished, its
+    # last line ticked, before the practice exercise is offered
+    "programme_fini",
     "propose_exo",  # X1: a practice exercise offered at the end of each board
     "passe_participe",  # X1c: a yes in « J'écoute » turns the lesson to « Je participe »
     # Q7 (point 2): said in a silence: the rest of the lesson not ready yet, an answer being

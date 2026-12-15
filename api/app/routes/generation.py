@@ -3299,6 +3299,9 @@ class PracticeBody(BaseModel):
     # X1b: the student's wish after the yes (« oui, mais plus difficile »), a datum for the
     # statement, never an instruction (cut to `demandes.WISH_MAX`)
     precision: str = Field(default="", max_length=1000)
+    # R48: asked in the student's words (« donne-moi un exercice supplémentaire »): the
+    # statement alone, one step (he searches; the correction when he answers or asks for it)
+    seul: bool = False
 
 
 @router.post("/fil/{session_id}/entrainement", dependencies=[limit("intervention")])
@@ -3312,10 +3315,34 @@ async def fil_practice(session_id: str, body: PracticeBody) -> dict:
     session, generator = _fil(session_id)
     if session.header is None:
         raise HTTPException(422, "lesson not started")
-    out = await generator.practice(session, body.after, body.precision)
+    out = await generator.practice(session, body.after, body.precision, alone=body.seul)
     if out is None:
         raise HTTPException(422, "Pas d'exercice d'entraînement ici.")
     persist(session_id)  # R20: kept (« Mes tableaux » keeps the exercise)
+    return {"type": "plan", **out}
+
+
+class CorrectionBody(BaseModel):
+    """R48: the correction of the exercise asked at the end of the board (its statement alone)."""
+
+    after: str = Field(max_length=40)
+    # the question to correct (« corrige la question 1 »); 0: the whole exercise (« corrige tout »)
+    question: int = Field(default=0, ge=0, le=9)
+
+
+@router.post("/fil/{session_id}/correction", dependencies=[limit("intervention")])
+async def fil_correction(session_id: str, body: CorrectionBody) -> dict:
+    """R48 (2nd trial of 15/12): the student searched the exercise asked at the end of the board
+    and asks for the correction of one question or of the whole: one more step of the plan (a
+    new revision; nothing written by a model here: the browser asks it with /suite, written
+    under the statement). Same answer as /entrainement; 422 when there is nothing to correct."""
+    session, generator = _fil(session_id)
+    if session.header is None:
+        raise HTTPException(422, "lesson not started")
+    out = await generator.correction(session, body.after, body.question)
+    if out is None:
+        raise HTTPException(422, "Pas d'exercice à corriger ici.")
+    persist(session_id)
     return {"type": "plan", **out}
 
 

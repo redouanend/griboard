@@ -198,3 +198,10 @@ export function planAhead(state: BoardState): BoardState {
   if (!state.els.some((e) => e.aside)) return state;
   return { ...state, els: state.els.map((e) => (e.aside && !e.aside.ended ? { ...e, aside: { ...e.aside, current: e.aside.current + 1, p: 1 } } : e)) };
 }
+
+/** R48 (2nd trial of 15/12, A): the board of a finished lesson until the tutor, back on the
+ * « Au programme », ticks its last line: that line still in progress (highlighted). */
+export function planBeforeEnd(state: BoardState): BoardState {
+  if (!state.els.some((e) => e.aside?.ended)) return state;
+  return { ...state, els: state.els.map((e) => (e.aside?.ended ? { ...e, aside: { ...e.aside, ended: false } } : e)) };
+}

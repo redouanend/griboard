@@ -74,7 +74,7 @@
       "do": [
        {
         "do": "section",
-        "title": "Le sang et son rôle"
+        "title": "1. Le sang et son rôle"
        },
        {
         "do": "draw",
@@ -247,7 +247,7 @@
       "do": [
        {
         "do": "section",
-        "title": "La double circulation"
+        "title": "2. La double circulation"
        },
        {
         "do": "draw",
@@ -519,7 +519,7 @@
       "do": [
        {
         "do": "section",
-        "title": "Le trajet d'un globule rouge"
+        "title": "3. Le trajet d'un globule rouge"
        },
        {
         "do": "draw",
@@ -696,7 +696,8 @@
       }
      ],
      "genre": "qcm"
-    }
+    },
+    "reprise": 1
    },
    {
     "id": "s4",
@@ -720,7 +721,7 @@
       "do": [
        {
         "do": "section",
-        "title": "Le cœur, une double pompe"
+        "title": "4. Le cœur, une double pompe"
        },
        {
         "do": "draw",
@@ -907,7 +908,8 @@
       }
      ],
      "genre": "predire"
-    }
+    },
+    "reprise": 1
    },
    {
     "id": "s5",
@@ -921,7 +923,7 @@
       "do": [
        {
         "do": "section",
-        "title": "À retenir"
+        "title": "5. À retenir"
        },
        {
         "do": "draw",
@@ -946,7 +948,8 @@
        }
       ]
      }
-    ]
+    ],
+    "reprise": 1
    }
   ]
  }
