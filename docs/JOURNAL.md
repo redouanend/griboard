@@ -1695,3 +1695,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
 - Exemples faits main : aucune horloge sous 3 s, rien à corriger.
 - Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.
+## 15/12/2026 — SV6 (voix en flux : jamais payée deux fois, coupure rattrapée, changement de tuteur), branche `s-sv6-flux`
+- Point 3 (V5) : `VoiceCache.streaming` garde la phrase tant que son flux tourne ; une nouvelle demande reçoit la même URL, aucun second flux payant.
+- Point 7A : flux coupé après le 1er morceau : phrase redite une fois par la voix de secours, cachée sous son empreinte, servie sous l'URL déjà donnée (`flux.replace`) ; sans secours : 410 `flux_coupe` (le site joue le sous-titre seul, inchangé), nouvel essai à la demande suivante.
+- Point 7B : `switch(…, flux=…)`, recalculé par `fil_tutor` selon `VOIX_FLUX` et le fournisseur du nouveau tuteur.
+- Tests : pytest 3371 + 3 sautés (`test_sv6_voix_flux.py` 9), ruff. Aucun appel réel. `fil.py` non touché.
