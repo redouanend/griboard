@@ -45,7 +45,7 @@ LESSON_STATE_TTL = timedelta(hours=24)
 PURGE_EVERY_S = 3600.0
 
 # fields never kept: times of this process, asyncio objects, the steps being written
-_SKIP = {"last_used", "rest_ready", "first_done", "clock", "written"}
+_SKIP = {"last_used", "rest_ready", "first_done", "clock", "written", "ahead"}
 # fields of their own shape (the others are plain JSON values)
 _OWN = {"request", "header", "steps", "turns", "events", "domains", "programme", "skipped"}
 _OWN |= {"openers"}

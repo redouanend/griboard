@@ -432,6 +432,10 @@ class SuiteBody(BaseModel):
 
     # C3: elements the student erased that the step prepared next relies on (written again)
     absents: list[str] | None = Field(default=None, max_length=60)
+    # R47 (V5 point 6): false: the step is asked ahead (the step before it has just started):
+    # no beat sent, no voice beat by beat, it comes whole; true or absent: the student waits
+    # for it or is about to (the last 15 s of the step, an answer given): beat by beat (F1)
+    attendu: bool | None = None
 
 
 class QuestionBody(BaseModel):
@@ -806,6 +810,8 @@ def _temps_voice(session: FilSession, step: dict) -> None:
     """F1: a beat of a step validated in the stream: the voice of the step made of the beats so
     far is asked at once, first in the queue (LIVE), beat by beat (never by groups: the whole
     step then finds each beat in the cache)."""
+    if step.get("id") in session.ahead:
+        return  # R47 (V5 point 6): written ahead, nobody waits for it yet: said once whole
     voice = _VOICE.get(session.id)
     if voice is not None:
         voice.prepare(step, _announce(session.id, step), priority=Priority.LIVE, alone=True)
@@ -1760,7 +1766,13 @@ async def _next_answer(
         return _say(
             session_id,
             await generator.next_step(
-                session, body.after, events, body.mode, body.absents, on_temps=on_temps
+                session,
+                body.after,
+                events,
+                body.mode,
+                body.absents,
+                on_temps=on_temps,
+                awaited=body.attendu is not False,
             ),
         )
     except FilRequestError as err:

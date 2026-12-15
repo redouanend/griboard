@@ -159,15 +159,8 @@ def test_a_call_nobody_wrote_fails_with_its_name() -> None:
 # --- 4. found by T1 ------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Trouvé par T1 : quand l'en-tête est accepté du premier coup, l'étape 1 est gardée "
-    "dès sa lecture dans le flux (`FilGenerator._early`) sans passer les contrôles des figures "
-    "(M5 `propres.error`, M2/M3, Q7) : le rond rouge seul de l'essai (point 10) reste au "
-    "tableau. Correctif possible dans `fil.py` (`_early` rend False si `propres.error`), mais "
-    "il coûte un appel de plus au départ (premier contenu plus tard) et N1a découpe `fil.py` : "
-    "à décider par Redouane (docs/ETAT.md, « Trouvé par T1 »).",
-)
+# R47 (decision of Redouane, 15/12): `_early` checks the figures of step 1 too (M5
+# `propres.error`): at fault, step 1 is refused once and repaired (it was an xfail of T1)
 def test_step_1_kept_from_the_stream_has_clean_figures() -> None:
     p = play(circulation_sang.CASE_STEP_1_EARLY)
     assert p.outs[-1].get("type") == "end", p.summary()

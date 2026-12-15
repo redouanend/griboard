@@ -1721,3 +1721,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Doc : `docs/recette/RECETTE_SIMULEE.md` (ajouter un cas depuis un retour d'essai).
 - Trouvé par T1 : l'étape 1 lue dans le flux échappe aux contrôles des figures quand l'en-tête est bon (`xfail` strict, non corrigé) ; sections numérotées à moitié.
 - Tests : pytest : suite entière verte en CI ; en local (machine partagée, `-n 2`) 3391 passés + 1 xfail puis blocage sur `test_r14_depart_robuste` (test de charge, passe seul) (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
+
+## R47 — 15/12/2026 — relecture V5 dans `fil.py`, décisions du 15/12 (branche `s-r47-fil`)
+- Point 1 : l'étape écrite d'avance est validée contre une copie figée des étapes et du plan prise à la création de sa tâche (`_on_board`) ; gardée après une mini-étape, 0 appel de plus.
+- Point 2 : plan de la notion fusionné avant les refus doux (Q11, Q12, R43 jugés sur le plan fusionné) et aussi après `_fix_header`.
+- Point 5 : en-tête valide gardé si la correction échoue (derniers recours du code, plus de départ relancé) ; 1er temps de l'étape 1 publié pendant la correction (niveau, arrêts) ; message de correction exact.
+- Point 6 : étapes jetées comptées par cause (`/cout` : `discarded_causes`, `jetees`) ; `suite` avec `attendu: false` : étape d'avance envoyée entière, pas de voix temps par temps avant.
+- « 5 mille » = 5000. Décisions : supérieur sans précision = `licence` ; vocabulaire du supérieur contre « lycée » du modèle ; illisible deux fois = modèle de secours, plus de `⟦ici⟧`.
+- T1 : `_early` contrôle les figures de l'étape 1 (M5), `xfail` retiré ; fixture `t1-circulation-sang.json` régénérée.
+- Tests : pytest 3592 + 3 sautés (`test_r47_fil.py` 34), ruff ; Vitest 1442, tsc, eslint, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `t1-recette` 1/1. Aucun appel réel.

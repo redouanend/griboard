@@ -1420,12 +1420,34 @@ FIL_PART_FIX = (
 )
 
 
+# R47 (V5 point 5): Q12 asks to change `kind`s: never « même plan, rien d'autre de changé »
+KINDS_CHANGED = (
+    "mêmes étapes, mêmes `id`, même ordre ; seuls les `kind` des étapes nommées changent "
+    "(`question`), rien d'autre de changé"
+)
+PLAN_REORDERED_KINDS = (
+    "le plan remis dans l'ordre demandé (mêmes étapes, mêmes `id`, la 1re à sa place) et les "
+    "`kind` des étapes nommées changés (`question`), rien d'autre de changé"
+)
+LEVEL_ADDED = " ; `niveau` ajouté"
+
+
 def fil_header_fix_message(errors: list[Problem]) -> str:
+    """The header alone asked again; what may change is what the errors ask, said exactly."""
     lines = "\n".join(str(e)[:600] for e in errors[:8])
     text = FIL_HEADER_FIX.format(lines=lines)
-    if any("plan_order" in str(e) for e in errors):  # R43: the plan itself is reordered
-        text = text.replace(PLAN_KEPT, PLAN_REORDERED)
-    return text
+    order = any("plan_order" in str(e) for e in errors)  # R43: the plan itself is reordered
+    stops = any("stops_missing" in str(e) for e in errors)  # Q12: some `kind`s change
+    kept = PLAN_KEPT
+    if order and stops:
+        kept = PLAN_REORDERED_KINDS
+    elif order:
+        kept = PLAN_REORDERED
+    elif stops:
+        kept = KINDS_CHANGED
+    if any("level_missing" in str(e) for e in errors):  # Q11
+        kept = kept.replace(", rien d'autre", LEVEL_ADDED + ", rien d'autre")
+    return text.replace(PLAN_KEPT, kept)
 
 
 def fil_part_repair_message(

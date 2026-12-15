@@ -72,7 +72,7 @@ import { TutorChoice } from "@/lib/lesson/TutorChoice";
 import { BoardWait, WAIT_TEXT } from "@/lib/lesson/BoardWait";
 import { waitFor, wantsCard } from "@/lib/lesson/tutor-choice";
 import { prewarm } from "@/lib/board/math";
-import { askNextAtStart } from "@/lib/lesson/ahead";
+import { askAgainNearEnd, askNextAtStart, awaitedNow } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { cachedOnly, GRIBOU_FALLBACK, isReaction, REACT_WAIT_MS, readingMs, TUTOR_FALLBACK } from "@/lib/lesson/reaction";
@@ -269,6 +269,9 @@ export function LiveLoader() {
   const events = useRef<FilEvent[]>([]);
   const playing = useRef(""); // the step being played (the API writes the one after it)
   const begun = useRef(new Set<string>());
+  // R47: steps whose next step was asked ahead and has not come; steps in their last seconds
+  const aheadPending = useRef(new Set<string>());
+  const nearEnd = useRef(new Set<string>());
   const calls = useRef(0);
   const latest = useRef(new Map<string, number>());
   const atVerdict = useRef<EarlyCall | null>(null); // R46: the call made at a final verdict
@@ -631,7 +634,7 @@ export function LiveLoader() {
     const kind = extra.question ? "question" : "suite";
     const body = extra.question
       ? { after, text: extra.question, events: events.current }
-      : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}), ...(extra.absents ? { absents: extra.absents } : {}) };
+      : { after, events: events.current, voix_active: voiceRef.current, attendu: awaitedNow(hold, nearEnd.current, after), ...(extra.mode ? { mode: extra.mode } : {}), ...(extra.absents ? { absents: extra.absents } : {}) };
     try {
       // F1: the next step read line by line: each beat played as soon as it is written (with
       // its voice: the board never holds a beat whose voice is not there), the whole step after
@@ -688,7 +691,16 @@ export function LiveLoader() {
     // S13b: a mini-step that cut a step: its rest comes next (already there), the step after
     // the rest is asked when the rest starts
     if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
-    void call(stepId, false);
+    aheadPending.current.add(stepId);
+    void call(stepId, false).finally(() => aheadPending.current.delete(stepId));
+  };
+  /** R47 (review V5, point 6): the step being played is in its last seconds: the step after
+   * it, asked ahead without its voice, is about to be needed: asked again, awaited (its beats
+   * and their voice, as they come). */
+  const nearStepEnd = (stepId: string) => {
+    nearEnd.current.add(stepId);
+    if (askAgainNearEnd(aheadPending.current, stepId)) void call(stepId, false);
+    else askAhead(stepId);
   };
 
   // C3: the step prepared after the one being played relies on an element the student erased
@@ -1841,7 +1853,7 @@ export function LiveLoader() {
         },
         // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started);
         // R42: already asked at its start, unless NEXT_PUBLIC_FIL_AVANCE_DEBUT=0
-        onStepNearEnd: (stepId) => askAhead(stepId),
+        onStepNearEnd: (stepId) => nearStepEnd(stepId),
         onEvent: (ev) => {
           events.current = [...events.current, ev];
           keep();

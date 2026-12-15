@@ -109,34 +109,6 @@
        {
         "do": "draw",
         "el": {
-         "color": "#34495E",
-         "in": "vaisseau",
-         "x1": 40.0,
-         "y1": 90.0,
-         "x2": 520.0,
-         "y2": 90.0,
-         "type": "line",
-         "id": "paroi_h"
-        },
-        "fade": true
-       },
-       {
-        "do": "draw",
-        "el": {
-         "color": "#34495E",
-         "in": "vaisseau",
-         "x1": 40.0,
-         "y1": 210.0,
-         "x2": 520.0,
-         "y2": 210.0,
-         "type": "line",
-         "id": "paroi_b"
-        },
-        "fade": true
-       },
-       {
-        "do": "draw",
-        "el": {
          "in": "vaisseau",
          "type": "text",
          "id": "l_globule",
@@ -144,7 +116,7 @@
          "at": {
           "center": [
            156.4,
-           39.1
+           226.6
           ],
           "w": 480.0
          },
@@ -198,25 +170,8 @@
          "id": "l_sens",
          "text": "sens du sang",
          "at": {
-          "center": [
-           400.8,
-           51.1
-          ],
-          "w": 480.0
-         },
-         "size": "s"
-        }
-       },
-       {
-        "do": "draw",
-        "el": {
-         "in": "vaisseau",
-         "type": "text",
-         "id": "l_paroi",
-         "text": "vaisseau sanguin",
-         "at": {
-          "near": "paroi_b",
-          "side": "below"
+          "near": "sens",
+          "side": "above"
          },
          "size": "s"
         }

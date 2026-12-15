@@ -165,14 +165,14 @@ def test_an_invalid_mini_step_is_repaired_then_escalated() -> None:
         out = await g.ask(session, "s1", "Montre le calcul", [])
         assert out["type"] == "step" and out["step"]["id"] == "q1"
         tries = [(r.role, r.attempt, r.outcome) for r in g.records if r.step == "q1"]
-        assert tries[:3] == [
+        # R47 (decision of 15/12): unreadable, asked again once, unreadable again: straight
+        # to the fallback model (no third try of Haiku with the place of the error)
+        assert tries[:2] == [
             ("scenario", "question", "illisible"),
             ("scenario", "q1:reprise_1", "illisible"),
-            ("scenario", "q1:reprise_2", "illisible"),
         ]
-        # escalated to the fallback model (sonnet-bas), valid there (the simulated model
-        # answers the repair message of the escalation with one more turn)
-        assert tries[3][:2] == ("escalade", "q1:escalade")
+        # escalated to the fallback model (sonnet-bas), valid there
+        assert tries[2][:2] == ("escalade", "q1:escalade")
         assert tries[-1][0] == "escalade" and tries[-1][2] == "valide"
 
     run(go())
