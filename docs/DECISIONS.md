@@ -901,3 +901,14 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Mesure en flux (15/12 0 h)** : Gemini Flash-Lite des tuteurs, premier son médian **1,70 s**, mais des pointes à **42 et 45 s** (Puck, Charon) → **pas Gemini** (règle : ≤ 1,5 s et maximum ≤ 3 s). Inworld 1.5 Mini : **0,17 s** en flux. **Choix de Redouane : Hugo → Inworld 1.5 Mini Mathieu, Samuel → Inworld 1.5 Mini Étienne ; Léa et Inès gardent Speechify** (Léa, Isabelle : à recharger). Relances Gemini arrêtées.
 - **Speechify (15/12 1 h)** : le compte est en offre **Free** (quota mensuel épuisé, aucune recharge possible sans offre payante ; Starter = 10 $ par mois). **Choix de Redouane : attendre le 1er janvier**, quand le quota gratuit revient. D'ici là, Léa et Inès parlent avec la voix de secours Pocket. À revoir avant la bêta : Starter si le volume dépasse le quota gratuit.
 - **Essai du 15/12 12 h** : l'eau monte, mais la leçon enchaîne tout de suite et on n'a pas le temps de voir → **R41** : la caméra reste sur la figure animée et le temps suivant attend la fin de l'animation (durée minimale lisible ; un geste de l'élève coupe l'attente).
+
+### 15/12 après-midi — choix de Redouane
+- **Animation** : la leçon attend sa fin au plus **10 s** (R44, au lieu de 15 s). Une horloge `clock` dure au moins **3 s**, comme `animate`.
+- **Niveau** : un énoncé du supérieur sans classe précise vaut **licence**. Le **vocabulaire du supérieur l'emporte** sur un « lycée » dit par le modèle.
+- **Question tapée pendant l'étape** : on garde l'étape préparée, sauf si la question porte sur un autre sujet (règle de R45).
+- **Étape illisible après une nouvelle demande** : on passe **directement au modèle de secours**.
+- **Q12 remplace Q3** : en « Je participe », une notion pose une question dès l'étape 2, puis au moins toutes les 2 étapes.
+- **Gardé par défaut** :
+  - une étape écrite d'avance peut être payée pour rien si l'élève s'arrête : au plus une par leçon ;
+  - une même étiquette n'apparaît pas plus de 2 fois dans une figure (M5) ;
+  - `VOIX_FLUX` reste éteint jusqu'à la mesure réelle.
