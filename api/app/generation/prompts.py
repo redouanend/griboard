@@ -989,6 +989,26 @@ FIL_REPRISE = (
     "qui commencent par `rp_`. Rends uniquement ce JSON :\n"
     '{{"reprise": [{{"say": "…", "do": [ … ]}}]}}'
 )
+# R45 (decision asked by R42): « Je ne sais pas » is taken up like a wrong answer (the step
+# prepared kept, the take-up alone written); nothing to quote
+FIL_REPRISE_SAIS_PAS = (
+    "L'élève n'a pas su répondre à la question de `{step}` (« {ask} ») : il a dit « Je ne sais "
+    "pas »{helped} ; la solution vient de lui être montrée (la bonne réponse est « {right} »).\n"
+    "L'étape suivante `{expect}` est déjà écrite (ta réponse précédente) et sera jouée **telle "
+    "quelle**, juste après ce que tu écris maintenant.\n"
+    + REPRISE_MARK
+    + ", 1 ou 2 temps placés **en tête** de `{expect}` :\n"
+    "- le 1er temps repart de **ce qui bloquait** : par quoi on commence face à cette "
+    "question (ce qu'on cherche, ce qu'on connaît), sans rien lui reprocher ;\n"
+    "- puis **un autre angle** que la solution : une autre image, ou un mini-exemple aux "
+    "nombres différents et compatibles avec les conditions du cours ;\n"
+    "- jamais une phrase de la solution recopiée, jamais la réponse ni le calcul de la "
+    "question de `{expect}`, rien de ce que `{expect}` dit déjà ; ton : simple, sans juger ni "
+    "féliciter, sans « ce n'est pas grave ».\n"
+    "Tu peux écrire au tableau (texte, formule, dans une figure déjà là avec `in`) : ids neufs "
+    "qui commencent par `rp_`. Rends uniquement ce JSON :\n"
+    '{{"reprise": [{{"say": "…", "do": [ … ]}}]}}'
+)
 FIL_METHOD_STEP = (
     "Cette étape est la **question de méthode** du plan : `question.genre` `methode`, « À ton "
     "avis, on fait quoi ? », 3 démarches (`choice`), les fausses étant des démarches fautives "
@@ -1088,6 +1108,17 @@ def reprise_message(question, step: str, expect: str, here) -> str:
     from app.generation.judge import expected_text
 
     texts = [e.text for e in here if wrong(e)]
+    ask = " ".join(question.ask.split())[:200]
+    if not texts:  # R45: « Je ne sais pas », no wrong answer
+        hints = sum(1 for e in here if e.kind == "indice")
+        helped = f", après {hints} indice{'s' if hints > 1 else ''}" if hints else ""
+        return FIL_REPRISE_SAIS_PAS.format(
+            step=step,
+            ask=_tag(ask, "question"),
+            helped=helped,
+            right=expected_text(question),
+            expect=expect,
+        )
     lines = "\n".join("- " + line for line in mistakes.gap_lines(question, texts))
     corrected = _corrected(here)
     after = " ; il a trouvé ensuite, avec l'indice" if corrected else ""
@@ -1096,7 +1127,6 @@ def reprise_message(question, step: str, expect: str, here) -> str:
         if corrected
         else "« Tu as répondu … »"
     )
-    ask = " ".join(question.ask.split())[:200]
     return FIL_REPRISE.format(
         step=step,
         ask=_tag(ask, "question"),

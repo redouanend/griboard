@@ -1705,3 +1705,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 9 : la suite d'une question est demandée dès le verdict final (`ready` dans `answer-flow.ts`, `onVerdict` dans `LessonScreen` / `LiveLoader`), jamais deux fois (`askedAtVerdict`) ; `fil.ts` attend la mise en page sans la solution cachée.
 - Mineurs : `propres.error` ne lève plus (journalisé) ; « 5 cents » n'est plus lu 5100. Non faits : « Reste de R46 » dans ETAT.
 - Tests : pytest 3430 + 3 sautés avant la fusion de SV6 (`test_r46_v5.py` 68), ruff ; Vitest 1428 (`r46.test.ts` 55), tsc, eslint, build ; e2e `reponses` 15/15. Aucun appel réel.
+
+## 15/12/2026 — R45 (petits restes : JSON mal fermé, niveau du supérieur, « Je ne sais pas » sans réécriture), branche `s-r45-restes`
+
+- JSON (`generation/repair.py`) : le cas exact du banc n'est pas archivé ; reproduit sur la cuve de `haiku-q10`. La virgule manquante était déjà réparée ; ajout : fermant en trop, fermant du mauvais genre, objet ou liste resté ouvert au milieu, guillemet dans un texte avant une virgule ou deux-points. Plusieurs lectures essayées (32 au plus), la moins réparée gardée. Jamais `eval`.
+- Étape encore illisible : redemandée une fois telle quelle (`fil.py`), puis comme avant.
+- Niveau : le modèle peut dire « sup », « supérieur », « L2 »… (`scenario/niveaux.py`, lu par `Header.niveau`) ; vocabulaire du supérieur deviné (`rappels._SUP_WORDS`) ; « de première espèce », « une seconde », « bac+2 » ne sont plus une classe du lycée. 16 énoncés du supérieur sur 17 reconnus ; la cuve non (seul le modèle peut le dire).
+- « Je ne sais pas » : étape préparée gardée, reprise courte en tête (`FIL_REPRISE_SAIS_PAS`). Question tapée : étape préparée prête gardée après la mini-étape ; autre sujet ou étape en cours d'écriture : comme avant.
+- `origin/main` fusionnée dans la branche (N1a, R44) sans conflit.
+- Tests : pytest 3450 + 3 sautés (`test_r45_restes.py` 89), ruff ; site inchangé. Aucun appel réel.

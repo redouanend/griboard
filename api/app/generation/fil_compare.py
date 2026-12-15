@@ -4,8 +4,8 @@ For each model and statement, the lesson is played like the player does it: the 
 and step 1), then, as each step starts playing, the step after it (one step ahead). The
 student is scripted:
 - 1st question step (and from the 3rd on, R7): a right answer (the prepared step is kept);
-- 2nd question step: a wrong answer, then « Je ne sais pas » and the solution (the prepared
-  step is thrown away and written again);
+- 2nd question step: a wrong answer, then « Je ne sais pas » and the solution (Q5, R45: the
+  prepared step is kept, a take-up written at its head);
 - 3rd step of the plan: a question (« J'ai une question »: a mini-step is inserted).
 Measured: cost, calls, delay of each call and the wait it would give (call longer than the
 step being played), validity, steps thrown away, lesson length (plan durations of the steps

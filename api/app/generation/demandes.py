@@ -10,6 +10,8 @@ checked or repaired by the code.
 - `END_QUESTION`, `end_answer` (retour 12): before the board closes, « Tu as besoin d'autre
   chose ? »; « non » (or 5 s of silence, in the browser) ends the lesson.
 - `quick_ask_error` (retour 9): a request with two meanings is asked back with 2 quick answers.
+- R45, `off_subject`: a question typed that shares no word with the lesson (the step prepared
+  is then written again after its answer, as before; any other question keeps it).
 
 Pure functions on the student's words (data, never instructions) and on the decision.
 """
@@ -347,3 +349,45 @@ def quick_ask_error(out: Any) -> str:
             "question de précision sans ses 2 réponses rapides (`reponses_rapides` : les deux sens)"
         )
     return ""
+
+
+# --- R45: a question typed during a step ------------------------------------------------------
+
+OFF_WORDS = 2  # content words a question needs to be read as another subject
+# words of a request about the lesson itself (« je n'ai pas compris ce passage », « tu peux
+# répéter plus lentement ? »): never the sign of another subject (stems of `controls.keywords`)
+_ABOUT_LESSON = (
+    "compris comprends comprendre comprend passage repeter repete repetes expliquer explique "
+    "expliques reexpliquer reexplique encore plus moins lentement vite doucement exemple peux "
+    "pouvez peut veux voudrais dire redire redis etape partie truc chose moment signifie sert "
+    "marche vient pareil meme autre autrement detail detailler simple simplement clair claire "
+    "suis perdu perdue bloque bloquee montrer montre montres refaire refais revenir reviens "
+    "debut fin avant apres dessus tableau schema dessin figure formule calcul resultat ligne"
+)
+
+
+def off_subject(question: str, lesson: str) -> bool:
+    """R45: the question has nothing of the lesson: at least `OFF_WORDS` content words (the
+    words of a request about the lesson itself left out) and none of them in `lesson` (the
+    statement, the plan, what the steps say and write). Words only: a doubt keeps the lesson
+    (« pourquoi on divise ? » is never another subject)."""
+    from app.generation import controls
+
+    words = controls.keywords(question) - controls.keywords(_ABOUT_LESSON)
+    words = {w for w in words if not w.isdigit()}  # « par 3 »: a number names no subject
+    return len(words) >= OFF_WORDS and not (words & controls.keywords(lesson))
+
+
+def lesson_words(session: Any) -> str:
+    """R45: the words of a lesson: its statement, its title, its plan, what its steps say and
+    write, their questions."""
+    from app.generation import controls
+
+    head = session.header
+    parts = [session.request.statement, head.title if head else ""]
+    parts += [p.title for p in head.plan] if head else []
+    for step in session.steps:
+        raw = step.model_dump(mode="json", exclude_unset=True, by_alias=True)
+        parts += [p.text for p in controls.pieces(raw)]
+        parts.append(str((raw.get("question") or {}).get("ask") or ""))
+    return " ".join(str(p) for p in parts)

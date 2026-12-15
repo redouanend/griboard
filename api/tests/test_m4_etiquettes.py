@@ -285,8 +285,11 @@ def test_a_quote_inside_a_string_is_repaired() -> None:
     assert "quote inside a string escaped" in done
     # a missing comma between two strings stays a missing comma
     assert repair_json('{"a": "x" "b": 2}') == ({"a": "x", "b": 2}, ["missing comma added"])
-    # ambiguous (a comma just after the inner quote): left to the model
-    assert repair_json('{"a": "le "mot", puis", "b": 1}') is None
+    # R45: a comma just after the inner quote: what follows the comma is not a key
+    assert repair_json('{"a": "le "mot", puis", "b": 1}') == (
+        {"a": 'le "mot", puis', "b": 1},
+        ["quote inside a string escaped"],
+    )
 
 
 # --- 5: the hand-made examples ---------------------------------------------------------------

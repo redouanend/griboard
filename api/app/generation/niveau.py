@@ -14,9 +14,22 @@ _COLLEGE = _rx(
     r"(?i)\b(?:coll[èe]ge|brevet|(?:en|de|ma|une?|classe\s+de)\s+(?:[3-6]\s*(?:e|[èe]me)\b"
     r"|sixi[èe]me|cinqui[èe]me|quatri[èe]me|troisi[èe]me))"
 )
+# R45: « de première espèce », « en première année », « une seconde » (a duration), « bac+2 »
+# name no class of the lycée: an ordinal before a noun, a duration and the years after the
+# baccalauréat are left out
+_NOT_A_CLASS = (
+    r"(?!\s+(?:ann[ée]e|esp[èe]ce|partie|approche|approximation|fois|[ée]tape|question|loi|forme"
+    r"|m[ée]thode|phase|moiti[ée]|[ée]quation|condition|solution|d[ée]riv[ée]e|int[ée]grale"
+    r"|composante|colonne|ligne|valeur|variable|case|bo[îi]te|bille|boule|balle|urne|pi[èe]ce"
+    r"|carte|tentative|exp[ée]rience|mesure|harmonique|zone|couche|g[ée]n[ée]ration|position"
+    r"|vitesse|it[ée]ration|lecture|main|place|personne|roue|voiture|minute|fonction|s[ée]rie"
+    r"|suite|ordre)\b)"
+)
 _LYCEE = _rx(
-    r"(?i)\b(?:lyc[ée]e|bac\b|baccalaur[ée]at|(?:en|de|ma|une?|classe\s+de)\s+(?:seconde|2\s*(?:nde|de)"
-    r"|premi[èe]re|1\s*(?:re|[èe]re)|terminale|tle)\b)"
+    r"(?i)\b(?:lyc[ée]e|bac\b(?!\s*\+)|baccalaur[ée]at"
+    r"|(?:en|de|ma|classe\s+de)\s+(?:seconde|2\s*(?:nde|de)|premi[èe]re|1\s*(?:re|[èe]re))\b"
+    + _NOT_A_CLASS
+    + r"|(?:en|de|ma|une?|classe\s+de)\s+(?:terminale|tle)\b)"
 )
 
 

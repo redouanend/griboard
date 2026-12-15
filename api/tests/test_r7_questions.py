@@ -228,7 +228,9 @@ async def test_cost_of_the_questions_measured_in_a_simulated_lesson(monkeypatch)
     before_gen, before_session, before = await _lesson(monkeypatch, off=True)
 
     def tokens(g: FilGenerator) -> tuple[int, int, int]:
-        rec = g.records
+        # R45: the take-up of the scripted student's « Je ne sais pas » is not a question's
+        # cost (one or two short calls, in both lessons)
+        rec = [r for r in g.records if "remediation" not in r.attempt]
         return (
             sum(r.input_tokens + r.cache_write_tokens for r in rec),  # paid in full
             sum(r.cache_read_tokens for r in rec),  # read from the cache (a tenth)
@@ -240,8 +242,12 @@ async def test_cost_of_the_questions_measured_in_a_simulated_lesson(monkeypatch)
 
     now, then = asked(session), asked(before_session)
     assert len(now) > len(then)
+
     # no generation call more: the questions are written with their steps (no repair here)
-    assert figures.calls == before.calls and figures.repairs == before.repairs == 0
+    def written(g: FilGenerator) -> int:
+        return sum(1 for r in g.records if "remediation" not in r.attempt)
+
+    assert written(gen) == written(before_gen) and figures.repairs == before.repairs == 0
     # judged by the code (the expected answer said): no call to the exchange model
     model_judged = [q for q in now if by_code(q, expected_text(q)) is None]
     assert model_judged == []
@@ -254,7 +260,10 @@ async def test_cost_of_the_questions_measured_in_a_simulated_lesson(monkeypatch)
         f" tokens, judged by the model: 0"
     )
     assert 0 < extra_out < 300 * (len(now) - len(then) + 1)
-    assert extra_in + extra_cache < 1400 * figures.calls  # Q4: the plan's notes per step
+    # Q4: the plan's notes per step. R45: measured on the calls that write a step (8); the
+    # same tokens as before per call (+1 870), the step written again after « Je ne sais
+    # pas » (late in the lesson without questions, early with them) no longer hides a part
+    assert extra_in + extra_cache < 2000 * written(gen)
 
 
 # --- 4. the code's judgement of a word to complete --------------------------------------------

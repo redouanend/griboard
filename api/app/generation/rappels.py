@@ -28,12 +28,14 @@ Patterns only; never Python's evaluation.
 from __future__ import annotations
 
 import re
-import unicodedata
 from typing import Any
 
 from app.generation.niveau import with_stated_level
+from app.scenario.niveaux import LEVELS, SUP_LEVEL, level_of
+from app.scenario.niveaux import plain as _plain
 
-LEVELS = ("college", "lycee", "prepa_bts_but", "licence", "master")
+__all__ = ["LEVELS", "level_of"]  # R45: defined with the schema (app.scenario.niveaux)
+
 LABELS = {
     "college": "collège",
     "lycee": "lycée",
@@ -49,51 +51,122 @@ ASK_LEVEL = True
 _rx = re.compile  # patterns only
 
 
-def _plain(text: str) -> str:
-    t = unicodedata.normalize("NFD", str(text).casefold().replace("’", "'"))
-    return "".join(c for c in t if unicodedata.category(c) != "Mn")
-
-
 # --- 1. the level ------------------------------------------------------------------------------
 
-# the words of a student's level (the request's `level`, free text): short codes allowed
-_GIVEN = (
-    ("master", _rx(r"\b(?:master|m[12]|bac\s*\+\s*[45]|ingenieur|doctorat)\b")),
-    ("licence", _rx(r"\b(?:licence|l[123]|fac|universite|bac\s*\+\s*3)\b")),
-    (
-        "prepa_bts_but",
-        _rx(r"\b(?:prepa|cpge|mpsi|pcsi|mp|pc|psi|bts|but|iut|dut|sup|spe|bac\s*\+\s*[12])\b"),
-    ),
-    ("lycee", _rx(r"\b(?:lycee|seconde|2nde|premiere|1re|1ere|terminale|tle|bac(?!\s*\+))\b")),
-    (
-        "college",
-        _rx(r"\b(?:college|[3-6]e|[3-6]eme|sixieme|cinquieme|quatrieme|troisieme|brevet)\b"),
-    ),
-)
 # the words of a statement that name a level of higher education (never a short code: « L1 »,
 # « M2 » are often a coil or a point)
-_STATED = (
-    ("master", _rx(r"\b(?:en|de) master\b")),
-    ("licence", _rx(r"\b(?:licence|universite|(?:en|a la) fac)\b")),
-    ("prepa_bts_but", _rx(r"\b(?:prepa|cpge|bts|iut|(?:en|de) but)\b")),
+_FIELD = (
+    r"(?:maths?|mathematiques|info|informatique|bio|biologie|chimie|physique|eco|economie|droit"
+    r"|gestion|psycho|staps|meca|mecanique|eea|sciences?|svt)"
 )
-
-
-def level_of(text: str) -> str | None:
-    """The level a student's level names (« L3 », « Terminale », « lycée », `licence`…), None
-    for a text that names none (or two)."""
-    plain = _plain(text).strip()
-    if plain in LEVELS:
-        return plain
-    found = {level for level, rx in _GIVEN if rx.search(plain)}
-    return found.pop() if len(found) == 1 else None
+_STATED = (
+    # R45: « L2 maths », « (M1 info) »: a code followed by its field is a year, not a coil
+    ("master", _rx(rf"\b(?:(?:en|de) master|m[12] {_FIELD})\b")),
+    (
+        "licence",
+        _rx(
+            rf"\b(?:licence|universite|(?:en|a la) fac|l[123] {_FIELD}"
+            r"|ecole d'inge(?:nieurs?)?)\b"
+        ),
+    ),
+    (
+        "prepa_bts_but",
+        _rx(r"\b(?:prepa|cpge|bts|iut|(?:en|de) but|but (?:info|gea|tc|mmi|geii))\b"),
+    ),
+)
+# R45 (bench of 14/12: « lycée » for the damped oscillator and the RAG): the vocabulary of
+# higher education, for a statement that names no level: what the French curricula never
+# teach before the baccalauréat (a word also met at the lycée is left out: matrix, integral,
+# Bernoulli, potentiel d'action, tri fusion…)
+_SUP_WORDS = _rx(
+    r"\b(?:"
+    + "|".join(
+        (
+            # maths
+            r"integrales? (?:generalisees?|impropres?|doubles?|triples?|curvilignes?)",
+            r"integrales? de (?:riemann|lebesgue)",
+            r"series? (?:entieres?|numeriques?|de fourier|de taylor)",
+            r"developpements? limites?",
+            r"convergence (?:uniforme|absolue|normale|simple)",
+            r"algebre lineaire",
+            r"(?:sous-)?espaces? vectoriels?",
+            r"applications? lineaires?",
+            r"endomorphismes?",
+            r"valeurs? propres?",
+            r"vecteurs? propres?",
+            r"polynomes? caracteristiques?",
+            r"diagonalis\w+",
+            r"derivees? partielles?",
+            r"jacobien\w*",
+            r"hessien\w*",
+            r"transformees? (?:de fourier|de laplace|en z)",
+            r"equations? differentielles? (?:lineaires? )?(?:du|d'ordre) (?:second|deuxieme|2)",
+            r"espaces? (?:metriques?|euclidiens?|prehilbertiens?|de hilbert|de banach)",
+            r"topologi\w+",
+            r"maximum de vraisemblance",
+            r"estimateurs?",
+            r"tests? d'hypotheses?",
+            r"loi de poisson",
+            # physics, engineering, chemistry
+            r"oscillateurs? (?:harmoniques? )?(?:amortis?|forces?)",
+            r"regimes? (?:pseudo-?periodiques?|aperiodiques?|critiques?)",
+            r"pseudo-?periode",
+            r"facteur de qualite",
+            r"fonctions? de transfert",
+            r"diagrammes? de bode",
+            r"impedances? complexes?",
+            r"equations? de maxwell",
+            r"theoreme (?:de gauss|d'ampere|de stokes|des residus)",
+            r"schrodinger",
+            r"hamiltonien\w*",
+            r"lagrangien\w*",
+            r"moments? d'inertie",
+            r"torseurs?",
+            r"entropie",
+            r"enthalpie",
+            r"asservissements?",
+            r"mecanique (?:quantique|des fluides|analytique)",
+            r"navier-?stokes",
+            r"orbitales? (?:atomiques?|moleculaires?)",
+            r"(?:equation|loi|formule) de nernst",
+            # computer science, AI, economics
+            r"rag",
+            r"retrieval",
+            r"embeddings?",
+            r"llm",
+            r"transformeurs?",
+            r"mecanisme d'attention",
+            r"reseaux? de neurones",
+            r"retropropagation",
+            r"descente de gradient",
+            r"apprentissage (?:automatique|profond|supervise|par renforcement)",
+            r"machine learning",
+            r"deep learning",
+            r"data science",
+            r"bases? vectorielles?",
+            r"fine-?tuning",
+            r"regression logistique",
+            r"automates? finis?",
+            r"np-?compl\w+",
+            r"finance quantitative",
+            r"black-?scholes",
+            r"(?:micro|macro)economie",
+        )
+    )
+    + r")\b"
+)
 
 
 def guessed_level(statement: str) -> str | None:
-    """A level of higher education the statement names in words (« en licence », « BTS »)."""
+    """A level of higher education the statement shows: named in words (« en licence »,
+    « BTS », « L2 maths »), else (R45) by its vocabulary (`_SUP_WORDS`: `prepa_bts_but`)."""
     plain = _plain(statement)
     found = {level for level, rx in _STATED if rx.search(plain)}
-    return found.pop() if len(found) == 1 else None
+    if len(found) == 1:
+        return found.pop()
+    if not found and _SUP_WORDS.search(plain):
+        return SUP_LEVEL
+    return None
 
 
 def leveled(header: Any, request: Any) -> tuple[Any, str, str]:
@@ -125,7 +198,8 @@ LEVEL_MISSING = (
     "level_missing: header.niveau is missing and neither the student nor the statement gives "
     "it: write `niveau` (`college`, `lycee`, `prepa_bts_but`, `licence` or `master`), the level "
     "the statement shows (its tools, its vocabulary: a derivative of a composite or a matrix is "
-    "not `college`; an integral, an ODE, an embedding is at least `prepa_bts_but`)"
+    "not `college`; an integral, an ODE, an embedding is at least `prepa_bts_but`; higher "
+    "education with nothing more said: `prepa_bts_but`, never `lycee`)"
 )
 
 
@@ -158,7 +232,9 @@ RETENIR_MARK = "dernière étape de l'exercice"
 FIL_RAPPELS = (
     '**Niveau** : l\'en-tête porte **toujours** `"niveau"` (`college`, `lycee`, '
     "`prepa_bts_but`, `licence` ou `master`) : celui du message s'il est donné, sinon celui "
-    "que tu déduis de l'énoncé ; toute la leçon est écrite à ce niveau.\n"
+    "que tu déduis de l'énoncé (un outil du supérieur, comme une intégrale généralisée, "
+    "l'algèbre linéaire, un oscillateur amorti ou un RAG : jamais `lycee` ; le supérieur sans "
+    "plus de précision : `prepa_bts_but`) ; toute la leçon est écrite à ce niveau.\n"
     "**Rappels courts** : avant d'utiliser un outil qui risque de ne pas être acquis à ce "
     "niveau, rappelle-le **au moment où il sert**, en **une phrase dite** et **une ligne "
     "écrite** (« Rappel : $V = \\frac{1}{3}\\pi r^2 h$ »), avec les mots du niveau. Exemples : "
