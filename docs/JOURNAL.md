@@ -1703,4 +1703,4 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Niveau : le modèle peut dire « sup », « supérieur », « L2 »… (`scenario/niveaux.py`, lu par `Header.niveau`) ; vocabulaire du supérieur deviné (`rappels._SUP_WORDS`) ; « de première espèce », « une seconde », « bac+2 » ne sont plus une classe du lycée. 16 énoncés du supérieur sur 17 reconnus ; la cuve non (seul le modèle peut le dire).
 - « Je ne sais pas » : étape préparée gardée, reprise courte en tête (`FIL_REPRISE_SAIS_PAS`). Question tapée : étape préparée prête gardée après la mini-étape ; autre sujet ou étape en cours d'écriture : comme avant.
 - `origin/main` fusionnée dans la branche (N1a, R44) sans conflit.
-- Tests : pytest 3450 + 3 sautés (`test_r45_restes.py` 90), ruff ; site inchangé. Aucun appel réel.
+- Tests : pytest 3450 + 3 sautés (`test_r45_restes.py` 89), ruff ; site inchangé. Aucun appel réel.
