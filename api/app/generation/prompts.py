@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.generation import tournures
+from app.generation import ordre, tournures
 from app.generation.anime import FIL_TIME  # M3: the time animates the scene
 from app.generation.domains import choose_domains
 from app.generation.questions import (
@@ -713,6 +713,8 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     if rappel:
         start += "\n" + rappel
     start += "\n" + tournures.FIL_TOURNURES  # Q10: varied turns, credible typical errors
+    if req.mode == "exercise" and req.exam != "blanc":  # R43: situation, method, calculation
+        start += "\n" + ordre.FIL_ORDRE
     if req.mode == "notion" and req.exam != "blanc":  # Q7: bases first, a schema per step
         start += "\n" + FIL_NOTION
     return lesson_message(req) + "\n\n" + start
@@ -1327,6 +1329,11 @@ FIL_HEADER_FIX = (
     'Rends uniquement le JSON {{"header": {{...}}}} corrigé, entier, sans les étapes : même '
     "plan, mêmes `id`, rien d'autre de changé. Pas de texte autour."
 )
+PLAN_KEPT = "même plan, mêmes `id`, rien d'autre de changé"
+PLAN_REORDERED = (
+    "le plan remis dans l'ordre demandé (mêmes étapes, mêmes `id`, la 1re à sa place), rien "
+    "d'autre de changé"
+)
 FIL_PART_FIX = (
     "Le validateur a refusé l'étape {step}, seulement dans {where}.\n\nErreurs (type, "
     "étape.temps, éléments, message → suggestion) :\n{lines}\n\nCorrige seulement {what} ; "
@@ -1337,8 +1344,11 @@ FIL_PART_FIX = (
 
 
 def fil_header_fix_message(errors: list[Problem]) -> str:
-    lines = "\n".join(str(e)[:300] for e in errors[:8])
-    return FIL_HEADER_FIX.format(lines=lines)
+    lines = "\n".join(str(e)[:600] for e in errors[:8])
+    text = FIL_HEADER_FIX.format(lines=lines)
+    if any("plan_order" in str(e) for e in errors):  # R43: the plan itself is reordered
+        text = text.replace(PLAN_KEPT, PLAN_REORDERED)
+    return text
 
 
 def fil_part_repair_message(

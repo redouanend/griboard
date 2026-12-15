@@ -236,10 +236,10 @@ def test_a_section_carries_the_number_of_its_step_in_the_programme() -> None:
         }
     )
     assert _sections(eo.numbered(two, 6)) == [
-        "6. 1) Tracer x(t)",  # the number of the statement kept
+        "6. Tracer x(t)",  # R43: the number of the statement goes too
         "Encore",  # one step, one number
         "À retenir",
-        "2) Montrer que",
+        "Montrer que",
     ]
 
 

@@ -7,6 +7,8 @@
 // 3. the camera comes back where the writing goes on (the view of the next beat).
 // About 4 s (pace.TRANSITION_S in Python: 4.2 s since S13h, the announce said). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
+import { ponctue } from "./ponctuation";
+import { unprefixed } from "./titres";
 import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";
 import type { BoardState } from "@/lib/board/state";
@@ -27,9 +29,9 @@ export const TRANSITION_SILENT = TRANSITION_LEAD + PASSAGE.shown + TRANSITION_TA
 
 /** « Étape suivante : a. » from a title of the plan (tutors.next_text in Python). */
 export function nextText(title: string): string {
-  let t = title.trim().replace(/\.$/, "");
+  let t = unprefixed(title.trim()).replace(/\.$/, ""); // R43: « 1) … » never said
   if (!(t.length > 1 && t[1] === t[1].toUpperCase() && t[1] !== t[1].toLowerCase())) t = t.charAt(0).toLowerCase() + t.slice(1);
-  return t ? `Étape suivante : ${t}.` : "";
+  return t ? ponctue(`Étape suivante : ${t}`) : "";
 }
 
 type Act = NonNullable<Scenario["steps"][number]["beats"][number]["do"]>[number];
@@ -68,7 +70,7 @@ export function passages(scenario: Scenario): Passage[] {
       for (const act of beat.do ?? []) {
         if (act.do !== "section") continue;
         if (!first && s > prog.step)
-          out.push(inStep === 0 ? { step: s, beat: null } : { step: s, beat: b, title: (act as { title: string }).title.replace(/^\s*\d+[.)]\s*/, "") });
+          out.push(inStep === 0 ? { step: s, beat: null } : { step: s, beat: b, title: unprefixed((act as { title: string }).title) });
         first = false;
         inStep++;
       }

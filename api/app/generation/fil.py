@@ -49,6 +49,7 @@ from app.generation import (
     mistakes,
     montrer,
     nommes,
+    ordre,
     pedagogie,
     propres,
     rappels,
@@ -120,6 +121,7 @@ from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Section, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
+from app.scenario.titres import unprefixed
 from app.scenario.validate import validate_step
 
 log = logging.getLogger(__name__)
@@ -328,6 +330,7 @@ class FilSession:
     # Q12: a plan of a notion without its stops (« Je participe ») refused once, then the
     # code puts them (`questions.with_stops`)
     stops_asked: bool = False
+    order_asked: bool = False  # R43: the header refused once for a plan out of order
     niveau_source: str = ""  # Q9: eleve, enonce, modele, devine or defaut (rappels.leveled)
     # F2: when step 1 was ready (s from the start call's sending)
     start_s: float | None = None
@@ -1885,16 +1888,26 @@ class FilGenerator:
             session.header_fixes = [f[2] for f in fixes]
             for fix in fixes:
                 log.warning("lesson %s header: %s", session.id, fix[2])
+        asked: list[Problem] = []
         if ask_level and not session.level_asked:
             missing = rappels.level_missing(header, session.request)
             if missing:  # Q11: the model gives the level; asked once, with the header alone
                 session.level_asked = True
-                return None, [Problem("schema", "", "", (), missing)]
+                asked.append(Problem("schema", "", "", (), missing))
         if ask_level and not session.stops_asked:
             stops = self._stops_missing(session, header)
             if stops:  # Q12: the stops of a notion, asked once with the header alone
                 session.stops_asked = True
-                return None, [Problem("question", "", "", (), stops)]
+                asked.append(Problem("question", "", "", (), stops))
+        disorder = "" if session.mock else ordre.order_error(header, session.request.mode)
+        if disorder and ask_level and not session.order_asked:
+            # R43: the result before its method and calculation: the plan reordered, once
+            session.order_asked = True
+            asked.append(Problem("schema", "", "", (), disorder))
+        elif disorder:
+            log.warning("lesson %s header: signalled (%s)", session.id, disorder[:200])
+        if asked:  # one ask for all (the header alone)
+            return None, asked
         return self._leveled(session, header), []
 
     @staticmethod
@@ -2867,7 +2880,8 @@ class FilGenerator:
         el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
         if start > 1:
             el["start"] = start
-        acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
+        # R43: the list numbers its lines: no « 1) » copied from the statement
+        acts.append({"do": "draw", "el": el | {"items": [unprefixed(p.title) for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
         if erased:
             say = "J'efface l'ancien programme et j'écris le nouveau."
@@ -3304,7 +3318,6 @@ def cut_step(step: Step, cut: int | None) -> Step | None:
 
 
 _rx = re.compile  # patterns only (no Python evaluation anywhere)
-SECTION_NUMBER = _rx(r"^\s*\d+\s*[.)]\s*")
 
 
 def board_number(session: FilSession, kept: list[PlanItem], after: str) -> int:
@@ -3328,7 +3341,7 @@ def renumbered(step: Step, number: int) -> Step:
         acts = []
         for act in beat.do:
             if getattr(act, "do", "") == "section":
-                title = f"{number}. {SECTION_NUMBER.sub('', act.title)}"[:80]
+                title = f"{number}. {unprefixed(act.title)}"[:80]  # R43: any list prefix
                 if title != act.title:
                     act = act.model_copy(update={"title": title})
                     changed = True
