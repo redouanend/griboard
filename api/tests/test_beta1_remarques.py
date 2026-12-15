@@ -283,7 +283,7 @@ def test_the_o1_command_reads_the_remarks_of_the_database(tmp_path, monkeypatch,
 # --- the migration -----------------------------------------------------------------------------
 
 
-def test_migration_0022_creates_the_beta_remarks(tmp_path, monkeypatch) -> None:
+def test_migration_0023_creates_the_beta_remarks(tmp_path, monkeypatch) -> None:
     import sqlite3
 
     from alembic import command
@@ -296,11 +296,11 @@ def test_migration_0022_creates_the_beta_remarks(tmp_path, monkeypatch) -> None:
     try:
         config = Config()
         config.set_main_option("script_location", "migrations")
-        command.upgrade(config, "0022")
+        command.upgrade(config, "0023")
         with sqlite3.connect(path) as db:
             columns = {r[1] for r in db.execute("PRAGMA table_info(beta_remarks)")}
         assert {"text", "lesson", "step", "beat", "at_s", "browser", "digested_at"} <= columns
-        command.downgrade(config, "0021")
+        command.downgrade(config, "0022")
         with sqlite3.connect(path) as db:
             assert not list(db.execute("PRAGMA table_info(beta_remarks)"))
     finally:

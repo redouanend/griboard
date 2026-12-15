@@ -1,18 +1,18 @@
 """BETA1: the remarks written during a lesson (`beta_remarks`), listed on /admin, placed in
 the O1 export and sent once a day to the admins. Erased with the account.
 
-Follows R26's 0021.
+Follows A1's 0022.
 
-Revision ID: 0022
-Revises: 0021
+Revision ID: 0023
+Revises: 0022
 Create Date: 2026-12-15
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0022"
-down_revision = "0021"
+revision = "0023"
+down_revision = "0022"
 branch_labels = None
 depends_on = None
 
