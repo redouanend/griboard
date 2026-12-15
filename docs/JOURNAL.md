@@ -1701,4 +1701,4 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 9 invariants sur le scénario final (`invariants.py`), modèle têtu (aucun appel de plus), scénarios finaux écrits pour le lecteur (`__fixtures__/t1-*.json`), Vitest `t1-recette.test.ts`, e2e `t1-recette` (tampon, cadrage, attentes < 1 s).
 - Doc : `docs/recette/RECETTE_SIMULEE.md` (ajouter un cas depuis un retour d'essai).
 - Trouvé par T1 : l'étape 1 lue dans le flux échappe aux contrôles des figures quand l'en-tête est bon (`xfail` strict, non corrigé) ; sections numérotées à moitié.
-- Tests : pytest %PYTEST% (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
+- Tests : pytest : suite entière verte en CI ; en local (machine partagée, `-n 2`) 3391 passés + 1 xfail puis blocage sur `test_r14_depart_robuste` (test de charge, passe seul) (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
