@@ -68,7 +68,8 @@ YEAR = 365 * 24 * 3600
 async def lesson_audio(name: str) -> FileResponse | JSONResponse | StreamingResponse:
     """A beat said (cache of the voice, `app/voice/lesson.py`): never changes, cached long.
     SV5: a sentence still being said in pieces (VOIX_FLUX) is streamed as it comes (a growing
-    WAV, never cached by the browser)."""
+    WAV, never cached by the browser). SV6: a stream cut after its first piece: the backup
+    voice's file under the same URL, else 410 « flux coupé »."""
     if not re.fullmatch(CACHED_FILE, name):
         return JSONResponse({"detail": "unknown file"}, status_code=404)
     from app.voice import flux
@@ -83,6 +84,23 @@ async def lesson_audio(name: str) -> FileResponse | JSONResponse | StreamingResp
             live.read(), media_type="audio/wav", headers={"Cache-Control": "no-store"}
         )
     if not path.is_file():
+        # SV6: a stream cut after its first piece: the URL was given to the player. The
+        # sentence said again by a backup voice is served under it (never cached by the
+        # browser: the tutor's own voice may say it later); else a clear answer (the player
+        # shows the subtitle alone)
+        other = flux.replaced(digest)
+        if other is not None and (folder / f"{other[0]}.{other[1]}").is_file():
+            return FileResponse(
+                folder / f"{other[0]}.{other[1]}",
+                media_type=MIME[other[1]],
+                headers={"Cache-Control": "no-store"},
+            )
+        if flux.is_cut(digest) or other is not None:
+            return JSONResponse(
+                {"detail": "flux coupé : cette phrase n'a pas de son", "code": "flux_coupe"},
+                status_code=410,
+                headers={"Cache-Control": "no-store"},
+            )
         return JSONResponse({"detail": "unknown file"}, status_code=404)
     headers = {"Cache-Control": f"public, max-age={YEAR}, immutable"}
     return FileResponse(path, media_type=MIME[name.rsplit(".", 1)[1]], headers=headers)

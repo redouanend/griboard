@@ -9,6 +9,12 @@ cached (loudness brought to VOIX_SONIE_LUFS), the file is served as before.
 
 One buffer per fingerprint and process; the browser may ask the URL several times (preload,
 then play): each reader starts from the first byte.
+
+SV6: a stream cut after its first piece. The URL was already given to the player, so it must
+not die: the sentence said again, whole, by a backup voice is served under the same URL
+(`replace` / `replaced`, kept for the life of the process); without a backup voice the URL
+is known as cut (`mark_cut` / `is_cut`): the route answers 410 with a clear message and the
+player shows the subtitle alone.
 """
 
 import asyncio
@@ -79,10 +85,50 @@ class FluxAudio:
 _LIVE: dict[str, FluxAudio] = {}
 
 
+# SV6: fingerprint of a cut sentence -> (fingerprint, extension) of the file said by a backup
+# voice; the cut sentences that no backup voice said. Bounded: the oldest entries leave first.
+_REPLACED: dict[str, tuple[str, str]] = {}
+_CUT: dict[str, None] = {}
+KEPT = 5000
+
+
+def _bound(table: dict) -> None:
+    while len(table) > KEPT:
+        del table[next(iter(table))]
+
+
 def open_flux(digest: str) -> FluxAudio:
     flux = FluxAudio()
     _LIVE[digest] = flux
+    _CUT.pop(digest, None)  # said again: the URL lives again
     return flux
+
+
+def replace(digest: str, by: str, ext: str) -> None:
+    """SV6: the cut sentence `digest` was said again by a backup voice (file `by`.`ext`)."""
+    _CUT.pop(digest, None)
+    _REPLACED[digest] = (by, ext)
+    _bound(_REPLACED)
+
+
+def replaced(digest: str) -> tuple[str, str] | None:
+    return _REPLACED.get(digest)
+
+
+def mark_cut(digest: str) -> None:
+    """SV6: the stream of `digest` was cut and nothing replaces it yet."""
+    _CUT[digest] = None
+    _bound(_CUT)
+
+
+def is_cut(digest: str) -> bool:
+    return digest in _CUT
+
+
+def forget(digest: str) -> None:
+    """SV6: the sentence is whole in the cache under its own fingerprint."""
+    _CUT.pop(digest, None)
+    _REPLACED.pop(digest, None)
 
 
 def live(digest: str) -> FluxAudio | None:

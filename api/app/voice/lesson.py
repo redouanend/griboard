@@ -229,6 +229,10 @@ class VoiceCache:
     folder: Path
     index: CacheIndex | None = None
     inflight: dict[str, asyncio.Future] = field(default_factory=dict)
+    # SV6: the sentences whose stream runs (fingerprint -> what the player was given at the
+    # first piece), until the stream is over (cached, or cut and said again by a backup
+    # voice): asked again meanwhile, a sentence is never said (paid) a second time
+    streaming: dict[str, "Said"] = field(default_factory=dict)
     # P2 (feedback 92): the loudness of every sentence cached (LUFS); None: VOIX_SONIE_LUFS;
     # 0 or more: kept as said
     lufs: float | None = None
@@ -363,10 +367,12 @@ class LessonVoice:
         spec: VoiceSpec,
         tts: LimitedTTS | None = None,
         backups: list[tuple[VoiceSpec, LimitedTTS]] | None = None,
+        flux: bool | None = None,
     ) -> None:
         """Another voice from now on: what was already said is said again with it (in
         background, the texts unchanged); the player asks for it again. SV3: with its own TTS
-        when it is another provider, and the backup chain of the new tutor."""
+        when it is another provider, and the backup chain of the new tutor. SV6: `flux`, whether
+        the new voice is said in pieces (None: unchanged)."""
         if backups is not None:
             self.backups = backups
         if spec == self.spec:
@@ -374,6 +380,8 @@ class LessonVoice:
         self.spec = spec
         if tts is not None:
             self.tts = tts
+        if flux is not None:  # SV6: VOIX_FLUX names the new voice's provider, or not
+            self.flux = flux
         for step_id, (beats, solution) in list(self.says.items()):
             with call_context(priority=Priority.VOICE):
                 self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
@@ -519,7 +527,8 @@ class LessonVoice:
             # R32 (R2 G3): being said now (the warm-up at the start of the lesson): waited for
             # a little, never synthesized here
             digest = fingerprint(self.spec, text)
-            pending = self.cache.inflight.get(digest)
+            said = self._running(digest)  # SV6: its stream runs: the same URL, no wait
+            pending = self.cache.inflight.get(digest) if said is None else None
             if pending is not None:
                 with contextlib.suppress(TimeoutError):
                     said = await asyncio.wait_for(asyncio.shield(pending), self.INFLIGHT_WAIT_S)
@@ -541,6 +550,10 @@ class LessonVoice:
         if cached is not None:
             await self._served(text, phrase, digest, cached)
             return cached
+        running = self._running(digest)
+        if running is not None:  # SV6: never a second paid stream for the same sentence
+            await self._served(text, phrase, digest, running)
+            return running
         pending = self.cache.inflight.get(digest)
         if pending is not None:
             said = await asyncio.shield(pending)
@@ -558,6 +571,16 @@ class LessonVoice:
             raise
         finally:
             self.cache.inflight.pop(digest, None)
+
+    def _running(self, digest: str) -> Said | None:
+        """SV6: the sentence as the player already has it while its stream runs (the same URL,
+        the estimated duration), or, its stream cut, as a backup voice said it again (its own
+        file, real duration and words); None: to say."""
+        running = self.cache.streaming.get(digest)
+        if running is not None:
+            return running
+        other = flux_audio.replaced(digest)
+        return self.cache.get(other[0]) if other is not None else None
 
     def _request(self, spec: VoiceSpec, text: str, emotion: str):
         """SV5: the request of a voice, with the emotion in its provider's words."""
@@ -633,11 +656,18 @@ class LessonVoice:
     ) -> Said | None:
         """SV5: the sentence in pieces: returned at the first piece (duration estimated from the
         text, words estimated by the player); the rest is read in background, then cached and
-        logged. A failure before the first piece: the backup voices, as for a whole call; after
-        it: the sentence stays cut (logged), nothing is cached."""
+        logged. A failure before the first piece: the backup voices, as for a whole call.
+        SV6: while the stream runs the sentence stays in `cache.streaming` (asked again: the
+        same answer, no second call). Cut after the first piece (logged): the whole sentence is
+        said again, once, by the backup voices and cached under their fingerprint; the URL the
+        player has serves that file (`flux.replace`); without a backup voice the URL answers
+        410 (`flux.mark_cut`) and the sentence is tried again the next time it is asked."""
         live = flux_audio.open_flux(digest)
         first: asyncio.Future = asyncio.get_running_loop().create_future()
         request = self._request(self.spec, text, emotion)
+        estimated = Said(
+            digest, "wav", round(len(text.split()) / max(self.spec.words_per_s, 0.5), 3), []
+        )
 
         async def run() -> None:
             result: TTSResult | None = None
@@ -649,25 +679,40 @@ class LessonVoice:
                             continue
                         live.push(chunk.pcm, chunk.rate)
                         if not first.done():
+                            self.cache.streaming[digest] = estimated
+                            self.served.add(digest)  # P1: this lesson's own sentence
                             first.set_result(round(time.monotonic() - t0, 3))
                 if result is None:
                     raise ProviderError("stream ended without the whole sentence")
                 said = await self.cache.put(self.spec, text, digest, result)
                 self.served.add(digest)
+                flux_audio.forget(digest)
+                self.cache.streaming.pop(digest, None)
                 flux_audio.close_flux(digest, live)
                 if not first.done():  # one piece only: it came with the end
                     first.set_result(round(time.monotonic() - t0, 3))
                 await self._done(text, said, result, record, t0)
             except Exception as err:  # noqa: BLE001 - logged, never a stopped lesson
-                flux_audio.close_flux(digest, live, failed=True)
                 if not first.done():
+                    flux_audio.close_flux(digest, live, failed=True)
                     first.set_exception(err)
                     return
-                self.last_error = err
-                record.outcome, record.error = "erreur", f"flux coupé : {err}"[:300]
-                record.total_s = round(time.monotonic() - t0, 3)
-                log.warning("voice of lesson %s: stream cut: %s", self.lesson, err)
-                await self._log(record)
+                # SV6: cut after the first piece: the URL is already with the player
+                flux_audio.mark_cut(digest)
+                flux_audio.close_flux(digest, live, failed=True)
+                try:
+                    self.last_error = err
+                    record.outcome, record.error = "erreur", f"flux coupé : {err}"[:300]
+                    record.total_s = round(time.monotonic() - t0, 3)
+                    log.warning("voice of lesson %s: stream cut: %s", self.lesson, err)
+                    await self._log(record)
+                    # the whole sentence again, once, by the backup voices (their own
+                    # fingerprint in the cache: the tutor's voice is never replaced there)
+                    again = await self._backup(text, phrase, err, emotion)
+                    if again is not None:
+                        flux_audio.replace(digest, again.hash, again.ext)
+                finally:
+                    self.cache.streaming.pop(digest, None)
 
         task = asyncio.create_task(run())
         self.flux_tasks.add(task)
@@ -686,9 +731,7 @@ class LessonVoice:
         cached = self.cache.get(digest)
         if cached is not None:  # already whole (a short sentence)
             return cached
-        words = len(text.split())
-        estimated = round(words / max(self.spec.words_per_s, 0.5), 3)
-        return Said(digest, "wav", estimated, [])
+        return estimated
 
     async def _backup(
         self, text: str, phrase: str, cause: Exception, emotion: str = ""
