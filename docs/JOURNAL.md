@@ -1650,3 +1650,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
 - Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
 - Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.
+
+## 15/12/2026 — R43 (verdict toujours affiché, ordre du plan, numéros, ponctuation), branche `s-r43-verdict`
+- Verdict : une réponse tapée n'avait son verdict que dans la barre (fermée au passage), jamais sur la carte, et la valeur attendue jamais après une bonne réponse ; tampon sur la carte « À toi » (`AnswerStamp`, `answerMark`), passage retenu jusqu'à 2,5 s de verdict lisible (`VERDICT_READ_MS`).
+- Ordre du plan d'un exercice : `generation/ordre.py` (résultat avant la méthode ou le calcul de la même grandeur), refus de l'en-tête une fois puis signal ; consigne `FIL_ORDRE` ; 0 refus sur 39 plans archivés.
+- Préfixes de liste (« 1) », « a. », « 2- »…) retirés à l'affichage (`scenario/titres.py`, `lesson/titres.ts`) : sections, programme, passage ; les titres du plan les gardent en interne (Q4, Q6).
+- Ponctuation : `ponctue` (API et site), plus de « ?. ».
+- Tests : pytest 3329 + 3 sautés (`test_r43_verdict_ordre.py` 35), ruff ; Vitest 1352, tsc, eslint, build ; e2e `reponses` 14/14, `lecon-nouvelle` 21/21. Aucun appel réel.

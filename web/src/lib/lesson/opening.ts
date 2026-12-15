@@ -11,6 +11,8 @@
 // the ones said). Their plan entries are hidden from the progress bar and the plan.
 import type { Scenario } from "@/lib/scenario/types";
 
+import { ponctue } from "./ponctuation";
+import { unprefixed } from "./titres";
 import { filScenario, type FilState } from "./fil";
 
 type Header = Scenario["header"];
@@ -67,7 +69,7 @@ export function isQuietProgramme(step: { id: string; beats?: readonly unknown[] 
 function programme(header: Header, start: string[], first?: readonly PlanItem[], quiet = false): Step {
   // S13zb: the plan as it was first written: a change of plan strikes lines and writes the new
   // ones under them (a beat of the API at the start of the next step), never rewrites this list
-  const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
+  const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => unprefixed(p.title)).slice(0, ITEMS_MAX); // R43: the programme numbers
   // S13zf: a long programme is said over several beats (the API cuts it): the plan is written
   // during the first, the next ones are only said
   const [today, plan, ...more] = start;
@@ -78,11 +80,11 @@ function programme(header: Header, start: string[], first?: readonly PlanItem[],
   ];
   if (quiet) {
     // V1: written without being read: the title said, the plan written in the same beat
-    const beats = [{ say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [title, ...list] }];
+    const beats = [{ say: today || ponctue(`Aujourd'hui, on voit : ${header.title}`), do: [title, ...list] }];
     return { id: PROGRAMME, kind: "explain", beats } as unknown as Step;
   }
   const beats = [
-    { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [title] },
+    { say: today || ponctue(`Aujourd'hui, on voit : ${header.title}`), do: [title] },
     { say: plan || "Au programme.", do: list },
     ...more.filter(Boolean).map((say) => ({ say, do: [] })),
   ];

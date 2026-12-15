@@ -6,6 +6,18 @@
 import type { Situation } from "./tutors";
 
 export const RESUME_PAUSE_MS = 800;
+/** R43 (trial of 15/12): the verdict stays on the question's card (and the expected value on
+ * the board) at least this long before the lesson leaves the step (the camera goes to the
+ * « Au programme » right after): it was gone before anyone could read it. */
+export const VERDICT_READ_MS = 2500;
+
+/** R43: the pause after the relance: never less than RESUME_PAUSE_MS, and long enough for the
+ * verdict shown at `shownAt` (same clock as `now`) to stay VERDICT_READ_MS on the card. Without
+ * a clock: RESUME_PAUSE_MS (as before). */
+export function verdictHold(shownAt: number | undefined, now: number | undefined): number {
+  if (shownAt === undefined || now === undefined) return RESUME_PAUSE_MS;
+  return Math.max(RESUME_PAUSE_MS, Math.round(VERDICT_READ_MS - (now - shownAt)));
+}
 
 export type Answered =
   | { kind: "qcm"; correct: boolean }
@@ -32,6 +44,9 @@ export interface FlowHooks {
   // R31: the tutor's reaction to a clicked choice (cached, its text shown), said before the
   // lesson goes on; without it, `say` (as before)
   react?: (s: Situation) => Promise<void> | void;
+  // R43: when the verdict was put on the card, and the clock: the pause keeps it readable
+  shownAt?: number;
+  now?: () => number;
 }
 
 /** Says the relance, waits RESUME_PAUSE_MS, then goes on (nothing if the student moved). */
@@ -43,7 +58,7 @@ export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean
   else if (a.kind === "qcm" && h.react && plan.say) await h.react(plan.say);
   else if (plan.say) await h.say(plan.say);
   if (!h.alive()) return false;
-  await h.wait(RESUME_PAUSE_MS);
+  await h.wait(verdictHold(h.shownAt, h.now?.()));
   if (!h.alive()) return false;
   h.go(plan.solution);
   return true;
@@ -145,6 +160,8 @@ export interface VerdictHooks {
   alive: () => boolean;
   hint: () => void; // the next hint is shown (the student tries again)
   go: (withSolution: boolean) => void;
+  shownAt?: number; // R43: see FlowHooks
+  now?: () => number;
 }
 
 /** Says the relance, then: tries again (the bar stays open), or goes on after a short pause. */
@@ -159,7 +176,7 @@ export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = 
   if (plan.next === "hint") h.hint();
   if (plan.next === "retry" || plan.next === "hint" || stepMode) return plan.next;
   if (!h.alive()) return plan.next;
-  await h.wait(RESUME_PAUSE_MS);
+  await h.wait(verdictHold(h.shownAt, h.now?.()));
   if (!h.alive()) return plan.next;
   h.go(plan.next === "solution");
   return plan.next;

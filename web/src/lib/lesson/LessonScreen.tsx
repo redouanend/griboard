@@ -24,7 +24,7 @@ import { buildLesson, READING_CPS } from "@/lib/board/timing";
 import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
 import type { Scenario } from "@/lib/scenario/types";
 
-import { expectedAnswer } from "./answer";
+import { answerMark, expectedAnswer, type AnswerMark } from "./answer";
 import { capChange } from "@/lib/board/gestures";
 import { FeltSound, feltGain, penActive, penColor, penStroke } from "./felt";
 import { askNextNow, leftInStep } from "./ahead";
@@ -1215,9 +1215,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     await Promise.resolve(hook(s, setTutorLine)).catch(() => undefined);
     setTutorLine(null);
   };
+  // R43 (trial of 15/12): the verdict on the question's card, kept on the board
+  const [marks, setMarks] = useState<Record<string, AnswerMark>>({});
+  const markCard = (stepId: string, m: AnswerMark | null) =>
+    setMarks((r) => {
+      if (m) return { ...r, [stepId]: m };
+      const { [stepId]: _gone, ...rest } = r; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return rest;
+    });
   const afterAnswer = (a: Answered, stepId: string) => {
     const id = ++flow.current;
     void runAfterAnswer(a, {
+      shownAt: performance.now(),
+      now: () => performance.now(),
       say,
       react: tutorReact,
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
@@ -1279,6 +1289,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (!plan.gribou) setVisit(null); // not judged: no reaction, the tutor goes on
         tries.current[stepId] = plan.tries;
         setVerdicts((v) => ({ ...v, [stepId]: plan }));
+        // R43: the verdict written on the card at once, the expected value once the question
+        // is over; the lesson leaves the step VERDICT_READ_MS later at the earliest
+        const q = scenario.steps.find((st) => st.id === stepId)?.question;
+        const final = plan.next === "continue" || plan.next === "solution";
+        markCard(stepId, q && (plan.ok !== null || final) ? answerMark(q, plan.ok, final) : null);
+        const shownAt = performance.now();
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
         const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
         hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
@@ -1292,6 +1308,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
           hint: () => hint(true),
           go: (withSolution) => latest.current.decide(withSolution),
+          shownAt,
+          now: () => performance.now(),
         }, settings.stepMode);
       });
   };
@@ -1823,6 +1841,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setAnswered(drop);
     setHints(drop);
     setVerdicts(drop);
+    setMarks(drop);
     tries.current = drop(tries.current);
     attempts.current = drop(attempts.current);
   };
@@ -2962,6 +2981,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setAnswered((a) => ({ ...a, [step.id]: text }));
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
       live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // not judged
+      // R43: not judged: the expected value on the card (a clicked choice has its chips)
+      markCard(step.id, answerMark(question, null, true));
       if (!settings.stepMode) afterAnswer({ kind: "libre" }, step.id);
     } else if (live?.onHand && started) {
       // S13zc: a question typed in the bar shown at a pause (the end of an annex page, the end
@@ -3064,7 +3085,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       void say("ne_sais_pas").then(() => {
         if (flow.current === id && latest.current.stepId === stepId) latest.current.decide(true);
       });
-    } else afterAnswer({ kind: "ne_sais_pas" }, step.id);
+    } else {
+      markCard(step.id, answerMark(question, null, true)); // R43
+      afterAnswer({ kind: "ne_sais_pas" }, step.id);
+    }
   };
 
   // Phone in landscape: bars hidden while the board plays, shown again on a touch.
@@ -3537,7 +3561,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           {planTuckedCss && <style>{planTuckedCss}</style>}
           {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
           <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
-            openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
+            openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices} marks={marks}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={edits.wiped.length}

@@ -9,6 +9,8 @@ import { onOpen as onVisiteOpen } from "@/lib/visite/visite-steps";
 
 import { boardWidth, GLIDE_S, moveOffset, movedBox, onOldPage, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";
+import { markLine, type AnswerMark } from "@/lib/lesson/answer";
+import { textWidth } from "./fonts";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
@@ -45,6 +47,31 @@ export function choiceLoops(result: ChoiceResult | undefined): { index: number; 
   if (!result.correct) out.push({ index: result.index, verdict: "faux" });
   if (right !== undefined) out.push({ index: right, verdict: "juste" });
   return out;
+}
+
+/** R43: the stamp of the verdict on a question's card, on its bottom edge from its left
+ * (Gribou sits on the right corner when it asked): its top in the card's bottom padding
+ * (ASK_PAD + TEXT_PAD = 20 under the content), its bottom in the gap under the card (ZONE_GAP
+ * 16): it never covers the question nor the block below. */
+export const STAMP_PX = 24;
+export const STAMP_H = 34;
+export function stampBox(card: Box, width: number): Box {
+  const [x, y, , h] = card;
+  return [x + TEXT_PAD + 12, y + h - 20, width + 28, STAMP_H];
+}
+
+function AnswerStamp({ card, mark, c }: { card: Box; mark: AnswerMark; c: Ctx }) {
+  const text = markLine(mark);
+  const [sx, sy, sw, sh] = stampBox(card, textWidth(text, STAMP_PX, c.font, true));
+  const ink = mark.ok === true ? RIGHT_INK : mark.ok === false ? WRONG_INK : BRAND;
+  const paper = c.theme === "dark" ? "#22302F" : "#FFFFFF";
+  return (
+    <g data-answer-mark={mark.ok === true ? "juste" : mark.ok === false ? "faux" : "attendue"} data-expected={mark.expected ?? ""} pointerEvents="none">
+      <rect x={sx} y={sy} width={sw} height={sh} rx={sh / 2} fill={paper} stroke={ink} strokeWidth={2.5} />
+      <text x={sx + 14} y={sy + sh / 2} dominantBaseline="central" fontFamily={`"${c.font.family}"`} fontSize={STAMP_PX}
+        fontWeight={c.font.bold ? 700 : undefined} fill={ink}>{text}</text>
+    </g>
+  );
 }
 
 /** T4: a loop drawn by hand round a chip (a slightly tilted ellipse, not closed exactly). */
@@ -92,6 +119,7 @@ export interface BoardProps {
   onToggleNote?: (id: string) => void;
   onChoice?: (stepId: string, index: number) => void;
   choices?: Record<string, ChoiceResult>; // per step id
+  marks?: Record<string, AnswerMark>; // R43: the verdict on a question's card, per step id
   onIssues?: (issues: BoxIssue[], checked: string[]) => void;
   shifts: Record<string, [number, number]>;
   onShift?: (id: string, d: [number, number]) => void;
@@ -703,7 +731,7 @@ function MathEl({ e, el, lay, c, tip, shift, dev }: { e: ElState; el: { tex: str
   );
 }
 
-function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState; lay: AskLayout; c: Ctx; stepId: string; onChoice?: BoardProps["onChoice"]; result?: ChoiceResult; shift?: [number, number]; dev?: boolean }) {
+function AskEl({ e, lay, c, stepId, onChoice, result, mark, shift, dev }: { e: ElState; lay: AskLayout; c: Ctx; stepId: string; onChoice?: BoardProps["onChoice"]; result?: ChoiceResult; mark?: AnswerMark; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y, w, h] = box;
   const dark = c.theme === "dark";
@@ -738,6 +766,7 @@ function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState
           );
         })}
       </g>
+      {mark && <AnswerStamp card={box} mark={mark} c={c} />}
       {dev && <rect data-plan={e.id} x={x} y={y} width={w} height={h} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
   );
@@ -1002,6 +1031,7 @@ interface BodyProps {
   dev?: boolean;
   open: boolean;
   result?: ChoiceResult;
+  mark?: AnswerMark; // R43
   handlers: { current: Pick<BoardProps, "onToggleNote" | "onChoice"> };
   axesOf: (id: string) => Axes | undefined;
 }
@@ -1018,7 +1048,7 @@ function equalBody(a: BodyProps, b: BodyProps): boolean {
     (x.hl?.p ?? -1) === (y.hl?.p ?? -1) && (x.hl?.color ?? null) === (y.hl?.color ?? null) &&
     x.aside?.current === y.aside?.current && x.aside?.p === y.aside?.p && x.aside?.ended === y.aside?.ended &&
     a.lay === b.lay && a.c === b.c && a.sig === b.sig && a.tip === b.tip && same2(a.shift, b.shift) &&
-    a.dev === b.dev && a.open === b.open && a.result === b.result
+    a.dev === b.dev && a.open === b.open && a.result === b.result && a.mark === b.mark
   );
 }
 
@@ -1045,7 +1075,7 @@ const ElBody = memo(function ElBody(props: BodyProps) {
   if (e.isAsk) {
     const stepId = e.id.slice(4);
     node = lay && (
-      <AskEl e={e} lay={lay as AskLayout} c={c} stepId={stepId} result={props.result} shift={shift} dev={dev}
+      <AskEl e={e} lay={lay as AskLayout} c={c} stepId={stepId} result={props.result} mark={props.mark} shift={shift} dev={dev}
         onChoice={(s, i) => props.handlers.current.onChoice?.(s, i)} />
     );
   } else {
@@ -1219,7 +1249,7 @@ export function Board(props: BoardProps) {
     const node = (
       <ElNode key={e.id} e={e} lay={layout.els[e.id]} c={c} env={state.env} sig={signature(dep, state.env, lang)}
         tip={e === active} shift={shifts[e.id]} move={moves[e.id] ?? [0, 0]} dev={dev} open={openNotes.has(e.id)}
-        result={e.isAsk ? props.choices?.[stepId] : undefined} handlers={handlers} axesOf={axesOf} />
+        result={e.isAsk ? props.choices?.[stepId] : undefined} mark={e.isAsk ? props.marks?.[stepId] : undefined} handlers={handlers} axesOf={axesOf} />
     );
     const el = e.el as Element;
     const fig = (el as { in?: string | null }).in;

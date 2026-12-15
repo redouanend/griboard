@@ -53,6 +53,21 @@ test("interactive: « presque » then one more try, judged right, the lesson goe
   );
 });
 
+test("R43: a right typed answer: the verdict and the expected value on the card, read before the lesson goes on", async ({ page }) => {
+  await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "Bien vu !" }]);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await answer(page, "elle diminue");
+  const mark = frame(page).locator('[data-answer-mark="juste"]');
+  await expect(mark).toBeVisible({ timeout: 10_000 });
+  await expect(mark).toContainText("Bonne réponse");
+  // the trial of 15/12: the camera left at once; now the verdict stays readable first
+  await page.waitForTimeout(1_200);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting");
+  await page.screenshot({ path: "e2e/captures/r43-verdict.png" });
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 10_000 });
+});
+
 test("R12: a question typed at « À toi » is answered, never judged; the question comes back", async ({ page }) => {
   await atQuestion(page, [{ type: "question" }, { verdict: "juste", by: "code", missing: "", relance: "Bien vu !" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });

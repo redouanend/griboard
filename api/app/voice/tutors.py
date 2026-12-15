@@ -17,6 +17,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.config import Settings, get_settings
+from app.scenario.ponctuation import ponctue
+from app.scenario.titres import unprefixed
 
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config" / "tuteurs.toml"
 SITUATIONS = (
@@ -272,7 +274,7 @@ def statement_texts(statement: str, tutor: Tutor) -> list[str]:
 
 
 def _lower_first(title: str) -> str:
-    title = title.strip().rstrip(".")
+    title = unprefixed(title.strip()).rstrip(".")  # R43: « 1) … » never said
     if len(title) > 1 and title[1].isupper():  # an acronym
         return title
     return title[:1].lower() + title[1:]
@@ -320,7 +322,7 @@ def wait_text(tutor: Tutor, rng: random.Random | None = None) -> str:
 def next_text(title: str) -> str:
     """S11f: the sentence of the passage through the plan, « Étape suivante : a. »."""
     title = _lower_first(title)
-    return f"Étape suivante : {title}." if title else ""
+    return ponctue(f"Étape suivante : {title}") if title else ""
 
 
 NO_EXERCISE = "Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion."
@@ -335,7 +337,7 @@ def start_texts(
     without exercise (« Mon exercice »): NO_EXERCISE first, in the same beat."""
     out = []
     if title.strip():
-        today = f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}."
+        today = ponctue(f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}")
         # S13r: short (the title alone): the objectives are no longer said in one long
         # sentence (« au début il dit une longue phrase et n'écrit que le titre »)
         del objectifs
@@ -383,7 +385,7 @@ def plan_texts(titles: list[str]) -> list[str]:
     if not titles:
         return []
     if len(titles) == 1:
-        return [_fit(f"Au programme : {_lower_first(titles[0].strip().rstrip('.'))}.")]
+        return [_fit(ponctue(f"Au programme : {_lower_first(titles[0].strip().rstrip('.'))}"))]
     names: list[str] = []
     for title in titles[:PLAN_SAID_MAX]:
         name = _said_title(title)
@@ -407,9 +409,9 @@ def plan_texts(titles: list[str]) -> list[str]:
         if len(cur) + len(link) + len(name) + 1 <= SAY_FIT:
             cur += link + name
             continue
-        out.append(cur + ".")
+        out.append(ponctue(cur))
         cur = ("Et enfin, " if last else "Puis ") + name
-    out.append(cur + ".")
+    out.append(ponctue(cur))
     return out
 
 
