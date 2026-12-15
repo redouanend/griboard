@@ -36,7 +36,7 @@ from app.providers.simulated import ScriptedLLM
 from app.scenario import prompt as base
 from app.scenario.drop import WITHOUT_FIGURE, trim_says
 from app.scenario.models import PlanItem, Question
-from tests.test_generation import HAIKU, dumps, limited
+from tests.test_generation import HAIKU, SONNET, dumps, limited
 
 # --- 1. the prompt: told once, compact, outside the base prompt -------------------------------
 
@@ -348,7 +348,7 @@ async def test_the_same_unreadable_json_twice_is_written_again_from_the_request(
         dumps({"step": good}),
     ]
     llm = ScriptedLLM(replies=replies)
-    g = FilGenerator(HAIKU, llm_for=lambda s: limited(llm), system="SYSTEM", max_repairs=3)
+    g = FilGenerator(HAIKU, SONNET, llm_for=lambda s: limited(llm), system="SYSTEM", max_repairs=3)
     session = FilSession(LessonRequest("La dérivée.", "notion"), "expose")
     _ = [e async for e in g.start(session)]
     out = await g.next_step(session, "s1", [])
@@ -357,7 +357,8 @@ async def test_the_same_unreadable_json_twice_is_written_again_from_the_request(
     # R45: asked again from the request at the first unreadable answer already (the place of
     # the error is shown when a mend is asked: tests/test_r45_restes.py)
     assert [m.content for m in second] == [m.content for m in first]
-    assert not any(bad in m.content for m in third)  # written again, never mended again
+    # R47: unreadable again: the fallback model, from the request (never mended again)
+    assert not any(bad in m.content for m in third)
 
 
 # --- 8. the content bench: --dossier ------------------------------------------------------------

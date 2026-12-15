@@ -33,3 +33,20 @@ export function askNextAtStart(lessonStepIds: string[], stepId: string, everySte
   if (everyStep) return lessonStepIds.includes(stepId);
   return lessonStepIds[0] === stepId;
 }
+
+/** R47 (review V5, point 6): a step written ahead is often thrown away (« je ne sais pas », a
+ * question, a new plan): its voice is not asked beat by beat while nobody waits for it. `suite`
+ * says `attendu: false` when the step before it has just started; the API then sends it whole
+ * (no beat, no voice until then). The student waits for it (an answer given, a question, a
+ * change of plan: `hold`) or is about to (the step being played is within its last
+ * `AHEAD_S` seconds: `near`): beat by beat, with its voice, as before (F1). */
+export function awaitedNow(hold: boolean, near: ReadonlySet<string>, after: string): boolean {
+  return hold || near.has(after);
+}
+
+/** R47: the step being played reaches its last seconds while the step after it, asked ahead
+ * (`pending`), has not come yet: it is asked again, awaited this time (same step at the API, its
+ * beats written so far sent at once with their voice). */
+export function askAgainNearEnd(pending: ReadonlySet<string>, stepId: string): boolean {
+  return pending.has(stepId);
+}
