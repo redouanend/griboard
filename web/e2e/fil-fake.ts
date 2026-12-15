@@ -27,6 +27,8 @@ export interface Fake {
   modeRefused?: boolean; // R36: /suite with a mode answers the error line of an older API (« 's1' is not the step being played »)
   voiceHang?: string[]; // R34: GET …/voix/{step} of these steps never answers (a synthesis stuck at the provider)
   suiteDelay?: Record<string, number>; // R34: /suite after this step answers this many ms later (a real step: 15-25 s)
+  stepDelay?: number; // R42: every /suite answers this many ms after the first call for its step (a real step: 12-15 s)
+  suiteAgain?: number; // R42: a later call for the same step (after an answer): ready when the first is, plus this many ms (Q5: the take-up)
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
   voiceFails?: Record<string, number>; // R14: GET …/voix/{part} answers a bare 500 this many times
   state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
@@ -405,6 +407,18 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (fake.modeRefused && body.mode) return json({ type: "error", status: 422, reason: `'${after}' is not the step being played` });
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
       if (fake.suiteDelay?.[after]) await new Promise((r) => setTimeout(r, fake.suiteDelay![after]));
+      if (url.endsWith("/suite")) {
+        const asked = (w.__suiteAt ??= {}) as Record<string, number>; // R42: when each step was first asked
+        asked[after] ??= Math.round(performance.now());
+      }
+      if (fake.stepDelay && url.endsWith("/suite") && !fake.suiteDelay?.[after]) {
+        // R42: the API writes a step once (12-15 s); a later call waits for it, plus the take-up
+        const ready = (w.__readyAt ??= {}) as Record<string, number>;
+        const first = ready[after] === undefined;
+        if (first) ready[after] = performance.now() + fake.stepDelay;
+        const wait = Math.max(0, ready[after] - performance.now()) + (first ? 0 : fake.suiteAgain ?? 0);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      }
       if (fake.failAfter === after && failed < (fake.failTimes ?? 2)) {
         failed += 1;
         if (fake.failStatus) return new Response("Internal Server Error", { status: fake.failStatus });

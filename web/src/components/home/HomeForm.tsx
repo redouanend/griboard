@@ -21,6 +21,9 @@ import { watchFileDrops } from "@/lib/home/drop";
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { filePageCount } from "@/lib/home/pages";
 import { markDelay } from "@/lib/lesson/gribou";
+import { warmHello } from "@/lib/lesson/hello";
+import { checkName } from "@/lib/lesson/names";
+import { loadSettings } from "@/lib/lesson/settings";
 import { CARD_TAIL } from "@/lib/lesson/tutor-choice";
 import { FILE_ACCEPT, linkKind, liveQuery, sendLink, uploadFile, type LiveRequest } from "@/lib/lesson/live";
 import { useBoards } from "@/lib/tableaux/useBoards";
@@ -82,6 +85,19 @@ export function HomeForm() {
     } else if (!text.trim()) setChosen(null);
   };
   // A3: dropped anywhere on the page: exactly what the « Fichier » button does
+  // R42: the student starts writing a request: the greeting of the loading screen is made now
+  // (said within its 1.5 s once the lesson is asked), once per visit
+  const warmed = useRef(false);
+  const warmStart = () => {
+    if (warmed.current) return;
+    warmed.current = true;
+    void Promise.resolve(loadSettings(window.localStorage)).then(async (s) => {
+      if (!s.voice) return;
+      const named = checkName(s.name).name;
+      const me = named ? null : await currentMe().catch(() => null);
+      await warmHello(s.tutor, named || checkName(me?.eleve?.nom ?? "").name);
+    });
+  };
   const takeFileNow = useRef(takeFile);
   useEffect(() => {
     takeFileNow.current = takeFile;
@@ -219,7 +235,7 @@ export function HomeForm() {
   }, []);
 
   return (
-    <form className="home-form" data-testid="home-form" onSubmit={start}>
+    <form className="home-form" data-testid="home-form" onSubmit={start} onFocus={warmStart}>
       <div className="home-modes" data-visite="modes" role="group" aria-label="Mode" data-mode={mode} data-guessed={chosen ? "0" : "1"}>
         {MODES.map((m) => (
           <button key={m.value} type="button" className="home-bubble" data-mode={m.value} aria-pressed={mode === m.value}

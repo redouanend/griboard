@@ -788,13 +788,16 @@ class FilGenerator:
                         Problem("schema", expect, "", (), f"the step must have id {expect!r}")
                     ]
                 else:
-                    report = validate_step(raw, header, session.steps)
+                    # R42: off the event loop (the labels placed by M4 took 2 s)
+                    report = await asyncio.to_thread(validate_step, raw, header, session.steps)
                     ghosts: list[str] = []
                     if partial and not report.ok:  # C5: a gesture in excess goes
                         without = without_ghosts(raw, report.errors)
                         if without is not None:
                             raw, ghosts = without
-                            report = validate_step(raw, header, session.steps)
+                            report = await asyncio.to_thread(
+                                validate_step, raw, header, session.steps
+                            )
                     report.fixes[:0] = _json_fixes(expect, repaired)
                     _log_placed(session.id, expect, report.fixes)
                     kept = None
@@ -1116,7 +1119,7 @@ class FilGenerator:
         kind = "explain" if item is None or item.kind == "question" else item.kind
         raw = {"id": expect, "kind": kind, "beats": [*flux.sent, beat]}
         try:
-            report = validate_step(raw, header, session.steps)
+            report = await asyncio.to_thread(validate_step, raw, header, session.steps)
         except Exception:  # noqa: BLE001 - never a failed step: it comes whole
             return None
         if not report.ok or short_beat(report.step):
@@ -1420,8 +1423,8 @@ class FilGenerator:
         ):
             return None  # R15: a first beat that is only « Bonjour ! »: step 1 comes whole
         try:
-            report = validate_step(
-                {"id": item.id, "kind": kind, "beats": [raw]}, session.header, []
+            report = await asyncio.to_thread(
+                validate_step, {"id": item.id, "kind": kind, "beats": [raw]}, session.header, []
             )
         except Exception:  # noqa: BLE001 - never a failed start: step 1 comes whole
             return None
@@ -1671,7 +1674,7 @@ class FilGenerator:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
             return
         session.header = header
-        step = self._same_first(session, step)
+        step = await asyncio.to_thread(self._same_first, session, step)
         session.steps.append(step)
         session.turns = [
             user,
@@ -2008,7 +2011,7 @@ class FilGenerator:
         expect = session.header.plan[0].id
         if not isinstance(raw_step, dict) or raw_step.get("id") != expect:
             return False
-        report = validate_step(raw_step, session.header, [])
+        report = await asyncio.to_thread(validate_step, raw_step, session.header, [])
         if not report.ok or short_step_error(report.step):
             return False
         if figure_error(session.header, [], report.step):  # S13z2
@@ -2016,7 +2019,7 @@ class FilGenerator:
         # S13o: refused by the preparation: read to the end and repaired like any step
         if await asyncio.to_thread(_refused, session.header, [report.step]):
             return False
-        step = self._same_first(session, report.step)
+        step = await asyncio.to_thread(self._same_first, session, report.step)
         session.steps.append(step)
         session.turns = [
             user,
@@ -2570,13 +2573,15 @@ class FilGenerator:
             return {"type": "error", "reason": str(err)}
         session.steps[-1] = current
         step = _without_praise(step)  # R2: never « bonne question » in an answer
-        if split is not None and not _fits(split, step, header, session.steps[:-1]):
+        if split is not None and not await asyncio.to_thread(
+            _fits, split, step, header, session.steps[:-1]
+        ):
             # the rest of the step does not go on after the mini-step: no cut
             header = header.model_copy(
                 update={"plan": [p for p in header.plan if p.id != split[1].id]}
             )
-            ok = validate_step(_dump(step), header, session.steps).ok
-            ok = ok and not _refused(header, [*session.steps, step])  # S13o
+            ok = (await asyncio.to_thread(validate_step, _dump(step), header, session.steps)).ok
+            ok = ok and not await asyncio.to_thread(_refused, header, [*session.steps, step])
             if not ok:
                 session.header = before
                 session.anchors.pop(mini, None)

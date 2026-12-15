@@ -34,3 +34,20 @@ export async function fetchHello(
   })().catch(() => null);
   return Promise.race([asked, late]);
 }
+
+/** R42: the greeting made ahead, from the launch page (the API keeps it, the browser its
+ * sounds): on the loading screen it comes within the 1.5 s, the first time too. Never awaited,
+ * never an error. */
+export function warmHello(
+  tutor: string, name: string, get: (url: string) => Promise<Response> = (u) => fetch(u),
+): Promise<void> {
+  const q = name.trim() ? `?prenom=${encodeURIComponent(name.trim().slice(0, 60))}` : "";
+  return get(`/api/voix/tuteurs/${encodeURIComponent(tutor || "defaut")}/bonjour${q}`)
+    .then(async (res) => {
+      if (!res.ok) return;
+      const body = (await res.json()) as { parts?: { url?: unknown }[] };
+      const urls = (Array.isArray(body.parts) ? body.parts : []).map((p) => p?.url).filter((u): u is string => typeof u === "string" && u.startsWith("/"));
+      await Promise.all(urls.map((u) => get(u).then((r) => r.blob()).catch(() => undefined)));
+    })
+    .catch(() => undefined);
+}
