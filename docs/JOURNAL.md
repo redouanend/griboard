@@ -1681,3 +1681,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Préfixes de liste (« 1) », « a. », « 2- »…) retirés à l'affichage (`scenario/titres.py`, `lesson/titres.ts`) : sections, programme, passage ; les titres du plan les gardent en interne (Q4, Q6).
 - Ponctuation : `ponctue` (API et site), plus de « ?. ».
 - Tests : pytest 3329 + 3 sautés (`test_r43_verdict_ordre.py` 35), ruff ; Vitest 1352, tsc, eslint, build ; e2e `reponses` 14/14, `lecon-nouvelle` 21/21. Aucun appel réel.
+## 15/12/2026 — R44 (attente plafonnée à 10 s, horloge `clock` d'au moins 3 s), branche `s-r44-clock`
+- Plafond d'attente d'une animation : 10 s (`ANIM_WAIT_MAX`, 15 s dans R41). Cône fait main (`clock` 12,5 s) : fin 1,9 s sous le temps suivant, même vue, filmé en entier. Cône de Haiku (`animate` 12 s) : fin 1,4 s sous le temps suivant, filmé 10 s.
+- Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
+- Exemples faits main : aucune horloge sous 3 s, rien à corriger.
+- Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.

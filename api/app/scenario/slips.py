@@ -15,8 +15,13 @@ messages of the control measure (comparaison-v5-fil3). Each fix is logged as a
 - R41 (test of 15/12: « on n'a même pas le temps de voir »; bench of 14/12: 4 `animate` of
   Haiku on 33 under 3 s, 1.5 to 2 s): an `animate` shorter than ANIM_MIN_S is played that long
   (the shortest of the cone made by hand; web vars.ANIM_MIN does the same for older lessons).
+- R44 (Redouane, 15/12): a `clock` whose run to its bound lasts less than ANIM_MIN_S is slowed
+  to last that long, when its start value reads in the step (a `set` of the variable before
+  it, nothing moving it since) and its bound in the header's `vars`; else the player does it
+  (web vars.holdMotions, which knows the value at the start).
 """
 
+import math
 import re
 from typing import Any
 
@@ -29,8 +34,9 @@ REF_KEYS = frozenset(
 )
 
 
-def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
-    """Fix the slips of one raw step in place; the fixes made."""
+def fix_slips(raw: Any, variables: Any = None) -> list[tuple[str, str, str]]:
+    """Fix the slips of one raw step in place; the fixes made. `variables`: the header's
+    `vars` (raw dicts or models), for the bounds of a clock (R44)."""
     if not isinstance(raw, dict):
         return []
     step_id = raw.get("id") if isinstance(raw.get("id"), str) else ""
@@ -40,6 +46,7 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
     fixes += _annotations(raw, step_id)
     fixes += _figure_texts(raw, step_id)
     fixes += _short_animations(raw, step_id)
+    fixes += _fast_clocks(raw, step_id, _bounds(variables))
     from .notation import fix_notation  # R4: notation and markdown written for the student
 
     fixes += fix_notation(raw, step_id)
@@ -68,6 +75,64 @@ def _short_animations(step: dict, step_id: str) -> list[tuple[str, str, str]]:
                         f"animate dur {dur:g} s -> {ANIM_MIN_S:g} s (too short to be seen)",
                     )
                 )
+    return fixes
+
+
+# --- R44: a clock reaching its bound too fast to be seen -----------------------------------
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def _bounds(variables: Any) -> dict[str, tuple[float, float]]:
+    """`name -> (min, max)` of the header's variables (raw dicts or models), the sound ones."""
+    out: dict[str, tuple[float, float]] = {}
+    for var in variables if isinstance(variables, list | tuple) else []:
+        get = var.get if isinstance(var, dict) else lambda key, _v=var: getattr(_v, key, None)
+        name, low, high = get("name"), _number(get("min")), _number(get("max"))
+        if isinstance(name, str) and low is not None and high is not None and low < high:
+            out[name] = (low, high)
+    return out
+
+
+def _fast_clocks(
+    step: dict, step_id: str, bounds: dict[str, tuple[float, float]]
+) -> list[tuple[str, str, str]]:
+    fixes = []
+    known: dict[str, float] = {}  # value of a variable, read in the step (its last `set`)
+    for beat in _beats(step) if bounds else []:
+        for act in beat.get("do") or []:
+            if not isinstance(act, dict) or not isinstance(act.get("var"), str):
+                continue
+            var, kind = act["var"], act.get("do")
+            if kind == "set":
+                value = _number(act.get("value"))
+                if value is None:
+                    known.pop(var, None)
+                else:
+                    known[var] = value
+            elif kind == "animate":
+                known.pop(var, None)  # moving: its value when a clock takes over is not read
+            elif kind == "clock":
+                start, rate = known.pop(var, None), _number(act.get("rate"))
+                if start is None or not rate or var not in bounds:
+                    continue
+                low, high = bounds[var]
+                span = (high - start) if rate > 0 else (start - low)  # <= 0: already there
+                run = span / abs(rate)
+                if 0 < run < ANIM_MIN_S:
+                    act["rate"] = math.copysign(span / ANIM_MIN_S, rate)
+                    fixes.append(
+                        (
+                            step_id,
+                            var,
+                            f"clock rate {rate:g} -> {act['rate']:g}: run of {run:g} s -> "
+                            f"{ANIM_MIN_S:g} s (too short to be seen)",
+                        )
+                    )
     return fixes
 
 
