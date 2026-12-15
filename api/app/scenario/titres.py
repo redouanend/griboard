@@ -68,3 +68,46 @@ def unprefixed(title: str) -> str:
     """`title` without its list prefixes (a prefix is always followed by a word)."""
     head = list_prefix(title)
     return title[len(head) :].strip() if head else title
+
+
+# --- R48: the method question the code adds is not a line of the programme ------------------
+
+# trial of 15/12, 17 h 40 (decision of Redouane): « À ton avis, on fait quoi ? » (added before
+# the first question step of an exercise, `generation.structure`) is asked at the start of the
+# step that follows it; it is no line of the programme (written, said, « Étape suivante : … »)
+# and is not counted. Twin: `offProgramme` in `web/src/lib/lesson/titres.ts`.
+METHOD_TITLE = "À ton avis, on fait quoi ?"
+_PIECE = _rx(r"q\d+t?")  # a mini-step or the rest of a cut step: never a line of the plan
+
+
+def is_method_title(title: str) -> bool:
+    return unprefixed(title or "").casefold() == METHOD_TITLE.casefold()
+
+
+def _field(item, name: str) -> str:
+    value = item.get(name) if isinstance(item, dict) else getattr(item, name, "")
+    return value if isinstance(value, str) else ""
+
+
+def off_programme(plan) -> dict[str, str]:
+    """The steps of the plan (items or dicts with `id` and `title`) that are no line of the
+    programme: id → id of the step they open (the next step of the plan that is a line). A
+    method question followed by no step stays a line (nothing to open)."""
+    out: dict[str, str] = {}
+    host = None
+    for item in reversed(list(plan)):
+        if _PIECE.fullmatch(_field(item, "id")):
+            continue
+        if host is not None and is_method_title(_field(item, "title")):
+            out[_field(item, "id")] = host
+        else:
+            host = _field(item, "id")
+    return out
+
+
+def programme_lines(plan) -> list:
+    """The items of the plan that are lines of the programme (mini-steps and the method
+    question aside), in order."""
+    plan = list(plan)
+    off = off_programme(plan)
+    return [p for p in plan if not _PIECE.fullmatch(_field(p, "id")) and _field(p, "id") not in off]

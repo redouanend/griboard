@@ -31,6 +31,7 @@ import { askNextNow, leftInStep } from "./ahead";
 import { onAway, onVisibility, pageHidden } from "./away";
 import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
+import { offProgramme } from "./titres";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
@@ -81,7 +82,7 @@ import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, NOTICE_MS, settingNotice } from "./intervene";
 import { END_QUESTION, END_SILENCE_MS, PRACTICE_QUESTION, PRACTICE_QUICK, endAnswer, practiceReply } from "./fin";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
-import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
+import { closingBeats, planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { FluidityMeter, postFluidity } from "./fluidite";
@@ -668,7 +669,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [compact, barExtra, topH]);
   // S13g: waiting for a step that opens the next section, the camera waits on the « Au
   // programme » (next item highlighted) until the step comes and its passage ticks it
-  const planWait = liveWaiting && following && planView ? waitsOnPlan(scenario, lesson[lesson.length - 1]?.stepId ?? "") : null;
+  // R48 (trial of 15/12, 17 h 40): never while the step just played still has to be closed (a
+  // wrong answer or « je ne sais pas » at its question: the next step starts with its take-up,
+  // « il fallait… »): the camera waits at the end of the step, the programme comes after
+  const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
+  const miss = (id: string) => setMissed((m) => (m.has(id) ? m : new Set(m).add(id)));
+  const lastId = lesson[lesson.length - 1]?.stepId ?? "";
+  const toClose = missed.has(lastId) || p.choices[lastId]?.correct === false;
+  const planWait = liveWaiting && following && planView && !toClose ? waitsOnPlan(scenario, lastId) : null;
   const [waitedFor, setWaitedFor] = useState<string | null>(null);
   useEffect(() => {
     if (planWait) setWaitedFor(planWait); // eslint-disable-line react-hooks/set-state-in-effect -- remembered for the passage
@@ -1302,6 +1310,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
         const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
         hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
+        if (final && plan.ok !== true) miss(stepId); // R48: its take-up closes the step
         if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
         void runVerdict(plan, {
           say,
@@ -3081,6 +3090,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // reaction, never « Pas tout à fait »)
     if (live?.onJudge) return judgeAnswer(step.id, "Je ne sais pas.", entry);
     live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
+    miss(step.id); // R48
     if (k === 0 && question.hints.length > 0) {
       void say("ne_sais_pas"); // one phrase: the hint follows quietly
       hint(true);
@@ -3373,9 +3383,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11g2: the opening steps of a lesson au fil (lib/lesson/opening.ts) are not in the plan shown
   const lead = openingCount(scenario.steps);
   // S13d: the mini-steps (`q1`) and the rests of cut steps (`q1t`) are not steps of the plan
-  const shownPlan = scenario.header.plan.filter((x) => !OPENING.has(x.id) && !isPiece(x.id));
-  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended).filter((_, i) => !OPENING.has(scenario.header.plan[i].id) && !isPiece(scenario.header.plan[i].id)) : [];
-  const inPlan = planPlace(scenario.steps, seg.step, lead, scenario.header.plan.map((x) => x.id));
+  // R48: nor is the method question the code added (asked at the start of the step it opens)
+  const offPlan = offProgramme(scenario.header.plan);
+  const inProgramme = (id: string) => !OPENING.has(id) && !isPiece(id) && !offPlan.has(id);
+  const shownPlan = scenario.header.plan.filter((x) => inProgramme(x.id));
+  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended).filter((_, i) => inProgramme(scenario.header.plan[i].id)) : [];
+  // R48: the beats at the head of a step that close the step before it (the take-up of a wrong
+  // answer) are still that step: the label changes with the passage
+  const closing = seg.kind === "beat" && seg.step > lead && seg.index < closingBeats(scenario.steps[seg.step]);
+  const inPlan = planPlace(scenario.steps, closing ? seg.step - 1 : seg.step, lead, scenario.header.plan.map((x) => x.id), offPlan);
   const owner = scenario.steps[inPlan.owner] ?? step;
   const planDone = plan.filter((x) => x === "done").length;
   const [lastDone, setLastDone] = useState(planDone);
@@ -3463,7 +3479,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <span className="lesson-step" data-testid="step-label">
             {OPENING.has(step.id) ? "Introduction" : <>
               Étape {inPlan.n} sur {inPlan.total}
-              <span className="label"> · {planOf(owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
+              <span className="label"> · {planOf(offPlan.get(owner.id) ?? owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
             </>}
           </span>
         )}
@@ -3807,7 +3823,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 aria-label="Fermer la barre" title="Fermer la barre">×</button>
             )}
             {question && (hints[step.id] ?? 0) > 0 && (
-              <span className="hint" role="status">{question.hints[(hints[step.id] ?? 1) - 1]}</span>
+              <span className="hint" role="status" data-testid="hint"><b>Indice :</b>{question.hints[(hints[step.id] ?? 1) - 1]}</span>
             )}
           </div>
         )}

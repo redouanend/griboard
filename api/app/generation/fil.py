@@ -114,6 +114,7 @@ from app.generation.fil_coupe import (  # noqa: F401
     cut_step,
     json_context,
     other_error,
+    programme_sections,
     renumbered,
 )
 
@@ -218,7 +219,7 @@ from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
-from app.scenario.titres import unprefixed
+from app.scenario.titres import off_programme, unprefixed
 from app.scenario.validate import validate_step
 
 log = logging.getLogger(__name__)
@@ -2193,6 +2194,7 @@ class FilGenerator:
             step = renumbered(step, session.numbering[expect])
         else:  # Q8: « 5. Conclusion » at the 7th step: the number of the programme
             step = ecrit_oral.numbered(step, board_number(session, header.plan, expect))
+        step = programme_sections(session, header.plan, expect, step)  # R48
         step = practice_zone(session, expect, step)  # X1: a blank zone of the board
         return (
             step,
@@ -2219,6 +2221,8 @@ class FilGenerator:
             step = renumbered(step, session.numbering[expect])
         elif session.header is not None:  # Q8: the number of the programme
             step = ecrit_oral.numbered(step, board_number(session, session.header.plan, expect))
+        if session.header is not None:  # R48: the method question opens the next section
+            step = programme_sections(session, session.header.plan, expect, step)
         return practice_zone(session, expect, step)
 
     async def _next_when_read(
@@ -2372,6 +2376,7 @@ class FilGenerator:
         beats = beats[: reprise.BEATS_MAX + 1]
         raw = copy.deepcopy(prepared)
         raw["beats"] = [*copy.deepcopy(beats), *raw.get("beats", [])]
+        raw["reprise"] = len(beats)  # R48: these beats close the step before (the passage waits)
         report = await asyncio.to_thread(validate_step, raw, header, session.steps)
         if not report.ok:
             return None, list(report.errors)
@@ -2883,7 +2888,8 @@ class FilGenerator:
             "old": [p.title for p in old],
         }
         if not session.programme:  # the player's list: the plan of the header, minis aside
-            first = [i for i in session.kinds if not is_mini(i)][:8]
+            off = off_programme(plan)  # R48: the lines the player wrote
+            first = [i for i in session.kinds if not is_mini(i) and i not in off][:8]
             session.programme = [("g_prog", first)]
         session.kinds.update({p.id: p.kind for p in new})
         if notion and new:  # R8 (point 6): another notion starts with an explanation

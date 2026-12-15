@@ -120,6 +120,7 @@ from app.routes import temps as temps_routes
 from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
 from app.routes.entree import READ_FAILED
 from app.safety import content as safety
+from app.scenario.titres import off_programme, programme_lines
 from app.voice.lesson import (
     DEFAULT_CACHE_DIR,
     DbCacheIndex,
@@ -835,9 +836,17 @@ def _announce(session_id: str, step: dict) -> str:
     step_id = str(step.get("id", ""))
     if found is None or found[0].header is None:
         return ""
-    plan = [p for p in found[0].header.plan if not _mini_id(p.id)]
+    # R48: the method question the code added is no line of the programme: the passage before
+    # it names the step it opens, and no passage is said between the two
+    full = [p for p in found[0].header.plan if not _mini_id(p.id)]
+    at = next((i for i, p in enumerate(full) if p.id == step_id), -1)
+    off = off_programme(full)
+    if at > 0 and full[at - 1].id in off:
+        return ""
+    step_id = off.get(step_id, step_id)
+    plan = programme_lines(full)
     rank = next((i for i, p in enumerate(plan) if p.id == step_id), -1)
-    return next_text(plan[rank].title) if rank > 0 else ""
+    return next_text(plan[rank].title) if rank > 0 and at > 0 else ""
 
 
 def _mini_id(step_id: str) -> bool:
@@ -1473,7 +1482,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                         # S11g2: two beats of the step `programme` of the player
                         texts = start_texts(
                             event["header"]["title"],
-                            [p["title"] for p in event["header"]["plan"]],
+                            [p["title"] for p in programme_lines(event["header"]["plan"])],
                             no_exercise=_no_exercise(session),
                             objectifs=event["header"].get("objectifs") or [],
                         )
@@ -1699,7 +1708,7 @@ async def fil_state(session_id: str) -> dict:
         "wait": hello.get("wait", ""),
         "start": start_texts(
             session.header.title,
-            [p.title for p in session.header.plan],
+            [p.title for p in programme_lines(session.header.plan)],  # R48
             no_exercise=_no_exercise(session),
             objectifs=session.header.objectifs,
         )
@@ -2949,7 +2958,7 @@ def _step_ahead(session: FilSession, found: Decision) -> list[str] | None:
     """C2: the titles of the plan from the step the student goes forward to, or None."""
     if not found.ok or not found.forward or session.header is None:
         return None
-    main = [p for p in session.header.plan if not is_mini(p.id)]  # R27: as the board numbers
+    main = programme_lines(session.header.plan)  # R27: as the board numbers (R48: its lines)
     if not 0 < found.forward <= len(main):
         return None
     return [p.title for p in main[found.forward - 1 :]] or None

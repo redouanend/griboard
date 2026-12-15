@@ -8,7 +8,7 @@
 // About 4 s (pace.TRANSITION_S in Python: 4.2 s since S13h, the announce said). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
 import { ponctue } from "./ponctuation";
-import { unprefixed } from "./titres";
+import { offProgramme, unprefixed } from "./titres";
 import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";
 import type { BoardState } from "@/lib/board/state";
@@ -52,6 +52,17 @@ export interface Passage {
   step: number;
   beat: number | null;
   title?: string;
+  // R48: the step's own passage, played after the beats at its head that close the step
+  // before (the take-up of a wrong answer, `reprise` of the step): said as the one at the start
+  head?: true;
+}
+
+/** R48 (trial of 15/12, 17 h 40: « il dit une dernière phrase sur l'étape d'avant après le
+ * passage »): the beats at the head of a step that still belong to the step before it (Q5: the
+ * take-up « il fallait… », set by the API). */
+export function closingBeats(step: Scenario["steps"][number]): number {
+  const n = (step as { reprise?: unknown }).reprise;
+  return typeof n === "number" && n > 0 ? Math.min(Math.floor(n), step.beats.length - 1) : 0;
 }
 
 /** The passages: before each section opened after the first one, once the « Au programme »
@@ -66,11 +77,14 @@ export function passages(scenario: Scenario): Passage[] {
     if (isMini(step.id)) return; // S13d: a mini-step is not a section of the plan
     // S13d: the rest of a cut step (`q1t`) has no entry of its own in the plan: its title
     let inStep = isPiece(step.id) ? 1 : 0;
+    const closing = closingBeats(step);
     step.beats.forEach((beat, b) => {
       for (const act of beat.do ?? []) {
         if (act.do !== "section") continue;
         if (!first && s > prog.step)
-          out.push(inStep === 0 ? { step: s, beat: null } : { step: s, beat: b, title: unprefixed((act as { title: string }).title) });
+          out.push(inStep > 0 ? { step: s, beat: b, title: unprefixed((act as { title: string }).title) }
+            : closing > 0 && b > 0 ? { step: s, beat: b, head: true } // R48: after what closes the step before
+            : { step: s, beat: null });
         first = false;
         inStep++;
       }
@@ -89,7 +103,8 @@ export function withTransitions(lesson: Segment[], scenario: Scenario, on: boole
   const all = passages(scenario);
   if (!all.length) return lesson;
   const atStart = new Set(all.filter((x) => x.beat === null).map((x) => x.step));
-  const atBeat = new Map(all.filter((x) => x.beat !== null).map((x) => [`${x.step}:${x.beat}`, x.title ?? ""]));
+  const atBeat = new Map(all.filter((x) => x.beat !== null && !x.head).map((x) => [`${x.step}:${x.beat}`, x.title ?? ""]));
+  const atHead = new Set(all.filter((x) => x.head).map((x) => `${x.step}:${x.beat}`)); // R48
   const out: Segment[] = [];
   let last = -1;
   const passage = (seg: Segment, title: string, said: BeatVoice | null): Segment => {
@@ -110,13 +125,17 @@ export function withTransitions(lesson: Segment[], scenario: Scenario, on: boole
     }
     return t;
   };
+  const own = (seg: Segment): Segment => {
+    // R48: the method question the code added opens the section of the step after it: its title
+    const named = offProgramme(scenario.header.plan).get(seg.stepId) ?? seg.stepId;
+    const title = scenario.header.plan.find((p) => p.id === named)?.title ?? "";
+    const v = voices?.get(seg.stepId);
+    return passage(seg, title, v && v !== "none" ? (v.announce ?? null) : null);
+  };
   for (const seg of lesson) {
-    if (seg.step !== last && atStart.has(seg.step)) {
-      const title = scenario.header.plan.find((p) => p.id === seg.stepId)?.title ?? "";
-      const v = voices?.get(seg.stepId);
-      out.push(passage(seg, title, v && v !== "none" ? (v.announce ?? null) : null));
-    }
+    if (seg.step !== last && atStart.has(seg.step)) out.push(own(seg));
     const key = `${seg.step}:${seg.index}`;
+    if (seg.kind === "beat" && atHead.has(key)) out.push(own(seg)); // R48: after the take-up
     if (seg.kind === "beat" && atBeat.has(key)) out.push(passage(seg, atBeat.get(key)!, null)); // said without voice (S11g2)
     last = seg.step;
     out.push(seg);
@@ -168,6 +187,7 @@ export function waitsOnPlan(scenario: Scenario, last: string): string | null {
   const owner = isPiece(last) && last.endsWith("t") ? last.slice(0, -1) : last; // `q1t`: after `q1`
   const k = plan.findIndex((p) => p.id === owner);
   const next = k >= 0 ? plan[k + 1] : undefined;
+  if (k >= 0 && offProgramme(plan).has(plan[k].id)) return null; // R48: its section is already open
   if (!next || isPiece(next.id) || scenario.steps.some((s) => s.id === next.id)) return null;
   return next.id;
 }
