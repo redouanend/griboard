@@ -201,10 +201,6 @@ def label_offset(w: float, h: float, ux: float, uy: float, margin: float = 14) -
 # --- Tables --------------------------------------------------------------------------------
 
 
-def _signs_err(path: str, msg: str):
-    return SymbolError(path, msg)
-
-
 def build_table(t: Table, path: str) -> Built:
     b = Built(t.id, color=t.color, path=path)
     if t.kind == "grid":
