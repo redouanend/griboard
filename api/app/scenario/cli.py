@@ -32,6 +32,9 @@
   student who errs, on the 8 lessons of ELEVE-ERREURS.md): whole lessons written to be read
   (banc_contenu.py); simulated models without `--reel`. M1: `--modele haiku|sonnet|opus`
   (scenario and escalation, this bench only; out `visuel-<modele>-<date>`).
+- `uv run python -m app.scenario.cli exporter [--lecon ID] [--dernieres N] [--dossier D] [--zip]`
+  (O1): the lessons played, one readable Markdown file each in docs/recette/scripts/ (never
+  in git), read from the database (generation/scripts.py); no call to any model.
 - `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
@@ -585,6 +588,40 @@ def _contenu(args: argparse.Namespace) -> int:
     return 0 if complete else 2
 
 
+def _exporter(args: argparse.Namespace) -> int:
+    """O1: the lessons played, one readable file each (app/generation/scripts.py). No call to
+    a model: the database is read, nothing else."""
+    import asyncio
+
+    from app.config import get_settings
+    from app.generation import banc_contenu as bc
+    from app.generation import scripts
+
+    if not get_settings().database_url:
+        print(
+            "DATABASE_URL est vide : les leçons jouées sont gardées dans la base "
+            "(`docker compose up`, puis relancer la commande).",
+            file=sys.stderr,
+        )
+        return 1
+    out = bc.resolve(args.dossier) if args.dossier else scripts.OUT_DIR
+    try:
+        lessons = asyncio.run(scripts.load(args.lecon, args.dernieres))
+    except Exception as err:  # the database is down or unreachable: said in one line
+        print(f"base illisible : {type(err).__name__}: {str(err)[:200]}", file=sys.stderr)
+        return 1
+    if not lessons:
+        which = f"la leçon {args.lecon}" if args.lecon else "aucune leçon"
+        print(
+            f"{which} : rien dans la base (une leçon y reste 24 h après sa dernière activité).",
+            file=sys.stderr,
+        )
+        return 1
+    for path in scripts.export(lessons, out, zipped=args.zip):
+        print(path)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # French messages on the Windows console
@@ -685,6 +722,11 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="M1: the model of the scenario and the escalation, this bench only",
     )
+    exp = sub.add_parser("exporter", help="O1: the lessons played, as scripts to be read")
+    exp.add_argument("--lecon", default="", help="the id of one lesson (default: the latest)")
+    exp.add_argument("--dernieres", type=int, default=5, help="how many of the latest lessons")
+    exp.add_argument("--dossier", type=Path, default=None, help="default: docs/recette/scripts")
+    exp.add_argument("--zip", action="store_true", help="one zip of the files and the captures")
     from app.voice import cli as voice_cli
 
     voice_cli.add_parser(sub)
@@ -698,6 +740,7 @@ def main(argv: list[str] | None = None) -> int:
         "generer": _generer,
         "comparer": _comparer,
         "contenu": _contenu,
+        "exporter": _exporter,
         "ping": _ping,
         "rapport": _rapport,
     }

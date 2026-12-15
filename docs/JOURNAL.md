@@ -1730,3 +1730,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « 5 mille » = 5000. Décisions : supérieur sans précision = `licence` ; vocabulaire du supérieur contre « lycée » du modèle ; illisible deux fois = modèle de secours, plus de `⟦ici⟧`.
 - T1 : `_early` contrôle les figures de l'étape 1 (M5), `xfail` retiré ; fixture `t1-circulation-sang.json` régénérée.
 - Tests : pytest 3592 + 3 sautés (`test_r47_fil.py` 34), ruff ; Vitest 1442, tsc, eslint, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `t1-recette` 1/1. Aucun appel réel.
+## 15/12/2026 — O1 (export des leçons jouées en scripts lisibles), branche `s-o1-export`
+- Commande `cli exporter [--lecon ID] [--dernieres N] [--dossier D] [--zip]` : lit la base (`lesson_states`, `llm_calls`), aucun appel ; un Markdown par leçon dans `docs/recette/scripts/` (ignoré par git) ; code `api/app/generation/scripts.py`.
+- Fichier : en-tête, plan affiché, étapes et temps (dit, écrit, animations, gestes, questions), ce que l'élève a fait et ce que le code a corrigé à l'endroit concerné, délais, scénario brut replié ; prénom remplacé par « l'élève », clés et e-mails masqués ; stable.
+- `--zip` avec les captures posées dans `captures/` ; doc dans `ACTIONS_REDOUANE.md`.
+- Tests : pytest 3604 + 3 sautés après fusion de `main` (`test_o1_export.py` 11), ruff. Aucun appel réel.
