@@ -103,14 +103,6 @@ def wav_from_pcm(pcm: bytes, rate: int = 24000, channels: int = 1, bits: int = 1
     return header + b"data" + struct.pack("<I", len(pcm)) + pcm
 
 
-def duration_of(data: bytes, mime_type: str) -> float:
-    if "wav" in mime_type:
-        return wav_duration(data)
-    if "mpeg" in mime_type or "mp3" in mime_type:
-        return mp3_duration(data)
-    return 0.0
-
-
 def silent_wav(seconds: float, rate: int = 8000) -> bytes:
     """Silence (tests and simulated runs: a real file the browser can play)."""
     return wav_from_pcm(b"\x00\x00" * int(seconds * rate), rate=rate)
