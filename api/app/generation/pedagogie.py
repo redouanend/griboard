@@ -7,7 +7,8 @@ transitions, the board as the skeleton of the speech.
   that schema (`exemple`); a plan shorter than `BASES_MIN` merges schema and example in step 2.
   The role is told to the model with the step (`adapt_note`), the schema is the running image
   of the lesson (`structure.objets`: declared new at step 2, taken up after), and the first
-  question comes after the example (`questions.example_index`).
+  question comes at the end of the schema (step 2, Q12), the example explains
+  (`questions.example_index`).
 - **One schema per explanation step of a notion** (`schema_error`): refused once (the first
   answer of a step), then signalled; never on step 1 (the start is never delayed, F2), on
   « À retenir » nor on a mini-step.

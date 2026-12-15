@@ -68,7 +68,7 @@ OUT_DIR = recette.REPO / "docs" / "retours" / "P2"
 # Q3 (DECISIONS 12/12 20 h 30): the search on the step that resists, after an example in a
 # notion; the most frequent error written, struck out and refuted
 RULE_SYSTEM = ("situation concrète", "pas qui résiste", "erreur la plus fréquente", "Autrement dit")
-RULE_FIRST = "après l'exemple"
+RULE_FIRST = "C'est la 1re question de la leçon"  # Q12
 RULE_TRAP = "Amène l'erreur autrement"  # Q11: the ways to bring the error, every question
 RULE_METHOD = "sur le pas qui résiste, demande d'abord ce qu'on fait"
 

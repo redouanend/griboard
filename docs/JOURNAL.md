@@ -1662,3 +1662,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Web : `askNextAtStart` pour chaque étape (`NEXT_PUBLIC_FIL_AVANCE_DEBUT=0` pour revenir à S13e), `askAhead` dans `LiveLoader` ; MathJax préparé pendant le plan ; `warmHello` depuis la page d'accueil.
 - API : validations des étapes hors de la boucle d'événements (`asyncio.to_thread`).
 - Tests : pytest 3297 + 3 sautés (`test_r42_delais.py` 3), ruff ; Vitest 1345, tsc, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `s14-accueil` 9/9, `g2-depart` 2/2. Aucun appel réel.
+## 15/12/2026 — Q12 (notion en « Je participe » : une question à l'étape 2, puis au moins toutes les 2 étapes), branche `s-q12-notion`
+- Cause (essai du 15/12, point 12) : `questions.exempt(example_first=True)` dispensait les étapes 1 à 3 d'une notion (Q3/Q7) : 1re question à l'étape 4.
+- Nouvelle règle : seuls l'introduction, l'exemple (étape 3 d'un plan de 6 étapes ou plus) et la fin expliquent ; l'étape 2 (schéma) finit sur une question courte.
+- Contrôle `questions.stops_error` sur le plan (1re question au plus tard à l'étape 2, jamais 2 étapes de suite sans question ; « À retenir » et la dernière étape non comptées) : refus une fois (en-tête seul au départ, `stops_asked` ; étape réécrite pour un plan renvoyé), puis `with_stops` met les questions.
+- Consignes `FIL_QUESTIONS_PLAN` et `FIRST_GENRE` mises à jour ; « J'écoute », exercices et examen blanc inchangés.
+- Tests : pytest 3303 + 3 sautés (`test_q12_notion_participe.py` 9 ; 4 fichiers de tests adaptés), ruff. Site inchangé. Aucun appel réel.

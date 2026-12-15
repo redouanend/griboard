@@ -71,7 +71,7 @@ def test_the_decisions_of_20h30_are_in_the_prompt_au_fil() -> None:
         "vraies erreurs fréquentes du niveau",
     ):
         assert words in FIL_QUESTION_RULE, words
-    assert "jamais avant un exemple" in FIL_QUESTIONS_PLAN and "pas qui" in FIL_QUESTIONS_PLAN
+    assert "au plus tard à l'étape 2" in FIL_QUESTIONS_PLAN and "pas qui" in FIL_QUESTIONS_PLAN
     # the refusals seen most, told once with an example
     for words in ('"at": {"near"', "sans `**` ni `$…$`", "sans `_`", "3 boîtes au plus"):
         assert words in FIL_START.format(mode="", plan_court=4, plan_moyen=5, plan_long=7)
@@ -116,10 +116,11 @@ def _plan(*titles: str) -> list[PlanItem]:
 
 
 def test_a_notion_asks_nothing_before_its_example() -> None:
+    # Q12 (essai du 15/12, point 12): a short plan (schema and example together) asks at step 2
     plan = _plan("Sujet", "Un exemple", "La règle", "Le piège", "À retenir")
     assert [p.kind for p in with_questions(plan, set(), example_first=True)][:3] == [
         "explain",
-        "explain",
+        "question",
         "question",
     ]
     assert with_questions(plan, set())[1].kind == "question"  # an exercise: from step 2

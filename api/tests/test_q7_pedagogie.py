@@ -69,14 +69,20 @@ def test_the_roles_of_a_notion_plan_by_position() -> None:
 def test_the_first_question_comes_after_the_example() -> None:
     assert (example_index(6), example_index(5)) == (2, 1)
     asked = with_questions(LONG, set(), example_first=True)
-    assert [p.kind for p in asked] == ["explain"] * 3 + ["question"] * 2 + ["explain"]
-    # a short plan: the example is step 2 (as in Q3)
-    assert exempt(plan("a", "b", "c", "d", "e"), "s2", example_first=True)
+    # Q12: the schema (step 2) asks, the example (step 3) explains
+    assert [p.kind for p in asked] == ["explain", "question", "explain", "question", "question",
+                                       "explain"]  # fmt: skip
+    # a short plan: schema and example in step 2, which asks (Q12)
+    assert not exempt(plan("a", "b", "c", "d", "e"), "s2", example_first=True)
     assert not exempt(plan("a", "b", "c", "d", "e"), "s3", example_first=True)
-    # the « À toi » added by Q4 goes right after the example (step 3)
+    # Q12: 3 questions already (steps 2, 4, 5): Q4 adds no « À toi » step
     h, notes = structure.structured(header(LONG), "le RAG", mode="interactif", mock=False)
+    assert [p.id for p in h.plan] == [p.id for p in LONG] and not notes
+    # a short plan, 2 questions: the « À toi » added by Q4 goes right after the example (step 2)
+    short = plan("Les bases", "Schéma et exemple", "Les limites", "À retenir")
+    h, notes = structure.structured(header(short), "le RAG", mode="interactif", mock=False)
     ids = [p.id for p in h.plan]
-    assert ids[3].startswith("s3") and h.plan[3].title.startswith("À toi"), (ids, notes)
+    assert ids[2].startswith("s2") and h.plan[2].title.startswith("À toi"), (ids, notes)
 
 
 def test_the_schema_is_declared_at_step_2_and_taken_up() -> None:
