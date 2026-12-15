@@ -207,6 +207,9 @@ export interface Segment {
   // S11c: the beat said (lib/lesson/voice.ts); S11f: `at`, s into the segment it starts at
   // SN1: `from`, s into the file the beat starts at (a beat said in a group of sentences)
   audio?: { url: string; duration: number; at?: number; from?: number };
+  /** R41: s into the segment its animations end (vars.holdMotions): the camera stays on its view
+   * until then, and the segment lasts at least that long plus a short pause. */
+  hold?: number;
 }
 
 /** Every beat of the lesson in playing order; solutions follow their question's box. */

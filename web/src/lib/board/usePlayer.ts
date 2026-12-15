@@ -13,7 +13,7 @@ import type { ChoiceResult } from "./Board";
 import { checkChoice } from "./qcm";
 import { stateAt, type Position } from "./state";
 import { advance, buildLesson, keptPosition, nextSegment, prevSegment, READING_CPS } from "./timing";
-import { buildTracks, lessonTime, probeTimes } from "./vars";
+import { buildTracks, holdMotions, lessonTime, probeTimes } from "./vars";
 import { BASE_PACE } from "./speeds";
 
 export interface Perf {
@@ -70,7 +70,8 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   const held = useRef<{ seg: number; left: number }>({ seg: -1, left: 0 });
   const transitions = opts.transitions ?? true;
   const lesson = useMemo(
-    () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause, voicePauses), scenario, transitions, voices),
+    // R41: an animation is seen whole before the next beat (vars.holdMotions)
+    () => withTransitions(holdMotions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause, voicePauses), scenario.header), scenario, transitions, voices),
     [scenario, voices, voicePause, voiceStepPause, voicePauses, transitions],
   );
   const [rawPos, setPos] = useState<Position>({ seg: 0, t: 0 });

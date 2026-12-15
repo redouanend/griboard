@@ -8,6 +8,7 @@
 // when the next beat starts, until it ends or until the next `set` / `animate` / `clock` of
 // the same variable; `clock` runs towards the bound (max if rate > 0, min if rate < 0) and
 // stops there; `rate: 0` stops it where it is.
+import { estimateWordTimings } from "@/lib/lesson/words";
 import type { Env } from "@/lib/scenario/expr";
 import type { Header, Scenario } from "@/lib/scenario/types";
 
@@ -126,6 +127,65 @@ function motionsOf(vars: VarSpec[], events: VarEvent[]): Tracks["motions"] {
   }
   for (const [name, m] of cur) close(name, m, Infinity);
   return out.sort((a, b) => a.t0 - b.t0);
+}
+
+/** R41 (test of 15/12: « il enchaîne direct, on n'a même pas le temps de voir »): an `animate`
+ * shorter than this (s at 1x) is played this long, the shortest of the examples made by hand
+ * (cone: the way back to « l'eau est à cinq pieds », 3 s); repaired the same way by the API. */
+export const ANIM_MIN = 3;
+/** R41: the short pause between the end of an animation and the next beat (s at 1x). */
+export const ANIM_PAUSE = 0.6;
+/** R41: the longest wait for an animation (s at 1x, from the start of its beat): a slower one
+ * (a clock with a tiny rate) goes on under the next beats, as before. The examples made by hand
+ * go up to 12.5 s (the cone's clock). */
+export const ANIM_WAIT_MAX = 15;
+
+/** R41: the lesson where an animation is seen whole: an `animate` lasts at least ANIM_MIN, and
+ * the beat that starts a motion (`animate`, `clock`) lasts until that motion ends (at most
+ * ANIM_WAIT_MAX after the beat's start), plus ANIM_PAUSE: the next beat (and the camera's move to
+ * it) never starts before. `hold`: s into the beat the motions end (the camera stays on the view
+ * of the beat until then). The sentence said may end earlier: its silence waits; a gesture of the
+ * student (next beat, « Passer », a word) cuts it as any pause. A clock's end depends on its
+ * value at the start: taken with every segment played before it (a solution not shown that sets
+ * the same variable may make the real one end a little sooner or later). */
+export function holdMotions(lesson: Segment[], header: Header): Segment[] {
+  const vars = varSpecs(header);
+  if (!vars.length) return lesson;
+  const spec = new Map(vars.map((v) => [v.name, v]));
+  const cur = new Map<string, Motion>(vars.map((v) => [v.name, { kind: "still", v: v.init }]));
+  let t = 0;
+  return lesson.map((seg) => {
+    let acts = seg.acts;
+    if (acts.some((a) => a.act.do === "animate" && a.act.dur < ANIM_MIN))
+      acts = acts.map((a) => (a.act.do === "animate" && a.act.dur < ANIM_MIN ? { ...a, act: { ...a.act, dur: ANIM_MIN } } : a));
+    const started = new Map<string, Motion>();
+    for (const { act, t0 } of [...acts].sort((a, b) => a.t0 - b.t0)) {
+      if (act.do !== "set" && act.do !== "animate" && act.do !== "clock") continue;
+      const s = spec.get(act.var);
+      if (!s) continue;
+      const ev: VarEvent =
+        act.do === "set"
+          ? { t: t + t0, var: act.var, kind: "set", value: act.value }
+          : act.do === "animate"
+            ? { t: t + t0, var: act.var, kind: "animate", to: act.to, dur: act.dur, ease: act.ease ?? "smooth" }
+            : { t: t + t0, var: act.var, kind: "clock", rate: act.rate };
+      const m = apply(cur.get(act.var)!, ev, s);
+      cur.set(act.var, m);
+      started.set(act.var, m);
+    }
+    let hold = 0;
+    for (const m of started.values()) {
+      const end = endOf(m) - t;
+      if (m.kind !== "still" && Number.isFinite(end) && end > 0) hold = Math.max(hold, Math.min(end, ANIM_WAIT_MAX));
+    }
+    const dur = hold > 0 ? Math.max(seg.dur, hold + ANIM_PAUSE) : seg.dur;
+    t += dur;
+    if (acts === seg.acts && hold <= 0) return seg;
+    if (hold <= 0) return { ...seg, acts };
+    // the sentence keeps its pace (subtitles, where the student's word cuts it): the silence waits
+    const words = seg.words ?? (dur > seg.dur && seg.say ? estimateWordTimings(seg.say, seg.dur) : undefined);
+    return words ? { ...seg, acts, dur, hold, words } : { ...seg, acts, dur, hold };
+  });
 }
 
 /** Lesson time of a position (seconds at 1x). */

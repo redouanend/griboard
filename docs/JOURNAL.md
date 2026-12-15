@@ -1650,3 +1650,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
 - Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
 - Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.
+
+## 15/12/2026 — R41 (une animation se voit en entier), branche `s-r41-anim`
+- Constat de Redouane (15/12 12 h, cône en direct) : le temps suivant commençait pendant l'animation et la caméra partait. Reproduit en Vitest avec la caméra réelle de l'API : cône de Haiku (`haiku-q10`, `haiku-q11` absent) 12 s d'animation dans un temps de 6,3 s, caméra 5,7 s sur la figure ; cône fait main : `clock` de 12,5 s sous le temps suivant (4,7 s), dernier `animate` coupé par le recul de fin. Le cadrage de l'API (figure et courbe entières) était déjà bon.
+- `vars.holdMotions` (appliqué par `usePlayer`) : le temps qui lance une animation dure jusqu'à sa fin + 0,6 s (plafond 15 s), la phrase garde son rythme ; `animate` d'au moins 3 s ; `Segment.hold` : la caméra reste sur la vue du temps jusque-là (`camera.ts`).
+- Geste de l'élève : « Temps suivant », « Passer », une parole coupent l'attente (testé) ; R39 vérifié avec une étape finie sur une animation.
+- API : `slips._short_animations` (dur < 3 s → 3 s, noté ; 4 sur 33 chez Haiku au banc du 14/12) ; `pont.json` et `recette/scenarios/01-equation.json` passés à 3 s ; `vars.json` régénéré.
+- Tests : pytest 3299 + 3 sautés (`test_r41_animation.py` 5), ruff ; Vitest 1352 (`r41-animation.test.ts` 10), tsc, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.

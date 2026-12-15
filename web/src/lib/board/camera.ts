@@ -142,13 +142,17 @@ export function leadsInto(lesson: Segment[], i: number): boolean {
   return !!b && a.kind !== "ask" && b.kind === a.kind && b.step === a.step;
 }
 
+/** R41: an animation started in this segment still runs: the camera stays on its view (no
+ * move to the next beat, no step back, no far figure of the next beat). */
+const held = (seg: Segment, t: number) => seg.hold !== undefined && t < seg.hold;
+
 /** Start of the tail of a segment (lesson seconds): after its actions, `w` before its end. */
 const tail = (seg: Segment, w: number) => Math.max(ACTIVE * seg.dur, seg.dur - w);
 
 /** Which segment's place the notebook shows at (seg, t): this one, or the next one in the
  * pause at its end (S08f: the move comes before the sentence; the dates do not change). */
 export function placeOf(lesson: Segment[], shots: Shot[], seg: number, t: number): number {
-  if (!lesson[seg] || shots[seg]?.overview) return seg;
+  if (!lesson[seg] || shots[seg]?.overview || held(lesson[seg], t)) return seg;
   return leadsInto(lesson, seg) && t >= tail(lesson[seg], LEAD) ? seg + 1 : seg;
 }
 
@@ -161,10 +165,11 @@ export function cameraAt(lesson: Segment[], shots: Shot[], seg: number, t: numbe
   if (!shot) return [0, 0, VIEW_W, VIEW_H];
   // R39: back straight to where the next beat starts (its far figure first when it has a look)
   if (shot.back !== undefined) return t >= lesson[seg].dur - shot.back ? (shots[seg + 1] ? cameraAt(lesson, shots, seg + 1, 0) : shot.view) : shot.view;
-  if (shot.overview && t >= tail(lesson[seg], STEP_BACK)) return shot.overview;
+  const still = held(lesson[seg], t); // R41
+  if (shot.overview && !still && t >= tail(lesson[seg], STEP_BACK)) return shot.overview;
   if (shot.look && t < (shot.lookUntil ?? 0)) return shot.look;
   const next = shots[seg + 1];
-  if (next?.look && !shot.overview && leadsInto(lesson, seg)) {
+  if (next?.look && !still && !shot.overview && leadsInto(lesson, seg)) {
     const cur = lesson[seg];
     // no time in the next beat before its text: leave the look before this beat ends
     const end = (next.lookUntil ?? 0) > 0 ? cur.dur : cur.dur - moveDuration(next.look, next.view);

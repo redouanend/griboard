@@ -90,7 +90,7 @@
       "id": "s3", "kind": "explain",
       "beats": [
         {"say": "On retire cinq billes de chaque côté, en même temps.", "do": [
-          {"do": "animate", "var": "k", "to": 1, "dur": 2}
+          {"do": "animate", "var": "k", "to": 1, "dur": 3}
         ]},
         {"say": "Elles quittent la balance, qui reste en équilibre.", "do": [
           {"do": "erase", "ids": ["l5", "lbl_l5", "r5d", "lbl_r"]},

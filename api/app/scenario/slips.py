@@ -12,6 +12,9 @@ messages of the control measure (comparaison-v5-fil3). Each fix is logged as a
   sentence, the intuition lost): a text in a figure (`in`) without `at` is placed below the
   last drawing of that figure in the step when it is a short label, else taken out of the
   figure (the next block of the text column).
+- R41 (test of 15/12: « on n'a même pas le temps de voir »; bench of 14/12: 4 `animate` of
+  Haiku on 33 under 3 s, 1.5 to 2 s): an `animate` shorter than ANIM_MIN_S is played that long
+  (the shortest of the cone made by hand; web vars.ANIM_MIN does the same for older lessons).
 """
 
 import re
@@ -36,9 +39,35 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
     fixes += _normalize_ids(raw, step_id)
     fixes += _annotations(raw, step_id)
     fixes += _figure_texts(raw, step_id)
+    fixes += _short_animations(raw, step_id)
     from .notation import fix_notation  # R4: notation and markdown written for the student
 
     fixes += fix_notation(raw, step_id)
+    return fixes
+
+
+# --- R41: an animation too short to be seen ------------------------------------------------
+
+ANIM_MIN_S = 3.0  # s at 1x (web/src/lib/board/vars.ts, ANIM_MIN)
+
+
+def _short_animations(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    fixes = []
+    for beat in _beats(step):
+        for act in beat.get("do") or []:
+            if not isinstance(act, dict) or act.get("do") != "animate":
+                continue
+            dur = act.get("dur")
+            if isinstance(dur, int | float) and not isinstance(dur, bool) and 0 < dur < ANIM_MIN_S:
+                act["dur"] = ANIM_MIN_S
+                var = act.get("var") if isinstance(act.get("var"), str) else ""
+                fixes.append(
+                    (
+                        step_id,
+                        var,
+                        f"animate dur {dur:g} s -> {ANIM_MIN_S:g} s (too short to be seen)",
+                    )
+                )
     return fixes
 
 
