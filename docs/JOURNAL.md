@@ -1650,3 +1650,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `voix_gemini` par tuteur (Léa Zephyr, Hugo Puck, Inès Sulafat, Samuel Charon), `VOIX_TUTEURS=gemini` ; émotion par phrase dans `LessonVoice.say` ; `relances --jeu gemini` ≈ 0,22 $.
 - Prix au 01/01/2027 (`entree_2027`, `sortie_2027`, `token_prices`).
 - Tests : pytest 3294 + 3 sautés (`test_sv5_gemini_flux.py` 20), ruff, tsc, build ; e2e `voix` 4/4, `lecon-cone` 4/4. Aucun appel réel.
+
+## 15/12/2026 — M5 (figures propres), branche `s-m5-figures`
+- `api/app/generation/propres.py` : contrôles `figure_empty_node`, `figure_orphan`, `figure_repeated`, `figure_poor` (notion), `axis_short`, refusés une fois avec M2/M3 dans `fil.py` puis signalés ; en flux, un temps fautif n'est pas publié (`propres.held`).
+- Réparations du code avant lecture (`fix_raw` dans `check.validate_step`) : l'objet fixe repris par un objet animé est effacé dans le même temps ; l'axe du temps élargi jusqu'au bout de l'animation, arrondi au-dessus (3,03 → 3,1).
+- Prompt : `FIL_VARS` (jamais deux balles, axe du temps complet), `FIL_NOTION` (deux boucles autour d'un nœud central, règles des schémas) ; `flow` : flèches aller-retour côte à côte.
+- Site : `lib/board/cadrage.ts` et une ligne dans `cameraShots` : la vue sur une figure garde le texte de l'étape s'il tient, sinon ne coupe aucun bloc.
+- Mesure sans appel : haiku-q10 0/6 refusé (haiku-q11 absent) ; sur 35 scénarios, 1 refusé (RAG Haiku, vraies cases vides), 1 doublon réparé (dérivée Haiku).
+- Tests : pytest 3304 + 3 sautés (`test_m5_figures.py` 10), ruff, Vitest 1347 (`m5-cadrage` 5), tsc, build ; e2e `lecon-cone` 4/4, `lecon-cahier` 17/17. Aucun appel réel.

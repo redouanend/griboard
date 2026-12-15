@@ -50,6 +50,7 @@ from app.generation import (
     montrer,
     nommes,
     pedagogie,
+    propres,
     rappels,
     structure,
     tolerance,
@@ -875,6 +876,10 @@ class FilGenerator:
                         # time animated, never backward; refused on the first answer only (with
                         # a refusal of the checks above: one repair), then signalled
                         unused = anime.error(header, session.steps, report.step)
+                        # M5: clean figures (empty box, stroke linked to nothing, label
+                        # repeated, figure of a notion too poor, time axis too short)
+                        dirty = propres.error(header, session.steps, report.step)
+                        unused = "\n".join(x for x in (unused, dirty) if x)
                         if unused and strict and attempt == 0:
                             short = f"{short}\n{unused}" if short else unused
                         elif unused:
@@ -1134,6 +1139,8 @@ class FilGenerator:
             return None
         if not session.mock and tournures.problems(session.steps, report.step, len(flux.sent)):
             return None  # Q10: a worn opening held back: the whole step refuses it once
+        if not session.mock and propres.held(header, session.steps, dumped):
+            return None  # M5: an empty box, a stroke linked to nothing, a label said 3 times
         step = flux.shape(report.step) if flux.shape is not None else report.step
         try:
             if await asyncio.to_thread(_refused, header, [*session.steps, step]):

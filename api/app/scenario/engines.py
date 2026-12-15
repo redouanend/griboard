@@ -859,6 +859,9 @@ def _exit(shape: str, hw: float, hh: float, ux: float, uy: float) -> float:
     return min(hw / ax, hh / ay)
 
 
+PAIR_GAP = 12.0  # px: half the gap between the two arrows of a loop (there and back)
+
+
 def build_flow(f: Flow, path: str) -> Built:
     b = Built(f.id, color=f.color, path=path)
     boxes = list(f.boxes)
@@ -950,6 +953,10 @@ def build_flow(f: Flow, path: str) -> Built:
         da = _exit(shapes[a.a], dims[a.a][2] / 2, dims[a.a][3] / 2, ux, uy) + 10
         db = _exit(shapes[a.b], dims[a.b][2] / 2, dims[a.b][3] / 2, ux, uy) + 10
         x1, y1, x2, y2 = xa + ux * da, ya + uy * da, xb - ux * db, yb - uy * db
+        if any(o.a == a.b and o.b == a.a for o in arrows):
+            # M5: a loop (there and back): each arrow beside the other, not on top of it
+            sx, sy = -uy * PAIR_GAP, ux * PAIR_GAP
+            x1, y1, x2, y2 = x1 + sx, y1 + sy, x2 + sx, y2 + sy
         part = f"a{k}"
         el = {
             "type": "arrow",
