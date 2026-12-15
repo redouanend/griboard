@@ -1681,6 +1681,20 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Préfixes de liste (« 1) », « a. », « 2- »…) retirés à l'affichage (`scenario/titres.py`, `lesson/titres.ts`) : sections, programme, passage ; les titres du plan les gardent en interne (Q4, Q6).
 - Ponctuation : `ponctue` (API et site), plus de « ?. ».
 - Tests : pytest 3329 + 3 sautés (`test_r43_verdict_ordre.py` 35), ruff ; Vitest 1352, tsc, eslint, build ; e2e `reponses` 14/14, `lecon-nouvelle` 21/21. Aucun appel réel.
+
+## 15/12/2026 — N1a (nettoyage de l'API, 1re partie), branche `s-n1a-nettoyage`
+- Règle : aucun changement de comportement ; aucun test modifié.
+- Inventaire `docs/revue/N1-inventaire.md` : gros fichiers et fonctions, code mort, doublons, constantes Python / TypeScript (jumeaux voulus notés).
+- Code mort : 8 fonctions supprimées (jamais appelées, testées ni citées).
+- `fil.py` 4 041 → 3 276 lignes : `fil_base.py`, `fil_compte.py`, `fil_coupe.py`, `fil_resultat.py`, `fil_entrainement.py` ; code déplacé tel quel (arbres syntaxiques identiques), noms réimportés par `fil.py`.
+- Resté dans `fil.py` : ce que R45 modifie (« Je ne sais pas », reprises, JSON), et ce qui appelle une fonction que des tests remplacent dans le module `fil` (`FilSession`, `_fits`, `_refused`). La classe `FilGenerator` n'est pas découpée (ETAT, « Reste de N1a »).
+- `prompts.py` (1 455 lignes) : sous le seuil, pas touché.
+- Tests : pytest 3356 + 3 sautés (comme avant), ruff. Aucun appel réel.
+## 15/12/2026 — R44 (attente plafonnée à 10 s, horloge `clock` d'au moins 3 s), branche `s-r44-clock`
+- Plafond d'attente d'une animation : 10 s (`ANIM_WAIT_MAX`, 15 s dans R41). Cône fait main (`clock` 12,5 s) : fin 1,9 s sous le temps suivant, même vue, filmé en entier. Cône de Haiku (`animate` 12 s) : fin 1,4 s sous le temps suivant, filmé 10 s.
+- Horloge rapide (course sous 3 s) ralentie à 3 s : site `vars.holdMotions` (à l'exécution, départ réel) ; API `slips._fast_clocks` (départ lu dans l'étape par un `set`, bornes des `vars` de l'en-tête passées par `check.py`), notée comme `animate`.
+- Exemples faits main : aucune horloge sous 3 s, rien à corriger.
+- Tests : pytest 3362 + 3 sautés (`test_r44_clock.py` 6), ruff ; Vitest 1373, tsc, eslint, build ; e2e `lecon-cone` 4/4, `animation` 7/7. Aucun appel réel.
 ## 15/12/2026 — T1 (recette simulée de bout en bout), branche `s-t1-recette`
 - Faux modèle `RecetteLLM` (`api/tests/recette/base.py`) : répond selon ce qui est demandé, compte les appels, échoue au-delà du plafond du cas ; `play` rejoue une leçon entière au fil par la vraie chaîne.
 - Deux leçons de l'essai du 15/12 rejouées avec leurs défauts : chute libre 45 m (9 appels, plan remis en ordre, une balle, axe à 3,1 s, animation à 3 s) et circulation du sang 5e en « Je participe » (8 appels, arrêts, figures refusées puis corrigées).

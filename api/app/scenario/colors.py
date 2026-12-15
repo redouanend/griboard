@@ -130,19 +130,6 @@ def _search(color: str, board: str, target: float, alpha: float, darker: bool) -
     return to_hex(from_oklch((far, c, h)))
 
 
-def _match(color: str, board: str, target: float, alpha: float) -> str:
-    """Color of the same hue whose contrast on a dark board is about `target` (decorative)."""
-    lab_l, c, h = to_oklch(parse_hex(color))
-    lo, hi = to_oklch(parse_hex(board))[0], 1.0
-    for _ in range(30):
-        mid = (lo + hi) / 2
-        if ratio(to_hex(from_oklch((mid, c, h))), board, alpha) < target:
-            lo = mid
-        else:
-            hi = mid
-    return to_hex(from_oklch((hi, c, h)))
-
-
 @dataclass(frozen=True)
 class LightCheck:
     ratio: float
