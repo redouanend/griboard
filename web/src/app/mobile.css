@@ -1,0 +1,67 @@
+/* MOB1: every page on a phone (a touch screen): targets of 44 px at least, text of 14 px at
+   least, the notch and the home bar kept clear (viewport-fit=cover, layout.tsx). Loaded after
+   the pages' own sheets may be: `!important` where a page sets its own size. The lesson keeps
+   its own rules (lecon.css, « MOB1 »). */
+
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@media (pointer: coarse) {
+  /* targets */
+  :is(.back-link, .gb-logo, .home-logo, .cp-btn, .export-go, .export-cancel, .export-close, .home-bubble, .home-pill, .home-go,
+    .time-pill-major, .time-window-more, .time-window-account, .offres-period button, [data-action="offres-period"],
+    [data-action="board-replay-share"], [data-action="board-replay-copy"], [data-action="board-replay-stop"],
+    .remark-btn, .admin-search, .cp-seg button, .tableaux-filters button, .major-bonus button) {
+    min-height: 44px !important;
+  }
+  :is(.export-close, .remark-btn, .home-pill) {
+    min-width: 44px !important;
+  }
+  .time-pill:not(.at-lesson) {
+    min-height: 44px;
+  }
+  .time-pill-left {
+    min-height: 44px;
+    justify-content: center;
+  }
+  /* every button of the site (the lesson has its own sizes, lecon.css) */
+  button:not(.lesson *),
+  .back-link {
+    min-height: 44px;
+  }
+  /* the links of the footer: a row of targets, not a line of small text */
+  .legal-footer a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+    font-size: 14px !important;
+  }
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  /* a text field never under 16 px: iOS zooms the page on a smaller one */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+  /* text */
+  :is(.back-link, .back-link span, .time-pill-major, .time-pill-lessons, .cp-muted, .cp-plan, .cp h2, .cp-section h2,
+    .legal-version, .offres-billed, .offres-off, .export-note, .remark-btn, .remark-error, .tableaux-meta,
+    .admin-hint, .time-window li, .major-foot, .major-vat, .end-card-boards, .home-hint) {
+    font-size: 14px !important;
+  }
+}

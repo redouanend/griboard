@@ -84,3 +84,46 @@ export function keepText(view: Box, focus: Box, texts: Box[], blocks: readonly B
   }
   return uncut(view, focus, written);
 }
+
+// --- MOB1: the notebook on a phone held upright -------------------------------------------------
+
+/** MOB1: narrowest view width (notebook px) on a narrow screen: the text of the notebook stays
+ * readable (≈ 17 px on a 390 px wide phone) without cutting a block too often. */
+export const NARROW_MIN_W = 700;
+
+/** MOB1: what segment `i` writes (its blocks, a drawing inside a figure counts as the figure)
+ * and the text its step wrote so far, as boxes of the notebook. */
+export function beatBoxes(lesson: Beam[], i: number, blocks: readonly Block[]): Box[] {
+  const ids = new Set<string>();
+  for (const { act } of lesson[i]?.acts ?? []) {
+    const el = (act as { el?: { id?: string; in?: string | null } }).el;
+    const id = el?.in || el?.id;
+    if (id) ids.add(id);
+  }
+  return [...blocks.filter((b) => ids.has(b.id)).map((b) => b.box), ...stepTexts(lesson, i, blocks)];
+}
+
+/** MOB1: the API's view `view` (made for a 16:9 screen) narrowed for a screen of proportions
+ * `aspect` (width / height) narrower than it: the width shows what the beat writes (`what`,
+ * the boxes in the view's height), at least NARROW_MIN_W, never wider than the view; the
+ * height stays (more notebook shows below). Unchanged on a wide screen. */
+export function narrowView(view: Box, what: readonly Box[], aspect: number): Box {
+  const [x, y, w, h] = view;
+  if (aspect >= 1 || w <= NARROW_MIN_W) return view;
+  const seen = what.filter((b) => b[1] < y + h && b[1] + b[3] > y && b[0] < x + w && b[0] + b[2] > x);
+  let x0 = x;
+  let x1 = x + w;
+  if (seen.length) {
+    x0 = Math.max(x, Math.min(...seen.map((b) => b[0])) - PAD);
+    x1 = Math.min(x + w, Math.max(...seen.map((b) => b[0] + b[2])) + PAD);
+  } else {
+    x1 = x + NARROW_MIN_W; // nothing written yet: the start of the lines
+  }
+  if (x1 - x0 < NARROW_MIN_W) {
+    const grow = NARROW_MIN_W - (x1 - x0);
+    x0 = Math.max(x, x0 - grow / 2);
+    x1 = Math.min(x + w, x0 + NARROW_MIN_W);
+    x0 = Math.max(x, x1 - NARROW_MIN_W);
+  }
+  return [x0, y, x1 - x0, h];
+}

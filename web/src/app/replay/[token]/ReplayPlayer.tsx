@@ -19,6 +19,9 @@ import { questionsAt, readReplay, type Replay, type ReplayQuestion } from "@/lib
 import type { Scenario } from "@/lib/scenario/types";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 
+// MOB1: the start card is an export card: its sheet comes with the page (it was unstyled until
+// a lesson component loaded it)
+import "@/components/export/export.css";
 import "@/components/replay/replay.css";
 
 const LessonScreen = dynamic(() => import("@/lib/lesson/LessonScreen").then((m) => m.LessonScreen), { ssr: false });

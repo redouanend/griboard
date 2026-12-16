@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Griboard · MOB1 · avant / après sur téléphone</title>
+<style>body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f4f1ea;color:#1f2a2b}header{padding:16px 20px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:2}
+h1{margin:0 0 4px;font-size:22px}nav a{margin-right:8px;font-size:13px;color:#0e8c96}section{padding:12px 20px;border-bottom:1px solid #e3ddd0}h2{font-size:18px;margin:8px 0}
+.dev{display:inline-block;vertical-align:top;margin:0 18px 18px 0}.dev h3{font-size:13px;margin:0 0 4px;color:#56666a}.pair{display:flex;gap:6px}
+figure{margin:0}figcaption{font-size:12px;color:#56666a;max-width:260px}img{width:220px;border:1px solid #ccc;background:#fff;display:block}.wide img{width:360px}.wide figcaption{max-width:360px}
+.missing{width:220px;height:120px;display:grid;place-items:center;border:1px dashed #bbb;color:#999;font-size:12px}</style></head><body>
+<header><h1>MOB1 · toutes les pages sur téléphone, avant / après</h1><p>Captures Playwright (faux serveur, aucun appel payant). À gauche avant, à droite après. Les images sont dans <code>avant/</code> et <code>apres/</code> à côté de cette page (non commitées : relance <code>MOB1_SHOTS=avant|apres</code>, voir <code>web/e2e/mob1-mobile.spec.ts</code>).</p><nav>
+<a href="#accueil">accueil</a> <a href="#accueil-notion">accueil-notion</a> <a href="#accueil-exercise">accueil-exercise</a> <a href="#accueil-exam">accueil-exam</a> <a href="#fenetre-major">fenetre-major</a> <a href="#connexion">connexion</a> <a href="#offres">offres</a> <a href="#fenetre-compteur">fenetre-compteur</a> <a href="#compte-gratuit">compte-gratuit</a> <a href="#compte-abonne">compte-abonne</a> <a href="#compte-admin">compte-admin</a> <a href="#tableaux-gratuit">tableaux-gratuit</a> <a href="#tableaux-avec">tableaux-avec</a> <a href="#fenetre-replay">fenetre-replay</a> <a href="#replay">replay</a> <a href="#examen-gratuit">examen-gratuit</a> <a href="#rappels">rappels</a> <a href="#fenetre-cgu">fenetre-cgu</a> <a href="#mentions-legales">mentions-legales</a> <a href="#cgu">cgu</a> <a href="#cgv">cgv</a> <a href="#confidentialite">confidentialite</a> <a href="#admin">admin</a> <a href="#lecon-depart">lecon-depart</a> <a href="#lecon-figure">lecon-figure</a> <a href="#lecon-question">lecon-question</a> <a href="#lecon-indice">lecon-indice</a> <a href="#lecon-clavier">lecon-clavier</a> <a href="#lecon-remarque">lecon-remarque</a> <a href="#lecon-programme">lecon-programme</a> <a href="#lecon-menu">lecon-menu</a> <a href="#fenetre-signalement">fenetre-signalement</a> <a href="#lecon-verdict">lecon-verdict</a></nav></header>
+<section id="accueil"><h2>accueil</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__accueil.png"><img loading="lazy" src="avant/se__accueil.png" alt="Avant : accueil, iPhone SE 375×667"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__accueil.png"><img loading="lazy" src="apres/se__accueil.png" alt="Après : accueil, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__accueil.png"><img loading="lazy" src="avant/i14__accueil.png" alt="Avant : accueil, iPhone 14 390×844"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__accueil.png"><img loading="lazy" src="apres/i14__accueil.png" alt="Après : accueil, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__accueil.png"><img loading="lazy" src="avant/android__accueil.png" alt="Avant : accueil, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__accueil.png"><img loading="lazy" src="apres/android__accueil.png" alt="Après : accueil, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__accueil.png"><img loading="lazy" src="avant/paysage__accueil.png" alt="Avant : accueil, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__accueil.png"><img loading="lazy" src="apres/paysage__accueil.png" alt="Après : accueil, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="accueil-notion"><h2>accueil-notion</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__accueil-notion.png"><img loading="lazy" src="avant/se__accueil-notion.png" alt="Avant : accueil-notion, iPhone SE 375×667"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__accueil-notion.png"><img loading="lazy" src="apres/se__accueil-notion.png" alt="Après : accueil-notion, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__accueil-notion.png"><img loading="lazy" src="avant/i14__accueil-notion.png" alt="Avant : accueil-notion, iPhone 14 390×844"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__accueil-notion.png"><img loading="lazy" src="apres/i14__accueil-notion.png" alt="Après : accueil-notion, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__accueil-notion.png"><img loading="lazy" src="avant/android__accueil-notion.png" alt="Avant : accueil-notion, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__accueil-notion.png"><img loading="lazy" src="apres/android__accueil-notion.png" alt="Après : accueil-notion, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__accueil-notion.png"><img loading="lazy" src="avant/paysage__accueil-notion.png" alt="Avant : accueil-notion, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__accueil-notion.png"><img loading="lazy" src="apres/paysage__accueil-notion.png" alt="Après : accueil-notion, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="accueil-exercise"><h2>accueil-exercise</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__accueil-exercise.png"><img loading="lazy" src="avant/se__accueil-exercise.png" alt="Avant : accueil-exercise, iPhone SE 375×667"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__accueil-exercise.png"><img loading="lazy" src="apres/se__accueil-exercise.png" alt="Après : accueil-exercise, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__accueil-exercise.png"><img loading="lazy" src="avant/i14__accueil-exercise.png" alt="Avant : accueil-exercise, iPhone 14 390×844"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__accueil-exercise.png"><img loading="lazy" src="apres/i14__accueil-exercise.png" alt="Après : accueil-exercise, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__accueil-exercise.png"><img loading="lazy" src="avant/android__accueil-exercise.png" alt="Avant : accueil-exercise, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__accueil-exercise.png"><img loading="lazy" src="apres/android__accueil-exercise.png" alt="Après : accueil-exercise, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__accueil-exercise.png"><img loading="lazy" src="avant/paysage__accueil-exercise.png" alt="Avant : accueil-exercise, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__accueil-exercise.png"><img loading="lazy" src="apres/paysage__accueil-exercise.png" alt="Après : accueil-exercise, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="accueil-exam"><h2>accueil-exam</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__accueil-exam.png"><img loading="lazy" src="avant/se__accueil-exam.png" alt="Avant : accueil-exam, iPhone SE 375×667"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__accueil-exam.png"><img loading="lazy" src="apres/se__accueil-exam.png" alt="Après : accueil-exam, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__accueil-exam.png"><img loading="lazy" src="avant/i14__accueil-exam.png" alt="Avant : accueil-exam, iPhone 14 390×844"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__accueil-exam.png"><img loading="lazy" src="apres/i14__accueil-exam.png" alt="Après : accueil-exam, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__accueil-exam.png"><img loading="lazy" src="avant/android__accueil-exam.png" alt="Avant : accueil-exam, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__accueil-exam.png"><img loading="lazy" src="apres/android__accueil-exam.png" alt="Après : accueil-exam, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__accueil-exam.png"><img loading="lazy" src="avant/paysage__accueil-exam.png" alt="Avant : accueil-exam, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__accueil-exam.png"><img loading="lazy" src="apres/paysage__accueil-exam.png" alt="Après : accueil-exam, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="fenetre-major"><h2>fenetre-major</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__fenetre-major.png"><img loading="lazy" src="avant/se__fenetre-major.png" alt="Avant : fenetre-major, iPhone SE 375×667"></a><figcaption>Avant · 15 cibles &lt; 44 px · 19 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__fenetre-major.png"><img loading="lazy" src="apres/se__fenetre-major.png" alt="Après : fenetre-major, iPhone SE 375×667"></a><figcaption>Après · 3 cibles &lt; 44 px · 10 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__fenetre-major.png"><img loading="lazy" src="avant/i14__fenetre-major.png" alt="Avant : fenetre-major, iPhone 14 390×844"></a><figcaption>Avant · 15 cibles &lt; 44 px · 19 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__fenetre-major.png"><img loading="lazy" src="apres/i14__fenetre-major.png" alt="Après : fenetre-major, iPhone 14 390×844"></a><figcaption>Après · 3 cibles &lt; 44 px · 10 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__fenetre-major.png"><img loading="lazy" src="avant/android__fenetre-major.png" alt="Avant : fenetre-major, Android 360×800"></a><figcaption>Avant · 15 cibles &lt; 44 px · 19 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__fenetre-major.png"><img loading="lazy" src="apres/android__fenetre-major.png" alt="Après : fenetre-major, Android 360×800"></a><figcaption>Après · 3 cibles &lt; 44 px · 10 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__fenetre-major.png"><img loading="lazy" src="avant/paysage__fenetre-major.png" alt="Avant : fenetre-major, Paysage 844×390"></a><figcaption>Avant · 16 cibles &lt; 44 px · 19 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__fenetre-major.png"><img loading="lazy" src="apres/paysage__fenetre-major.png" alt="Après : fenetre-major, Paysage 844×390"></a><figcaption>Après · 3 cibles &lt; 44 px · 10 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="connexion"><h2>connexion</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__connexion.png"><img loading="lazy" src="avant/se__connexion.png" alt="Avant : connexion, iPhone SE 375×667"></a><figcaption>Avant · 3 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__connexion.png"><img loading="lazy" src="apres/se__connexion.png" alt="Après : connexion, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__connexion.png"><img loading="lazy" src="avant/i14__connexion.png" alt="Avant : connexion, iPhone 14 390×844"></a><figcaption>Avant · 3 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__connexion.png"><img loading="lazy" src="apres/i14__connexion.png" alt="Après : connexion, iPhone 14 390×844"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__connexion.png"><img loading="lazy" src="avant/android__connexion.png" alt="Avant : connexion, Android 360×800"></a><figcaption>Avant · 3 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__connexion.png"><img loading="lazy" src="apres/android__connexion.png" alt="Après : connexion, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__connexion.png"><img loading="lazy" src="avant/paysage__connexion.png" alt="Avant : connexion, Paysage 844×390"></a><figcaption>Avant · 3 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__connexion.png"><img loading="lazy" src="apres/paysage__connexion.png" alt="Après : connexion, Paysage 844×390"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="offres"><h2>offres</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__offres.png"><img loading="lazy" src="avant/se__offres.png" alt="Avant : offres, iPhone SE 375×667"></a><figcaption>Avant · 13 cibles &lt; 44 px · 15 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__offres.png"><img loading="lazy" src="apres/se__offres.png" alt="Après : offres, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__offres.png"><img loading="lazy" src="avant/i14__offres.png" alt="Avant : offres, iPhone 14 390×844"></a><figcaption>Avant · 13 cibles &lt; 44 px · 15 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__offres.png"><img loading="lazy" src="apres/i14__offres.png" alt="Après : offres, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__offres.png"><img loading="lazy" src="avant/android__offres.png" alt="Avant : offres, Android 360×800"></a><figcaption>Avant · 10 cibles &lt; 44 px · 15 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__offres.png"><img loading="lazy" src="apres/android__offres.png" alt="Après : offres, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__offres.png"><img loading="lazy" src="avant/paysage__offres.png" alt="Avant : offres, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 14 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__offres.png"><img loading="lazy" src="apres/paysage__offres.png" alt="Après : offres, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="fenetre-compteur"><h2>fenetre-compteur</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__fenetre-compteur.png"><img loading="lazy" src="avant/se__fenetre-compteur.png" alt="Avant : fenetre-compteur, iPhone SE 375×667"></a><figcaption>Avant · 15 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__fenetre-compteur.png"><img loading="lazy" src="apres/se__fenetre-compteur.png" alt="Après : fenetre-compteur, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__fenetre-compteur.png"><img loading="lazy" src="avant/i14__fenetre-compteur.png" alt="Avant : fenetre-compteur, iPhone 14 390×844"></a><figcaption>Avant · 15 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__fenetre-compteur.png"><img loading="lazy" src="apres/i14__fenetre-compteur.png" alt="Après : fenetre-compteur, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__fenetre-compteur.png"><img loading="lazy" src="avant/android__fenetre-compteur.png" alt="Avant : fenetre-compteur, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__fenetre-compteur.png"><img loading="lazy" src="apres/android__fenetre-compteur.png" alt="Après : fenetre-compteur, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__fenetre-compteur.png"><img loading="lazy" src="avant/paysage__fenetre-compteur.png" alt="Avant : fenetre-compteur, Paysage 844×390"></a><figcaption>Avant · 14 cibles &lt; 44 px · 16 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__fenetre-compteur.png"><img loading="lazy" src="apres/paysage__fenetre-compteur.png" alt="Après : fenetre-compteur, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="compte-gratuit"><h2>compte-gratuit</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__compte-gratuit.png"><img loading="lazy" src="avant/se__compte-gratuit.png" alt="Avant : compte-gratuit, iPhone SE 375×667"></a><figcaption>Avant · 20 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__compte-gratuit.png"><img loading="lazy" src="apres/se__compte-gratuit.png" alt="Après : compte-gratuit, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__compte-gratuit.png"><img loading="lazy" src="avant/i14__compte-gratuit.png" alt="Avant : compte-gratuit, iPhone 14 390×844"></a><figcaption>Avant · 20 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__compte-gratuit.png"><img loading="lazy" src="apres/i14__compte-gratuit.png" alt="Après : compte-gratuit, iPhone 14 390×844"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__compte-gratuit.png"><img loading="lazy" src="avant/android__compte-gratuit.png" alt="Avant : compte-gratuit, Android 360×800"></a><figcaption>Avant · 20 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__compte-gratuit.png"><img loading="lazy" src="apres/android__compte-gratuit.png" alt="Après : compte-gratuit, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__compte-gratuit.png"><img loading="lazy" src="avant/paysage__compte-gratuit.png" alt="Avant : compte-gratuit, Paysage 844×390"></a><figcaption>Avant · 19 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__compte-gratuit.png"><img loading="lazy" src="apres/paysage__compte-gratuit.png" alt="Après : compte-gratuit, Paysage 844×390"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="compte-abonne"><h2>compte-abonne</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__compte-abonne.png"><img loading="lazy" src="avant/se__compte-abonne.png" alt="Avant : compte-abonne, iPhone SE 375×667"></a><figcaption>Avant · 19 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__compte-abonne.png"><img loading="lazy" src="apres/se__compte-abonne.png" alt="Après : compte-abonne, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__compte-abonne.png"><img loading="lazy" src="avant/i14__compte-abonne.png" alt="Avant : compte-abonne, iPhone 14 390×844"></a><figcaption>Avant · 19 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__compte-abonne.png"><img loading="lazy" src="apres/i14__compte-abonne.png" alt="Après : compte-abonne, iPhone 14 390×844"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__compte-abonne.png"><img loading="lazy" src="avant/android__compte-abonne.png" alt="Avant : compte-abonne, Android 360×800"></a><figcaption>Avant · 19 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__compte-abonne.png"><img loading="lazy" src="apres/android__compte-abonne.png" alt="Après : compte-abonne, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__compte-abonne.png"><img loading="lazy" src="avant/paysage__compte-abonne.png" alt="Avant : compte-abonne, Paysage 844×390"></a><figcaption>Avant · 18 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__compte-abonne.png"><img loading="lazy" src="apres/paysage__compte-abonne.png" alt="Après : compte-abonne, Paysage 844×390"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="compte-admin"><h2>compte-admin</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__compte-admin.png"><img loading="lazy" src="avant/se__compte-admin.png" alt="Avant : compte-admin, iPhone SE 375×667"></a><figcaption>Avant · 17 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__compte-admin.png"><img loading="lazy" src="apres/se__compte-admin.png" alt="Après : compte-admin, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__compte-admin.png"><img loading="lazy" src="avant/i14__compte-admin.png" alt="Avant : compte-admin, iPhone 14 390×844"></a><figcaption>Avant · 17 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__compte-admin.png"><img loading="lazy" src="apres/i14__compte-admin.png" alt="Après : compte-admin, iPhone 14 390×844"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__compte-admin.png"><img loading="lazy" src="avant/android__compte-admin.png" alt="Avant : compte-admin, Android 360×800"></a><figcaption>Avant · 17 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__compte-admin.png"><img loading="lazy" src="apres/android__compte-admin.png" alt="Après : compte-admin, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__compte-admin.png"><img loading="lazy" src="avant/paysage__compte-admin.png" alt="Avant : compte-admin, Paysage 844×390"></a><figcaption>Avant · 16 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__compte-admin.png"><img loading="lazy" src="apres/paysage__compte-admin.png" alt="Après : compte-admin, Paysage 844×390"></a><figcaption>Après · 1 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="tableaux-gratuit"><h2>tableaux-gratuit</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__tableaux-gratuit.png"><img loading="lazy" src="avant/se__tableaux-gratuit.png" alt="Avant : tableaux-gratuit, iPhone SE 375×667"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__tableaux-gratuit.png"><img loading="lazy" src="apres/se__tableaux-gratuit.png" alt="Après : tableaux-gratuit, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__tableaux-gratuit.png"><img loading="lazy" src="avant/i14__tableaux-gratuit.png" alt="Avant : tableaux-gratuit, iPhone 14 390×844"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__tableaux-gratuit.png"><img loading="lazy" src="apres/i14__tableaux-gratuit.png" alt="Après : tableaux-gratuit, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__tableaux-gratuit.png"><img loading="lazy" src="avant/android__tableaux-gratuit.png" alt="Avant : tableaux-gratuit, Android 360×800"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__tableaux-gratuit.png"><img loading="lazy" src="apres/android__tableaux-gratuit.png" alt="Après : tableaux-gratuit, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__tableaux-gratuit.png"><img loading="lazy" src="avant/paysage__tableaux-gratuit.png" alt="Avant : tableaux-gratuit, Paysage 844×390"></a><figcaption>Avant · 8 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__tableaux-gratuit.png"><img loading="lazy" src="apres/paysage__tableaux-gratuit.png" alt="Après : tableaux-gratuit, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="tableaux-avec"><h2>tableaux-avec</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__tableaux-avec.png"><img loading="lazy" src="avant/se__tableaux-avec.png" alt="Avant : tableaux-avec, iPhone SE 375×667"></a><figcaption>Avant · 10 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__tableaux-avec.png"><img loading="lazy" src="apres/se__tableaux-avec.png" alt="Après : tableaux-avec, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__tableaux-avec.png"><img loading="lazy" src="avant/i14__tableaux-avec.png" alt="Avant : tableaux-avec, iPhone 14 390×844"></a><figcaption>Avant · 10 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__tableaux-avec.png"><img loading="lazy" src="apres/i14__tableaux-avec.png" alt="Après : tableaux-avec, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__tableaux-avec.png"><img loading="lazy" src="avant/android__tableaux-avec.png" alt="Avant : tableaux-avec, Android 360×800"></a><figcaption>Avant · 10 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__tableaux-avec.png"><img loading="lazy" src="apres/android__tableaux-avec.png" alt="Après : tableaux-avec, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__tableaux-avec.png"><img loading="lazy" src="avant/paysage__tableaux-avec.png" alt="Avant : tableaux-avec, Paysage 844×390"></a><figcaption>Avant · 9 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__tableaux-avec.png"><img loading="lazy" src="apres/paysage__tableaux-avec.png" alt="Après : tableaux-avec, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="fenetre-replay"><h2>fenetre-replay</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__fenetre-replay.png"><img loading="lazy" src="avant/se__fenetre-replay.png" alt="Avant : fenetre-replay, iPhone SE 375×667"></a><figcaption>Avant · 13 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__fenetre-replay.png"><img loading="lazy" src="apres/se__fenetre-replay.png" alt="Après : fenetre-replay, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__fenetre-replay.png"><img loading="lazy" src="avant/i14__fenetre-replay.png" alt="Avant : fenetre-replay, iPhone 14 390×844"></a><figcaption>Avant · 13 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__fenetre-replay.png"><img loading="lazy" src="apres/i14__fenetre-replay.png" alt="Après : fenetre-replay, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__fenetre-replay.png"><img loading="lazy" src="avant/android__fenetre-replay.png" alt="Avant : fenetre-replay, Android 360×800"></a><figcaption>Avant · 11 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__fenetre-replay.png"><img loading="lazy" src="apres/android__fenetre-replay.png" alt="Après : fenetre-replay, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__fenetre-replay.png"><img loading="lazy" src="avant/paysage__fenetre-replay.png" alt="Avant : fenetre-replay, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__fenetre-replay.png"><img loading="lazy" src="apres/paysage__fenetre-replay.png" alt="Après : fenetre-replay, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="replay"><h2>replay</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__replay.png"><img loading="lazy" src="avant/se__replay.png" alt="Avant : replay, iPhone SE 375×667"></a><figcaption>Avant · 3 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__replay.png"><img loading="lazy" src="apres/se__replay.png" alt="Après : replay, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__replay.png"><img loading="lazy" src="avant/i14__replay.png" alt="Avant : replay, iPhone 14 390×844"></a><figcaption>Avant · 2 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__replay.png"><img loading="lazy" src="apres/i14__replay.png" alt="Après : replay, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__replay.png"><img loading="lazy" src="avant/android__replay.png" alt="Avant : replay, Android 360×800"></a><figcaption>Avant · 3 cibles &lt; 44 px · 2 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__replay.png"><img loading="lazy" src="apres/android__replay.png" alt="Après : replay, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__replay.png"><img loading="lazy" src="avant/paysage__replay.png" alt="Avant : replay, Paysage 844×390"></a><figcaption>Avant · 3 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__replay.png"><img loading="lazy" src="apres/paysage__replay.png" alt="Après : replay, Paysage 844×390"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="examen-gratuit"><h2>examen-gratuit</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__examen-gratuit.png"><img loading="lazy" src="avant/se__examen-gratuit.png" alt="Avant : examen-gratuit, iPhone SE 375×667"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__examen-gratuit.png"><img loading="lazy" src="apres/se__examen-gratuit.png" alt="Après : examen-gratuit, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__examen-gratuit.png"><img loading="lazy" src="avant/i14__examen-gratuit.png" alt="Avant : examen-gratuit, iPhone 14 390×844"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__examen-gratuit.png"><img loading="lazy" src="apres/i14__examen-gratuit.png" alt="Après : examen-gratuit, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__examen-gratuit.png"><img loading="lazy" src="avant/android__examen-gratuit.png" alt="Avant : examen-gratuit, Android 360×800"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__examen-gratuit.png"><img loading="lazy" src="apres/android__examen-gratuit.png" alt="Après : examen-gratuit, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__examen-gratuit.png"><img loading="lazy" src="avant/paysage__examen-gratuit.png" alt="Avant : examen-gratuit, Paysage 844×390"></a><figcaption>Avant · 8 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__examen-gratuit.png"><img loading="lazy" src="apres/paysage__examen-gratuit.png" alt="Après : examen-gratuit, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="rappels"><h2>rappels</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__rappels.png"><img loading="lazy" src="avant/se__rappels.png" alt="Avant : rappels, iPhone SE 375×667"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__rappels.png"><img loading="lazy" src="apres/se__rappels.png" alt="Après : rappels, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__rappels.png"><img loading="lazy" src="avant/i14__rappels.png" alt="Avant : rappels, iPhone 14 390×844"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__rappels.png"><img loading="lazy" src="apres/i14__rappels.png" alt="Après : rappels, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__rappels.png"><img loading="lazy" src="avant/android__rappels.png" alt="Avant : rappels, Android 360×800"></a><figcaption>Avant · 9 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__rappels.png"><img loading="lazy" src="apres/android__rappels.png" alt="Après : rappels, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__rappels.png"><img loading="lazy" src="avant/paysage__rappels.png" alt="Avant : rappels, Paysage 844×390"></a><figcaption>Avant · 8 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__rappels.png"><img loading="lazy" src="apres/paysage__rappels.png" alt="Après : rappels, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="fenetre-cgu"><h2>fenetre-cgu</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__fenetre-cgu.png"><img loading="lazy" src="avant/se__fenetre-cgu.png" alt="Avant : fenetre-cgu, iPhone SE 375×667"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__fenetre-cgu.png"><img loading="lazy" src="apres/se__fenetre-cgu.png" alt="Après : fenetre-cgu, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__fenetre-cgu.png"><img loading="lazy" src="avant/i14__fenetre-cgu.png" alt="Avant : fenetre-cgu, iPhone 14 390×844"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__fenetre-cgu.png"><img loading="lazy" src="apres/i14__fenetre-cgu.png" alt="Après : fenetre-cgu, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__fenetre-cgu.png"><img loading="lazy" src="avant/android__fenetre-cgu.png" alt="Avant : fenetre-cgu, Android 360×800"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__fenetre-cgu.png"><img loading="lazy" src="apres/android__fenetre-cgu.png" alt="Après : fenetre-cgu, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__fenetre-cgu.png"><img loading="lazy" src="avant/paysage__fenetre-cgu.png" alt="Avant : fenetre-cgu, Paysage 844×390"></a><figcaption>Avant · 12 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__fenetre-cgu.png"><img loading="lazy" src="apres/paysage__fenetre-cgu.png" alt="Après : fenetre-cgu, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="mentions-legales"><h2>mentions-legales</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__mentions-legales.png"><img loading="lazy" src="avant/se__mentions-legales.png" alt="Avant : mentions-legales, iPhone SE 375×667"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__mentions-legales.png"><img loading="lazy" src="apres/se__mentions-legales.png" alt="Après : mentions-legales, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__mentions-legales.png"><img loading="lazy" src="avant/i14__mentions-legales.png" alt="Avant : mentions-legales, iPhone 14 390×844"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__mentions-legales.png"><img loading="lazy" src="apres/i14__mentions-legales.png" alt="Après : mentions-legales, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__mentions-legales.png"><img loading="lazy" src="avant/android__mentions-legales.png" alt="Avant : mentions-legales, Android 360×800"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__mentions-legales.png"><img loading="lazy" src="apres/android__mentions-legales.png" alt="Après : mentions-legales, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__mentions-legales.png"><img loading="lazy" src="avant/paysage__mentions-legales.png" alt="Avant : mentions-legales, Paysage 844×390"></a><figcaption>Avant · 6 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__mentions-legales.png"><img loading="lazy" src="apres/paysage__mentions-legales.png" alt="Après : mentions-legales, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="cgu"><h2>cgu</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__cgu.png"><img loading="lazy" src="avant/se__cgu.png" alt="Avant : cgu, iPhone SE 375×667"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__cgu.png"><img loading="lazy" src="apres/se__cgu.png" alt="Après : cgu, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__cgu.png"><img loading="lazy" src="avant/i14__cgu.png" alt="Avant : cgu, iPhone 14 390×844"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__cgu.png"><img loading="lazy" src="apres/i14__cgu.png" alt="Après : cgu, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__cgu.png"><img loading="lazy" src="avant/android__cgu.png" alt="Avant : cgu, Android 360×800"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__cgu.png"><img loading="lazy" src="apres/android__cgu.png" alt="Après : cgu, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__cgu.png"><img loading="lazy" src="avant/paysage__cgu.png" alt="Avant : cgu, Paysage 844×390"></a><figcaption>Avant · 6 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__cgu.png"><img loading="lazy" src="apres/paysage__cgu.png" alt="Après : cgu, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="cgv"><h2>cgv</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__cgv.png"><img loading="lazy" src="avant/se__cgv.png" alt="Avant : cgv, iPhone SE 375×667"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__cgv.png"><img loading="lazy" src="apres/se__cgv.png" alt="Après : cgv, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__cgv.png"><img loading="lazy" src="avant/i14__cgv.png" alt="Avant : cgv, iPhone 14 390×844"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__cgv.png"><img loading="lazy" src="apres/i14__cgv.png" alt="Après : cgv, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__cgv.png"><img loading="lazy" src="avant/android__cgv.png" alt="Avant : cgv, Android 360×800"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__cgv.png"><img loading="lazy" src="apres/android__cgv.png" alt="Après : cgv, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__cgv.png"><img loading="lazy" src="avant/paysage__cgv.png" alt="Avant : cgv, Paysage 844×390"></a><figcaption>Avant · 6 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__cgv.png"><img loading="lazy" src="apres/paysage__cgv.png" alt="Après : cgv, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="confidentialite"><h2>confidentialite</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__confidentialite.png"><img loading="lazy" src="avant/se__confidentialite.png" alt="Avant : confidentialite, iPhone SE 375×667"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__confidentialite.png"><img loading="lazy" src="apres/se__confidentialite.png" alt="Après : confidentialite, iPhone SE 375×667"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__confidentialite.png"><img loading="lazy" src="avant/i14__confidentialite.png" alt="Avant : confidentialite, iPhone 14 390×844"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__confidentialite.png"><img loading="lazy" src="apres/i14__confidentialite.png" alt="Après : confidentialite, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__confidentialite.png"><img loading="lazy" src="avant/android__confidentialite.png" alt="Avant : confidentialite, Android 360×800"></a><figcaption>Avant · 7 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__confidentialite.png"><img loading="lazy" src="apres/android__confidentialite.png" alt="Après : confidentialite, Android 360×800"></a><figcaption>Après · 1 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__confidentialite.png"><img loading="lazy" src="avant/paysage__confidentialite.png" alt="Avant : confidentialite, Paysage 844×390"></a><figcaption>Avant · 6 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__confidentialite.png"><img loading="lazy" src="apres/paysage__confidentialite.png" alt="Après : confidentialite, Paysage 844×390"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="admin"><h2>admin</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__admin.png"><img loading="lazy" src="avant/se__admin.png" alt="Avant : admin, iPhone SE 375×667"></a><figcaption>Avant · 14 cibles &lt; 44 px · 79 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/se__admin.png"><img loading="lazy" src="apres/se__admin.png" alt="Après : admin, iPhone SE 375×667"></a><figcaption>Après · 5 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__admin.png"><img loading="lazy" src="avant/i14__admin.png" alt="Avant : admin, iPhone 14 390×844"></a><figcaption>Avant · 14 cibles &lt; 44 px · 82 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/i14__admin.png"><img loading="lazy" src="apres/i14__admin.png" alt="Après : admin, iPhone 14 390×844"></a><figcaption>Après · 4 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__admin.png"><img loading="lazy" src="avant/android__admin.png" alt="Avant : admin, Android 360×800"></a><figcaption>Avant · 14 cibles &lt; 44 px · 85 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/android__admin.png"><img loading="lazy" src="apres/android__admin.png" alt="Après : admin, Android 360×800"></a><figcaption>Après · 5 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__admin.png"><img loading="lazy" src="avant/paysage__admin.png" alt="Avant : admin, Paysage 844×390"></a><figcaption>Avant · 13 cibles &lt; 44 px · 87 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__admin.png"><img loading="lazy" src="apres/paysage__admin.png" alt="Après : admin, Paysage 844×390"></a><figcaption>Après · 4 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-depart"><h2>lecon-depart</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><a href="avant/se__lecon-depart.png"><img loading="lazy" src="avant/se__lecon-depart.png" alt="Avant : lecon-depart, iPhone SE 375×667"></a><figcaption>Avant · 23 cibles &lt; 44 px · 6 textes &lt; 14 px · « Tourne ton téléphone »</figcaption></figure>
+<figure><a href="apres/se__lecon-depart.png"><img loading="lazy" src="apres/se__lecon-depart.png" alt="Après : lecon-depart, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><a href="avant/i14__lecon-depart.png"><img loading="lazy" src="avant/i14__lecon-depart.png" alt="Avant : lecon-depart, iPhone 14 390×844"></a><figcaption>Avant · 23 cibles &lt; 44 px · 6 textes &lt; 14 px · « Tourne ton téléphone »</figcaption></figure>
+<figure><a href="apres/i14__lecon-depart.png"><img loading="lazy" src="apres/i14__lecon-depart.png" alt="Après : lecon-depart, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><a href="avant/android__lecon-depart.png"><img loading="lazy" src="avant/android__lecon-depart.png" alt="Avant : lecon-depart, Android 360×800"></a><figcaption>Avant · 23 cibles &lt; 44 px · 6 textes &lt; 14 px · « Tourne ton téléphone »</figcaption></figure>
+<figure><a href="apres/android__lecon-depart.png"><img loading="lazy" src="apres/android__lecon-depart.png" alt="Après : lecon-depart, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-depart.png"><img loading="lazy" src="avant/paysage__lecon-depart.png" alt="Avant : lecon-depart, Paysage 844×390"></a><figcaption>Avant · 18 cibles &lt; 44 px · 28 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-depart.png"><img loading="lazy" src="apres/paysage__lecon-depart.png" alt="Après : lecon-depart, Paysage 844×390"></a><figcaption>Après · 17 cibles &lt; 44 px · 21 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-figure"><h2>lecon-figure</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-figure.png"><img loading="lazy" src="apres/se__lecon-figure.png" alt="Après : lecon-figure, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-figure.png"><img loading="lazy" src="apres/i14__lecon-figure.png" alt="Après : lecon-figure, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-figure.png"><img loading="lazy" src="apres/android__lecon-figure.png" alt="Après : lecon-figure, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-figure.png"><img loading="lazy" src="avant/paysage__lecon-figure.png" alt="Avant : lecon-figure, Paysage 844×390"></a><figcaption>Avant · 18 cibles &lt; 44 px · 25 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-figure.png"><img loading="lazy" src="apres/paysage__lecon-figure.png" alt="Après : lecon-figure, Paysage 844×390"></a><figcaption>Après · 17 cibles &lt; 44 px · 30 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-question"><h2>lecon-question</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-question.png"><img loading="lazy" src="apres/se__lecon-question.png" alt="Après : lecon-question, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-question.png"><img loading="lazy" src="apres/i14__lecon-question.png" alt="Après : lecon-question, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-question.png"><img loading="lazy" src="apres/android__lecon-question.png" alt="Après : lecon-question, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-question.png"><img loading="lazy" src="avant/paysage__lecon-question.png" alt="Avant : lecon-question, Paysage 844×390"></a><figcaption>Avant · 26 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-question.png"><img loading="lazy" src="apres/paysage__lecon-question.png" alt="Après : lecon-question, Paysage 844×390"></a><figcaption>Après · 22 cibles &lt; 44 px · 16 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-indice"><h2>lecon-indice</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-indice.png"><img loading="lazy" src="apres/se__lecon-indice.png" alt="Après : lecon-indice, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-indice.png"><img loading="lazy" src="apres/i14__lecon-indice.png" alt="Après : lecon-indice, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-indice.png"><img loading="lazy" src="apres/android__lecon-indice.png" alt="Après : lecon-indice, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-indice.png"><img loading="lazy" src="avant/paysage__lecon-indice.png" alt="Avant : lecon-indice, Paysage 844×390"></a><figcaption>Avant · 26 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-indice.png"><img loading="lazy" src="apres/paysage__lecon-indice.png" alt="Après : lecon-indice, Paysage 844×390"></a><figcaption>Après · 22 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-clavier"><h2>lecon-clavier</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-clavier.png"><img loading="lazy" src="apres/se__lecon-clavier.png" alt="Après : lecon-clavier, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-clavier.png"><img loading="lazy" src="apres/i14__lecon-clavier.png" alt="Après : lecon-clavier, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-clavier.png"><img loading="lazy" src="apres/android__lecon-clavier.png" alt="Après : lecon-clavier, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-clavier.png"><img loading="lazy" src="avant/paysage__lecon-clavier.png" alt="Avant : lecon-clavier, Paysage 844×390"></a><figcaption>Avant · 26 cibles &lt; 44 px · 7 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-clavier.png"><img loading="lazy" src="apres/paysage__lecon-clavier.png" alt="Après : lecon-clavier, Paysage 844×390"></a><figcaption>Après · 22 cibles &lt; 44 px · 16 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-remarque"><h2>lecon-remarque</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><div class="missing">Après : pas de capture</div></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><div class="missing">Après : pas de capture</div></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><div class="missing">Après : pas de capture</div></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-remarque.png"><img loading="lazy" src="avant/paysage__lecon-remarque.png" alt="Avant : lecon-remarque, Paysage 844×390"></a><figcaption>Avant · 26 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-remarque.png"><img loading="lazy" src="apres/paysage__lecon-remarque.png" alt="Après : lecon-remarque, Paysage 844×390"></a><figcaption>Après · 22 cibles &lt; 44 px · 6 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-programme"><h2>lecon-programme</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-programme.png"><img loading="lazy" src="apres/se__lecon-programme.png" alt="Après : lecon-programme, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-programme.png"><img loading="lazy" src="apres/i14__lecon-programme.png" alt="Après : lecon-programme, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-programme.png"><img loading="lazy" src="apres/android__lecon-programme.png" alt="Après : lecon-programme, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 8 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-programme.png"><img loading="lazy" src="avant/paysage__lecon-programme.png" alt="Avant : lecon-programme, Paysage 844×390"></a><figcaption>Avant · 26 cibles &lt; 44 px · 24 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-programme.png"><img loading="lazy" src="apres/paysage__lecon-programme.png" alt="Après : lecon-programme, Paysage 844×390"></a><figcaption>Après · 22 cibles &lt; 44 px · 13 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-menu"><h2>lecon-menu</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-menu.png"><img loading="lazy" src="apres/se__lecon-menu.png" alt="Après : lecon-menu, iPhone SE 375×667"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-menu.png"><img loading="lazy" src="apres/i14__lecon-menu.png" alt="Après : lecon-menu, iPhone 14 390×844"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-menu.png"><img loading="lazy" src="apres/android__lecon-menu.png" alt="Après : lecon-menu, Android 360×800"></a><figcaption>Après · 0 cibles &lt; 44 px · 3 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__lecon-menu.png"><img loading="lazy" src="avant/paysage__lecon-menu.png" alt="Avant : lecon-menu, Paysage 844×390"></a><figcaption>Avant · 35 cibles &lt; 44 px · 20 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__lecon-menu.png"><img loading="lazy" src="apres/paysage__lecon-menu.png" alt="Après : lecon-menu, Paysage 844×390"></a><figcaption>Après · 30 cibles &lt; 44 px · 18 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="fenetre-signalement"><h2>fenetre-signalement</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__fenetre-signalement.png"><img loading="lazy" src="apres/se__fenetre-signalement.png" alt="Après : fenetre-signalement, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__fenetre-signalement.png"><img loading="lazy" src="apres/i14__fenetre-signalement.png" alt="Après : fenetre-signalement, iPhone 14 390×844"></a><figcaption>Après · 2 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__fenetre-signalement.png"><img loading="lazy" src="apres/android__fenetre-signalement.png" alt="Après : fenetre-signalement, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 1 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><a href="avant/paysage__fenetre-signalement.png"><img loading="lazy" src="avant/paysage__fenetre-signalement.png" alt="Avant : fenetre-signalement, Paysage 844×390"></a><figcaption>Avant · 32 cibles &lt; 44 px · 17 textes &lt; 14 px</figcaption></figure>
+<figure><a href="apres/paysage__fenetre-signalement.png"><img loading="lazy" src="apres/paysage__fenetre-signalement.png" alt="Après : fenetre-signalement, Paysage 844×390"></a><figcaption>Après · 24 cibles &lt; 44 px · 16 textes &lt; 14 px</figcaption></figure>
+</div></div>
+</section>
+<section id="lecon-verdict"><h2>lecon-verdict</h2>
+<div class="dev"><h3>iPhone SE 375×667</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/se__lecon-verdict.png"><img loading="lazy" src="apres/se__lecon-verdict.png" alt="Après : lecon-verdict, iPhone SE 375×667"></a><figcaption>Après · 2 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>iPhone 14 390×844</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/i14__lecon-verdict.png"><img loading="lazy" src="apres/i14__lecon-verdict.png" alt="Après : lecon-verdict, iPhone 14 390×844"></a><figcaption>Après · 2 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev"><h3>Android 360×800</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><a href="apres/android__lecon-verdict.png"><img loading="lazy" src="apres/android__lecon-verdict.png" alt="Après : lecon-verdict, Android 360×800"></a><figcaption>Après · 2 cibles &lt; 44 px · 0 textes &lt; 14 px</figcaption></figure>
+</div></div>
+<div class="dev wide"><h3>Paysage 844×390</h3><div class="pair">
+<figure><div class="missing">Avant : pas de capture</div></figure>
+<figure><div class="missing">Après : pas de capture</div></figure>
+</div></div>
+</section>
+</body></html>

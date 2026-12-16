@@ -149,9 +149,11 @@ test("BETA1: on a phone, the bubble covers neither the board nor the subtitle", 
   await page.screenshot({ path: `${SHOTS}/beta1-844x390-bulle.png` });
   await page.keyboard.press("Escape");
 
-  // 390×844: the lesson asks to turn the phone; the button stays, the bubble covers nothing
+  // 390×844: MOB1, the lesson plays upright (no « Tourne ton téléphone »); the button stays in
+  // the band of the controls, the bubble covers nothing
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("alertdialog", { name: "Tourne ton téléphone" })).toBeVisible();
+  await expect(page.locator(".lesson")).toHaveAttribute("data-portrait", "1");
+  await expect(page.getByRole("alertdialog", { name: "Tourne ton téléphone" })).toHaveCount(0);
   await page.locator('[data-action="remark"]').click();
   await expect(bubble).toBeVisible();
   expect(await covered(page, bubble)).toEqual([]);

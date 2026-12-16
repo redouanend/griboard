@@ -81,3 +81,7 @@ docs/recette/contenu/q*-20*/
 docs/recette/scripts/
 # A1: the preview of the e-mails to the students (`cli mails --apercu`)
 docs/recette/mails/
+
+# MOB1: before/after captures of the phone audit (the page index.html is kept)
+docs/recette/mob1/avant/
+docs/recette/mob1/apres/

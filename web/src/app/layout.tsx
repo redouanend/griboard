@@ -6,6 +6,7 @@ import { PageTrail } from "@/components/nav/BackLink";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE, THEME_COLOR } from "@/lib/seo/site";
 
 import "./globals.css";
+import "./mobile.css";
 
 // SEO1: the address of the site (absolute links of the shared cards), the defaults of every
 // page (each public page gives its title and description: lib/seo/site.ts, publicPage). The
@@ -19,7 +20,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: THEME_COLOR };
+// MOB1: the page goes under the notch and the home bar; the pages keep clear of them (env(safe-area-inset-*))
+export const viewport: Viewport = { themeColor: THEME_COLOR, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // SEC2: rendered at each request, so that Next puts the request's CSP nonce (src/proxy.ts)

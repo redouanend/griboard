@@ -250,3 +250,5 @@
 .space-exercise-said {
   margin: 0 0 6px;
 }
+/* MOB1: « Retour à l'accueil » of the empty page: white on teal (the links of the page are teal) */
+.exam-main a.boards-start { color: #fff; }
