@@ -34,6 +34,8 @@ HAND = "Caveat, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive"
 SANS = "Lexend, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 SIGNATURE = "Gribou, de Griboard"
 _BOLD = r"\*\*(.+?)\*\*"  # **word**
+UNSUBSCRIBE = "Tu ne veux plus de rappels ?"  # A2: the reminders' footer
+UNSUBSCRIBE_LINK = "Me désinscrire en un clic"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,8 @@ class Mail:
     reason: str = ""  # the footer: why this e-mail was sent
     site: str = ""  # the public address of the site (banner, footer link)
     preheader: str = ""  # the hidden line most clients show next to the subject
+    # A2: the reminders only: the one-click unsubscribe link (signed, no sign-in needed)
+    unsubscribe: str = ""
 
     @property
     def title(self) -> str:
@@ -114,6 +118,12 @@ def html(mail: Mail) -> str:
         if mail.reason
         else ""
     )
+    if mail.unsubscribe:
+        reason += (
+            f'<br><span class="gb-muted" style="color:{MUTED};">{escape(UNSUBSCRIBE)} '
+            f'<a href="{escape(mail.unsubscribe, quote=True)}" style="color:{MUTED};'
+            f'text-decoration:underline;">{escape(UNSUBSCRIBE_LINK)}</a></span>'
+        )
     return (
         "<!DOCTYPE html>"
         '<html lang="fr"><head>'
@@ -178,5 +188,8 @@ def text(mail: Mail) -> str:
     parts.append(f"{mail.button} :\n{mail.link}")
     parts += [_plain(x) for x in mail.after]
     footer = SIGNATURE + (f" · {_site_label(mail.site)}" if mail.site else "")
-    parts.append(footer + (f"\n{mail.reason}" if mail.reason else ""))
+    footer += f"\n{mail.reason}" if mail.reason else ""
+    if mail.unsubscribe:
+        footer += f"\n{UNSUBSCRIBE} {UNSUBSCRIBE_LINK} :\n{mail.unsubscribe}"
+    parts.append(footer)
     return "\n\n".join(parts)

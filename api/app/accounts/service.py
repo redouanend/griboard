@@ -31,6 +31,7 @@ from app.accounts.models import (
     LessonUsage,
     LoginRequest,
     Payment,
+    ReminderSent,
     Replay,
     Report,
     StartDelay,
@@ -622,6 +623,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             "nom": student.display_name,
             "prenom_demande_le": _iso(student.name_asked_at),  # B0g
             "ecriture_du_tableau": student.board_writing,  # B1
+            "rappels_par_email": bool(student.reminders),  # A2
             "age_declare": student.declared_age,
             "cree_le": _iso(student.created_at),
             "derniere_connexion": _iso(student.last_login_at),
@@ -722,6 +724,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(CourseSpace).where(CourseSpace.student_id == student.id))  # B3
     await db.execute(delete(LessonState).where(LessonState.student_id == student.id))  # R20
     await db.execute(delete(StartDelay).where(StartDelay.student_id == student.id))  # R26
+    await db.execute(delete(ReminderSent).where(ReminderSent.student_id == student.id))  # A2
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

@@ -21,6 +21,7 @@ import {
   notionsOf,
   prepareExam,
   progress,
+  rankKey,
   STATE_LABELS,
   type Chapter,
   type ExamPage,
@@ -44,6 +45,7 @@ export function ExamView() {
   const id = params.get("id") ?? "";
   const lecture = params.get("lecture") ?? "";
   const demande = params.get("demande") ?? "";
+  const resume = params.get("reprendre") ?? ""; // A2: « Reprendre » of a reminder: the notion's board
   const [page, setPage] = useState<ExamPage | null>(null);
   const [error, setError] = useState("");
   const [gone, setGone] = useState(false);
@@ -80,6 +82,16 @@ export function ExamView() {
       on = false;
     };
   }, [id]);
+  // A2: the reminder « Reprends où tu t'étais arrêté » opens the board of its notion at once
+  // (its lesson taken up, never written again); an unknown notion: the page stays
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!page || !resume || resumed.current || page.id !== id) return;
+    if (rankKey(page, resume) === null) return;
+    resumed.current = true;
+    window.location.replace(boardUrl(page, resume));
+  }, [page, resume, id]);
+
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     if (!id) return;

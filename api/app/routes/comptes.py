@@ -238,6 +238,8 @@ def _student(student: Student) -> dict[str, Any]:
         # P1: an e-mail of ADMIN_EMAILS (« ∞ admin » on the account page)
         "admin": student.email.strip().lower()
         in {x.strip().lower() for x in get_settings().admin_emails.split(",") if x.strip()},
+        # A2: « Recevoir des rappels » (on by default; off by the one-click unsubscribe)
+        "rappels": bool(student.reminders),
     }
 
 

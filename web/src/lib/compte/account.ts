@@ -17,6 +17,8 @@ export interface Student {
   cgu_a_accepter?: boolean;
   /** P1: an e-mail of ADMIN_EMAILS (« ∞ admin » on the account page). */
   admin?: boolean;
+  /** A2: « Recevoir des rappels » (on by default; false once unsubscribed). */
+  rappels?: boolean;
 }
 
 export interface Me {
@@ -108,6 +110,7 @@ export function readMe(raw: unknown): Me {
       ...(e.prenom_a_demander === true ? { prenom_a_demander: true } : {}),
       ...(e.cgu_a_accepter === true ? { cgu_a_accepter: true } : {}),
       ...(e.admin === true ? { admin: true } : {}),
+      ...(typeof e.rappels === "boolean" ? { rappels: e.rappels } : {}),
       ...(e.ecriture === "manuscrite" || e.ecriture === "imprimee" ? { ecriture: e.ecriture as "manuscrite" | "imprimee" } : {}),
     }
     : null;
@@ -255,6 +258,29 @@ export async function saveBoardWriting(writing: "manuscrite" | "imprimee", fetch
     const out = await answer(await fetcher(apiPath("compte/ecriture"), writeInit("POST", { ecriture: writing })), UNREACHABLE);
     if (out.ok) void refreshMe();
     return out;
+  } catch {
+    return { ok: false, message: UNREACHABLE };
+  }
+}
+
+/** A2: the switch « Recevoir des rappels » of the account page (the service e-mails never
+ * stop). */
+export async function saveReminders(on: boolean, fetcher: typeof fetch = fetch): Promise<Answer> {
+  try {
+    const out = await answer(await fetcher(apiPath("compte/rappels"), writeInit("POST", { actif: on })), UNREACHABLE);
+    if (out.ok) void refreshMe();
+    return out;
+  } catch {
+    return { ok: false, message: UNREACHABLE };
+  }
+}
+
+/** A2: the one-click unsubscribe of a reminder (`off`), or « Annuler » (`on`): the signed
+ * token of the link, no sign-in. */
+export async function remindersByToken(token: string, on: boolean, fetcher: typeof fetch = fetch): Promise<Answer> {
+  try {
+    const path = `rappels/${on ? "reinscription" : "desinscription"}?jeton=${encodeURIComponent(token)}`;
+    return await answer(await fetcher(apiPath(path), { method: "POST", cache: "no-store", credentials: "omit" }), UNREACHABLE);
   } catch {
     return { ok: false, message: UNREACHABLE };
   }

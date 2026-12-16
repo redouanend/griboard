@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { useGrid } from "@/components/offers/useGrid";
-import { eraseAccount, EXPORT_HREF, refreshMe, signOut } from "@/lib/compte/account";
+import { eraseAccount, EXPORT_HREF, refreshMe, saveReminders, signOut } from "@/lib/compte/account";
 import { greeting, initialOf, minutesCard, offerCard } from "@/lib/compte/overview";
 import { NO_FACTS } from "@/lib/legal/texts";
 import { MODE_NAMES } from "@/lib/lesson/modes";
@@ -149,6 +149,8 @@ export function AccountOverview() {
         <TutorCard settings={settings} set={set} />
         <WayCard settings={settings} set={set} writing={me.eleve?.ecriture} chooseWriting={chooseWriting} />
         <BoardsCard />
+
+        {signed && <RemindersCard on={me.eleve?.rappels !== false} />}
 
         {signed ? (
           <section className="cp-card cp-wide" aria-labelledby="cp-data">
@@ -293,6 +295,52 @@ function BoardsCard() {
       <div className="cp-actions">
         <Link className="cp-btn" href="/tableaux" data-action="account-boards">Tout voir →</Link>
       </div>
+    </section>
+  );
+}
+
+/** A2: « Recevoir des rappels » (on by default). Only the two reminders stop: the sign-in
+ * links, the payments and the important news of the account always come. */
+function RemindersCard({ on }: { on: boolean }) {
+  const [value, setValue] = useState(on);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => setValue(on), [on]);
+  const flip = async () => {
+    if (busy) return;
+    const next = !value;
+    setBusy(true);
+    setError("");
+    setValue(next);
+    const out = await saveReminders(next);
+    setBusy(false);
+    if (!out.ok) {
+      setValue(!next);
+      setError(out.message);
+    }
+  };
+  return (
+    <section className="cp-card cp-wide" aria-labelledby="cp-mails" data-testid="account-reminders">
+      <div>
+        <h2 id="cp-mails">E-mails</h2>
+        <p className="cp-muted">
+          Au plus un rappel tous les 3 jours : quand tes minutes de la semaine reviennent, ou quand une leçon est restée en plein milieu. Les e-mails de connexion et de paiement arrivent toujours.
+        </p>
+        {error && <p className="cp-error" role="alert">{error}</p>}
+      </div>
+      <label className="cp-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={value}
+          aria-checked={value}
+          disabled={busy}
+          data-action="account-reminders"
+          onChange={() => void flip()}
+        />
+        <span aria-hidden="true" />
+        Recevoir des rappels
+      </label>
     </section>
   );
 }
