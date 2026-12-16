@@ -7,6 +7,7 @@ import { NOINDEX } from "@/lib/seo/site";
 
 import { AdminBoard } from "./AdminBoard";
 import { AdminRatings } from "./AdminRatings";
+import { AdminRemarks } from "./AdminRemarks";
 import { AdminReports } from "./AdminReports";
 
 import "../home.css";
@@ -22,6 +23,8 @@ export default function AdminPage() {
         <AdminBoard />
         {/* A3: the stars given at the end of the lessons */}
         <AdminRatings />
+        {/* BETA1: the remarks noted during the lessons */}
+        <AdminRemarks />
         {/* B0e: « Signaler un problème » */}
         <AdminReports />
       </main>
