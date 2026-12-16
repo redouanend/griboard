@@ -1770,3 +1770,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Reprise après une zone de réponse : caméra qui glisse, phrase-pont du cache des voix + « On en était à : … » en sous-titre, pause 0,5 s ; encarts estompés (`reprise.ts`).
 - Réponse à une question de l'élève : jamais de question finale (consignes + code : arrêt `question` retiré, dernière phrase en « ? » retirée, `verifie` vidé) ; une question posée attend toujours la réponse (boîte ouverte).
 - Tests : `test_r49_aparte.py` (faux modèle de la recette T1), `reprise.test.ts`, anciens tests alignés sur la nouvelle règle. Aucun appel réel.
+## 16/12/2026 — SEC1 (sécurité du site en ligne), branche `s-sec1-securite`
+- Reprise de la session arrêtée le 15/12 au soir : changements gardés, finis et testés ; `origin/main` fusionnée.
+- Production : plus de `/docs`, `/redoc`, `/openapi.json` ; routes de dev et de banc en 404 (`DEV_ONLY`) ; Gemini Live jamais monté ; `/health` sans fournisseurs ; écritures d'un autre site refusées (`SameOrigin`).
+- Site : `/dev/*` en 404 avec `GRIBOARD_ENV=production` (image Docker) ; plus de `X-Powered-By` (Next et Caddy).
+- Coûts : prénoms du bonjour limités (compte, 3/h, 10/h par IP) ; plafond du jour sur les lectures et `POST /examen`.
+- Fichiers : bombes de décompression refusées avant décodage, rendu PDF borné. Injection : balises neutralisées quelle que soit la casse.
+- Accès : propriétaire provisoire d'une leçon au départ différé ; identifiants sur 96 bits ; déconnexion oubliée du cache.
+- Rapport `docs/revue/SEC1.md` (18 points). Reste pour SEC2 : minutes de la semaine et alias Gmail, limite de `/scenario/preparer`, nonce CSP.
+- Tests : pytest 3662 + 3 sautés (`test_sec1_securite.py` 24), ruff ; Vitest 1462, tsc, eslint, build ; e2e `q1-traces` 2/2, `entree-photo` 9/9, `reponses` 15/15. Aucun appel réel.

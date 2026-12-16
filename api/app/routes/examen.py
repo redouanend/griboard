@@ -29,7 +29,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.accounts.garde import limit
+from app.accounts.garde import daily_cap, limit
 from app.accounts.models import now
 from app.config import get_settings
 from app.entree import espace, kept, store
@@ -147,7 +147,7 @@ async def _read_title(up: store.Upload) -> str:
     return document_title(result.reading)
 
 
-@router.post("", dependencies=[limit("lecture"), Depends(terms_required)])
+@router.post("", dependencies=[limit("lecture"), Depends(terms_required), Depends(daily_cap)])
 async def exam_page(body: ExamBody, request: Request) -> dict:
     settings = get_settings()
     demande = body.demande.strip()

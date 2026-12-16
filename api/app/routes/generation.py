@@ -117,8 +117,16 @@ from app.providers.tts import get_tts
 from app.providers.voices import VoiceSpec, backup_voices, cut_providers, get_voices
 from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
-from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
+from app.routes.comptes import (
+    PENDING,
+    SESSION,
+    check_owner,
+    owner_key,
+    pending_owner,
+    remember_owner,
+)
 from app.routes.entree import READ_FAILED
+from app.routes.prod import DEV_ONLY
 from app.safety import content as safety
 from app.scenario.titres import off_programme, programme_lines
 from app.voice.lesson import (
@@ -269,7 +277,7 @@ def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
 @router.post("/lecon", dependencies=OLD_ROUTE)
 async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
     # B0b: limits, balance, daily cap; B0f: the start's minutes taken
-    await temps_routes.start_check(http, uuid.uuid4().hex[:12])
+    await temps_routes.start_check(http, uuid.uuid4().hex[:24])
     settings = get_settings()
     request = LessonRequest(body.statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
@@ -1323,7 +1331,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
     # B0f: the lesson's id is known before the check, which takes the start's minutes (after
     # the checks of the request: a start refused for them costs nothing)
-    lesson_id = uuid.uuid4().hex[:12]
+    lesson_id = uuid.uuid4().hex[:24]  # SEC1: 96 random bits, never guessed
     start = await temps_routes.start_check(http, lesson_id, limited=True)
     student_id, device_id = start.student_id, start.device_id
     # S09: while a document is read, a placeholder statement (replaced before any writing)
@@ -1355,6 +1363,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         session.owner = owner_key(student_id, device_id)
         if student_id:
             remember_owner(http.cookies.get(SESSION), student_id)
+    elif settings.database_url:  # SEC1: checked later: this browser only until then
+        session.owner = pending_owner(http) or f"{PENDING}-"
     temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
     temps_routes.serving(session.id)  # B0f: the time the server serves it is counted
     name = body.voix or tutor_voice(settings, tutor)
@@ -1556,7 +1566,12 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             _drop(session.id)
             durable.drop(session.id)  # R20: never reloaded after a restart
 
-        _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop)
+        def owned(student_id: str | None, device_id: str | None) -> None:  # SEC1
+            session.owner = owner_key(student_id, device_id) or session.owner
+            if student_id:
+                remember_owner(http.cookies.get(SESSION), student_id)
+
+        _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop, owned)
     return _event_stream(feed.follow())
 
 
@@ -1641,7 +1656,7 @@ async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
     }
 
 
-@router.post("/essai/redemarrage", status_code=204)
+@router.post("/essai/redemarrage", status_code=204, dependencies=DEV_ONLY)
 async def fil_restart_test() -> None:
     """R20, e2e only (ESSAI_REDEMARRAGE=true, never in production; 404 otherwise): the API
     « restarts »: the states waiting are written, then no lesson is left in memory (the next
@@ -1944,7 +1959,7 @@ async def fil_fluidity(session_id: str, body: fluidite.FluidityBody) -> None:
     )
 
 
-@router.get("/fil/{session_id}/traces")
+@router.get("/fil/{session_id}/traces", dependencies=DEV_ONLY)
 async def fil_traces(session_id: str) -> dict:
     """Q1 (`/dev/traces`): the traces of a lesson, each with its stages; never in
     production (the student's words are in them)."""
@@ -3567,7 +3582,7 @@ async def fil_gribou(
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 
-@router.get("/fil/{session_id}/cout")
+@router.get("/fil/{session_id}/cout", dependencies=DEV_ONLY)
 async def fil_cost(session_id: str) -> dict:
     """S11c: the cost of the lesson so far, text and voice (base of the cost per student)."""
     session, generator = _fil(session_id)

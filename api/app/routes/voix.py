@@ -9,12 +9,13 @@ import json
 import re
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from app.accounts.garde import limit
 from app.config import get_settings
 from app.providers.limits import Priority
+from app.routes.prod import DEV_ONLY
 from app.voice.samples import DEFAULT_DIR, SIMULATED_DIR
 
 router = APIRouter(prefix="/voix", tags=["voix"])
@@ -38,17 +39,17 @@ def _json(path: Path) -> JSONResponse:
     return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
 
-@router.get("/echantillons")
+@router.get("/echantillons", dependencies=DEV_ONLY)
 async def listing(simule: bool = False) -> JSONResponse:
     return _json(samples_dir(simule) / "echantillons.json")
 
 
-@router.get("/cle")
+@router.get("/cle", dependencies=DEV_ONLY)
 async def key(simule: bool = False) -> JSONResponse:
     return _json(samples_dir(simule) / "cle.json")
 
 
-@router.get("/audio/{name}", response_model=None)
+@router.get("/audio/{name}", response_model=None, dependencies=DEV_ONLY)
 async def audio(name: str, simule: bool = False) -> FileResponse | JSONResponse:
     if not re.fullmatch(AUDIO_FILE, name):
         return JSONResponse({"detail": "unknown file"}, status_code=404)
@@ -143,10 +144,29 @@ async def tutor_phrase(tutor_id: str, key: str, cache: str = "") -> dict | JSONR
 
 HELLO_FIXED = "je prépare ton tableau."
 HELLO_BARE = "Bonjour, je prépare ton tableau."
+# SEC1: a first name not yet in the cache is a paid synthesis: at most this many new names an
+# hour per account and per IP address (a loop on `?prenom=<random>` paid one voice each time);
+# beyond, and without an account when accounts exist, the greeting without the first name
+NEW_NAMES_ACCOUNT = 3
+NEW_NAMES_IP = 10
+
+
+def new_name_allowed(request: Request) -> bool:
+    """SEC1: may a greeting with a first name not yet cached be said now?"""
+    from app.accounts import garde
+
+    settings = get_settings()
+    key = garde.account_key(request)
+    if settings.database_url and not key.startswith("gb_session:"):
+        return False  # no account: the names of anonymous visitors are never paid
+    if key and not garde.WINDOWS.allow(f"bonjour:{key}", NEW_NAMES_ACCOUNT):
+        return False
+    ip = garde.client_ip(request, settings)
+    return garde.WINDOWS.allow(f"bonjour:ip:{ip}", NEW_NAMES_IP)
 
 
 @router.get("/tuteurs/{tutor_id}/bonjour", response_model=None, dependencies=[limit("voix")])
-async def tutor_hello(tutor_id: str, prenom: str = "") -> dict | JSONResponse:
+async def tutor_hello(request: Request, tutor_id: str, prenom: str = "") -> dict | JSONResponse:
     """The greeting said while the board is prepared, in the tutor's voice (`defaut`: the
     default tutor): « Bonjour {prénom}, » (said once per first name and voice, then from the
     cache) and « je prépare ton tableau. » (fixed: cached per tutor); without a first name
@@ -166,9 +186,15 @@ async def tutor_hello(tutor_id: str, prenom: str = "") -> dict | JSONResponse:
         return JSONResponse({"detail": "unknown tutor"}, status_code=404)
     name, refused = check_name(prenom[:60] or None)
     name = "" if refused or not name else name
-    texts = [f"Bonjour {name},", HELLO_FIXED] if name else [HELLO_BARE]
     voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True, tutor)
     voice.priority, voice.series = Priority.LIVE, "relances"
+    if (
+        name
+        and await voice.cached_beat(f"Bonjour {name},") is None
+        and not new_name_allowed(request)
+    ):
+        name = ""  # SEC1: not paid: the greeting without the first name (cached per tutor)
+    texts = [f"Bonjour {name},", HELLO_FIXED] if name else [HELLO_BARE]
     keys = [f"bonjour:{name}", "bonjour"] if name else ["bonjour"]
     said = await asyncio.gather(*(voice.beat(k, t) for k, t in zip(keys, texts, strict=True)))
     empty = {"url": None, "duration": 0.0, "words": None}

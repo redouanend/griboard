@@ -171,6 +171,13 @@ def remember_owner(session_token: str | None, student_id: str) -> None:
     _OWNERS[digest(session_token)] = (student_id, time.monotonic())
 
 
+def forget_owner(session_token: str | None) -> None:
+    """SEC1: a session signed out (or erased) no longer opens the lessons of its account, even
+    from the cache of `remember_owner` (OWNER_TTL_S)."""
+    if session_token:
+        _OWNERS.pop(digest(session_token), None)
+
+
 def owner_key(student_id: str | None, device_id: str | None) -> str | None:
     """The owner of a reading or a lesson: its account, else its anonymous device."""
     if student_id:
@@ -207,8 +214,26 @@ async def check_owner(request: Request, owner: str | None, message: str = "Intro
     never 403: its id says nothing)."""
     if owner is None:
         return
+    if owner.startswith(PENDING):  # SEC1: a start not yet checked: its browser only
+        if pending_owner(request) != owner:
+            raise HTTPException(404, message)
+        return
     if await owner_of(request) != owner:
         raise HTTPException(404, message)
+
+
+PENDING = "p:"
+
+
+def pending_owner(request: Request) -> str | None:
+    """SEC1: the provisional owner of a lesson started while the database was slow (`deferred`):
+    the digest of the browser's session (else device) cookie, until the late check says whose
+    it is. Without a cookie: None (nobody else can open it)."""
+    for name in (SESSION, DEVICE):
+        raw = request.cookies.get(name)
+        if raw:
+            return f"{PENDING}{name}:{digest(raw)}"
+    return None
 
 
 def need(who: tuple[Student, AuthSession] | None) -> Student:
@@ -551,6 +576,7 @@ def _google_fail(back: str, code: str) -> Response:
 async def sign_out(request: Request, db: Db, who: Who) -> JSONResponse:
     check_csrf(request, who)
     await service.sign_out(db, request.cookies.get(SESSION))
+    forget_owner(request.cookies.get(SESSION))  # SEC1: the lessons' cache forgets it at once
     await db.commit()
     response = JSONResponse({"connecte": False})
     _drop(response, SESSION)
@@ -652,6 +678,7 @@ async def erase(request: Request, db: Db, who: Who, body: Erase) -> JSONResponse
             raise HTTPException(502, "Ton abonnement n'a pas pu être résilié : réessaie.") from exc
     await service.erase(db, student)
     await db.commit()
+    forget_owner(request.cookies.get(SESSION))  # SEC1
     response = JSONResponse({"efface": True})
     _drop(response, SESSION)
     _cookie(response, CSRF, service.token(), get_settings().session_days * 86400, False)

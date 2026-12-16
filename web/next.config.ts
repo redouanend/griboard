@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { devRewrites } from "./src/lib/sec/devPages";
+
 // Where Next forwards /api/* in dev (docker compose: http://api:8000).
 // In production, Caddy routes /api/* to FastAPI before Next is reached.
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
@@ -12,13 +14,19 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // the dev indicator sat over the lesson controls (bottom left); errors are still shown
   devIndicators: false,
+  // SEC1: no « X-Powered-By: Next.js »
+  poweredByHeader: false,
   // S13z: the dev proxy of /api/* gave up after 30 s (its default) with a bare 500 while a
   // step was still being written; production (Caddy) does not go through it
   experimental: { proxyTimeout: 180_000 },
   // phone on the same Wi-Fi (docs/LECTEUR.md): the PC's address, e.g. DEV_ORIGINS=192.168.1.20
   allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiInternalUrl}/:path*` }];
+    return {
+      beforeFiles: devRewrites(), // SEC1: /dev/* is 404 on the public site
+      afterFiles: [{ source: "/api/:path*", destination: `${apiInternalUrl}/:path*` }],
+      fallback: [],
+    };
   },
 };
 
