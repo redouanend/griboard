@@ -1762,7 +1762,7 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 3636 + 3 sautés, ruff ; Vitest 1493, tsc, build ; e2e `r48-fin` 3/3, `x1-entrainement` 4/4, `reponses` 15/15, `lecon-nouvelle` 21/21. Aucun appel réel.
 ## 16/12/2026 — SEC1 (sécurité du site en ligne), branche `s-sec1-securite`
 - Reprise de la session arrêtée le 15/12 au soir : changements gardés, finis et testés ; `origin/main` fusionnée.
-- Production : plus de `/docs`, `/redoc`, `/openapi.json` ; routes de dev et de banc en 404 (`DEV_ONLY`) ; Gemini Live jamais monté ; `/health` sans fournisseurs ; écritures d'un autre site refusées (`SameOrigin`) ; `ENV: production` dans le compose.
+- Production : plus de `/docs`, `/redoc`, `/openapi.json` ; routes de dev et de banc en 404 (`DEV_ONLY`) ; Gemini Live jamais monté ; `/health` sans fournisseurs ; écritures d'un autre site refusées (`SameOrigin`).
 - Site : `/dev/*` en 404 avec `GRIBOARD_ENV=production` (image Docker) ; plus de `X-Powered-By` (Next et Caddy).
 - Coûts : prénoms du bonjour limités (compte, 3/h, 10/h par IP) ; plafond du jour sur les lectures et `POST /examen`.
 - Fichiers : bombes de décompression refusées avant décodage, rendu PDF borné. Injection : balises neutralisées quelle que soit la casse.

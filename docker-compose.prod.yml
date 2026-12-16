@@ -42,7 +42,6 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-griboard}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-griboard}
       PUBLIC_URL: ${PUBLIC_URL:-https://griboard.fr}
-      ENV: production  # SEC1: no /docs, no dev routes, writes from griboard.fr only
       IP_DEPUIS_PROXY: "true"
       COOKIE_SECURE: "true"
     volumes:

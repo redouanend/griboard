@@ -25,7 +25,7 @@ Gravité : **Haute** (exploitable tout de suite, fuite ou coût réel), **Moyenn
 | 15 | Faible | `X-Powered-By: Next.js` | `web/next.config.ts`, `deploiement/caddy/griboard.caddy` | **Corrigé** |
 | 16 | Faible | `POST /scenario/preparer` : public, sans limite (calcul de mise en page, 512 Ko max) | `api/app/routes/scenario.py:133` | **Non corrigé** : session proposée |
 | 17 | Faible | CSP : `script-src 'unsafe-inline'` (scripts de Next) | `deploiement/caddy/griboard.caddy` | **Non corrigé** (connu, nonce à faire) |
-| 18 | Faible | `ENV=production` seulement dans `.env` | `docker-compose.prod.yml` | **Corrigé** (écrit aussi dans le compose) |
+| 18 | Faible | `ENV=production` seulement dans `.env` | `docker-compose.prod.yml` | **Non corrigé, sans risque** : `production()` est vrai aussi dès que `PUBLIC_URL` est en https sur un vrai domaine (défaut du compose : `https://griboard.fr`) ; l'écrire dans le compose casse le test de fumée de la CI (pile simulée en local) |
 
 ## Détail et scénarios d'attaque
 
