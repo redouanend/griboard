@@ -1592,14 +1592,11 @@ export function LiveLoader() {
     return { text: "", voiceUrl: null, forme: "autrement" };
   };
   /** S13b, A1: an action on an element of the board (« Explique-moi ça », « Encore plus simple », « Montre un exemple »). */
-  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = "", live?: HandLive): Promise<HandReply> => {
+  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = ""): Promise<HandReply> => {
     const at = playing.current;
-    if (paroleMode.current && action === "expliquer" && at) {
-      // V3: « Explique-moi ça » goes through the speech (a) and the actions (b), the element
-      // clicked named (data); « Plus simple » and « Exemple » go straight to the mini-step
-      const named = text.trim() ? `Explique-moi ça : « ${text.trim().split(/\s+/).join(" ").slice(0, 200)} »` : "Explique-moi ça.";
-      return handUp(named, "", beat, [], undefined, live);
-    }
+    // R49 (decision of 15/12): « Explique-moi ça » is always shown on the board (a mini-step
+    // level with the element), on the speech path too: it was said « au tableau » then only
+    // answered orally (the board acts of a block's answer were never carried out)
     // A1: the element clicked is the target of the intervention (its id and its text, data)
     const cible = { id: block, texte: text.slice(0, 400) };
     const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, cible, events: events.current });

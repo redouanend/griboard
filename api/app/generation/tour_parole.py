@@ -22,8 +22,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.generation import actions as register
-from app.generation import coherence, demandes, referent, sais_pas
-from app.generation.actes import Acted, Actes, agree, choice_of, choice_waits, decide_actes
+from app.generation import aparte, coherence, demandes, referent, sais_pas
+from app.generation.actes import (
+    REPAIR_WAITS,
+    Acted,
+    Actes,
+    agree,
+    choice_of,
+    choice_waits,
+    decide_actes,
+)
 from app.generation.judge import Decision, end_decision, quick_answers
 from app.generation.parole import Context, Speech, speak
 from app.providers.registry import ModelSpec
@@ -178,6 +186,17 @@ async def run(
         for task in tasks:
             task.cancel()
     final, said, agreed = agree(acted.actes, spoken.said, ctx.heard)
+    # R49: an answer to a question of the student never ends on a question (held back until
+    # here, never said); a question of precision « X ou Y ? » and an answer awaited are kept
+    if ctx.dont_know or (ctx.state is not None and ctx.state.question):
+        closing = False
+    else:
+        said, closing = aparte.said_without_question(said, ctx.heard)
+    if closing:
+        # nothing waits for the question taken out (a pause asked is kept)
+        if final.attendre_reponse is not None and not final.attendre_reponse.pause:
+            final.attendre_reponse = None
+        agreed = [r for r in agreed if r != REPAIR_WAITS] + [aparte.REPAIR_FINAL_QUESTION]
     acted.actes = final
     for sentence in said:
         if sentence not in yielded:  # the question held, or the sentence put in its place

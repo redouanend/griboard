@@ -62,9 +62,13 @@ def test_an_answer_resumes_unless_a_question_or_a_wait() -> None:
         "pourquoi un cône ?", {"dit": "Parce qu'il s'élargit.", "reprise": "attendre"}
     )
     assert went.ok and went.resume == "auto"
-    asked, _ = _decide(
+    # R49: an answer to his question never ends on a question: taken out, the lesson goes on
+    answered, _ = _decide(
         "pourquoi un cône ?", {"dit": "Il s'élargit. Tu vois pourquoi ?", "reprise": "attendre"}
     )
+    assert answered.ok and answered.resume == "auto" and "?" not in answered.dit
+    # a question asked when he asked nothing: it waits for his answer
+    asked, _ = _decide("j'ai fini", {"dit": "Bien. Tu veux vérifier ?", "reprise": "attendre"})
     assert asked.ok and asked.resume == "attendre"
     waits, _ = _decide(
         "attends, je note",

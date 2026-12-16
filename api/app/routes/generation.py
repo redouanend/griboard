@@ -3106,8 +3106,8 @@ async def fil_other(session_id: str, body: OtherBody) -> dict:
 
 @router.post("/fil/{session_id}/bloc", dependencies=[limit("intervention")])
 async def fil_block(session_id: str, body: BlockBody) -> dict:
-    """S13b: an action on a block of the notebook. `expliquer`: the exchange model chooses an
-    oral answer or a mini-step; `simple` / `exemple`: a mini-step. The block's content goes as
+    """S13b: an action on a block of the notebook: a mini-step (R49: `expliquer` too, never an
+    oral answer alone). The block's content goes as
     data. The mini-step is played at once (the step cut at `beat`), near the block (`near`)."""
     session, generator = _fil(session_id)
     if not generator.playing(session, body.after):  # S13j: committed if prepared
@@ -3129,35 +3129,12 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
     text = label[body.action]
     if body.cible is not None and body.cible.id == body.block and body.cible.texte.strip():
         text = f"{text[:-1]} : « {' '.join(body.cible.texte.split())[:200]} »"
+    # R49 (decision of 15/12): « Explique-moi ça » is always shown on the board, like « Encore
+    # plus simple » and « Montre un exemple »: no decision call (it answered orally after the
+    # cached « Je te montre au tableau… »), a mini-step written level with the element clicked
     forme, said, voice, latency, paid = "tableau", "", None, 0.0, 0.0
     if body.action == "expliquer":
-        spec, llm = _exchange_model(settings)
-        plan = [p.title for p in session.header.plan] if session.header else []
-        title = next((p.title for p in session.header.plan if p.id == body.after), "")
-        found = await decide(
-            text,
-            statement=session.request.statement,
-            plan=plan,
-            step_title=title,
-            sentence=body.sentence,
-            spec=spec,
-            llm=llm,
-            tone=generator.tone,
-            block=content,
-            openings=session.openings,
-            mode=session.request.mode,
-        )
-        await _log_exchange(session, generator, spec, body.after, "bloc", found)
-        # A1: an intervention like any other: one turn, its answer the referent of the next one
-        referent.count(session.referent)
-        referent.record(session.referent, text, found, body.after, _plan_ids(session))
-        forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
-        if first := opening(found):
-            session.openings.append(first)
-        said = found.said() if found.ok and found.dit else HAND_FAILED
-        latency, paid = found.latency_s, found.cost_usd
-        if forme == "orale":
-            voice = await _spoken(session_id, f"int{session.exchanges}", said)
+        referent.count(session.referent)  # A1: one turn of the student, like any other
     if forme == "tableau":
         _mini_task(
             session_id,

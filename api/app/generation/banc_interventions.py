@@ -704,7 +704,9 @@ CASES: list[Case] = [
         "annonce-question-auto",
         "annonce",
         "c'est la même chose que la vitesse ?",
-        Expect(resume=("attendre", "hold")),
+        # R49: an answer to his question never ends on a question: the code takes it out and
+        # the lesson goes on (before: « Tu vois le lien ? » kept, the lesson waited)
+        Expect(resume=("auto",), never=("tu vois",), repaired="question finale"),
         [
             _d(
                 "Oui, une vitesse est une dérivée : celle de la position par rapport au temps. Tu vois le lien ?",

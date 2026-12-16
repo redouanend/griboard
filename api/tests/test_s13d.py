@@ -51,8 +51,9 @@ def test_answer_check_and_transition() -> None:
         "transition": "Bon, je reprends : on parlait du débit.",
     }
     out, message = _decide(reply, openings=["Le débit se lit sur la courbe."])
-    assert out.said() == "On dérive pour avoir la vitesse. C'est plus clair ?"
-    assert out.ok and out.resume == "attendre" and out.reprise == ""
+    # R49: an answer to his question never ends on a check: taken out, the lesson goes on
+    assert out.said() == "On dérive pour avoir la vitesse."
+    assert out.ok and out.resume == "auto" and out.reprise.startswith("Bon, je reprends")
     told, _ = _decide({"forme": "orale", "dit": "On dérive.", "transition": "Bon, je reprends."})
     assert told.reprise == "Bon, je reprends."
     assert "<ouvertures>\n- Le débit se lit sur la courbe.\n</ouvertures>" in message

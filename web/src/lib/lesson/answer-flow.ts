@@ -221,10 +221,16 @@ export function afterHand(questionOpen: boolean, r: { hold?: boolean; asks?: boo
   return "resume";
 }
 
-/** D3: whether the lesson stays paused once the check « C'est plus clair ? » is over. The
- * question that held it (`asks`: `verifie`, a final « ? ») was the check itself: asked, then
- * 4 s of silence, it resumes (« Je reprends », S13y). Asked to wait (`hold` without `asks`), it
- * stays paused. Before, the check paused the lesson with the box closed (« Petite pause »). */
+/** D3: whether the lesson stays paused once the check « C'est plus clair ? » is over. R49
+ * (decision of 15/12): a question asked to the student always waits for his answer: after the
+ * check and its silence the lesson stays paused, the answer box open (before, 4 s of silence
+ * and it went on: « il a repris sans me laisser le temps de répondre »). */
 export function holdsAfterCheck(next: AfterHand, r: { hold?: boolean; asks?: boolean }): boolean {
-  return !!r.hold && !(next === "check" && r.asks);
+  void next;
+  return !!r.hold;
+}
+
+/** R49: after the check, the box stays open for the answer to the question asked. */
+export function awaitsAfterCheck(next: AfterHand, r: { hold?: boolean; asks?: boolean }): boolean {
+  return next === "await" || (next === "check" && !!r.hold && !!r.asks);
 }

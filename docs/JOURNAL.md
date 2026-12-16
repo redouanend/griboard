@@ -1765,3 +1765,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : `GET /beta` (`BETA_REMARQUES`), `POST /remarques` (60/h, 2000 car., contexte joint), `GET /admin/remarques` ; table `beta_remarks`, migration 0023 ; récapitulatif quotidien à `ADMIN_EMAILS` ; export du compte et effacement.
 - `/admin` : section « Remarques de la bêta » ; export O1 : « 📝 Remarque de l'élève » à l'endroit de la leçon.
 - Tests : pytest 3653 (CI), Vitest 1467, tsc, eslint, build ; e2e `beta1-remarques` 2/2 ; CI verte. Aucun appel réel, aucun e-mail réel.
+## 16/12/2026 — R49 (« Explique-moi » au tableau, reprise, réponse sans question), branche `s-r49-aparte`
+- « Explique-moi ça » : toujours une mini-étape écrite à côté de l'élément (plus de décision orale) ; refusée une fois si rien n'est écrit, puis la phrase clé écrite par le code (`aparte.py`).
+- Reprise après une zone de réponse : caméra qui glisse, phrase-pont du cache des voix + « On en était à : … » en sous-titre, pause 0,5 s ; encarts estompés (`reprise.ts`).
+- Réponse à une question de l'élève : jamais de question finale (consignes + code : arrêt `question` retiré, dernière phrase en « ? » retirée, `verifie` vidé) ; une question posée attend toujours la réponse (boîte ouverte).
+- Tests : `test_r49_aparte.py` (faux modèle de la recette T1), `reprise.test.ts`, anciens tests alignés sur la nouvelle règle. Aucun appel réel.

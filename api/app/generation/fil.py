@@ -44,6 +44,7 @@ from typing import Any
 from app.config import get_settings
 from app.generation import (
     anime,
+    aparte,
     calculs,
     controls,
     demandes,
@@ -868,6 +869,8 @@ class FilGenerator:
                     raw, kept_sent = with_sent_beats(raw, flux.sent)
                     for line in kept_sent:
                         log.info("lesson %s step %s: %s", session.id, expect, line)
+                if is_annex(expect):  # R49: a mini-step never stops on a question
+                    raw = aparte.without_stop(raw)
                 # S11c: the start answer may come from the fallback model (logged as such)
                 who = first_spec if reads_first and attempt == 0 and first_spec else spec
                 header, plan_error = self._with_plan(session, plan, expect)
@@ -2775,10 +2778,11 @@ class FilGenerator:
             check = other_error
         elif purpose in BLOCK_ACTIONS:
             message = fil_block_message(purpose, block, mini, hint)
-            check = board_error
+            # R49: refused once, then mended by the code (its key sentence written)
+            check = aparte.refused_once(board_error)
         else:
             message = fil_ask_message(session, after, mini, text, hint)
-            check = board_error
+            check = aparte.refused_once(board_error)
         if purpose == "exemple" or (purpose == "question" and demandes.example_asked(text)):
             # R28 (retour 1): an example asked is a worked example with numbers, checked
             message += "\n" + demandes.EXAMPLE_NOTE
@@ -2805,7 +2809,7 @@ class FilGenerator:
         if split is not None:
             session.steps[-1] = split[0]  # validated against what is on the board at the cut
         if flux is not None:  # F1: each beat shown as the answer will be
-            flux.shape = _without_praise
+            flux.shape = _answer_shape  # R49: nor a final question
             flux.extra = {
                 "plan": [_dump(p) for p in session.header.plan],
                 "revision": session.plan_rev,
@@ -2837,8 +2841,11 @@ class FilGenerator:
             if isinstance(err, asyncio.CancelledError):
                 raise
             return {"type": "error", "reason": str(err)}
+        step = _answer_shape(step)  # R2: never « bonne question »; R49: nor a final question
+        if purpose != "autrement":
+            # R49: « Explique-moi ça », an answer on the board: something is written, always
+            step = await self._written(session, step, header)
         session.steps[-1] = current
-        step = _without_praise(step)  # R2: never « bonne question » in an answer
         if split is not None and not await asyncio.to_thread(
             _fits, split, step, header, session.steps[:-1]
         ):
@@ -2888,6 +2895,24 @@ class FilGenerator:
         out["revision"] = session.plan_rev  # C3
         out.update(_after(asked, after))
         return out
+
+    async def _written(self, session: FilSession, step: Step, header: Header) -> Step:
+        """R49: a mini-step shown on the board that writes nothing (refused once already):
+        its key sentence written by the code, in the beat that says it, placed by the layout
+        like any text of its zone. Validated again; the step as it was when that fails."""
+        raw = aparte.with_key_sentence(step)
+        if raw is None:
+            return step
+        try:
+            with on_pages(session.pages, session.anchors):
+                report = await asyncio.to_thread(validate_step, raw, header, session.steps)
+        except Exception:  # noqa: BLE001 - never an answer lost for its key sentence
+            report = None
+        if report is None or not report.ok:
+            log.warning("lesson %s step %s: key sentence not written", session.id, step.id)
+            return step
+        log.info("lesson %s step %s: key sentence written by the code", session.id, step.id)
+        return report.step
 
     def open_page(self, session: FilSession, page: str | None) -> str | None:
         """R18: the first step of the annex page `page` (a mini-step committed, or one written
@@ -2962,7 +2987,7 @@ class FilGenerator:
             if isinstance(err, asyncio.CancelledError):
                 raise
             return {"type": "error", "reason": str(err)}
-        step = _without_praise(step)  # R2: never « bonne question » in an answer
+        step = _answer_shape(step)  # R2: never « bonne question »; R49: nor a final question
         order = [p for p in header.plan if p.id != mini]
         where = next((k + 1 for k, p in enumerate(order) if p.id == after), len(order))
         order.insert(where, next(p for p in header.plan if p.id == mini))
@@ -3341,6 +3366,13 @@ FIL_FIRST_KEPT = (
     "tel quel. Ne le réécris pas et n'écris plus ce qu'il écrit ; les temps suivants "
     "continuent après lui."
 )
+
+
+def _answer_shape(step: Step) -> Step:
+    """What a mini-step says, as the student hears it: no praise of his question (R2), no
+    question that ends a beat (R49: nothing waits for its answer). The same change for a beat
+    sent while the step is written and for the whole step."""
+    return aparte.closed(_without_praise(step))
 
 
 def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Step]) -> bool:
