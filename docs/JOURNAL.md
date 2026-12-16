@@ -1760,3 +1760,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Bug : après « oui », l'exercice jamais joué (révisions du plan dans `fil.ts` `replan`) ; reproduit en Vitest et e2e (`stamp` du faux serveur).
 - « Un exercice en plus » : énoncé seul sur une zone vide, boutons « Corriger une question » / « Tout corriger », corrections sous l'énoncé (`/correction`).
 - Tests : pytest 3636 + 3 sautés, ruff ; Vitest 1493, tsc, build ; e2e `r48-fin` 3/3, `x1-entrainement` 4/4, `reponses` 15/15, `lecon-nouvelle` 21/21. Aucun appel réel.
+## 16/12/2026 — A2 (deux rappels par e-mail, désinscription en un clic), branche `s-a2-rappels`
+- « Tes minutes sont revenues » (lundi, après 7 jours d'absence, ni offre en cours ni admin) et « Reprends où tu t'étais arrêté » (3 jours après une leçon ou une notion laissée en plein milieu, une fois par leçon, bouton qui rouvre cette leçon) ; gabarit tableau, deux bandeaux.
+- Activés par défaut ; jamais plus d'un rappel en 3 jours ni de 2 par semaine ; tâche toutes les heures, idempotente (`reminders_sent`, migration 0024, 0023 laissée à BETA1).
+- Désinscription en un clic : jeton signé (`RAPPELS_CLE`), page `/rappels` avec « Annuler », en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` (RFC 8058) par Resend ; interrupteur « Recevoir des rappels » dans Mon compte ; confidentialité version 6.
+- Leçon d'un élève connecté gardée 5 jours (rappels activés) pour pouvoir la reprendre.
+- Tests : pytest 3660 (6 tests de durée rouges sur la machine partagée, verts seuls), ruff ; Vitest 1462, tsc, eslint, build ; e2e `a2-rappels` 2/2, `p1-compte` 4/4. Aucun appel réel, aucun e-mail réel.

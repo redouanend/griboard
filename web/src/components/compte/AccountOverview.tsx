@@ -150,7 +150,7 @@ export function AccountOverview() {
         <WayCard settings={settings} set={set} writing={me.eleve?.ecriture} chooseWriting={chooseWriting} />
         <BoardsCard />
 
-        {signed && <RemindersCard on={me.eleve?.rappels !== false} />}
+        {signed && <RemindersCard key={String(me.eleve?.rappels !== false)} on={me.eleve?.rappels !== false} />}
 
         {signed ? (
           <section className="cp-card cp-wide" aria-labelledby="cp-data">
@@ -302,10 +302,10 @@ function BoardsCard() {
 /** A2: « Recevoir des rappels » (on by default). Only the two reminders stop: the sign-in
  * links, the payments and the important news of the account always come. */
 function RemindersCard({ on }: { on: boolean }) {
+  // a new value from /auth/moi remounts the card (its `key`): no state copied in an effect
   const [value, setValue] = useState(on);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => setValue(on), [on]);
   const flip = async () => {
     if (busy) return;
     const next = !value;
