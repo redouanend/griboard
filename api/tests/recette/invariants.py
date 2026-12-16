@@ -10,7 +10,13 @@ from collections.abc import Callable
 
 from app.generation import ordre, propres, questions
 from app.generation.structure import is_retenir
-from app.scenario.titres import list_prefix
+from app.scenario.titres import (
+    is_method_title,
+    list_prefix,
+    off_programme,
+    programme_lines,
+    unprefixed,
+)
 from app.voice.tutors import next_text, plan_texts, start_texts
 from tests.recette.base import Played, walk
 
@@ -32,7 +38,8 @@ def _sections(played: Played) -> list[tuple[str, str]]:
 def _shown_titles(played: Played) -> list[str]:
     """What the student sees or hears of the plan: the sections of the board (without the
     number of the programme), the programme said, each passage « Étape suivante : … »."""
-    plan = [p.title for p in played.session.header.plan]
+    # R48: the method question the code added is no line of the programme
+    plan = [p.title for p in programme_lines(played.session.header.plan)]
     said = [*start_texts(played.session.header.title, plan), *plan_texts(plan)]
     return [
         *(_NUMBER.sub("", title, count=1) for _, title in _sections(played)),
@@ -53,6 +60,36 @@ def titles_without_prefix(played: Played) -> list[str]:
         f"section « {t} »" for _, t in _sections(played) if list_prefix(_NUMBER.sub("", t, count=1))
     ]
     out += [f"said or shown « {t} »" for t in _shown_titles(played) if _LIST.search(t)]
+    return out
+
+
+def sections_numbered_as_the_programme(played: Played) -> list[str]:
+    """R48: the board numbers as the programme does: the first section of each step carries the
+    rank of its line (« 1. La situation », also when the model wrote no number), a 2nd section
+    of the step none; the method question the code added (« À ton avis, on fait quoi ? ») is
+    no line: it is never a section title, its step opens the section of the step it is asked
+    in (that step's number and title), which opens none of its own."""
+    plan = played.session.header.plan
+    off = off_programme(plan)
+    lines = [p.id for p in programme_lines(plan)]
+    titles = {p.id: p.title for p in plan}
+    out = []
+    for step in played.steps:
+        sid = step["id"]
+        found = [t for i, t in _sections(played) if i == sid]
+        out += [f"{sid}: section « {t} »" for t in found if is_method_title(_NUMBER.sub("", t))]
+        line = off.get(sid, sid)
+        if line not in lines:
+            continue  # a mini-step
+        if sid in off.values():
+            out += [f"{sid}: opens « {t} » (its section is already open)" for t in found]
+            continue
+        n = lines.index(line) + 1
+        if found and not found[0].startswith(f"{n}. "):
+            out.append(f"{sid}: section « {found[0]} » without the number {n} of the programme")
+        if sid in off and found and not found[0].endswith(unprefixed(titles[line])[:70]):
+            out.append(f"{sid}: section « {found[0]} », not the line « {titles[line]} »")
+        out += [f"{sid}: 2nd section numbered « {t} »" for t in found[1:] if _NUMBER.match(t)]
     return out
 
 
@@ -196,6 +233,7 @@ def next_step_ready_while_a_step_plays(played: Played) -> list[str]:
 INVARIANTS: dict[str, Callable[[Played], list[str]]] = {
     "plan_in_order": plan_in_order,
     "titles_without_prefix": titles_without_prefix,
+    "sections_numbered_as_the_programme": sections_numbered_as_the_programme,
     "no_double_punctuation": no_double_punctuation,
     "a_verdict_for_each_question": a_verdict_for_each_question,
     "no_animated_double": no_animated_double,

@@ -27,6 +27,7 @@ from typing import Any
 from app.generation.plan_fit import plan_count
 from app.generation.questions import example_index, exempt
 from app.scenario.models import PlanItem
+from app.scenario.titres import METHOD_TITLE  # R48: no line of the programme
 
 _rx = re.compile  # patterns only
 SUP_LEVELS = ("prepa_bts_but", "licence", "master")
@@ -35,7 +36,6 @@ NOTION_QUESTIONS_SUP = 4  # in higher education
 ADDED_DUR = 45.0  # seconds of a step added by the code
 ADDED_MAX = 4  # steps the code adds at most (else the plan is kept as written, logged)
 TITLE_MAX = 80
-METHOD_TITLE = "À ton avis, on fait quoi ?"
 COMPUTE_TITLE = "À toi le calcul"
 YOUR_TURN = "À toi : "
 _MINI = _rx(r"q\d+t?")

@@ -696,11 +696,13 @@ def warning(step: Any, played: int = 0, before: list[Any] | None = None) -> str:
 
 
 def numbered(step: Any, number: int) -> Any:
-    """A section title « N. … » of the step carries `number`, the rank of the step in the
+    """The first section title of the step carries `number`, the rank of the step in the
     programme of the board (« 5. Conclusion » at the 7th step → « 7. Conclusion »); R43: a
-    number of the statement (« 1) … », « a. », « 2- ») is replaced the same way (before, it was
-    kept: « 1) À ton avis » at the 2nd step); a title without number is left as it is; a 2nd
-    numbered section of the same step loses its number (one step, one number)."""
+    number of the statement (« 1) … », « a. », « 2- ») is replaced the same way. R48 (decision
+    of 15/12, defect (b) found by T1): **every** section title is numbered, a title the model
+    wrote without number too (« La situation » → « 1. La situation »): the board and the
+    programme number alike. A 2nd section of the same step carries no number (one step, one
+    number), nor does the practice zone (X1, `blank`)."""
     beats = []
     changed = False
     first = True
@@ -708,15 +710,17 @@ def numbered(step: Any, number: int) -> Any:
         acts = []
         for act in beat.do:
             title = getattr(act, "title", None)
-            if getattr(act, "do", "") == "section" and isinstance(title, str):
-                # R43: any list prefix (« 1) », « a. », « 2- », several: « 3. 1) ») goes, the
-                # number of the programme takes its place
-                if list_prefix(title) and (rest := unprefixed(title)) != title.strip():
-                    new = f"{number}. {rest}"[:80] if first else rest
-                    first = False
-                    if new != title:
-                        act = act.model_copy(update={"title": new})
-                        changed = True
+            if (
+                getattr(act, "do", "") == "section"
+                and isinstance(title, str)
+                and not getattr(act, "blank", False)
+            ):
+                rest = unprefixed(title) if list_prefix(title) else title.strip()
+                new = f"{number}. {rest}"[:80] if first and rest else rest or title
+                first = False
+                if new != title:
+                    act = act.model_copy(update={"title": new})
+                    changed = True
             acts.append(act)
         beats.append(beat.model_copy(update={"do": acts}))
     return step.model_copy(update={"beats": beats}) if changed else step
