@@ -16,9 +16,11 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.expression import false as sa_false
+from sqlalchemy.sql.expression import true as sa_true
 
 from app.db import Base
 
@@ -97,6 +99,9 @@ class Student(Base):
     # bientôt épuisées » (once under the threshold; None again once the balance went back up)
     welcome_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     low_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A2 (migration 0024): the reminders by e-mail (on by default; « Recevoir des rappels »,
+    # the one-click unsubscribe). The service e-mails never read it
+    reminders: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
 
 
 class AuthSession(Base):
@@ -422,3 +427,21 @@ class BetaRemark(Base):
     screen: Mapped[str] = mapped_column(String(20), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     digested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReminderSent(Base):
+    """A2: a reminder sent (or being sent) to a student: « minutes » (its key: the Monday of
+    the week) or « reprendre » (its key: the lesson). Unique: a reminder is never sent twice,
+    even after a restart. Also the memory of the frequency (one every 3 days, 2 a week).
+    Erased with the account."""
+
+    __tablename__ = "reminders_sent"
+    __table_args__ = (UniqueConstraint("student_id", "kind", "key", name="uq_reminders_sent"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

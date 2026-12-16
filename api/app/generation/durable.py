@@ -17,7 +17,9 @@ that a « restart » (the memory of the routes emptied) can still be simulated.
 
 Erased with the account (`accounts/service.erase`); purged LESSON_STATE_TTL after the last
 activity (a load of an older one finds nothing, and the writes purge the old rows at most once
-an hour).
+an hour). A2: the lesson of a signed-in student who gets the reminders is kept
+RAPPEL_REPRENDRE_JOURS + 2 days (`kept_for`): the button « Reprendre » of the reminder sent
+after RAPPEL_REPRENDRE_JOURS days opens it again exactly where it was left.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ log = logging.getLogger(__name__)
 
 VERSION = 1
 LESSON_STATE_TTL = timedelta(hours=24)
+RESUME_MARGIN = timedelta(days=2)  # A2: the time left to click « Reprendre » in the reminder
 PURGE_EVERY_S = 3600.0
 
 # fields never kept: times of this process, asyncio objects, the steps being written
@@ -55,6 +58,15 @@ _MEMORY: dict[str, tuple[str, str | None, str, datetime]] = {}
 _PENDING: dict[str, tuple[str, str | None, str, datetime]] = {}
 _WRITING: set[str] = set()
 _last_purge = 0.0
+
+
+def kept_for(student_id: str | None) -> timedelta:
+    """A2: how long the state of a lesson is kept after its last activity: LESSON_STATE_TTL,
+    or RAPPEL_REPRENDRE_JOURS + 2 days for a signed-in student while the reminders are on."""
+    settings = get_settings()
+    if not student_id or not settings.rappels or settings.rappel_reprendre_jours <= 0:
+        return LESSON_STATE_TTL
+    return max(LESSON_STATE_TTL, timedelta(days=settings.rappel_reprendre_jours) + RESUME_MARGIN)
 
 
 def _now() -> datetime:
@@ -212,22 +224,36 @@ async def _purge_now_and_then(db) -> None:
 
 async def purge(db, moment: datetime | None = None) -> int:
     """The states of lessons idle for LESSON_STATE_TTL, deleted; how many."""
-    from app.accounts.models import LessonState
+    from sqlalchemy import or_, select
 
-    limit = (moment or _now()) - LESSON_STATE_TTL
+    from app.accounts.models import LessonState, Student
+
+    moment = moment or _now()
+    limit = moment - LESSON_STATE_TTL
+    longer = moment - kept_for("student")  # A2: a signed-in student's lesson, reminders on
+    off = select(Student.id).where(Student.reminders.is_(False))
     gone = (
-        await db.execute(delete(LessonState).where(LessonState.updated_at < limit))
+        await db.execute(
+            delete(LessonState).where(
+                LessonState.updated_at < limit,
+                or_(
+                    LessonState.student_id.is_(None),
+                    LessonState.updated_at < longer,
+                    LessonState.student_id.in_(off),
+                ),
+            )
+        )
     ).rowcount or 0
     await db.commit()
     if gone:
-        log.info("lesson states: %d purged (idle for 24 h)", gone)
+        log.info("lesson states: %d purged (idle)", gone)
     return gone
 
 
-def _fresh(moment: datetime, at: datetime | None = None) -> bool:
+def _fresh(moment: datetime, student_id: str | None = None, at: datetime | None = None) -> bool:
     from app.accounts.models import aware
 
-    return aware(moment) >= (at or _now()) - LESSON_STATE_TTL
+    return aware(moment) >= (at or _now()) - kept_for(student_id)
 
 
 async def load(lesson: str) -> tuple[str, dict] | None:
@@ -242,7 +268,7 @@ async def load(lesson: str) -> tuple[str, dict] | None:
             row = await db.get(LessonState, lesson)
         if row is not None:
             found = (row.owner, row.student_id, row.content, row.updated_at)
-    if found is None or not _fresh(found[3]):
+    if found is None or not _fresh(found[3], found[1]):
         return None
     try:
         data = json.loads(found[2])

@@ -52,6 +52,9 @@ TITLES: dict[str, str] = {
     "resiliation": "Résiliation prise en compte",
     "fin-abonnement": "Ton abonnement est terminé",
     "compte-inactif": "On garde ton compte ?",
+    # A2: the two reminders
+    "minutes-revenues": "Tes minutes sont revenues",
+    "reprendre": "On reprend ?",
 }
 
 

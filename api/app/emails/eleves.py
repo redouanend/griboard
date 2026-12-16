@@ -7,10 +7,15 @@ voice of the site: « tu », warm, short. Never the words the public does not us
 - `welcome`: once per account, at its creation (Google or a link by e-mail);
 - `payment_confirmed`: a subscription or a pass paid (the offer, the minutes, the renewal);
 - `minutes_low`: the balance went under LOW_MINUTES (once, never to an admin);
-- `cancel_planned` / `subscription_ended`: the subscription canceled, then really over.
+- `cancel_planned` / `subscription_ended`: the subscription canceled, then really over;
+- A2, the two reminders (never to an unsubscribed student, `rappels.py`): `minutes_back` (on
+  Monday, after a week away) and `resume_lesson` (a lesson left in the middle). Each has the
+  one-click unsubscribe link in its footer and the headers List-Unsubscribe and
+  List-Unsubscribe-Post (RFC 8058) that Gmail asks of such e-mails.
 The alerts to the admin (`[Griboard] …`) are elsewhere and stay plain.
 """
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from app.accounts.models import aware
@@ -39,10 +44,22 @@ def _minutes(value: float) -> str:
     return f"{whole} minute" if whole == 1 else f"{whole} minutes"
 
 
-def _message(to: str, subject: str, mail: Mail, key: str) -> EmailMessage:
+def _message(
+    to: str, subject: str, mail: Mail, key: str, headers: tuple[tuple[str, str], ...] = ()
+) -> EmailMessage:
     return EmailMessage(
-        to=to, subject=subject, text=text(mail), html=html(mail), idempotency_key=key[:120]
+        to=to,
+        subject=subject,
+        text=text(mail),
+        html=html(mail),
+        idempotency_key=key[:120],
+        headers=headers,
     )
+
+
+def _short(title: str, limit: int = 70) -> str:
+    title = " ".join(title.split())
+    return title if len(title) <= limit else title[: limit - 1].rstrip() + "…"
 
 
 def magic_link(to: str, link: str, minutes: int, request_id: str, public_url: str) -> EmailMessage:
@@ -215,3 +232,96 @@ def subscription_ended(to: str, name: str | None, public_url: str, event_id: str
         preheader="Ton compte reste là, avec les minutes gratuites.",
     )
     return _message(to, "Ton abonnement Griboard est terminé", mail, f"fin-{event_id}")
+
+
+# --- A2: the reminders -----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Unsubscribe:
+    """The two addresses of a reminder's unsubscribe (rappels.links): the page of the site (the
+    link in the footer) and the one-click POST of the API (the List-Unsubscribe header)."""
+
+    page: str
+    one_click: str
+
+    def headers(self) -> tuple[tuple[str, str], ...]:
+        return (
+            ("List-Unsubscribe", f"<{self.one_click}>"),
+            ("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
+        )
+
+
+def minutes_back(
+    to: str,
+    name: str | None,
+    minutes: float,
+    public_url: str,
+    student_id: str,
+    week: str,
+    unsubscribe: Unsubscribe,
+) -> EmailMessage:
+    said = _minutes(minutes)
+    mail = Mail(
+        kind="minutes-revenues",
+        hello=_hello(name),
+        lines=[
+            f"C'est lundi : tes **{said}** de la semaine sont là.",
+            "Un exercice qui bloque, une notion à revoir ? Gribou t'attend au tableau.",
+        ],
+        button="Lancer un tableau",
+        link=_url(public_url, "/"),
+        reason="Tu reçois cet e-mail parce que tu as un compte Griboard et que tu n'es pas "
+        "venu depuis une semaine.",
+        site=_url(public_url),
+        preheader=f"Tes {said} de la semaine t'attendent.",
+        unsubscribe=unsubscribe.page,
+    )
+    return _message(
+        to,
+        "Tes minutes Griboard sont revenues",
+        mail,
+        f"rappel-minutes-{student_id}-{week}",
+        unsubscribe.headers(),
+    )
+
+
+def resume_lesson(
+    to: str,
+    name: str | None,
+    title: str,
+    step: str,
+    number: int,
+    link: str,
+    public_url: str,
+    student_id: str,
+    lesson: str,
+    unsubscribe: Unsubscribe,
+    days: int = 3,
+) -> EmailMessage:
+    title = _short(title) or "ta leçon"
+    lines = [f"Ta leçon **« {title} »** t'attend au tableau, là où tu l'as laissée."]
+    if step:
+        lines.append(f"Tu t'étais arrêté à l'étape {number} : « {_short(step, 80)} ».")
+    elif number:
+        lines.append(f"Tu t'étais arrêté à l'étape {number}.")
+    mail = Mail(
+        kind="reprendre",
+        hello=_hello(name),
+        lines=lines,
+        button="Reprendre",
+        link=link,
+        after=["Tout ce que tu as déjà vu est gardé : on repart de là."],
+        reason=f"Tu reçois cet e-mail parce que tu as laissé une leçon en cours il y a "
+        f"{days} jours.",
+        site=_url(public_url),
+        preheader="Ta leçon t'attend là où tu l'as laissée.",
+        unsubscribe=unsubscribe.page,
+    )
+    return _message(
+        to,
+        f"On reprend « {_short(title, 50)} » ?",
+        mail,
+        f"rappel-reprendre-{student_id}-{lesson}",
+        unsubscribe.headers(),
+    )

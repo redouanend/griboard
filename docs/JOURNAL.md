@@ -1779,3 +1779,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Accès : propriétaire provisoire d'une leçon au départ différé ; identifiants sur 96 bits ; déconnexion oubliée du cache.
 - Rapport `docs/revue/SEC1.md` (18 points). Reste pour SEC2 : minutes de la semaine et alias Gmail, limite de `/scenario/preparer`, nonce CSP.
 - Tests : pytest 3662 + 3 sautés (`test_sec1_securite.py` 24), ruff ; Vitest 1462, tsc, eslint, build ; e2e `q1-traces` 2/2, `entree-photo` 9/9, `reponses` 15/15. Aucun appel réel.
+## 16/12/2026 — A2 (deux rappels par e-mail, désinscription en un clic), branche `s-a2-rappels`
+- « Tes minutes sont revenues » (lundi, après 7 jours d'absence, ni offre en cours ni admin) et « Reprends où tu t'étais arrêté » (3 jours après une leçon ou une notion laissée en plein milieu, une fois par leçon, bouton qui rouvre cette leçon) ; gabarit tableau, deux bandeaux.
+- Activés par défaut ; jamais plus d'un rappel en 3 jours ni de 2 par semaine ; tâche toutes les heures, idempotente (`reminders_sent`, migration 0024, 0023 laissée à BETA1).
+- Désinscription en un clic : jeton signé (`RAPPELS_CLE`), page `/rappels` avec « Annuler », en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` (RFC 8058) par Resend ; interrupteur « Recevoir des rappels » dans Mon compte ; confidentialité version 6.
+- Leçon d'un élève connecté gardée 5 jours (rappels activés) pour pouvoir la reprendre.
+- Tests : pytest 3660 (6 tests de durée rouges sur la machine partagée, verts seuls), ruff ; Vitest 1462, tsc, eslint, build ; e2e `a2-rappels` 2/2, `p1-compte` 4/4. Aucun appel réel, aucun e-mail réel.

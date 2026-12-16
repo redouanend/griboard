@@ -174,6 +174,9 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("STT_PROVIDER", "fake")
     monkeypatch.setenv("STRIPE_PROVIDER", "fake")
     monkeypatch.delenv("TEMPS_SANS_COMPTE_MIN", raising=False)
+    # A2: the reminders on, 3 days (a signed-in lesson kept 5 days), whatever the environment
+    monkeypatch.setenv("RAPPELS", "1")
+    monkeypatch.setenv("RAPPEL_REPRENDRE_JOURS", "3")
     return monkeypatch
 
 
@@ -232,7 +235,9 @@ def test_erased_with_the_account_and_purged_after_a_day(dbc) -> None:
             return await durable.purge(db, moment)
 
     assert dbc.portal.call(purge, now()) == 0  # still in use
-    assert dbc.portal.call(purge, now() + timedelta(hours=25)) == 1
+    # A2: a signed-in student's lesson is kept RAPPEL_REPRENDRE_JOURS + 2 days (the reminder)
+    assert dbc.portal.call(purge, now() + timedelta(hours=25)) == 0
+    assert dbc.portal.call(purge, now() + timedelta(days=5, hours=1)) == 1
     assert dbc.portal.call(_row, sid) is None
     # kept again by the next request, then erased with the account
     _suite(dbc, sid, "s1")

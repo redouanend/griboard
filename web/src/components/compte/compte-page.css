@@ -118,3 +118,16 @@
   .cp-avatar { width: 52px; height: 52px; font-size: 22px; }
   .cp-boards a { width: 100px; }
 }
+
+/* A2: « Recevoir des rappels » */
+.cp-switch { display: inline-flex; align-items: center; gap: 10px; flex: none; cursor: pointer; font-size: 15px; font-weight: 500; }
+.cp-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cp-switch span { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #c9cfcf; transition: background 0.15s; }
+.cp-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
+.cp-switch input:checked + span { background: #0e8c96; }
+.cp-switch input:checked + span::after { transform: translateX(18px); }
+.cp-switch input:focus-visible + span { outline: 2px solid #0e8c96; outline-offset: 2px; }
+.cp-switch input:disabled + span { opacity: 0.6; }
+.cp-error { margin: 6px 0 0; color: #b3261e; font-size: 14px; }
+.cp-reminders { max-width: 560px; margin: 24px auto; }
+.cp-reminders h1 { margin: 0 0 8px; font: 700 36px/1.1 "Griboard Caveat", cursive; }

@@ -26,6 +26,9 @@ class EmailMessage:
     html: str = ""
     # the same key for every attempt of one message (a retry is never sent twice)
     idempotency_key: str = ""
+    # A2: headers of the message itself, e.g. List-Unsubscribe (RFC 2369) and
+    # List-Unsubscribe-Post (RFC 8058) of the reminders; sent by Resend's `headers`
+    headers: tuple[tuple[str, str], ...] = ()
 
 
 class EmailSender(Protocol):
@@ -66,6 +69,8 @@ class ResendEmail:
         }
         if message.html:
             body["html"] = message.html
+        if message.headers:
+            body["headers"] = dict(message.headers)
         headers = {"Authorization": f"Bearer {self.api_key}"}
         if message.idempotency_key:
             headers["Idempotency-Key"] = message.idempotency_key
