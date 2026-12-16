@@ -348,7 +348,7 @@ def test_subscription_paid_once_even_when_stripe_sends_it_twice(client) -> None:
     paid = mails(client, "paiement-")
     assert len(paid) == 1
     text = paid[0].text
-    assert "Plus" in text and "minutes viennent d'être ajoutées" in text
+    assert "Plus" in text and "minutes de tableau viennent d'être ajoutées" in text
     assert "se renouvelle le" in text and "https://griboard.test/compte" in text
     assert "Gérer mon abonnement" in paid[0].html
     assert "€" not in text and "reçu" in text  # no amount: Stripe sends the receipt

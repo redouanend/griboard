@@ -1750,3 +1750,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `BackLink` + `PageTrail` : page précédente de l'onglet ou accueil, libellé selon la page ; sur toutes les pages hors leçon et accueil.
 - Non fait : photo Google, moyen de connexion, niveau (rien de gardé).
 - Tests : pytest 3606 + 3 sautés, ruff ; Vitest 1455, tsc, eslint, build ; e2e `p1-compte` 4/4, `b0a-comptes`, `b0e-legal`, `s14d`, `b0h-admin` verts. Aucun appel réel.
+## 16/12/2026 — P2 (page Offres en colonnes, compteur cliquable, logo, défilement, « minutes de tableau »), branche `s-p2-offres`
+- `/offres` refaite d'après la maquette : Annuel par défaut, remise calculée dans la grille, 3 colonnes, Plus « Conseillé », Pass en bandeau vert, règle gratuite, TVA, CGV ; mobile une colonne, Plus en premier.
+- « Passer à Major » → « Voir les offres » (et « Passer à Plus » sur `/compte`) ; CGV non touchées.
+- Compteur cliquable : petite fenêtre (solde, règle, retour des minutes, renouvellement, « ∞ admin »), `/temps` dit `semaine`, `minutes_periode`, `recharge`, `fin`.
+- Un composant `Logo` partout (aussi dans `HeaderStart` de P1) ; icônes vérifiées.
+- e2e `p2-defilement` ; en-tête sur deux lignes au téléphone quand « Retour », logo et pastilles ne tiennent pas.
+- « Minutes de tableau » et « environ N tableaux » sur le site et dans les e-mails (demande du 16/12).
+- Tests : pytest 3642 + 3 sautés, ruff ; Vitest 1470, tsc, eslint, build ; e2e `p2-defilement`, `b0c-stripe`, `s14-accueil`, `seo1`, `s14d`, `b0e-legal`, `b0b-temps`, `b0h-admin`, `p1-compte` verts. Aucun appel réel.

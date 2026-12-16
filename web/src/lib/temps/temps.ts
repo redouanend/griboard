@@ -34,11 +34,11 @@ export interface Balance {
   offre: string; // "sans_compte", "gratuit" or the plan
   abonne: boolean;
   minutes: number; // left
-  lecons: number; // « il te reste environ N leçons »
+  lecons: number; // « environ N tableaux » (P2: was « il te reste environ N leçons »)
   periode: string; // "sans_compte", "offertes", "semaine", "mois", "pass"
   bonus: Bonus | null;
   repos: boolean; // Gribou rests (the daily cap): everyone, subscribers too (B0f)
-  /** A1: an account of ADMIN_EMAILS: never stopped by its minutes (« ∞ admin », no « Passer à Major »). */
+  /** A1: an account of ADMIN_EMAILS: never stopped by its minutes (« ∞ admin », no « Voir les offres »). */
   admin?: boolean;
   /** B0e: without an account, the minutes a new account gets (no lesson without one). */
   offertes?: number;
@@ -56,7 +56,7 @@ export const NO_ACCOUNTS: Balance = { comptes: false, connecte: false, offre: ""
 export const REPORT_MS = 30_000;
 export const TICK_MS = 1000;
 export const RESTING = "Gribou se repose, reviens demain.";
-export const EMPTY = "Tu as utilisé tes minutes de leçon : choisis une offre pour continuer.";
+export const EMPTY = "Tu as utilisé tes minutes de tableau : choisis une offre pour continuer.";
 export const TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment.";
 // B0f: the database of the accounts out of reach (api/app/routes/temps.py DATABASE_DOWN)
 export const DATABASE_DOWN = "Gribou n'arrive pas à ouvrir ta fiche : réessaie dans un instant.";
@@ -88,22 +88,22 @@ export function readBalance(raw: unknown): Balance {
   };
 }
 
-/** « il te reste environ 2 leçons ». */
+/** « environ 2 tableaux » (P2, Redouane 16/12: minutes « de tableau », lessons said « tableaux »). */
 export function lessonsLine(b: Pick<Balance, "minutes" | "lecons" | "admin">): string {
   if (b.admin) return "minutes illimitées (compte admin)"; // A1
-  if (b.minutes <= 0) return "plus de minutes de leçon";
-  if (b.lecons <= 1) return b.minutes >= 1 ? "il te reste environ 1 leçon" : "il te reste moins d'une leçon";
-  return `il te reste environ ${b.lecons} leçons`;
+  if (b.minutes <= 0) return "plus de minutes de tableau";
+  if (b.lecons <= 1) return b.minutes >= 1 ? "environ 1 tableau" : "moins d'un tableau";
+  return `environ ${b.lecons} tableaux`;
 }
 
 /** The text of the pill: the minutes left, said for the period. */
 export function pillLabel(b: Balance): string {
   if (b.admin) return "∞ admin"; // A1: never stopped by its minutes
   const m = Math.floor(b.minutes);
-  if (b.abonne) return `${m} min restantes`;
-  if (b.periode === "semaine") return `${m} min cette semaine`;
-  if (b.periode === "offertes") return `${m} min offertes`;
-  if (!b.connecte && b.offertes) return `${Math.floor(b.offertes)} min offertes`; // B0e
+  if (b.abonne) return `${m} min de tableau`;
+  if (b.periode === "semaine") return `${m} min de tableau cette semaine`;
+  if (b.periode === "offertes") return `${m} min de tableau offertes`;
+  if (!b.connecte && b.offertes) return `${Math.floor(b.offertes)} min de tableau offertes`; // B0e
   return `${m} min sans compte`;
 }
 

@@ -23,7 +23,7 @@ const lowest = Math.min(...grid.offres.filter((o) => o.mois === 1).map((o) => o.
 
 export const metadata: Metadata = publicPage({
   title: "Offres et prix · Griboard",
-  description: `Essentiel, Plus ou Intensif : de ${fewest} à ${most} minutes de leçon au tableau par mois, dès ${euros(lowest)} par mois sans engagement. ${grid.gratuit.offertes} minutes offertes pour commencer, une fois par personne.`,
+  description: `Essentiel, Plus ou Intensif : de ${fewest} à ${most} minutes de tableau par mois, dès ${euros(lowest)} par mois sans engagement. ${grid.gratuit.offertes} minutes de tableau offertes pour commencer, une fois par personne.`,
   path: "/offres",
 });
 

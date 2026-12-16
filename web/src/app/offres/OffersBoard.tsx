@@ -2,7 +2,7 @@
 // P2 (Redouane's mock-up of 15/12, docs/design/offres-maquette.png): the page /offres in
 // columns. « Choisis ton rythme », a switch Mensuel / Trimestriel / Annuel (Annuel first, its
 // saving read in the grid), three columns (Essentiel, Plus « Conseillé », Intensif): the price
-// per month, what is billed, « N min par mois · environ X leçons », the ticks, « Choisir … ».
+// per month, what is billed, « N min de tableau par mois · environ X leçons », the ticks, « Choisir … ».
 // The Pass révision in a green band, then the free rule, the VAT and the CGV. Prices, minutes
 // and names come from the grid of the API (`GET /offres`). Paying is unchanged (B0c): a small
 // window with the CGV box, then the Stripe Checkout of the same lookup key.
@@ -60,7 +60,7 @@ export function OffersBoard() {
             </p>
             <p className="offres-billed">{c.billed}</p>
             <p className="offres-minutes">
-              <b>{Math.round(c.minutes)} min</b> par mois · environ {c.lessons} leçons
+              <b>{Math.round(c.minutes)} min</b> de tableau par mois · environ {c.lessons} leçons
             </p>
             <ul className="offres-ticks">
               {INCLUDED.map((t) => <li key={t}>{t}</li>)}
@@ -74,9 +74,9 @@ export function OffersBoard() {
       <section className="offres-pass" data-testid="offres-pass" data-offer="pass">
         <div>
           <h2>{pass.name}</h2>
-          <p>{pass.minutes} minutes pendant {pass.jours} jours, payé une fois. Idéal la semaine d&apos;un examen.</p>
+          <p>{pass.minutes} min de tableau pendant {pass.jours} jours, payé une fois. Idéal la semaine d&apos;un examen.</p>
         </div>
-        <button type="button" data-action="offres-choose" aria-haspopup="dialog" onClick={() => setPicked({ id: "pass", name: pass.name, price: euros(pass.cents), detail: `Payé une fois · ${pass.minutes} minutes pendant ${pass.jours} jours` })}>
+        <button type="button" data-action="offres-choose" aria-haspopup="dialog" onClick={() => setPicked({ id: "pass", name: pass.name, price: euros(pass.cents), detail: `Payé une fois · ${pass.minutes} min de tableau pendant ${pass.jours} jours` })}>
           Prendre le pass · {euros(pass.cents)}
         </button>
       </section>

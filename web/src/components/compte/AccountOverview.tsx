@@ -17,7 +17,7 @@ import { TutorCards, useTutors } from "@/lib/lesson/TutorCards";
 import { portraitUrl } from "@/lib/lesson/tutor-choice";
 import { chosenTutor } from "@/lib/lesson/tutors";
 import { useBoardWriting } from "@/lib/lesson/writing";
-import { DEFAULT_GRID } from "@/lib/offers/offers";
+import { DEFAULT_GRID, featuredOf } from "@/lib/offers/offers";
 import { portal, withoutPayment } from "@/lib/paiement/paiement";
 import { boardHref, byDate, forgetLocal } from "@/lib/tableaux/store";
 import { useBoards } from "@/lib/tableaux/useBoards";
@@ -111,7 +111,7 @@ export function AccountOverview() {
       <div className="cp-grid">
         {signed && (
           <section className="cp-card" data-testid="account-minutes" data-admin={admin ? "1" : "0"} aria-labelledby="cp-minutes">
-            <h2 id="cp-minutes">Mes minutes</h2>
+            <h2 id="cp-minutes">Mes minutes de tableau</h2>
             <p className="cp-big">{minutes.big} <small>{minutes.small}</small></p>
             {minutes.ratio !== null && (
               <div className="cp-bar" role="progressbar" aria-label="Minutes restantes" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(minutes.ratio * 100)}>
@@ -137,7 +137,7 @@ export function AccountOverview() {
             <div className="cp-actions">
               {offer.free && !admin && (
                 <>
-                  <button type="button" className="cp-btn primary" data-action="account-major" aria-haspopup="dialog" onClick={() => setMajor(true)}>Passer à Major</button>
+                  <button type="button" className="cp-btn primary" data-action="account-major" aria-haspopup="dialog" onClick={() => setMajor(true)}>Passer à {featuredOf(grid).nom}</button>
                   <Link className="cp-btn" href="/offres" data-action="account-offers">Voir les offres</Link>
                 </>
               )}

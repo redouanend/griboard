@@ -89,7 +89,7 @@ export function billingOf(o: GridOffer): string {
 /** The line of an offer in the CGV: minutes always, never hours. */
 export function detailOf(o: GridOffer): string {
   if (o.mois === 0) return `${o.jours} jours · ${o.minutes} minutes`;
-  return `${o.minutes} min par mois · ${billingOf(o).replace("Facturé", "facturé")}`;
+  return `${o.minutes} min de tableau par mois · ${billingOf(o).replace("Facturé", "facturé")}`;
 }
 
 const find = (grid: Grid, id: string) => grid.offres.find((o) => o.id === id);
@@ -157,7 +157,7 @@ export function columnsOf(grid: Grid, periode: Periode): Column[] {
 
 /** P2: the free rule, under the columns (read in the grid: `gratuit` of the API). */
 export function freeRuleOf(grid: Grid): string {
-  return `Sans offre : ${grid.gratuit.offertes} minutes offertes à l'inscription, puis ${grid.gratuit.semaine} minutes chaque semaine (non cumulables).`;
+  return `Sans offre : ${grid.gratuit.offertes} min de tableau offertes à l'inscription, puis ${grid.gratuit.semaine} min de tableau par semaine (non cumulables).`;
 }
 
 /** The Pass révision, shown apart under the cards. */
@@ -172,7 +172,7 @@ export function subscriptionsOf(grid: Grid): GridOffer[] {
 }
 
 /** The monthly offer put forward (Plus). */
-function featuredOf(grid: Grid): GridOffer {
+export function featuredOf(grid: Grid): GridOffer {
   const subs = subscriptionsOf(grid);
   return subs.find((o) => o.en_avant && o.mois === 1) ?? subs[0];
 }
@@ -283,7 +283,7 @@ export interface TimeLeft {
   label: string;
   /** « Voir les offres » next to it (free students only). */
   upgrade: boolean;
-  /** B0b: « il te reste environ 2 leçons » (the real balance only). */
+  /** B0b: « environ 2 tableaux » (the real balance only). */
   lessons?: string;
   /** A1: an account of ADMIN_EMAILS (« ∞ admin », minutes not limited). */
   admin?: boolean;
@@ -292,6 +292,6 @@ export interface TimeLeft {
 export function timeLeft(plan: Plan): TimeLeft {
   const minutes = SIMULATED[plan].minutes;
   return plan === "abonne"
-    ? { plan, minutes, label: `${minutes} min restantes`, upgrade: false }
-    : { plan, minutes, label: `${minutes} min cette semaine`, upgrade: true };
+    ? { plan, minutes, label: `${minutes} min de tableau`, upgrade: false }
+    : { plan, minutes, label: `${minutes} min de tableau cette semaine`, upgrade: true };
 }

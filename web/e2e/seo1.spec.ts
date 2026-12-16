@@ -103,7 +103,7 @@ test("SEO1, P2: the page of the offers in columns: Annuel first, Plus advised, t
   await page.locator('[data-action="offres-period"][data-period="mensuel"]').click();
   await expect(plus).toContainText(euros(DEFAULT_GRID.offres.find((o) => o.id === "plus_mensuel")!.cents));
   await expect(page.getByTestId("offres-pass")).toContainText("Pass");
-  await expect(page.getByTestId("offres-free")).toContainText("puis 10 minutes chaque semaine (non cumulables)");
+  await expect(page.getByTestId("offres-free")).toContainText("puis 10 min de tableau par semaine (non cumulables)");
   // the logo: ink, never a link colour nor underlined (P2)
   const logo = page.locator(".gb-logo").first();
   await expect(logo).toHaveCSS("color", "rgb(31, 42, 43)");

@@ -43,8 +43,8 @@ describe("P2: the prices of /offres", () => {
   });
 
   it("the free rule of the code", () => {
-    expect(freeRuleOf(DEFAULT_GRID)).toBe("Sans offre : 30 minutes offertes à l'inscription, puis 10 minutes chaque semaine (non cumulables).");
-    expect(freeRuleOf({ ...DEFAULT_GRID, gratuit: { offertes: 20, semaine: 5 } })).toContain("20 minutes offertes à l'inscription, puis 5 minutes");
+    expect(freeRuleOf(DEFAULT_GRID)).toBe("Sans offre : 30 min de tableau offertes à l'inscription, puis 10 min de tableau par semaine (non cumulables).");
+    expect(freeRuleOf({ ...DEFAULT_GRID, gratuit: { offertes: 20, semaine: 5 } })).toContain("20 min de tableau offertes à l'inscription, puis 5 min de tableau");
   });
 });
 
@@ -63,29 +63,29 @@ describe("P2: the window of the time pill", () => {
 
   it("a free account: the balance, its lessons, 10 min per week and the day they come back", () => {
     const b = base({ minutes: 16, lecons: 2, semaine: 10, recharge: "2026-12-21" });
-    const w = pillWindowOf({ balance: b, time: { plan: "gratuit", minutes: 16, label: "16 min cette semaine", upgrade: true }, grid: DEFAULT_GRID, today: WED });
+    const w = pillWindowOf({ balance: b, time: { plan: "gratuit", minutes: 16, label: "16 min de tableau cette semaine", upgrade: true }, grid: DEFAULT_GRID, today: WED });
     expect(w.balance).toBe("16 min");
-    expect(w.lessons).toBe("environ 2 leçons");
-    expect(w.rules).toEqual(["10 min offertes chaque semaine, non cumulables.", "Elles reviennent lundi 21 décembre."]);
+    expect(w.lessons).toBe("environ 2 tableaux");
+    expect(w.rules).toEqual(["10 min de tableau par semaine, non cumulables.", "Elles reviennent lundi 21 décembre."]);
   });
 
   it("the offered minutes first", () => {
     const b = base({ minutes: 30, lecons: 4, periode: "offertes", semaine: 10 });
     const w = pillWindowOf({ balance: b, time: { plan: "gratuit", minutes: 30, label: "", upgrade: true }, grid: DEFAULT_GRID, today: WED });
-    expect(w.rules[0]).toBe("Tes 30 minutes offertes d'abord, puis 10 min chaque semaine (non cumulables).");
+    expect(w.rules[0]).toBe("Tes 30 min de tableau offertes d'abord, puis 10 min de tableau par semaine (non cumulables).");
   });
 
   it("a subscriber: the minutes of the offer, when they come back, the renewal", () => {
     const b = base({ offre: "plus_annuel", abonne: true, minutes: 200, periode: "mois", minutes_periode: 360, recharge: "2027-01-31", fin: "2027-12-31" });
     const w = pillWindowOf({ balance: b, time: { plan: "abonne", minutes: 200, label: "", upgrade: false }, grid: DEFAULT_GRID, today: WED });
-    expect(w.lessons).toBe("environ 25 leçons");
-    expect(w.rules).toEqual(["Plus : 360 min par mois.", "Tes minutes reviennent le 31 janvier 2027.", "Renouvellement le 31 décembre 2027."]);
+    expect(w.lessons).toBe("environ 25 tableaux");
+    expect(w.rules).toEqual(["Plus : 360 min de tableau par mois.", "Tes minutes reviennent le 31 janvier 2027.", "Renouvellement le 31 décembre 2027."]);
   });
 
   it("the pass: its minutes until its end", () => {
     const b = base({ offre: "pass", abonne: true, minutes: 100, periode: "pass", minutes_periode: 280, fin: "2026-12-17" });
     const w = pillWindowOf({ balance: b, time: { plan: "abonne", minutes: 100, label: "", upgrade: false }, grid: DEFAULT_GRID, today: WED });
-    expect(w.rules).toEqual(["Pass révision : 280 min jusqu'au 17 décembre 2026."]);
+    expect(w.rules).toEqual(["Pass révision : 280 min de tableau jusqu'au 17 décembre 2026."]);
   });
 
   it("an administrator: ∞ admin", () => {
@@ -99,7 +99,7 @@ describe("P2: the window of the time pill", () => {
   it("without an account, or simulated values: the rule of the grid, next Monday computed", () => {
     const anon = pillWindowOf({ balance: { ...NO_ACCOUNTS, comptes: true, offertes: 30 }, time: timeLeft("gratuit"), grid: DEFAULT_GRID, today: WED });
     expect(anon.lessons).toBe("en créant ton compte");
-    expect(anon.rules[0]).toContain("30 minutes offertes à l'inscription, puis 10 min chaque semaine");
+    expect(anon.rules[0]).toContain("30 min de tableau offertes à l'inscription, puis 10 min de tableau par semaine");
     const sim = pillWindowOf({ balance: null, time: timeLeft("gratuit"), grid: DEFAULT_GRID, today: WED });
     expect(sim.rules[1]).toBe("Elles reviennent lundi 21 décembre.");
     expect(nextMonday(new Date(2026, 11, 21, 9))).toBe("2026-12-28"); // on a Monday: the next one
@@ -110,7 +110,7 @@ describe("P2: the window of the time pill", () => {
 
   it("the window: a dialog with the balance, the rules and the two buttons", () => {
     const html = renderToStaticMarkup(
-      createElement(TimeWindow, { content: { balance: "16 min", lessons: "environ 2 leçons", rules: ["a", "b"] }, onClose: () => {}, anchor: { current: null } }),
+      createElement(TimeWindow, { content: { balance: "16 min", lessons: "environ 2 tableaux", rules: ["a", "b"] }, onClose: () => {}, anchor: { current: null } }),
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('id="time-window"');

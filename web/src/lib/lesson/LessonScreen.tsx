@@ -3509,7 +3509,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <div className="more" ref={moreRef} data-open={moreOpen ? "1" : "0"}>
               <button className="icon-btn more-toggle" data-action="more" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
                 aria-controls="lesson-more" aria-label="Plus de commandes" title="Plus de commandes">⋯</button>
-              {/* always in the page (the time pill owns the window « Passer à Major »), shown on a click */}
+              {/* always in the page (the time pill owns the window of the offers), shown on a click */}
               <div id="lesson-more" className="more-menu" role="group" aria-label="Plus de commandes" hidden={!moreOpen} data-testid="more-menu" data-visite="menu"
                 onClick={(e) => { if ((e.target as HTMLElement).closest("[data-close]")) setMoreOpen(false); }}>
                 <button className="more-item" data-action="voice" onClick={() => set("voice", !settings.voice)} aria-pressed={settings.voice}

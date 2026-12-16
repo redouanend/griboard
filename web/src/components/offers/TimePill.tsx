@@ -3,7 +3,7 @@
 // semaine » then the turquoise button « Voir les offres » (P2: was « Passer à Major », a name no
 // offer has); a subscriber: the minutes left only.
 // B0b: the real balance of the API (GET /temps, then each report of the lesson), the rest shown
-// in lessons (« il te reste environ 2 leçons »). Without accounts (no database): the SIMULATED
+// in lessons (« environ 2 tableaux », P2). Without accounts (no database): the SIMULATED
 // values of lib/offers/offers.ts.
 // P2: the minutes are a button: a click (Enter, Space) opens the small window TimeWindow.
 import { usePathname } from "next/navigation";

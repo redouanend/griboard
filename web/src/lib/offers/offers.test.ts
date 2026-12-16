@@ -87,13 +87,13 @@ describe("S14d: the simulated plan and the time pill", () => {
     expect(readPlan("", refused)).toBe("gratuit");
   });
 
-  it("shows « 12 min cette semaine » and the button to a free student", () => {
-    expect(timeLeft("gratuit")).toMatchObject({ label: "12 min cette semaine", upgrade: true });
+  it("shows « 12 min de tableau cette semaine » and the button to a free student", () => {
+    expect(timeLeft("gratuit")).toMatchObject({ label: "12 min de tableau cette semaine", upgrade: true });
   });
 
   it("shows only the minutes left to a subscriber", () => {
     const t = timeLeft("abonne");
     expect(t.upgrade).toBe(false);
-    expect(t.label).toMatch(/^\d+ min restantes$/);
+    expect(t.label).toMatch(/^\d+ min de tableau$/);
   });
 });

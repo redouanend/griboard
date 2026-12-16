@@ -102,6 +102,8 @@ test("P1: an admin sees « ∞ admin », no bar, no button", async ({ page }) =>
 test("P1: « ← Retour » on the other pages", async ({ page }) => {
   await page.goto("/cgu");
   await expect(page.locator('[data-action="back"]:visible')).toHaveAttribute("href", "/");
+  // P2: the default link is already « / » before hydration: wait for the trail of /cgu
+  await page.waitForFunction(() => (sessionStorage.getItem("griboard.trail") ?? "").includes("/cgu"));
   await page.goto("/offres");
   await expect(page.locator('[data-action="back"]:visible')).toHaveAttribute("aria-label", "Retour");
   await page.locator('[data-action="back"]:visible').click();

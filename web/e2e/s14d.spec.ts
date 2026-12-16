@@ -159,7 +159,7 @@ test("S14d: a free student: « N min », « Voir les offres » (P2), and Gribou 
 test("S14d: a subscriber (developer setting) sees only the minutes left", async ({ page }) => {
   await page.goto("/?offre=abonne");
   await expect(pill(page)).toHaveAttribute("data-plan", "abonne");
-  await expect(pill(page)).toHaveText(/^\d+ min restantes$/);
+  await expect(pill(page)).toHaveText(/^\d+ min de tableau$/);
   await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
   // kept in the browser, until the setting says otherwise
   await page.goto("/");
@@ -201,7 +201,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
       await expect(one).toHaveAttribute("data-offer", o.id);
       await expect(one.locator(".major-icon svg")).toHaveCount(1);
       await expect(one.locator(".major-name")).toHaveText(o.nom);
-      await expect(one.locator(".major-minutes")).toHaveText(`${o.minutes} minutes par mois`);
+      await expect(one.locator(".major-minutes")).toHaveText(`${o.minutes} min de tableau par mois`);
       await expect(one.locator(".major-phrase")).toHaveText(PHRASES[offre]);
       await expect(one.locator(".major-ticks li")).toHaveText([...INCLUDED]);
       await expect(one.locator(".major-price")).toHaveText(`${euros(o.cents)} /mois`);
@@ -218,7 +218,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   // the Pass révision apart, under the cards
   const pass = dialog(page).getByTestId("major-pass");
   await expect(pass.locator(".major-name")).toHaveText(offer("pass").nom);
-  await expect(pass).toContainText(`${offer("pass").minutes} minutes pendant ${offer("pass").jours} jours`);
+  await expect(pass).toContainText(`${offer("pass").minutes} min de tableau pendant ${offer("pass").jours} jours`);
   await expect(pass.locator(".major-price")).toHaveText(euros(offer("pass").cents));
   expect((await pass.boundingBox())!.y).toBeGreaterThan(c1!.y + c1!.height);
   // no student offer any more, no « packs », none of the words of the avenant, minutes never in hours

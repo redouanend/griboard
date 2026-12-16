@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 WINDOW_S = 3600.0
 TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment."
 RESTING = "Gribou se repose, reviens demain."
-EMPTY = "Tu as utilisé tes minutes de leçon : choisis une offre pour continuer."
+EMPTY = "Tu as utilisé tes minutes de tableau : choisis une offre pour continuer."
 ACCOUNT = "Crée ton compte pour lancer ta leçon : c'est gratuit."
 SPENT_KEEP_S = 60.0
 

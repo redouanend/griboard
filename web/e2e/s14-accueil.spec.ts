@@ -239,7 +239,7 @@ test("P2: the time pill opens its small window (click, Enter), closed by Escape,
   await expect(open).toHaveAttribute("aria-expanded", "true");
   await expect(win).toHaveAttribute("role", "dialog");
   await expect(win).toContainText("environ");
-  await expect(win).toContainText("chaque semaine");
+  await expect(win).toContainText("min de tableau par semaine");
   await expect(win.locator('[data-action="time-window-offres"]')).toBeFocused();
   // a light focus trap: Tab twice comes back to the first button
   await page.keyboard.press("Tab");

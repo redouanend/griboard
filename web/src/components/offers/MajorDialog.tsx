@@ -45,7 +45,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
   }, []);
   const claim = async () => {
     const got = await takeBonus();
-    setNote(got?.granted ? `Merci ! ${bonus?.minutes ?? 20} minutes ajoutées.` : "Le bonus n'a pas pu être ajouté.");
+    setNote(got?.granted ? `Merci ! ${bonus?.minutes ?? 20} minutes de tableau ajoutées.` : "Le bonus n'a pas pu être ajouté.");
   };
   const close = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -84,7 +84,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
             <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id} data-offre={o.offre}>
               <OfferIcon offre={o.offre} />
               <span className="major-name">{o.name}</span>
-              <span className="major-minutes">{o.minutes} minutes par mois</span>
+              <span className="major-minutes">{o.minutes} min de tableau par mois</span>
               <span className="major-phrase">{o.phrase}</span>
               <ul className="major-ticks">
                 {INCLUDED.map((t) => <li key={t}>{t}</li>)}
@@ -98,7 +98,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         <div className="major-pass" data-offer="pass" data-testid="major-pass">
           <div>
             <span className="major-name">{pass.name}</span>
-            <span className="major-pass-line">{pass.minutes} minutes pendant {pass.jours} jours, payé une fois, sans abonnement</span>
+            <span className="major-pass-line">{pass.minutes} min de tableau pendant {pass.jours} jours, payé une fois, sans abonnement</span>
           </div>
           <span className="major-price">{euros(pass.cents)}</span>
           <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose("pass")}>Choisir</button>
@@ -109,7 +109,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         </p>
         {bonus && (
           <p className="major-bonus" data-testid="major-bonus">
-            <span>{bonus.minutes} min offertes : suis Gribou</span>
+            <span>{bonus.minutes} min de tableau offertes : suis Gribou</span>
             {bonus.instagram && <a href={bonus.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
             {bonus.tiktok && <a href={bonus.tiktok} target="_blank" rel="noopener noreferrer">TikTok</a>}
             <button type="button" data-action="bonus-done" onClick={() => void claim()}>C&apos;est fait</button>

@@ -9,7 +9,7 @@ import { lessonsOf, type Grid, type TimeLeft } from "./offers";
 export interface PillWindow {
   /** « 12 min » or « ∞ admin ». */
   balance: string;
-  /** « environ 2 leçons », or "" (admin). */
+  /** « environ 2 tableaux », or "" (admin). */
   lessons: string;
   /** One to three short lines. */
   rules: string[];
@@ -45,9 +45,9 @@ export function nextMonday(today: Date): string {
 }
 
 function lessonsText(n: number, minutes: number): string {
-  if (minutes <= 0) return "plus de minutes de leçon";
-  if (n <= 1) return minutes >= 1 ? "environ 1 leçon" : "moins d'une leçon";
-  return `environ ${n} leçons`;
+  if (minutes <= 0) return "plus de minutes de tableau";
+  if (n <= 1) return minutes >= 1 ? "environ 1 tableau" : "moins d'un tableau";
+  return `environ ${n} tableaux`;
 }
 
 const minutesText = (m: number) => `${Math.floor(m)} min`;
@@ -71,24 +71,24 @@ export function pillWindowOf({ balance: b, time, grid, today }: PillWindowInput)
   const back = (iso: string) => `Elles reviennent ${dayLabel(iso)}.`;
   if (b && !b.connecte) {
     // B0e: no lesson without an account
-    return { ...out, lessons: "en créant ton compte", rules: [`${grid.gratuit.offertes} minutes offertes à l'inscription, puis ${weekly} min chaque semaine (non cumulables).`] };
+    return { ...out, lessons: "en créant ton compte", rules: [`${grid.gratuit.offertes} min de tableau offertes à l'inscription, puis ${weekly} min de tableau par semaine (non cumulables).`] };
   }
   if (time.plan === "abonne") {
     const plan = b ? grid.offres.find((o) => o.id === b.offre) : undefined;
     const name = plan?.nom ?? "ton offre";
     const per = b?.minutesPeriode ?? plan?.minutes;
     if (b?.periode === "pass") {
-      const what = per ? `${name} : ${Math.round(per)} min` : name;
+      const what = per ? `${name} : ${Math.round(per)} min de tableau` : name;
       return { ...out, rules: [`${what}${b.fin ? ` jusqu'au ${dateLabel(b.fin)}` : ""}.`] };
     }
-    const rules = [per ? `${name} : ${Math.round(per)} min par mois.` : `${name}.`];
+    const rules = [per ? `${name} : ${Math.round(per)} min de tableau par mois.` : `${name}.`];
     if (b?.recharge) rules.push(`Tes minutes reviennent le ${dateLabel(b.recharge)}.`);
     if (b?.fin) rules.push(`Renouvellement le ${dateLabel(b.fin)}.`);
     return { ...out, rules };
   }
   const recharge = b?.recharge ?? nextMonday(today);
   if (b?.periode === "offertes") {
-    return { ...out, rules: [`Tes ${grid.gratuit.offertes} minutes offertes d'abord, puis ${weekly} min chaque semaine (non cumulables).`] };
+    return { ...out, rules: [`Tes ${grid.gratuit.offertes} min de tableau offertes d'abord, puis ${weekly} min de tableau par semaine (non cumulables).`] };
   }
-  return { ...out, rules: [`${weekly} min offertes chaque semaine, non cumulables.`, back(recharge)] };
+  return { ...out, rules: [`${weekly} min de tableau par semaine, non cumulables.`, back(recharge)] };
 }

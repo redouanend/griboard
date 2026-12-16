@@ -100,7 +100,7 @@ def welcome(
         "étape par étape. Et il s'arrête pour te laisser chercher.",
     ]
     if offered_min > 0:
-        lines.append(f"**{_minutes(offered_min)}** t'attendent pour commencer.")
+        lines.append(f"**{_minutes(offered_min)} de tableau** t'attendent pour commencer.")
     mail = Mail(
         kind="bienvenue",
         hello=_hello(name),
@@ -126,11 +126,11 @@ def payment_confirmed(
     event_id: str,
 ) -> EmailMessage:
     lines = [f"C'est bon, ton offre **{offer}** est active. Merci !"]
-    lines.append(f"**{_minutes(minutes)}** viennent d'être ajoutées à ton compte.")
+    lines.append(f"**{_minutes(minutes)} de tableau** viennent d'être ajoutées à ton compte.")
     if renews_on is not None:
         lines.append(f"Ton abonnement se renouvelle le {_day(renews_on)}.")
     elif ends_on is not None:
-        lines.append(f"Tes minutes sont valables jusqu'au {_day(ends_on)}.")
+        lines.append(f"Tes minutes de tableau sont valables jusqu'au {_day(ends_on)}.")
     mail = Mail(
         kind="paiement",
         hello=_hello(name),
@@ -153,19 +153,19 @@ def minutes_low(
         kind="minutes",
         hello=_hello(name),
         lines=[
-            f"Il te reste **{said}** de leçon. Une leçon commencée va toujours jusqu'au bout, "
+            f"Il te reste **{said}** de tableau. Une leçon commencée va toujours jusqu'au bout, "
             "mais la suivante attendra.",
             "Pour continuer sans attendre, jette un œil aux offres.",
         ],
         button="Voir les offres",
         link=_url(public_url, "/offres"),
-        reason="Tu reçois cet e-mail parce que ton solde de minutes Griboard est presque vide.",
+        reason="Tu reçois cet e-mail parce que ton solde de minutes de tableau est presque vide.",
         site=_url(public_url),
-        preheader=f"Il te reste {said} de leçon.",
+        preheader=f"Il te reste {said} de tableau.",
     )
     return _message(
         to,
-        "Tes minutes Griboard sont bientôt épuisées",
+        "Tes minutes de tableau sont bientôt épuisées",
         mail,
         f"minutes-{student_id}-{aware(moment):%Y%m%d%H%M}",
     )
@@ -175,7 +175,7 @@ def cancel_planned(
     to: str, name: str | None, ends_on: datetime | None, public_url: str, event_id: str
 ) -> EmailMessage:
     until = (
-        f"Tu gardes ton offre et tes minutes jusqu'au {_day(ends_on)}, puis tu reviens à "
+        f"Tu gardes ton offre et tes minutes de tableau jusqu'au {_day(ends_on)}, puis tu reviens à "
         "l'offre gratuite."
         if ends_on is not None
         else "Tu gardes ton offre jusqu'à la fin de la période payée, puis tu reviens à "
@@ -205,13 +205,13 @@ def subscription_ended(to: str, name: str | None, public_url: str, event_id: str
         hello=_hello(name),
         lines=[
             "Ton abonnement Griboard est arrivé à sa fin. Ton compte et tes tableaux restent "
-            "là, avec les minutes gratuites de chaque semaine.",
+            "là, avec les minutes de tableau gratuites de chaque semaine.",
             "Merci d'avoir travaillé avec Gribou !",
         ],
         button="Voir les offres",
         link=_url(public_url, "/offres"),
         reason="Tu reçois cet e-mail parce que ton abonnement Griboard vient de se terminer.",
         site=_url(public_url),
-        preheader="Ton compte reste là, avec les minutes gratuites.",
+        preheader="Ton compte reste là, avec les minutes de tableau gratuites.",
     )
     return _message(to, "Ton abonnement Griboard est terminé", mail, f"fin-{event_id}")

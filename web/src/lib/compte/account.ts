@@ -64,7 +64,7 @@ export const REASON_TITLES: Record<AccountReason, string> = {
 };
 
 export const REASON_LINES: Record<AccountReason, string> = {
-  depart: "C'est gratuit, avec 30 minutes offertes pour commencer, une fois par personne. Ta demande est gardée : la leçon part dès que tu es connecté.",
+  depart: "C'est gratuit, avec 30 minutes de tableau offertes pour commencer, une fois par personne. Ta demande est gardée : la leçon part dès que tu es connecté.",
   tableaux: "Tes tableaux sont gardés dans ce navigateur seulement. Avec un compte, tu les retrouves partout.",
   payer: "Ton abonnement est rattaché à ton compte.",
   reglages: "Pour retrouver tes tableaux sur tous tes appareils.",

@@ -45,7 +45,7 @@ export function AccountButton() {
     forgetLocal(window.localStorage);
     setOpen(false);
     void refreshMe();
-    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min offertes… »)
+    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min de tableau offertes… »)
   };
   return (
     <div className="account-button" ref={box}>

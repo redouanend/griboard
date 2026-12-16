@@ -21,10 +21,10 @@ describe("B0b temps", () => {
   it("reads the balance and says the rest in lessons", () => {
     expect(readBalance({ comptes: false }).comptes).toBe(false);
     const b = readBalance({ comptes: true, connecte: true, offre: "gratuit", abonne: false, minutes: 17.6, lecons: 2, periode: "semaine", bonus: null, repos: false });
-    expect(pillLabel(b)).toBe("17 min cette semaine");
-    expect(lessonsLine(b)).toBe("il te reste environ 2 leçons");
-    expect(lessonsLine({ minutes: 0, lecons: 0 })).toBe("plus de minutes de leçon");
-    expect(pillLabel({ ...b, abonne: true })).toBe("17 min restantes");
+    expect(pillLabel(b)).toBe("17 min de tableau cette semaine");
+    expect(lessonsLine(b)).toBe("environ 2 tableaux");
+    expect(lessonsLine({ minutes: 0, lecons: 0 })).toBe("plus de minutes de tableau");
+    expect(pillLabel({ ...b, abonne: true })).toBe("17 min de tableau");
   });
 
   it("maps a refused start", () => {
@@ -49,7 +49,7 @@ describe("B0e: without an account, the check after a slow start", () => {
   it("says the minutes a new account gets", () => {
     const b = readBalance({ comptes: true, connecte: false, offre: "sans_compte", minutes: 0, periode: "sans_compte", offertes: 30 });
     expect(b.offertes).toBe(30);
-    expect(pillLabel(b)).toBe("30 min offertes");
+    expect(pillLabel(b)).toBe("30 min de tableau offertes");
   });
 
   it("asks until the check is done, and stops on a refusal", async () => {
@@ -91,7 +91,7 @@ describe("A1: an admin's minutes are not limited", () => {
   it("a student without `admin` keeps the balance", () => {
     const b = readBalance(raw);
     expect(b.admin).toBeUndefined();
-    expect(pillLabel(b)).toBe("0 min cette semaine");
+    expect(pillLabel(b)).toBe("0 min de tableau cette semaine");
     expect(readBalance({ ...raw, admin: "oui" }).admin).toBeUndefined();
   });
 });

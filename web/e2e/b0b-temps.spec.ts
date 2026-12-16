@@ -27,7 +27,7 @@ test("B0b: the balance goes down while the lesson plays", async ({ page, context
   await page.goto("/");
   const pill = page.getByTestId("time-pill").first();
   await expect(pill).toHaveAttribute("data-minutes", "30", { timeout: 30_000 });
-  await expect(page.getByTestId("time-pill-lessons").first()).toContainText("il te reste environ");
+  await expect(page.getByTestId("time-pill-lessons").first()).toContainText(/environ|moins d'un/);
   await fakeFil(page, { raw: await reservoir(page), id: `b0b${Date.now()}` });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=2");
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
