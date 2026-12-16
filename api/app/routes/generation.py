@@ -117,8 +117,16 @@ from app.providers.tts import get_tts
 from app.providers.voices import VoiceSpec, backup_voices, cut_providers, get_voices
 from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
-from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
+from app.routes.comptes import (
+    PENDING,
+    SESSION,
+    check_owner,
+    owner_key,
+    pending_owner,
+    remember_owner,
+)
 from app.routes.entree import READ_FAILED
+from app.routes.prod import DEV_ONLY
 from app.safety import content as safety
 from app.scenario.titres import off_programme, programme_lines
 from app.voice.lesson import (
@@ -269,7 +277,7 @@ def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
 @router.post("/lecon", dependencies=OLD_ROUTE)
 async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
     # B0b: limits, balance, daily cap; B0f: the start's minutes taken
-    await temps_routes.start_check(http, uuid.uuid4().hex[:12])
+    await temps_routes.start_check(http, uuid.uuid4().hex[:24])
     settings = get_settings()
     request = LessonRequest(body.statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
@@ -1323,7 +1331,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
     # B0f: the lesson's id is known before the check, which takes the start's minutes (after
     # the checks of the request: a start refused for them costs nothing)
-    lesson_id = uuid.uuid4().hex[:12]
+    lesson_id = uuid.uuid4().hex[:24]  # SEC1: 96 random bits, never guessed
     start = await temps_routes.start_check(http, lesson_id, limited=True)
     student_id, device_id = start.student_id, start.device_id
     # S09: while a document is read, a placeholder statement (replaced before any writing)
@@ -1355,6 +1363,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         session.owner = owner_key(student_id, device_id)
         if student_id:
             remember_owner(http.cookies.get(SESSION), student_id)
+    elif settings.database_url:  # SEC1: checked later: this browser only until then
+        session.owner = pending_owner(http) or f"{PENDING}-"
     temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
     temps_routes.serving(session.id)  # B0f: the time the server serves it is counted
     name = body.voix or tutor_voice(settings, tutor)
@@ -1556,7 +1566,12 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             _drop(session.id)
             durable.drop(session.id)  # R20: never reloaded after a restart
 
-        _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop)
+        def owned(student_id: str | None, device_id: str | None) -> None:  # SEC1
+            session.owner = owner_key(student_id, device_id) or session.owner
+            if student_id:
+                remember_owner(http.cookies.get(SESSION), student_id)
+
+        _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop, owned)
     return _event_stream(feed.follow())
 
 
@@ -1641,7 +1656,7 @@ async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
     }
 
 
-@router.post("/essai/redemarrage", status_code=204)
+@router.post("/essai/redemarrage", status_code=204, dependencies=DEV_ONLY)
 async def fil_restart_test() -> None:
     """R20, e2e only (ESSAI_REDEMARRAGE=true, never in production; 404 otherwise): the API
     « restarts »: the states waiting are written, then no lesson is left in memory (the next
@@ -1944,7 +1959,7 @@ async def fil_fluidity(session_id: str, body: fluidite.FluidityBody) -> None:
     )
 
 
-@router.get("/fil/{session_id}/traces")
+@router.get("/fil/{session_id}/traces", dependencies=DEV_ONLY)
 async def fil_traces(session_id: str) -> dict:
     """Q1 (`/dev/traces`): the traces of a lesson, each with its stages; never in
     production (the student's words are in them)."""
@@ -3106,8 +3121,8 @@ async def fil_other(session_id: str, body: OtherBody) -> dict:
 
 @router.post("/fil/{session_id}/bloc", dependencies=[limit("intervention")])
 async def fil_block(session_id: str, body: BlockBody) -> dict:
-    """S13b: an action on a block of the notebook. `expliquer`: the exchange model chooses an
-    oral answer or a mini-step; `simple` / `exemple`: a mini-step. The block's content goes as
+    """S13b: an action on a block of the notebook: a mini-step (R49: `expliquer` too, never an
+    oral answer alone). The block's content goes as
     data. The mini-step is played at once (the step cut at `beat`), near the block (`near`)."""
     session, generator = _fil(session_id)
     if not generator.playing(session, body.after):  # S13j: committed if prepared
@@ -3129,35 +3144,12 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
     text = label[body.action]
     if body.cible is not None and body.cible.id == body.block and body.cible.texte.strip():
         text = f"{text[:-1]} : « {' '.join(body.cible.texte.split())[:200]} »"
+    # R49 (decision of 15/12): « Explique-moi ça » is always shown on the board, like « Encore
+    # plus simple » and « Montre un exemple »: no decision call (it answered orally after the
+    # cached « Je te montre au tableau… »), a mini-step written level with the element clicked
     forme, said, voice, latency, paid = "tableau", "", None, 0.0, 0.0
     if body.action == "expliquer":
-        spec, llm = _exchange_model(settings)
-        plan = [p.title for p in session.header.plan] if session.header else []
-        title = next((p.title for p in session.header.plan if p.id == body.after), "")
-        found = await decide(
-            text,
-            statement=session.request.statement,
-            plan=plan,
-            step_title=title,
-            sentence=body.sentence,
-            spec=spec,
-            llm=llm,
-            tone=generator.tone,
-            block=content,
-            openings=session.openings,
-            mode=session.request.mode,
-        )
-        await _log_exchange(session, generator, spec, body.after, "bloc", found)
-        # A1: an intervention like any other: one turn, its answer the referent of the next one
-        referent.count(session.referent)
-        referent.record(session.referent, text, found, body.after, _plan_ids(session))
-        forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
-        if first := opening(found):
-            session.openings.append(first)
-        said = found.said() if found.ok and found.dit else HAND_FAILED
-        latency, paid = found.latency_s, found.cost_usd
-        if forme == "orale":
-            voice = await _spoken(session_id, f"int{session.exchanges}", said)
+        referent.count(session.referent)  # A1: one turn of the student, like any other
     if forme == "tableau":
         _mini_task(
             session_id,
@@ -3590,7 +3582,7 @@ async def fil_gribou(
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 
-@router.get("/fil/{session_id}/cout")
+@router.get("/fil/{session_id}/cout", dependencies=DEV_ONLY)
 async def fil_cost(session_id: str) -> dict:
     """S11c: the cost of the lesson so far, text and voice (base of the cost per student)."""
     session, generator = _fil(session_id)

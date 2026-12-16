@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.routes.prod import DEV_ONLY
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.layout import on_pages
@@ -54,7 +55,7 @@ def _error(err: _BadRequest) -> JSONResponse:
     return JSONResponse({"detail": err.detail}, status_code=err.status)
 
 
-@router.post("/valider")
+@router.post("/valider", dependencies=DEV_ONLY)
 async def validate(request: Request) -> JSONResponse:
     """Whole scenario: {"header": ..., "steps": [...]} -> full report."""
     try:
@@ -81,7 +82,7 @@ def _step_report(raw: dict[str, Any]) -> Report:
     return validate_step(raw.get("step"), header, steps)
 
 
-@router.post("/valider-etape")
+@router.post("/valider-etape", dependencies=DEV_ONLY)
 async def validate_one_step(request: Request) -> JSONResponse:
     """One step: {"header": ..., "previous": [accepted steps], "step": ...} -> full report."""
     try:
@@ -157,7 +158,7 @@ async def example(name: str) -> JSONResponse:
     return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))
 
 
-@router.get("/vitrine/{name}")
+@router.get("/vitrine/{name}", dependencies=DEV_ONLY)
 async def showcase(name: str) -> JSONResponse:
     """A showcase scenario of app/scenario/vitrine (dev page /dev/moteurs)."""
     files = {p.stem: p for p in SHOWCASES.glob("*.json")}
@@ -171,7 +172,7 @@ def recette_dir() -> Path:
     return Path(configured) if configured else SCENARIOS_DIR
 
 
-@router.get("/recette/{num}")
+@router.get("/recette/{num}", dependencies=DEV_ONLY)
 async def acceptance(num: str) -> JSONResponse:
     """An acceptance scenario docs/recette/scenarios/NN-*.json (page /lecon/recette-NN)."""
     if not re.fullmatch(r"\d{2}", num):
@@ -186,7 +187,7 @@ async def acceptance(num: str) -> JSONResponse:
     return JSONResponse(with_fil(data, path.parent, int(num)))  # S08m: lesson played au fil
 
 
-@router.get("/symboles")
+@router.get("/symboles", dependencies=DEV_ONLY)
 async def symbols() -> JSONResponse:
     """The built-in symbol library, drawn (dev page /dev/symboles)."""
     return JSONResponse({"symbols": await run_in_threadpool(catalogue)})
@@ -229,7 +230,7 @@ def _bench_lessons(folder: Path) -> list[dict[str, Any]]:
     return out
 
 
-@router.get("/banc")
+@router.get("/banc", dependencies=DEV_ONLY)
 async def bench_folders() -> JSONResponse:
     """M1 (dev page /dev/banc): the folders of docs/recette/contenu/ holding whole lessons
     (`<id>.scenario.json`), newest first; read only. 404 in production."""
@@ -252,7 +253,7 @@ async def bench_folders() -> JSONResponse:
     return JSONResponse({"dossiers": out})
 
 
-@router.get("/banc/{dossier}/{lecon}")
+@router.get("/banc/{dossier}/{lecon}", dependencies=DEV_ONLY)
 async def bench_lesson(dossier: str, lecon: str) -> JSONResponse:
     """M1: one whole lesson of the bench (its scenario, played by the normal player without
     voice nor call). Controlled names only (a folder name, a lesson id). 404 in production."""

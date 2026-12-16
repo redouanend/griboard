@@ -9,14 +9,17 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 # /api/* is routed by Caddy in production; the rewrite of next.config.ts (fixed at build time)
 # still points at the API service for a request that would reach Next directly
+# SEC1: GRIBOARD_ENV=production closes the /dev/* pages (404), read by next.config.ts at build
 ENV NEXT_STANDALONE=1 \
     NEXT_TELEMETRY_DISABLED=1 \
+    GRIBOARD_ENV=production \
     API_INTERNAL_URL=http://api:8000
 RUN npm run build
 
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production \
+    GRIBOARD_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000

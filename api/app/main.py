@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app import erreurs, logs
 from app.accounts import inactifs
 from app.accounts.garde import Refused
-from app.config import get_settings
+from app.config import get_settings, production
 from app.providers.check import (
     check_production,
     provider_modes,
@@ -19,6 +19,7 @@ from app.providers.check import (
     simulated,
 )
 from app.routes.admin import router as admin_router
+from app.routes.beta import router as beta_router
 from app.routes.comptes import router as comptes_router
 from app.routes.entree import router as entree_router
 from app.routes.examen import router as examen_router
@@ -28,6 +29,8 @@ from app.routes.generation import router as generation_router
 from app.routes.legal import router as legal_router
 from app.routes.live import router as live_router
 from app.routes.paiement import router as paiement_router
+from app.routes.prod import SameOrigin, docs_urls
+from app.routes.rappels import router as rappels_router
 from app.routes.replay import router as replay_router
 from app.routes.scenario import router as scenario_router
 from app.routes.temps import refused_response
@@ -45,6 +48,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await create_tables()
     journal = erreurs.install(get_settings())  # B0d: journal of the errors, e-mail alert
     sweeper = inactifs.start(get_settings())  # B0g: inactive accounts (3 years), every day
+    from app.emails import rappels
+
+    reminders = rappels.start(get_settings())  # A2: the reminders by e-mail, every hour
     # R6 (point 47): fonts and formula glyphs loaded now, never by the first lesson
     from app.warm import warm
 
@@ -65,6 +71,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         watching.cancel()
         if sweeper is not None:
             sweeper.cancel()
+        if reminders is not None:
+            reminders.cancel()
         if prices is not None and not prices.done():
             prices.cancel()
         erreurs.uninstall(journal)
@@ -81,7 +89,8 @@ async def create_tables() -> None:
         await conn.run_sync(Base.metadata.create_all)
 
 
-app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan)
+# SEC1: no /docs, /redoc nor /openapi.json on the public site (the list of the routes)
+app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan, **docs_urls(get_settings()))
 
 
 class LessonActivity:
@@ -102,6 +111,7 @@ class LessonActivity:
 
 
 app.add_middleware(LessonActivity)
+app.add_middleware(SameOrigin)  # SEC1: no write from another site (production only)
 app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)
@@ -115,8 +125,12 @@ app.include_router(admin_router)  # B0h
 app.include_router(fin_router)  # A3
 app.include_router(replay_router)  # B2
 app.include_router(flux_router)  # STT1
+app.include_router(beta_router)  # BETA1
+app.include_router(rappels_router)  # A2
 app.add_exception_handler(Refused, refused_response)
-if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
+# S13u: Gemini Live kept but off (LIVE_ENABLED=false). SEC1: never on the public site (an open
+# WebSocket, no account, a paid Gemini Live session each time: the page /dev/live only)
+if get_settings().live_enabled and not production(get_settings()):
     app.include_router(live_router)
 
 
@@ -149,10 +163,7 @@ async def health() -> JSONResponse:
     # the healthcheck of the image: an API without its Postgres is not healthy, 503)
     settings = get_settings()
     base = await database_state()
-    body = {
-        "status": "erreur" if base == "erreur" else "ok",
-        "base": base,
-        "providers": provider_modes(settings),
-        "simulated": simulated(settings),
-    }
+    body = {"status": "erreur" if base == "erreur" else "ok", "base": base}
+    if not production(settings):  # SEC1: the public site never names its providers
+        body |= {"providers": provider_modes(settings), "simulated": simulated(settings)}
     return JSONResponse(body, status_code=503 if base == "erreur" else 200)

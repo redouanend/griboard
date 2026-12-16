@@ -26,7 +26,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence, demandes, forme, referent, sais_pas, traces
+from app.generation import aparte, coherence, demandes, forme, referent, sais_pas, traces
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.journal import NOTE_PREFIX
@@ -289,6 +289,10 @@ INTERVENE_SYSTEM = (
     'forme "orale". Écrire, calculer, dessiner, schématiser : `geste` "ecrire", forme '
     '"tableau", `ecrire` dit précisément ce que la mini-étape écrit ou dessine. Sinon '
     '`geste` "aucun".\n'
+    "- **Une réponse à sa question ne finit jamais par une question** (ni « C'est plus "
+    "clair ? », ni « Tu vois ? ») : `verifie` vide, `dit` finit sur une affirmation. Seules "
+    "une question de précision (`preciser`, un doute) ou une relance quand il cherche une "
+    "réponse en posent une.\n"
     "- Une question posée à l'élève (dans `verifie`, ou à la fin de `dit`) attend sa "
     'réponse : `reprise` "attendre", jamais "auto" ; ne pose qu\'une question et ne '
     "reprends pas la leçon juste après.\n"
@@ -344,8 +348,9 @@ INTERVENE_SYSTEM = (
     '"harcelement", "sexuel", "violence", "danger", "autre"). Une question pour '
     "**comprendre** un sujet grave, ou un simple hors sujet, n'est jamais un refus ;\n"
     '- `dit` : la réponse, jamais vide sauf pour "taire" ;\n'
-    '- `verifie` : pour "orale", quand c\'est utile, une courte question pour vérifier '
-    '(la leçon attend alors sa réponse : `reprise` "attendre") ; sinon vide ;\n'
+    '- `verifie` : vide après une réponse à sa question ; sinon, pour "orale", une courte '
+    "question seulement si tu as besoin de sa réponse pour continuer (la leçon attend alors "
+    'sa réponse : `reprise` "attendre") ;\n'
     '- `transition` : pour "auto", 2 à 10 mots vers la leçon (« On reprend. »), dits avant de '
     "redire la phrase coupée ; vide sinon ;\n"
     '- `plan` : pour "replanifier", les titres des étapes qui restent (2 à 8, 60 caractères '
@@ -424,7 +429,9 @@ class Judgement:
 
 
 def _tag(text: str, name: str) -> str:
-    return text.replace(f"</{name}>", f"</ {name}>").replace(f"<{name}>", f"< {name}>")
+    # SEC1: whatever the case or the spaces (« </ELEVE > »): the student never closes his tag
+    text = re.sub(rf"<\s*/\s*{name}\s*>", f"</ {name}>", text, flags=re.IGNORECASE)
+    return re.sub(rf"<\s*{name}\s*>", f"< {name}>", text, flags=re.IGNORECASE)
 
 
 def expected_text(question) -> str:
@@ -1115,6 +1122,24 @@ def mended(
                 update["dit"] = " ".join(said[:-1])
             update |= {"verifie": "", "reponses_rapides": []}
             repairs.append(REPAIR_REPLAN_ASK)
+    if (
+        out.reponse in ("repondre", "escalader")
+        and out.forme == "orale"
+        and out.reprise != "replanifier"
+        and out.porte != "doute"
+        and not demandes.asks_back(out)
+        and aparte.answers_a_question(heard)
+    ):
+        # R49 (trial of 15/12): an answer to a question of the student never ends on a
+        # question (« C'est plus clair ? » was asked, then the lesson went on 4 s later)
+        said = sentences(_spoken(update.get("dit", out.dit)))
+        kept, cut = aparte.said_without_question(said, heard)
+        check = update.get("verifie", out.verifie).strip()
+        if cut or (check and said):
+            if cut:
+                update["dit"] = " ".join(kept)
+            update |= {"verifie": "", "reponses_rapides": []}
+            repairs.append(aparte.REPAIR_FINAL_QUESTION)
     if out.reponse in ("repondre", "escalader") and out.forme == "orale":
         said = sentences(_spoken(update.get("dit", out.dit)))
         if len(said) >= 2 and demandes.wait_said(said[0]):

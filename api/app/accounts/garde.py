@@ -154,6 +154,25 @@ async def resting(db: AsyncSession, settings: Settings, moment: datetime | None 
     return cap > 0 and await spent_today(db, moment) >= cap
 
 
+async def daily_cap(request: Request) -> None:
+    """SEC1: a route dependency for what pays a model outside a lesson (a document, a link, a
+    page « Mon examen »): refused past PLAFOND_JOUR_USD, as a start is (503 « repos »). The
+    lessons already started go on (a lesson started always ends)."""
+    settings = get_settings()
+    if request.method != "POST" or not settings.database_url or settings.plafond_jour_usd <= 0:
+        return
+    from app.db import get_sessionmaker
+
+    try:
+        async with get_sessionmaker()() as db:
+            over = await resting(db, settings)
+    except Exception as exc:  # noqa: BLE001 - the spending unknown: the route's limits apply
+        log.warning("daily cap not read: %s", type(exc).__name__)
+        return
+    if over:
+        raise HTTPException(503, {"code": "repos", "message": RESTING})
+
+
 # --- the start of a lesson -------------------------------------------------------------------
 
 

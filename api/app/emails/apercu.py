@@ -36,7 +36,31 @@ def samples(site: str = SITE, offered: float = 30.0) -> dict[str, EmailMessage]:
         "compte-inactif": eleves.inactive_warning(
             to, "Inès", WHEN + timedelta(days=30), site, "apercu"
         ),
+        # A2: the two reminders (the unsubscribe link with a sample token)
+        "rappel-minutes-revenues": eleves.minutes_back(
+            to, "Inès", 10, site, "apercu", "2026-12-14", _unsubscribe(site)
+        ),
+        "rappel-reprendre": eleves.resume_lesson(
+            to,
+            "Inès",
+            "Chute libre d'une bille lâchée de 45 m",
+            "Temps de chute",
+            4,
+            f"{site}/lecon/nouvelle?enonce=Chute%20libre&mode=exercise&session=exemple",
+            site,
+            "apercu",
+            "exemple",
+            _unsubscribe(site),
+        ),
     }
+
+
+def _unsubscribe(site: str) -> eleves.Unsubscribe:
+    signed = "exemple.0123456789abcdef0123456789abcdef"
+    return eleves.Unsubscribe(
+        page=f"{site}/rappels?jeton={signed}",
+        one_click=f"{site}/api/rappels/desinscription?jeton={signed}",
+    )
 
 
 def _local(page: str, site: str) -> str:

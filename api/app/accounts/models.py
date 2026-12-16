@@ -16,9 +16,11 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.expression import false as sa_false
+from sqlalchemy.sql.expression import true as sa_true
 
 from app.db import Base
 
@@ -97,6 +99,9 @@ class Student(Base):
     # bientôt épuisées » (once under the threshold; None again once the balance went back up)
     welcome_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     low_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A2 (migration 0024): the reminders by e-mail (on by default; « Recevoir des rappels »,
+    # the one-click unsubscribe). The service e-mails never read it
+    reminders: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
 
 
 class AuthSession(Base):
@@ -394,3 +399,49 @@ class StartDelay(Base):
     lost_s: Mapped[float] = mapped_column(Float, default=0.0)
     ready_s: Mapped[float] = mapped_column(Float, default=0.0)  # step 1 ready (from the start)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class BetaRemark(Base):
+    """BETA1: a remark written during a lesson (the « Remarque » button of the beta, setting
+    BETA_REMARQUES): the student's text (a datum, never an instruction for a model) and where it
+    was written (lesson, step, beat, moment, tutor, mode, browser, screen size); no capture.
+    Listed on /admin, placed in the O1 export, sent once a day to ADMIN_EMAILS in one recap
+    (`digested_at`: the recap that carried it). Erased with the account."""
+
+    __tablename__ = "beta_remarks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    text: Mapped[str] = mapped_column(String(2000), nullable=False)
+    lesson: Mapped[str] = mapped_column(String(64), nullable=False, default="", index=True)
+    board: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    step: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    beat: Mapped[int | None] = mapped_column(Integer, nullable=True)  # index of the beat
+    part: Mapped[str] = mapped_column(String(16), nullable=False, default="")  # beat, ask…
+    at_s: Mapped[float | None] = mapped_column(Float, nullable=True)  # s into the lesson
+    tutor: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    mode: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    browser: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    screen: Mapped[str] = mapped_column(String(20), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    digested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReminderSent(Base):
+    """A2: a reminder sent (or being sent) to a student: « minutes » (its key: the Monday of
+    the week) or « reprendre » (its key: the lesson). Unique: a reminder is never sent twice,
+    even after a restart. Also the memory of the frequency (one every 3 days, 2 a week).
+    Erased with the account."""
+
+    __tablename__ = "reminders_sent"
+    __table_args__ = (UniqueConstraint("student_id", "kind", "key", name="uq_reminders_sent"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

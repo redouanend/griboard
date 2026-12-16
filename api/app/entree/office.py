@@ -34,6 +34,7 @@ from app.entree.files import (
     Page,
     _jpeg,
     parse_pages,
+    small_enough,
 )
 from app.providers.llm import ImagePart
 
@@ -158,6 +159,8 @@ class _Image:
 def _open(data: bytes) -> Image.Image | None:
     try:
         img = Image.open(io.BytesIO(data))
+        if not small_enough(img):  # SEC1: a decompression bomb is never decoded
+            return None
         img.load()
     except Exception:  # noqa: BLE001 - EMF / WMF / broken: not sent
         return None

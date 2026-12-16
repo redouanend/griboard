@@ -76,6 +76,9 @@ class Kept:
     records: list[CallRecord] = field(default_factory=list)
     updated: datetime | None = None
     names: list[str] = field(default_factory=list)  # names of the account, never written
+    # BETA1: the remarks written during the lesson (`beta_remarks`): step, beat, part, at_s,
+    # text, browser, screen; placed where they were written
+    remarks: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def session(self) -> dict[str, Any]:
@@ -222,6 +225,8 @@ def _head(kept: Kept) -> list[str]:
         out.append(f"- **Document** : {_short(s['source']['title'], 120)}")
     if header.get("objectifs"):
         out.append("- **Objectifs** : " + " ; ".join(header["objectifs"]))
+    if kept.remarks:  # BETA1
+        out.append(f"- **Remarques de l'élève** : {len(kept.remarks)} ({REMARK} dans les étapes)")
     return out
 
 
@@ -255,6 +260,34 @@ def _beat(n: int, beat: dict, indent: str = "") -> list[str]:
         name = "Écrit" if do in _WRITES else "Animation" if do in _MOVES else "Geste"
         out.append(f"{indent}   - {name} : {action_line(act)}")
     return out
+
+
+REMARK = "📝 Remarque de l'élève"
+
+
+def _remark(r: dict, indent: str = "") -> str:
+    """BETA1: one remark of the student, where it was written (the text is a datum)."""
+    from app.accounts.remarques import moment_label
+
+    about = [
+        f"à {moment_label(r['at_s'])}" if isinstance(r.get("at_s"), int | float) else "",
+        r.get("browser") or "",
+        r.get("screen") or "",
+    ]
+    extra = ", ".join(x for x in about if x)
+    said = _quote(r.get("text", ""), 2000)
+    return f"{indent}- {REMARK}" + (f" ({extra})" if extra else "") + f" : {said}"
+
+
+def _in_beat(r: dict) -> int | None:
+    """The beat a remark was written in (None: the question, the solution, a passage)."""
+    beat = r.get("beat")
+    return beat if r.get("part") in ("", "beat") and isinstance(beat, int) else None
+
+
+def _remarks_of(kept: Kept, step_id: str) -> list[dict]:
+    rows = [r for r in kept.remarks if r.get("step") == step_id]
+    return sorted(rows, key=lambda r: (r.get("at_s") is None, r.get("at_s") or 0, r.get("le", "")))
 
 
 def _question(q: dict) -> list[str]:
@@ -389,13 +422,20 @@ def _step(kept: Kept, n: int, step: dict, committed: bool) -> list[str]:
     out = ["", f"## Étape {n} : {title} `{sid}` ({step.get('kind', '?')})", ""]
     if not committed:
         out += ["_Étape envoyée au navigateur, pas encore confirmée comme jouée._", ""]
-    for i, beat in enumerate(step.get("beats") or [], start=1):
+    remarks = _remarks_of(kept, sid)
+    beats = step.get("beats") or []
+    for i, beat in enumerate(beats, start=1):
         out += _beat(i, beat)
+        out += [_remark(r, "   ") for r in remarks if _in_beat(r) == i - 1]
+    placed = [r for r in remarks if _in_beat(r) in range(len(beats))]
     if step.get("word"):
         w = step["word"]
         out += ["", f"Mot nouveau : **{w.get('term')}** : {w.get('definition')}"]
     if step.get("question"):
         out += _question(step["question"])
+    rest = [r for r in remarks if r not in placed]
+    if rest:  # during the question, its solution, the passage, or a beat unknown
+        out += ["", *(_remark(r) for r in rest)]
     did = _student(kept, sid)
     if did:
         out += ["", "**Ce que l'élève a fait** :", *(f"- {line}" for line in did)]
@@ -508,13 +548,16 @@ def script_markdown(kept: Kept) -> str:
         out += _step(kept, n, step, committed)
     placed = {s.get("id") for s, _ in steps}
     late = [i for i in kept.session.get("interventions") or [] if i.get("step") not in placed]
-    if late:
+    lost = [r for r in kept.remarks if r.get("step") not in placed]  # BETA1
+    lost.sort(key=lambda r: (r.get("at_s") is None, r.get("at_s") or 0, r.get("le", "")))
+    if late or lost:
         out += ["", "## Hors étape", ""]
         for i in late:
             line = (
                 "« Explique-moi autrement »" if i.get("forme") == "autrement" else _intervention(i)
             )
             out.append(f"- {line}")
+        out += [_remark(r) + (f" (étape `{r['step']}`)" if r.get("step") else "") for r in lost]
     out += _delays(kept) + _annex(kept)
     return anonymous("\n".join(out) + "\n", names_of(kept))
 
@@ -580,6 +623,30 @@ def kept_of(lesson: str, content: str, updated: datetime | None = None) -> Kept 
     return Kept(lesson, data, updated=updated)
 
 
+def remark_row(r: Any) -> dict[str, Any]:
+    """BETA1: a row of `beta_remarks` as the export places it."""
+    return {
+        "step": r.step,
+        "beat": r.beat,
+        "part": r.part,
+        "at_s": r.at_s,
+        "text": r.text,
+        "browser": r.browser,
+        "screen": r.screen,
+        "le": r.created_at.isoformat() if r.created_at else "",
+    }
+
+
+async def remarks_of(db: Any, lesson: str) -> list[dict[str, Any]]:
+    from sqlalchemy import select
+
+    from app.accounts.models import BetaRemark
+
+    query = select(BetaRemark).where(BetaRemark.lesson == lesson)
+    rows = (await db.execute(query.order_by(BetaRemark.created_at, BetaRemark.id))).scalars()
+    return [remark_row(r) for r in rows]
+
+
 async def load(lesson: str = "", last: int = 5) -> list[Kept]:
     """The lesson `lesson`, or the `last` latest ones (the most recent first), with their calls.
     Read only: nothing is written, nothing is purged."""
@@ -603,5 +670,6 @@ async def load(lesson: str = "", last: int = 5) -> list[Kept]:
                     kept.names.append(student.display_name)
             calls = select(LlmCall).where(LlmCall.lesson == row.id).order_by(LlmCall.id)
             kept.records = [_record(r) for r in (await db.execute(calls)).scalars()]
+            kept.remarks = await remarks_of(db, row.id)  # BETA1
             out.append(kept)
     return out

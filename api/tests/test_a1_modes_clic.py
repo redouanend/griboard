@@ -157,7 +157,7 @@ def test_explain_this_counts_as_a_turn_of_the_referent(client) -> None:  # noqa:
     assert client.post(f"/generation/fil/{sid}/suite", json={"after": "s1"}).json()["type"]
     body = {"after": "s1", "action": "expliquer", "block": drawn[0]}
     out = client.post(f"/generation/fil/{sid}/bloc", json=body).json()
-    assert out["dit"]
+    assert out["forme"] == "tableau"  # R49: always shown on the board
     assert _FIL[sid][0].referent.get("turns", 0) == 1
 
 

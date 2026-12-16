@@ -309,6 +309,15 @@ class Settings(BaseSettings):
     # after an e-mail sent INACTIFS_PREAVIS_JOURS before (a daily task of the API; 0: off)
     inactifs_jours: int = 1095
     inactifs_preavis_jours: int = 30
+    # A2 (Redouane, 15/12 22 h 45): two reminders by e-mail, on by default (1; 0 stops them
+    # all): « Tes minutes sont revenues » on Monday after RAPPEL_ABSENCE_JOURS days without a
+    # visit, « Reprends où tu t'étais arrêté » RAPPEL_REPRENDRE_JOURS days after a lesson left
+    # in the middle. RAPPELS_CLE signs the unsubscribe links (a long random secret; empty:
+    # no reminder is sent, except with the fake e-mail provider of the tests and the e2e)
+    rappels: int = 1
+    rappel_reprendre_jours: int = 3
+    rappel_absence_jours: int = 7
+    rappels_cle: str = ""
     # Behind a proxy (Caddy): the client's address is the last one of X-Forwarded-For
     ip_depuis_proxy: bool = False
 
@@ -348,6 +357,11 @@ class Settings(BaseSettings):
     legal_hebergement: str = "Londres (Royaume-Uni)"  # where the OVH server stands
     # « Signaler un problème »: reports per hour and per account
     signalements_par_heure: int = 5
+    # BETA1: the « Remarque » button of the lesson (1 during the beta, 0 at the paid opening;
+    # read by the site at each lesson through GET /beta, no rebuild), remarks per hour and per
+    # account, one recap a day to ADMIN_EMAILS when there were some
+    beta_remarques: bool = True
+    remarques_par_heure: int = 60
 
 
 # B0f: names that are never a public site (RFC 2606 / 6761): the tests and the smoke test

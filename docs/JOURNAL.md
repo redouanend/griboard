@@ -1760,11 +1760,36 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Bug : après « oui », l'exercice jamais joué (révisions du plan dans `fil.ts` `replan`) ; reproduit en Vitest et e2e (`stamp` du faux serveur).
 - « Un exercice en plus » : énoncé seul sur une zone vide, boutons « Corriger une question » / « Tout corriger », corrections sous l'énoncé (`/correction`).
 - Tests : pytest 3636 + 3 sautés, ruff ; Vitest 1493, tsc, build ; e2e `r48-fin` 3/3, `x1-entrainement` 4/4, `reponses` 15/15, `lecon-nouvelle` 21/21. Aucun appel réel.
+## 16/12/2026 — BETA1 (remarques de la bêta pendant la leçon), branche `s-beta1-remarques`
+- Bouton « Remarque » à gauche de la pastille de lecture ; bulle (clic ou R) qui ne cache ni le tableau ni le sous-titre ; Entrée, Maj+Entrée, Échap, brouillon gardé ; « ✓ Noté » ; la leçon continue, micro coupé pendant la saisie.
+- API : `GET /beta` (`BETA_REMARQUES`), `POST /remarques` (60/h, 2000 car., contexte joint), `GET /admin/remarques` ; table `beta_remarks`, migration 0023 ; récapitulatif quotidien à `ADMIN_EMAILS` ; export du compte et effacement.
+- `/admin` : section « Remarques de la bêta » ; export O1 : « 📝 Remarque de l'élève » à l'endroit de la leçon.
+- Tests : pytest 3653 (CI), Vitest 1467, tsc, eslint, build ; e2e `beta1-remarques` 2/2 ; CI verte. Aucun appel réel, aucun e-mail réel.
+## 16/12/2026 — R49 (« Explique-moi » au tableau, reprise, réponse sans question), branche `s-r49-aparte`
+- « Explique-moi ça » : toujours une mini-étape écrite à côté de l'élément (plus de décision orale) ; refusée une fois si rien n'est écrit, puis la phrase clé écrite par le code (`aparte.py`).
+- Reprise après une zone de réponse : caméra qui glisse, phrase-pont du cache des voix + « On en était à : … » en sous-titre, pause 0,5 s ; encarts estompés (`reprise.ts`).
+- Réponse à une question de l'élève : jamais de question finale (consignes + code : arrêt `question` retiré, dernière phrase en « ? » retirée, `verifie` vidé) ; une question posée attend toujours la réponse (boîte ouverte).
+- Tests : `test_r49_aparte.py` (faux modèle de la recette T1), `reprise.test.ts`, anciens tests alignés sur la nouvelle règle. Aucun appel réel.
+## 16/12/2026 — SEC1 (sécurité du site en ligne), branche `s-sec1-securite`
+- Reprise de la session arrêtée le 15/12 au soir : changements gardés, finis et testés ; `origin/main` fusionnée.
+- Production : plus de `/docs`, `/redoc`, `/openapi.json` ; routes de dev et de banc en 404 (`DEV_ONLY`) ; Gemini Live jamais monté ; `/health` sans fournisseurs ; écritures d'un autre site refusées (`SameOrigin`).
+- Site : `/dev/*` en 404 avec `GRIBOARD_ENV=production` (image Docker) ; plus de `X-Powered-By` (Next et Caddy).
+- Coûts : prénoms du bonjour limités (compte, 3/h, 10/h par IP) ; plafond du jour sur les lectures et `POST /examen`.
+- Fichiers : bombes de décompression refusées avant décodage, rendu PDF borné. Injection : balises neutralisées quelle que soit la casse.
+- Accès : propriétaire provisoire d'une leçon au départ différé ; identifiants sur 96 bits ; déconnexion oubliée du cache.
+- Rapport `docs/revue/SEC1.md` (18 points). Reste pour SEC2 : minutes de la semaine et alias Gmail, limite de `/scenario/preparer`, nonce CSP.
+- Tests : pytest 3662 + 3 sautés (`test_sec1_securite.py` 24), ruff ; Vitest 1462, tsc, eslint, build ; e2e `q1-traces` 2/2, `entree-photo` 9/9, `reponses` 15/15. Aucun appel réel.
+## 16/12/2026 — A2 (deux rappels par e-mail, désinscription en un clic), branche `s-a2-rappels`
+- « Tes minutes sont revenues » (lundi, après 7 jours d'absence, ni offre en cours ni admin) et « Reprends où tu t'étais arrêté » (3 jours après une leçon ou une notion laissée en plein milieu, une fois par leçon, bouton qui rouvre cette leçon) ; gabarit tableau, deux bandeaux.
+- Activés par défaut ; jamais plus d'un rappel en 3 jours ni de 2 par semaine ; tâche toutes les heures, idempotente (`reminders_sent`, migration 0024, 0023 laissée à BETA1).
+- Désinscription en un clic : jeton signé (`RAPPELS_CLE`), page `/rappels` avec « Annuler », en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` (RFC 8058) par Resend ; interrupteur « Recevoir des rappels » dans Mon compte ; confidentialité version 6.
+- Leçon d'un élève connecté gardée 5 jours (rappels activés) pour pouvoir la reprendre.
+- Tests : pytest 3660 (6 tests de durée rouges sur la machine partagée, verts seuls), ruff ; Vitest 1462, tsc, eslint, build ; e2e `a2-rappels` 2/2, `p1-compte` 4/4. Aucun appel réel, aucun e-mail réel.
 ## 16/12/2026 — P2 (page Offres en colonnes, compteur cliquable, logo, défilement, « minutes de tableau »), branche `s-p2-offres`
 - `/offres` refaite d'après la maquette : Annuel par défaut, remise calculée dans la grille, 3 colonnes, Plus « Conseillé », Pass en bandeau vert, règle gratuite, TVA, CGV ; mobile une colonne, Plus en premier.
 - « Passer à Major » → « Voir les offres » (et « Passer à Plus » sur `/compte`) ; CGV non touchées.
 - Compteur cliquable : petite fenêtre (solde, règle, retour des minutes, renouvellement, « ∞ admin »), `/temps` dit `semaine`, `minutes_periode`, `recharge`, `fin`.
 - Un composant `Logo` partout (aussi dans `HeaderStart` de P1) ; icônes vérifiées.
 - e2e `p2-defilement` ; en-tête sur deux lignes au téléphone quand « Retour », logo et pastilles ne tiennent pas.
-- « Minutes de tableau » et « environ N tableaux » sur le site et dans les e-mails (demande du 16/12).
-- Tests : pytest 3642 + 3 sautés, ruff ; Vitest 1470, tsc, eslint, build ; e2e `p2-defilement`, `b0c-stripe`, `s14-accueil`, `seo1`, `s14d`, `b0e-legal`, `b0b-temps`, `b0h-admin`, `p1-compte` verts. Aucun appel réel.
+- « Minutes de tableau » et « environ N tableaux » sur le site et dans les e-mails (demande du 16/12), rappels d'A2 compris.
+- Tests : pytest 3642 + 3 sautés, ruff ; Vitest 1470, tsc, eslint, build ; e2e `p2-defilement`, `b0c-stripe`, `s14-accueil`, `seo1`, `s14d`, `b0e-legal`, `b0b-temps`, `b0h-admin`, `p1-compte`, `entree-photo` (A3 rendu robuste) verts. Aucun appel réel.

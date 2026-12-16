@@ -17,8 +17,12 @@ export const LEGAL_NUMBER = 4;
 export const LEGAL_DATE = "11 décembre 2026";
 /** P1: the privacy policy has its own version (the microphone said plainly): information, not
  * a contract, so nothing is accepted again (the CGU keep LEGAL_VERSION). */
-export const PRIVACY_NUMBER = 5; // R22: « Un cours » kept 30 days after its last use
-export const PRIVACY_DATE = "11 décembre 2026";
+// R22 (5): « Un cours » kept 30 days after its last use; A2 (6): the reminders by e-mail, the
+// lesson in progress kept 5 days to be resumed
+export const PRIVACY_NUMBER = 6;
+export const PRIVACY_DATE = "15 décembre 2026";
+/** A2: the paragraph of the policy on the reminders (`#rappels`). */
+export const REMINDERS_ANCHOR = "rappels";
 /** P1: the paragraph of the policy on the microphone (linked from the lesson, once). */
 export const MIC_ANCHOR = "micro";
 export const MIC_PRIVACY_HREF = `/confidentialite#${MIC_ANCHOR}`;
@@ -98,7 +102,7 @@ export const PROCESSORS: readonly Processor[] = [
   { name: "Speechify", country: "États-Unis", purpose: "la voix du tuteur (le texte dit à voix haute)" },
   { name: "Mistral AI", country: "France", purpose: "comprendre ce que tu dis au micro quand ton navigateur ne le fait pas lui-même (Firefox, Brave, ou si sa reconnaissance échoue) : transcription de l'enregistrement en texte" },
   { name: "Stripe", country: "Irlande et États-Unis", purpose: "le paiement des offres (ta carte n'arrive jamais chez Griboard), les factures" },
-  { name: "Resend", country: "États-Unis (envoi depuis l'Irlande)", purpose: "envoyer les e-mails de connexion et transmettre tes signalements à l'équipe" },
+  { name: "Resend", country: "États-Unis (envoi depuis l'Irlande)", purpose: "envoyer les e-mails de connexion, de paiement et les rappels, et transmettre tes signalements à l'équipe" },
   { name: "OVH", country: "France (serveur indiqué dans les mentions légales)", purpose: "héberger le site, l'API et la base de données" },
 ];
 
@@ -242,6 +246,7 @@ function privacy(f: Facts): ReactNode[] {
         <li><b>Tes leçons</b> : ta demande, les documents déposés, tes questions (écrites, ou dites au micro puis transcrites), tes tableaux, le temps de leçon. Pour faire la leçon et compter tes minutes ; base : le contrat.</li>
         <li><b>Le paiement</b> : ton offre, ses dates, ton identifiant client chez Stripe. Ta carte reste chez Stripe. Base : le contrat et nos obligations comptables.</li>
         <li><b>Tes signalements</b> : la catégorie, ton texte, la leçon, son tableau et son étape. Pour corriger les erreurs.</li>
+        <li id={REMINDERS_ANCHOR} data-testid="legal-reminders"><b>Les rappels par e-mail</b> : avec un compte, Gribou peut t&apos;écrire deux sortes de rappels : « Tes minutes sont revenues » (le lundi, si tu n&apos;es pas venu depuis une semaine, et jamais si ton offre payante a encore des minutes) et « Reprends où tu t&apos;étais arrêté » (3 jours après une leçon laissée en plein milieu, une seule fois par leçon). <b>Au plus un rappel tous les 3 jours, et deux par semaine.</b> Pour les arrêter : le lien « Me désinscrire en un clic » en bas de chaque rappel (sans te connecter), ou l&apos;interrupteur « Recevoir des rappels » de la page Mon compte. Les e-mails de service (connexion, paiement, résiliation, compte inactif, bienvenue) ne sont pas des rappels : ils arrivent toujours. Base : notre intérêt légitime à t&apos;aider à continuer.</li>
         <li><b>Sécurité</b> : l&apos;adresse IP et les cookies de connexion, pour limiter les abus (gardés en mémoire une heure). Base : notre intérêt légitime.</li>
       </ul>,
       p("a", "Nous ne vendons pas tes données, ne faisons pas de publicité et n'utilisons pas tes données pour entraîner des modèles."),
@@ -272,7 +277,7 @@ function privacy(f: Facts): ReactNode[] {
       <ul key="l">
         <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat), ou <b>3 ans après ta dernière visite</b> : un compte sans connexion ni visite pendant 3 ans est effacé automatiquement, après un e-mail envoyé un mois avant (te connecter avant la date suffit à le garder). Un abonnement en cours n&apos;est jamais effacé.</li>
         <li>Sauvegardes de la base (pour réparer une panne) : copies chiffrées, gardées au plus 35 jours ; une donnée effacée en disparaît au plus tard au bout de ce délai.</li>
-        <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité. « Un cours » (le texte extrait, jamais le fichier, et son plan) : sur ton compte, effacé 30 jours après ta dernière utilisation de ce cours, et avec ton compte.</li>
+        <li>Documents déposés : en mémoire du serveur, une heure après la dernière activité. Leçon en cours (son tableau, tes réponses) : 24 heures après la dernière activité ; avec un compte et les rappels activés, 5 jours, pour que tu puisses la reprendre où tu t&apos;étais arrêté. « Un cours » (le texte extrait, jamais le fichier, et son plan) : sur ton compte, effacé 30 jours après ta dernière utilisation de ce cours, et avec ton compte.</li>
         <li>Liens de connexion : 15 minutes, puis effacés un jour après.</li>
         <li>Offre d&apos;essai : une empreinte (non réversible) de ton e-mail et de ton appareil est gardée après l&apos;effacement du compte, pour qu&apos;il n&apos;y ait qu&apos;un essai.</li>
         <li>Temps et coût des leçons : gardés sans lien avec ton compte après son effacement (statistiques).</li>

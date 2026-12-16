@@ -132,7 +132,7 @@ def test_route_block_actions(client) -> None:  # noqa: F811
     short = client.post(
         url, json={"after": mini["step"]["id"], "action": "expliquer", "block": drawn[0]}
     )
-    assert short.json()["forme"] in ("orale", "tableau") and short.json()["dit"]
+    assert short.json()["forme"] == "tableau"  # R49: « Explique-moi ça » on the board
     # the step being played is now the mini-step or its rest: s1 is refused
     late = client.post(url, json={"after": "s1", "action": "simple", "block": drawn[0]})
     assert late.status_code == 422

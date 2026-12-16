@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.accounts.models import (
     MIN_AGE,
     AuthSession,
+    BetaRemark,
     Board,
     CourseSpace,
     CourseText,
@@ -31,6 +32,7 @@ from app.accounts.models import (
     LessonUsage,
     LoginRequest,
     Payment,
+    ReminderSent,
     Replay,
     Report,
     StartDelay,
@@ -599,6 +601,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
         await db.scalars(select(LessonUsage).where(LessonUsage.student_id == student.id))
     ).all()
     reports = (await db.scalars(select(Report).where(Report.student_id == student.id))).all()
+    remarks = (  # BETA1: the remarks written during the lessons
+        await db.scalars(select(BetaRemark).where(BetaRemark.student_id == student.id))
+    ).all()
     courses = (  # V1: the text of the courses kept 30 days
         await db.scalars(select(CourseText).where(CourseText.student_id == student.id))
     ).all()
@@ -622,6 +627,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             "nom": student.display_name,
             "prenom_demande_le": _iso(student.name_asked_at),  # B0g
             "ecriture_du_tableau": student.board_writing,  # B1
+            "rappels_par_email": bool(student.reminders),  # A2
             "age_declare": student.declared_age,
             "cree_le": _iso(student.created_at),
             "derniere_connexion": _iso(student.last_login_at),
@@ -660,6 +666,20 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
                 "etape": r.step,
             }
             for r in reports
+        ],
+        "remarques_beta": [  # BETA1
+            {
+                "le": _iso(r.created_at),
+                "texte": r.text,
+                "lecon": r.lesson,
+                "tableau": r.board,
+                "etape": r.step,
+                "temps": r.beat,
+                "moment": r.at_s,
+                "navigateur": r.browser,
+                "ecran": r.screen,
+            }
+            for r in remarks
         ],
         "cours_gardes": [  # V1: the text extracted (never the file), kept 30 days
             {
@@ -715,6 +735,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     account), so that erasing never gives a second trial."""
     await db.execute(delete(Board).where(Board.student_id == student.id))
     await db.execute(delete(Report).where(Report.student_id == student.id))  # B0e
+    await db.execute(delete(BetaRemark).where(BetaRemark.student_id == student.id))  # BETA1
     await db.execute(delete(CourseText).where(CourseText.student_id == student.id))  # V1
     await db.execute(delete(LessonRating).where(LessonRating.student_id == student.id))  # A3
     await db.execute(delete(LessonRecap).where(LessonRecap.student_id == student.id))  # A3
@@ -722,6 +743,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     await db.execute(delete(CourseSpace).where(CourseSpace.student_id == student.id))  # B3
     await db.execute(delete(LessonState).where(LessonState.student_id == student.id))  # R20
     await db.execute(delete(StartDelay).where(StartDelay.student_id == student.id))  # R26
+    await db.execute(delete(ReminderSent).where(ReminderSent.student_id == student.id))  # A2
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

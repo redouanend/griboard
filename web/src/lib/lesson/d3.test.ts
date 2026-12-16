@@ -1,19 +1,21 @@
-// D3: « C'est plus clair ? » followed by silence resumes the lesson (S13y); Gribou's question
+// D3, R49: « C'est plus clair ? » followed by silence waits for the answer; Gribou's question
 // written (no sound) stays in its bubble until the answer.
 import { describe, expect, it } from "vitest";
 
-import { afterHand, holdsAfterCheck } from "./answer-flow";
+import { afterHand, awaitsAfterCheck, holdsAfterCheck } from "./answer-flow";
 import { keepsWritten } from "./gribou-turn";
 
 describe("D3: after the check « C'est plus clair ? »", () => {
-  it("the check was the question that held the lesson: it resumes", () => {
+  it("R49: the check is a question asked: after its silence the lesson waits, the box open", () => {
     const r = { hold: true, asks: true, check: true };
     expect(afterHand(false, r)).toBe("check");
-    expect(holdsAfterCheck(afterHand(false, r), r)).toBe(false);
+    expect(holdsAfterCheck(afterHand(false, r), r)).toBe(true);
+    expect(awaitsAfterCheck(afterHand(false, r), r)).toBe(true);
   });
   it("asked to wait (a pause, « attends »): it stays paused", () => {
     const r = { hold: true, asks: false, check: true };
     expect(holdsAfterCheck(afterHand(false, r), r)).toBe(true);
+    expect(awaitsAfterCheck(afterHand(false, r), r)).toBe(false);
   });
   it("a question asked without a check: still the box kept (R10), never resumed", () => {
     const r = { hold: true, asks: true };

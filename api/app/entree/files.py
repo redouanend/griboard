@@ -29,6 +29,10 @@ PHOTO_LONG_EDGE = 2000  # pixels: a photo is read at most this size (long edge)
 SCAN_WIDTH = 1500  # pixels: a PDF page rendered as an image
 THUMB_EDGE = 900
 JPEG_QUALITY = 85
+# SEC1: a decompression bomb (a tiny PNG of 20 000 x 20 000 pixels) or a PDF page drawn huge
+# would fill the API's memory (768 MB): an image is refused beyond this many pixels before it is
+# decoded, and a PDF page is never rendered beyond it
+MAX_PIXELS = 40_000_000
 PAGES_ASK = 40  # S13k: a longer PDF: the student says which pages (ENTREE_PAGES_DEMANDE)
 IMAGE_RANK = {"scan": 0, "figure": 1, "formules": 2}  # S13k: which pages keep their image
 MIN_TEXT_CHARS = 200  # less extracted text on a page: it is read from its image (a scan)
@@ -150,6 +154,22 @@ def _image_page(img: Image.Image, number: int, reason: str, edge: int) -> Page:
     )
 
 
+def small_enough(img: Image.Image) -> bool:
+    """SEC1: the size an image says in its header, before it is decoded."""
+    width, height = img.size
+    return 0 < width * height <= MAX_PIXELS
+
+
+def scan_scale(width: float, height: float, wanted: float = SCAN_WIDTH) -> float:
+    """SEC1: the scale of a PDF page rendered `wanted` pixels wide, lowered so that a page drawn
+    very thin and very long (or with a huge UserUnit) never gives more than MAX_PIXELS."""
+    width, height = max(1.0, width), max(1.0, height)
+    scale = wanted / width
+    if width * height * scale * scale > MAX_PIXELS:
+        scale = (MAX_PIXELS / (width * height)) ** 0.5
+    return scale
+
+
 def _open_image(data: bytes, fmt: str) -> Image.Image:
     if fmt == "heic":
         from pillow_heif import register_heif_opener
@@ -157,7 +177,13 @@ def _open_image(data: bytes, fmt: str) -> Image.Image:
         register_heif_opener()
     try:
         img = Image.open(io.BytesIO(data))
+        if not small_enough(img):  # SEC1: checked before decoding (the header only)
+            raise InputError(
+                413, "Cette image est trop grande : réduis-la ou prends-la en photo.", "image"
+            )
         img.load()
+    except InputError:
+        raise
     except Exception as exc:  # noqa: BLE001 - any decoder error: the file is unreadable
         raise InputError(422, "Cette image n'a pas pu être ouverte.", "image") from exc
     img = ImageOps.exif_transpose(img) or img
@@ -289,7 +315,7 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int, ask_pages: int = PAGES_
                 doc.text_only.append(n)
             render = None
             if reason or not doc.thumbnail:
-                scale = SCAN_WIDTH / max(1.0, page.get_width())
+                scale = scan_scale(page.get_width(), page.get_height())
                 render = page.render(scale=scale).to_pil()
             if not doc.thumbnail and render is not None:
                 doc.thumbnail = _jpeg(_fit(render, THUMB_EDGE), 80)

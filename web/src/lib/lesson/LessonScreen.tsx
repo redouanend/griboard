@@ -37,6 +37,7 @@ import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
 import { STUDENT_ACTION } from "@/lib/temps/temps";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
+import { RemarkButton } from "@/components/remarques/RemarkButton";
 import { FinishConfirm } from "@/components/fin/FinishConfirm";
 import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
@@ -49,8 +50,9 @@ import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Reaction, type Tries, type VerdictPlan } from "./answer-flow";
+import { afterHand, awaitsAfterCheck, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Reaction, type Tries, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
+import { BRIDGE, BRIDGE_PAUSE_MS, bridgeLine, bridgeTarget, bridgeTitle, fadedCss, fadedElements } from "./reprise";
 import { MODE_HINTS, MODE_NAMES } from "./modes";
 import { Notation, plainNotation } from "./notation";
 import { HAND_SENDS, quickButtons } from "./quick";
@@ -726,6 +728,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13m: the annex pages (a mini-step on a page of its own): the student moves inside them
   const pages = useMemo(() => cahier?.annexes?.map((a) => a.box) ?? [], [cahier]);
   const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined, pages);
+  // R49: the answer zones the lesson came back from are faded (full again in free view)
+  const fadedClosed = new Set([...closedAnnex].filter((id) => id !== seg?.stepId));
+  const fadedZonesCss = fadedCss(fadedElements(scenario.steps, fadedClosed, camera.follow), [...fadedClosed]);
   // C3: at the start of a lesson the camera goes down to step 1 and leaves the end of the « Au
   // programme » behind the top right pill: that strip is not shown (the whole card comes back
   // with a passage through the plan, or when the student moves the notebook)
@@ -846,6 +851,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13zf (replaces S13e): a hidden tab does not pause the lesson: it goes on, voice included;
   // only the felt-pen noise is cut while the tab is hidden
   const [away, setAway] = useState(false);
+  const [remarking, setRemarking] = useState(false); // BETA1: the bubble « Remarque » is open
   // S13p: the noise follows the stroke (a rub per letter, silent on spaces), in tenths
   const rub = drawing ? Math.round(penStroke(state) * 10) / 10 : 0;
   const wasSpeaking = useRef(speaking);
@@ -2424,7 +2430,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
           setHandReply("");
           handNow.current = "open";
-          if (next === "await") {
+          if (awaitsAfterCheck(next, r)) {
             setQuickHand(r.quick ?? []); // A1: quick answers under the tutor's question
             return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
           }
@@ -2779,7 +2785,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   };
   useEffect(() => () => tape.current?.stop(), []);
-  const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge), away);
+  const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && !remarking && (canHand || !!live?.onJudge), away);
   useEffect(() => {
     listenOn.current = listenWanted;
   }, [listenWanted]);
@@ -3030,6 +3036,32 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (backFromAnnex(seg?.stepId)) return;
     p.resume();
   };
+  /** R49 (trial of 15/12): the way back from an answer zone is never sudden: the camera
+   * glides back to where the lesson was (the zone closed), a short bridge from the voice cache
+   * is said and shown (« Je reprends. On en était à : Le cœur. »), a pause, then the lesson. */
+  const bridgeGen = useRef(0);
+  const bridgeBack = async (stepId: string) => {
+    if (!live || !started || !cahier) return zoneResume.current();
+    const gen = ++bridgeGen.current;
+    const at = pos.seg;
+    const mates = pageMates(stepId);
+    setClosedAnnex((c) => new Set([...c, ...mates])); // the camera glides back (useCamera)
+    closedRef.current = new Set([...closedRef.current, ...mates]);
+    const inZone = (id: string) => annexIds.has(id) || mates.includes(id);
+    const target = bridgeTarget(lesson, at, detour.current?.seg ?? null, inZone);
+    const phrase = await Promise.resolve(hooks.current?.onConfirm?.(BRIDGE)).catch(() => null);
+    const gone = () => gen !== bridgeGen.current || (handNow.current !== "" && handNow.current !== "open");
+    if (gone()) return;
+    const line = bridgeLine(phrase?.text ?? "", bridgeTitle(scenario.header.plan, target));
+    setHandReply(line);
+    setLog((l) => [...l, { seg: at, who: "tuteur", text: line }]);
+    if (phrase?.url) await Promise.resolve(hooks.current?.onSayUrl?.(phrase.url, phrase.text)).catch(() => undefined);
+    else await new Promise((res) => window.setTimeout(res, 900));
+    await new Promise((res) => window.setTimeout(res, BRIDGE_PAUSE_MS));
+    if (gone()) return;
+    setHandReply("");
+    zoneResume.current();
+  };
   const resumeRef = useRef(resumeNow);
   useEffect(() => {
     resumeRef.current = resumeNow;
@@ -3041,13 +3073,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const stepId = seg.stepId;
     if (zoneChecked.current.has(stepId)) return; // « non » to the check: the lesson stays paused
     zoneChecked.current = new Set(zoneChecked.current).add(stepId);
-    if (!endsOnQuestion(lesson, stepId) || !live?.onHand || !started) return zoneResume.current();
+    if (!endsOnQuestion(lesson, stepId) || !live?.onHand || !started) return void window.setTimeout(() => void bridgeBack(stepId), 0);
     void (async () => {
       const answer = await awaitCheck();
       if (handNow.current !== "checking") return; // the student did something else meanwhile
       if (!answer) {
-        closeHand(false);
-        return zoneResume.current(); // nothing said: the lesson goes on
+        // R49: a question asked to the student waits for his answer: the box stays open
+        return awaitReply();
       }
       zoneBack.current = true;
       checkAsked.current = ZONE_CHECK;
@@ -3695,6 +3727,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-annex={onAnnex ? "1" : "0"}
           style={cahier ? { touchAction: "none" } : undefined}>
           {planTuckedCss && <style>{planTuckedCss}</style>}
+          {fadedZonesCss && <style>{fadedZonesCss}</style>}
           {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
           <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices} marks={marks}
@@ -4065,6 +4098,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} onWriting={chooseWriting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
+      {/* BETA1: « Remarque »: in the bottom band of the controls, just left of the playback pill
+          (the board never draws there, the subtitle sits above it, the answer bar opens in the
+          centre); its bubble opens above it, where it covers nothing written nor the subtitle.
+          The lesson goes on while the student writes (no pause) */}
+      <RemarkButton onOpen={setRemarking} where={() => {
+        let moment = 0;
+        for (let j = 0; j < pos.seg; j++) moment += lesson[j]?.dur ?? 0;
+        moment += Math.min(pos.t, seg?.dur ?? pos.t);
+        return {
+          lesson: lessonId ?? name, board: scenario.header.title, step: seg?.stepId ?? "", beat: seg ? seg.index : null,
+          part: seg?.kind ?? "", moment, tutor: settings.tutor || "défaut",
+          mode: [scenario.header.mode, live?.mode].filter(Boolean).join(" · "),
+        };
+      }} />
       {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
       {panel === "history" && (
         <aside className="panel history" aria-label="Historique">
