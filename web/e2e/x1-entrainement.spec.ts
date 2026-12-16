@@ -55,7 +55,7 @@ async function underEverything(page: Page, section: string) {
 
 test("X1: « Oui » adds the exercise on a blank zone, a second one, then « Non merci » and the end", async ({ page }) => {
   test.setTimeout(400_000);
-  await fakeFil(page, { raw: await reservoir(page), practice });
+  await fakeFil(page, { raw: await reservoir(page), practice, stamp: true }); // R48: revisions as the real API
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&deroule=expose");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
@@ -76,8 +76,10 @@ test("X1: « Oui » adds the exercise on a blank zone, a second one, then « Non
   await page.getByTestId("step-label").click();
   // the statement written on a blank zone, under everything written
   await expect(frame(page).locator('g[data-el="x1enonce_1"]')).toBeVisible({ timeout: 60_000 });
-  const section = await page.evaluate(() => [...document.querySelectorAll(".lesson-frame g[data-el]")].map((g) => g.getAttribute("data-el") ?? "").find((id) => /x1e1_1/.test(id) && id !== "x1enonce_1") ?? "");
-  expect(section).not.toBe("");
+  // R48: polled (its title may be drawn a little after the statement shows)
+  const sectionOf = () => page.evaluate(() => [...document.querySelectorAll(".lesson-frame g[data-el]")].map((g) => g.getAttribute("data-el") ?? "").find((id) => /x1e1_1/.test(id) && id !== "x1enonce_1") ?? "");
+  await expect.poll(sectionOf, { timeout: 10_000 }).not.toBe("");
+  const section = await sectionOf();
   expect(await underEverything(page, section)).toBe("ok");
   // its end: offered again (no fixed limit), a second exercise
   await expect(frame(page).locator('g[data-el="x1retenir_1"]')).toBeVisible({ timeout: 60_000 });

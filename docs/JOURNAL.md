@@ -1730,3 +1730,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « 5 mille » = 5000. Décisions : supérieur sans précision = `licence` ; vocabulaire du supérieur contre « lycée » du modèle ; illisible deux fois = modèle de secours, plus de `⟦ici⟧`.
 - T1 : `_early` contrôle les figures de l'étape 1 (M5), `xfail` retiré ; fixture `t1-circulation-sang.json` régénérée.
 - Tests : pytest 3592 + 3 sautés (`test_r47_fil.py` 34), ruff ; Vitest 1442, tsc, eslint, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `t1-recette` 1/1. Aucun appel réel.
+
+## R48 — 16/12/2026 — essai de Redouane du 15/12 : programme, numérotation, fin de leçon, exercice demandé (branche `s-r48-essai`)
+- « À ton avis » hors du programme (écrit, dit, passage, compte) ; son étape ouvre la section de l'étape suivante.
+- Toute section numérotée comme le programme (étape 1 comprise) ; invariant T1 `sections_numbered_as_the_programme`.
+- Indice encadré et lisible (e2e `reponses`).
+- Ce qui clôt une étape (`Step.reprise`) joué avant le passage « Au programme ».
+- Fin de leçon : programme, « on a fini », dernière ligne cochée, puis l'exercice proposé.
+- Bug : après « oui », l'exercice jamais joué (révisions du plan dans `fil.ts` `replan`) ; reproduit en Vitest et e2e (`stamp` du faux serveur).
+- « Un exercice en plus » : énoncé seul sur une zone vide, boutons « Corriger une question » / « Tout corriger », corrections sous l'énoncé (`/correction`).
+- Tests : pytest 3636 + 3 sautés, ruff ; Vitest 1493, tsc, build ; e2e `r48-fin` 3/3, `x1-entrainement` 4/4, `reponses` 15/15, `lecon-nouvelle` 21/21. Aucun appel réel.

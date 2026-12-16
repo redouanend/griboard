@@ -82,7 +82,7 @@ describe("R48 point 1: the method question is no line of the programme", () => {
       "s7: Étape suivante : à retenir.",
     ]);
     // waiting for the step it opens: its section is already open, the camera does not go to the plan
-    const upTo = (id: string) => ({ ...scenario, steps: scenario.steps.slice(0, scenario.steps.findIndex((s) => s.id === id) + 1) });
+    const upTo = (id: string) => ({ ...scenario, steps: scenario.steps.slice(0, scenario.steps.findIndex((s) => s.id === id) + 1) }) as Scenario;
     expect(waitsOnPlan(upTo("s2"), "s2")).toBeNull();
     expect(waitsOnPlan(upTo("s1"), "s1")).toBe("s2");
     expect(waitsOnPlan(upTo("s4"), "s4")).toBe("s5");
@@ -125,7 +125,7 @@ describe("R48 point 3: what closes a step is played before the passage", () => {
   it("a step without closing beat keeps its passage at its start", () => {
     const scenario = played(trial);
     const steps = scenario.steps.map((s) => ({ ...s, reprise: undefined })) as unknown as Step[];
-    const plain = { ...scenario, steps };
+    const plain = { ...scenario, steps } as Scenario;
     const lesson = withTransitions(buildLesson(plain), plain, true);
     const s5 = lesson.filter((s) => s.stepId === "s5");
     expect(s5[0].kind).toBe("transition");
