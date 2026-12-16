@@ -424,7 +424,9 @@ class Judgement:
 
 
 def _tag(text: str, name: str) -> str:
-    return text.replace(f"</{name}>", f"</ {name}>").replace(f"<{name}>", f"< {name}>")
+    # SEC1: whatever the case or the spaces (« </ELEVE > »): the student never closes his tag
+    text = re.sub(rf"<\s*/\s*{name}\s*>", f"</ {name}>", text, flags=re.IGNORECASE)
+    return re.sub(rf"<\s*{name}\s*>", f"< {name}>", text, flags=re.IGNORECASE)
 
 
 def expected_text(question) -> str:

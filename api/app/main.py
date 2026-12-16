@@ -28,6 +28,7 @@ from app.routes.generation import router as generation_router
 from app.routes.legal import router as legal_router
 from app.routes.live import router as live_router
 from app.routes.paiement import router as paiement_router
+from app.routes.prod import SameOrigin, docs_urls
 from app.routes.replay import router as replay_router
 from app.routes.scenario import router as scenario_router
 from app.routes.temps import refused_response
@@ -81,7 +82,8 @@ async def create_tables() -> None:
         await conn.run_sync(Base.metadata.create_all)
 
 
-app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan)
+# SEC1: no /docs, /redoc nor /openapi.json on the public site (the list of the routes)
+app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan, **docs_urls(get_settings()))
 
 
 class LessonActivity:
@@ -102,6 +104,7 @@ class LessonActivity:
 
 
 app.add_middleware(LessonActivity)
+app.add_middleware(SameOrigin)  # SEC1: no write from another site (production only)
 app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)

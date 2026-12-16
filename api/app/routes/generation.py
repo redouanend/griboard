@@ -119,6 +119,7 @@ from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
 from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
 from app.routes.entree import READ_FAILED
+from app.routes.prod import DEV_ONLY
 from app.safety import content as safety
 from app.voice.lesson import (
     DEFAULT_CACHE_DIR,
@@ -1632,7 +1633,7 @@ async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
     }
 
 
-@router.post("/essai/redemarrage", status_code=204)
+@router.post("/essai/redemarrage", status_code=204, dependencies=DEV_ONLY)
 async def fil_restart_test() -> None:
     """R20, e2e only (ESSAI_REDEMARRAGE=true, never in production; 404 otherwise): the API
     « restarts »: the states waiting are written, then no lesson is left in memory (the next
@@ -1935,7 +1936,7 @@ async def fil_fluidity(session_id: str, body: fluidite.FluidityBody) -> None:
     )
 
 
-@router.get("/fil/{session_id}/traces")
+@router.get("/fil/{session_id}/traces", dependencies=DEV_ONLY)
 async def fil_traces(session_id: str) -> dict:
     """Q1 (`/dev/traces`): the traces of a lesson, each with its stages; never in
     production (the student's words are in them)."""
@@ -3554,7 +3555,7 @@ async def fil_gribou(
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 
-@router.get("/fil/{session_id}/cout")
+@router.get("/fil/{session_id}/cout", dependencies=DEV_ONLY)
 async def fil_cost(session_id: str) -> dict:
     """S11c: the cost of the lesson so far, text and voice (base of the cost per student)."""
     session, generator = _fil(session_id)
