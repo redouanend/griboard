@@ -7,6 +7,8 @@ export type Windows = { jour: number; mois: number; total: number };
 export interface StudentRow {
   id: string;
   email: string;
+  /** A1: an account of ADMIN_EMAILS (minutes not limited, cost counted). */
+  admin?: boolean;
   prenom: string;
   inscrit: string | null;
   visite: string | null;
@@ -121,6 +123,8 @@ export interface Board {
   cout: {
     usd: Windows;
     hors_lecons_usd: Windows;
+    /** A1: the cost of the admins' lessons (counted in `usd` too). */
+    admin_usd?: Windows;
     minutes: Windows;
     par_minute_usd: { jour: number | null; mois: number | null; total: number | null };
     plafond_jour_usd: number;

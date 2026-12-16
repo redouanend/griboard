@@ -235,6 +235,9 @@ def _student(student: Student) -> dict[str, Any]:
         "cgu_a_accepter": student.terms_version != TERMS_VERSION,
         # B1: the writing of the board chosen on this account (None: the browser's own)
         "ecriture": student.board_writing,
+        # P1: an e-mail of ADMIN_EMAILS (« ∞ admin » on the account page)
+        "admin": student.email.strip().lower()
+        in {x.strip().lower() for x in get_settings().admin_emails.split(",") if x.strip()},
     }
 
 
@@ -295,28 +298,10 @@ class EmailAsk(BaseModel):
 
 
 def magic_message(to: str, link: str, minutes: int, request_id: str) -> EmailMessage:
-    text = (
-        "Bonjour,\n\n"
-        f"Pour te connecter à Griboard, ouvre ce lien (valable {minutes} minutes, "
-        f"une seule fois) :\n{link}\n\n"
-        "Si tu n'as rien demandé, ignore ce message : personne ne peut se connecter sans lui.\n\n"
-        "Gribou, de Griboard"
-    )
-    html = (
-        "<p>Bonjour,</p>"
-        f"<p>Pour te connecter à Griboard, ouvre ce lien (valable {minutes} minutes, "
-        "une seule fois) :</p>"
-        f'<p><a href="{link}">Me connecter à Griboard</a></p>'
-        "<p>Si tu n'as rien demandé, ignore ce message : personne ne peut se connecter "
-        "sans lui.</p><p>Gribou, de Griboard</p>"
-    )
-    return EmailMessage(
-        to=to,
-        subject="Ton lien de connexion à Griboard",
-        text=text,
-        html=html,
-        idempotency_key=f"lien-{request_id[:32]}",
-    )
+    """A1: the sign-in link, laid out by the one template of the students' e-mails."""
+    from app.emails import eleves
+
+    return eleves.magic_link(to, link, minutes, request_id, get_settings().public_url)
 
 
 log = logging.getLogger(__name__)
@@ -443,6 +428,8 @@ async def use_link(request: Request, db: Db, who: Who, use: LinkUse) -> JSONResp
     except AccountError as exc:
         return _refused(exc)
     await db.commit()
+    if signed.created:  # A1: the welcome e-mail, once per account (never breaks the sign-in)
+        await _welcome(db, signed.student)
     response = JSONResponse({"connecte": True, "suite": login.next_path})
     _session_cookies(response, signed)
     return response
@@ -534,10 +521,21 @@ async def google_back(
     except AccountError as exc:
         return _google_fail(back, exc.code)
     await db.commit()
+    if signed.created:  # A1: the welcome e-mail, once per account (never breaks the sign-in)
+        await _welcome(db, signed.student)
     response = RedirectResponse(_with(back, compte="ok"), status_code=303)
     _session_cookies(response, signed)
     _drop(response, OAUTH)
     return response
+
+
+async def _welcome(db: AsyncSession, student: Student) -> None:
+    from app.emails import avis
+
+    try:
+        await avis.welcome(db, student)
+    except Exception as exc:  # noqa: BLE001 - A1: an e-mail never breaks the sign-in
+        log.warning("welcome e-mail: not sent (%s)", type(exc).__name__)
 
 
 def _google_fail(back: str, code: str) -> Response:

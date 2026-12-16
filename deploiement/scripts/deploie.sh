@@ -22,6 +22,9 @@ web_port="${web_port:-3100}"
 prev="$(grep -E '^GRIBOARD_VERSION=' "$env_file" | tail -1 | cut -d= -f2 || true)"
 registry="$(grep -E '^GRIBOARD_REGISTRY=' "$env_file" | tail -1 | cut -d= -f2 || true)"
 registry="${registry:-ghcr.io/redouanend}"
+# the address the ports are published on (172.17.0.1 when Caddy runs in Docker, DEPLOIEMENT §6)
+bind="$(grep -E '^GRIBOARD_BIND=' "$env_file" | tail -1 | cut -d= -f2 || true)"
+bind="${bind:-127.0.0.1}"
 KEPT=precedente
 HEALTH_TRIES="${HEALTH_TRIES:-45}"
 
@@ -38,8 +41,8 @@ set_version() {
 healthy() {
   local i
   for ((i = 0; i < HEALTH_TRIES; i++)); do
-    if curl -fsS -m 5 "http://127.0.0.1:$api_port/health" | grep -q '"status":"ok"' &&
-      curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$web_port/"; then
+    if curl -fsS -m 5 "http://$bind:$api_port/health" | grep -q '"status":"ok"' &&
+      curl -fsS -m 5 -o /dev/null "http://$bind:$web_port/"; then
       return 0
     fi
     sleep 2

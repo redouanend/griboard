@@ -1730,6 +1730,26 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « 5 mille » = 5000. Décisions : supérieur sans précision = `licence` ; vocabulaire du supérieur contre « lycée » du modèle ; illisible deux fois = modèle de secours, plus de `⟦ici⟧`.
 - T1 : `_early` contrôle les figures de l'étape 1 (M5), `xfail` retiré ; fixture `t1-circulation-sang.json` régénérée.
 - Tests : pytest 3592 + 3 sautés (`test_r47_fil.py` 34), ruff ; Vitest 1442, tsc, eslint, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `t1-recette` 1/1. Aucun appel réel.
+## 15/12/2026 — O1 (export des leçons jouées en scripts lisibles), branche `s-o1-export`
+- Commande `cli exporter [--lecon ID] [--dernieres N] [--dossier D] [--zip]` : lit la base (`lesson_states`, `llm_calls`), aucun appel ; un Markdown par leçon dans `docs/recette/scripts/` (ignoré par git) ; code `api/app/generation/scripts.py`.
+- Fichier : en-tête, plan affiché, étapes et temps (dit, écrit, animations, gestes, questions), ce que l'élève a fait et ce que le code a corrigé à l'endroit concerné, délais, scénario brut replié ; prénom remplacé par « l'élève », clés et e-mails masqués ; stable.
+- `--zip` avec les captures posées dans `captures/` ; doc dans `ACTIONS_REDOUANE.md`.
+- Tests : pytest 3604 + 3 sautés après fusion de `main` (`test_o1_export.py` 11), ruff. Aucun appel réel.
+
+## 15/12/2026 — A1 (minutes illimitées des admins, e-mails soignés), branche `s-a1-admin-mails`
+- Admins (`ADMIN_EMAILS`, casse et espaces ignorés) jamais refusés pour leurs minutes ; plafond du jour et limites inchangés ; coût compté et marqué « admin » (`/admin/resume`, `/admin/tableau`, journal) ; site : « ∞ admin », pas de « Passer à Major ».
+- Gabarit unique `api/app/emails/gabarit.py`, direction « Le tableau » : bandeau PNG par type (`bandeaux.py`, `web/public/mails/`), corps crème Lexend, bouton pilule, lien en clair, pied ; tableaux et styles en ligne, 560 px, mode sombre, version texte.
+- E-mails : lien, compte inactif, bienvenue (une fois, `welcome_sent_at`), paiement confirmé, minutes bientôt épuisées (une fois sous 5 min, `low_warned_at`, jamais à un admin), résiliation, fin d'abonnement ; migration 0022 ; un échec d'envoi ne casse rien.
+- Aperçu `cli mails --apercu` (et `--bandeaux`) dans `docs/recette/mails/`, captures Chrome au même endroit.
+- Tests : pytest 3636 + 3 sautés (`test_a1_admin_mails.py` 32), ruff ; Vitest 1444, tsc, eslint, build ; e2e `b0h-admin` 2/2, `b0b-temps` 4/4. Aucun appel réel.
+## 15/12/2026 — P1 (page « Mon compte » en cartes, flèche de retour partout), branche `s-p1-compte`
+- `/compte` refaite d'après la maquette : avatar, « Salut <prénom> ! », cartes Mes minutes, Mon offre, Mon tuteur préféré, Ma façon d'apprendre, Mes tableaux, Mes données ; 2 colonnes, 1 sur mobile.
+- Admin : `eleve.admin` dans `/auth/moi` (ADMIN_EMAILS, casse et espaces ignorés) → « ∞ admin », sans barre ni bouton.
+- Minutes gratuites : « 10 min par semaine, remises à 10 le lundi (non cumulables) », d'après `accounts/temps.py` ; jamais « +10 » ; `/offres` dit « non cumulables ».
+- Réglage `deroule` dans `griboard.reglages` (accueil, page compte, barre de la leçon) ; `LessonScreen` n'écrase plus les autres réglages en écrivant le sien.
+- `BackLink` + `PageTrail` : page précédente de l'onglet ou accueil, libellé selon la page ; sur toutes les pages hors leçon et accueil.
+- Non fait : photo Google, moyen de connexion, niveau (rien de gardé).
+- Tests : pytest 3606 + 3 sautés, ruff ; Vitest 1455, tsc, eslint, build ; e2e `p1-compte` 4/4, `b0a-comptes`, `b0e-legal`, `s14d`, `b0h-admin` verts. Aucun appel réel.
 
 ## R48 — 16/12/2026 — essai de Redouane du 15/12 : programme, numérotation, fin de leçon, exercice demandé (branche `s-r48-essai`)
 - « À ton avis » hors du programme (écrit, dit, passage, compte) ; son étape ouvre la section de l'étape suivante.

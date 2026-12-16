@@ -1,0 +1,6 @@
+# Griboard + Carrieretudes on the shared VPS (Caddy runs in the Docker Compose of Carrieretudes).
+# Mounted as /etc/caddy/Caddyfile by docker-compose.override.yml (next to Carrieretudes' compose):
+# the Caddyfile of Carrieretudes stays untouched in its repo and is imported first (its global
+# options block must come first), then the sites of Griboard.
+import /etc/caddy/carrieretudes.caddy
+import /etc/caddy/griboard.caddy

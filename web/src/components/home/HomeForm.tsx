@@ -18,7 +18,7 @@ import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequ
 
 import { examHref } from "@/lib/examen/exam";
 import { watchFileDrops } from "@/lib/home/drop";
-import { modeOf, MODES, type Mode } from "@/lib/home/mode";
+import { hintOf, modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { filePageCount } from "@/lib/home/pages";
 import { markDelay } from "@/lib/lesson/gribou";
 import { warmHello } from "@/lib/lesson/hello";
@@ -145,7 +145,7 @@ export function HomeForm() {
   }
   const go = async (ask: Ask) => {
     markDelay("click"); // the start is measured from here (?dev=1)
-    const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: "interactif" };
+    const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: loadSettings(window.localStorage).deroule }; // P1: the mode chosen (account page, lesson bar)
     if (ask.mode === "exam") return goExam(ask); // E1: the page « Mon examen » first
     if (!ask.file && !ask.url) {
       router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
@@ -247,7 +247,7 @@ export function HomeForm() {
       <div className={`home-card${dragging ? " dragging" : ""}`} data-testid="home-drop">
         <label htmlFor="home-ask" className="sr-only">Ta demande</label>
         <textarea id="home-ask" name="enonce" rows={3} maxLength={20000} value={text} autoComplete="off"
-          placeholder={mode === "exam" ? "Dépose ton cours (PDF, diapos, notes) ou écris le chapitre…" : "Un exercice, une notion, une photo de ton cours…"}
+          placeholder={hintOf(mode)}
           onChange={(e) => takeText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

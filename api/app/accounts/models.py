@@ -93,6 +93,10 @@ class Student(Base):
     # B1 (migration 0017): the writing of the board, « manuscrite » or « imprimee » (None: not
     # chosen on this account; the browser keeps its own)
     board_writing: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # A1 (migration 0022): the welcome e-mail sent (once per account), and the warning « minutes
+    # bientôt épuisées » (once under the threshold; None again once the balance went back up)
+    welcome_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    low_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuthSession(Base):

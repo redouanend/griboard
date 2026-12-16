@@ -1824,6 +1824,7 @@ export function LiveLoader() {
           ? { title: source.title, thumbnail: source.thumbnail, text: source.name, pages: source.pages ?? [] } : null,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
+          saveSettings(window.localStorage, { ...loadSettings(window.localStorage), deroule: mode }); // P1: kept for the next lessons
           // during the opening, step 1 asks for its next in the new mode when it starts
           void call(playing.current, true, { mode, soft: true });
         },
