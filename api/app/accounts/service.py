@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.models import (
@@ -288,19 +289,27 @@ async def sign_in(
     """Signs `email` in (the account is created on its first sign-in), attaches the device and
     replaces the session of this browser (rotation). B0e: creating an account needs the CGU
     (`terms_version`, kept with its date); a newer version ticked later is kept too."""
-    student = await db.scalar(select(Student).where(Student.email == email))
+    student = await find_account(db, email)
     created = student is None
     if student is None:
         if not terms_version:
             raise AccountError("cgu", "Accepte les conditions d'utilisation pour créer ton compte.")
         student = Student(
             id=secrets.token_hex(16),
-            email=email,
+            email=email,  # SEC2: the address typed (shown, written to); the key finds it
+            email_key=email_key(email),
             # B0g: prefilled (Google's first name), confirmed or changed by the student once
             display_name=first_name(name),
             declared_age=clean_age(age),
         )
-        db.add(student)
+        try:
+            async with db.begin_nested():  # SEC2: two sign-ins of one person at once
+                db.add(student)
+        except IntegrityError:
+            student = await find_account(db, email)
+            if student is None:
+                raise
+            created = False
     if terms_version and terms_version != student.terms_version:
         student.terms_version, student.terms_at = terms_version, now()
     student.last_login_at = now()
@@ -324,6 +333,25 @@ async def sign_in(
     )
     await db.flush()
     return SignedIn(student, session_token, csrf, created)
+
+
+async def find_account(db: AsyncSession, email: str) -> Student | None:
+    """SEC2: the account of this address. The address itself first (an account created twice
+    before SEC2 keeps signing in as itself: never merged), then its normalized key
+    (`email_key`): prenom.nom+2@gmail.com signs in the account of prenomnom@gmail.com."""
+    student = await db.scalar(select(Student).where(Student.email == email))
+    if student is not None:
+        return student
+    return await db.scalar(select(Student).where(Student.email_key == email_key(email)))
+
+
+async def duplicates(db: AsyncSession) -> list[list[Student]]:
+    """SEC2: the accounts of one person created before SEC2 (one normalized address, several
+    accounts), the oldest first; never merged by the code (`/admin/doublons`)."""
+    groups: dict[str, list[Student]] = {}
+    for student in (await db.scalars(select(Student).order_by(Student.created_at))).all():
+        groups.setdefault(email_key(student.email), []).append(student)
+    return [group for group in groups.values() if len(group) > 1]
 
 
 async def set_first_name(db: AsyncSession, student: Student, raw: str) -> str | None:
@@ -386,14 +414,18 @@ async def sign_out(db: AsyncSession, session_token: str | None) -> None:
 GMAIL = ("gmail.com", "googlemail.com")
 
 
-def trial_email(email: str) -> str:
-    """B0g (review B0, I4): one person, one trial. The `+tag` of an address is dropped, and for
-    Gmail the dots too (prenom.nom+1@gmail.com is prenomnom@gmail.com)."""
-    local, _, domain = email.strip().lower().rpartition("@")
-    local = local.split("+", 1)[0]
+def email_key(email: str) -> str:
+    """B0g (review B0, I4), SEC2 (Redouane, 16/12 9 h 30): one person, one account, one trial.
+    The `+tag` of an address is dropped, and for Gmail (googlemail.com is gmail.com) the dots
+    too: prenom.nom+1@gmail.com is prenomnom@gmail.com. Other domains keep their dots."""
+    raw_local, _, domain = email.strip().lower().rpartition("@")
+    local = raw_local.split("+", 1)[0]
     if domain in GMAIL:
         local, domain = local.replace(".", ""), "gmail.com"
-    return f"{local}@{domain}"
+    return f"{local or raw_local}@{domain}"
+
+
+trial_email = email_key  # B0g's name, kept for the trial keys
 
 
 def trial_keys(student: Student, device_id: str | None) -> list[str]:

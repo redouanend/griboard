@@ -1793,3 +1793,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - e2e `p2-defilement` ; en-tête sur deux lignes au téléphone quand « Retour », logo et pastilles ne tiennent pas.
 - « Minutes de tableau » et « environ N tableaux » sur le site et dans les e-mails (demande du 16/12), rappels d'A2 compris.
 - Tests : pytest 3642 + 3 sautés, ruff ; Vitest 1470, tsc, eslint, build ; e2e `p2-defilement`, `b0c-stripe`, `s14-accueil`, `seo1`, `s14d`, `b0e-legal`, `b0b-temps`, `b0h-admin`, `p1-compte`, `entree-photo` (A3 rendu robuste) verts. Aucun appel réel.
+## 16/12/2026 — SEC2 (un compte par adresse réelle, `/scenario/preparer` limitée, CSP avec nonce), branche `s-sec2`
+- Adresse normalisée (`+…` retiré, points de Gmail retirés, `googlemail.com` = `gmail.com`) stockée et unique (`students.email_key`, migration 0025) ; connexion par l'adresse exacte puis par la clé ; adresse tapée gardée pour l'affichage et les e-mails ; doublons d'avant jamais fusionnés, listés dans `/admin`.
+- `COMPTES_PAR_IP_JOUR` vérifiée sur Google et sur le lien (tests HTTP).
+- `POST /scenario/preparer` : 1200/h par compte, 5000/h par IP, appels lents journalisés.
+- CSP calculée par Next avec un nonce par requête, sans `unsafe-inline` pour les scripts ; Caddy n'en met plus ; pages rendues à la demande (`cacheComponents` retiré).
+- Tests : pytest 3780 + 3 sautés (`test_sec2_securite.py` 27), ruff ; Vitest 1535, tsc, eslint, build ; e2e `sec2-csp` 2/2, `s14-accueil` 9/9, `lecon-nouvelle` 21/21, `b0c-stripe`, `b0h-admin`, `b0a-comptes`, `micro`, `stt1-flux` verts. Aucun appel réel.

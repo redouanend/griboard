@@ -1,7 +1,7 @@
 // B2 (DECISIONS 11/12 03 h 10): the public page of a replay (/replay/<token>): the board played
 // again with its voice, without any call; a title and a preview (the board) for the social
 // networks, « Essayer Griboard ». Never indexed: a link shared by a student, not a page of the
-// site. The token is read inside <Suspense> (cacheComponents: the shell stays instant).
+// site. The token is read inside <Suspense> (the loading text shows at once).
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 

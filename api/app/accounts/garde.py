@@ -37,6 +37,7 @@ KINDS: dict[str, tuple[str, str]] = {
     "voix": ("limite_voix_compte", "limite_voix_ip"),
     "lecture": ("limite_lectures_compte", "limite_lectures_ip"),
     "lien": ("", "limite_liens_ip"),
+    "preparation": ("limite_preparations_compte", "limite_preparations_ip"),  # SEC2
 }
 
 

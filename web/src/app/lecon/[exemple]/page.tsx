@@ -27,7 +27,7 @@ export function generateStaticParams() {
 
 type Params = Promise<{ exemple: string }>;
 
-// the URL is read inside <Suspense> (cacheComponents: the shell stays instant)
+// the URL is read inside <Suspense> (the loading text shows at once)
 export default function LessonPage({ params }: { params: Params }) {
   return (
     <Suspense fallback={<p className="lesson-loading">Préparation du tableau…</p>}>

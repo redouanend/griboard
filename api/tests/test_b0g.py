@@ -138,7 +138,8 @@ def test_one_trial_per_person_plus_and_gmail_dots(client) -> None:
     client.cookies.delete("gb_appareil")  # another browser
     client.get("/auth/moi")
     sign_by_link(client, "prenomnom+2@gmail.com")
-    assert student(client, "prenomnom+2@gmail.com").offered_min == 0
+    # SEC2: one account per real address, the same one (its trial already taken)
+    assert client.get("/auth/moi").json()["eleve"]["email"] == "prenom.nom@gmail.com"
 
 
 def test_trials_written_before_b0g_still_count(client) -> None:

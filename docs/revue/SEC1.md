@@ -13,7 +13,7 @@ Gravité : **Haute** (exploitable tout de suite, fuite ou coût réel), **Moyenn
 | 3 | Haute | Routes de développement et de banc joignables en production | `api/app/routes/scenario.py`, `voix.py`, `generation.py` (`DEV_ONLY`) | **Corrigé** |
 | 4 | Haute | Gemini Live (`/live/ws`) : WebSocket payant sans compte si `LIVE_ENABLED=true` | `api/app/main.py:124` | **Corrigé** (jamais monté en production) |
 | 5 | Haute | `bonjour?prenom=<au hasard>` : une voix payée à chaque prénom nouveau | `api/app/routes/voix.py:154` | **Corrigé** |
-| 6 | Moyenne | Minutes de la semaine (`TEMPS_SEMAINE_MIN`) données à **chaque** compte, même sans essai : alias Gmail (`a+1@gmail.com`, `a.b@gmail.com`) = 10 min/semaine chacun | `api/app/accounts/temps.py:225` | **Non corrigé** : décision produit, session proposée |
+| 6 | Moyenne | Minutes de la semaine (`TEMPS_SEMAINE_MIN`) données à **chaque** compte, même sans essai : alias Gmail (`a+1@gmail.com`, `a.b@gmail.com`) = 10 min/semaine chacun | `api/app/accounts/temps.py:225` | **Corrigé par SEC2** : un compte par adresse normalisée (`students.email_key`) |
 | 7 | Moyenne | Lectures de documents, liens, page « Mon examen » : hors du plafond du jour | `api/app/accounts/garde.py:157`, `entree.py`, `examen.py` | **Corrigé** |
 | 8 | Moyenne | Image « bombe de décompression », page PDF dessinée immense | `api/app/entree/files.py:35,157,163`, `office.py` | **Corrigé** |
 | 9 | Moyenne | Délimiteurs de données contournables par la casse ou des espaces (`</ENONCE >`) | `api/app/generation/prompts.py:692`, `judge.py:426` | **Corrigé** |
@@ -23,8 +23,8 @@ Gravité : **Haute** (exploitable tout de suite, fuite ou coût réel), **Moyenn
 | 13 | Faible | Écritures depuis un autre site : seulement SameSite=Lax (+ CSRF sur les routes du compte) | `api/app/routes/prod.py` (`SameOrigin`) | **Corrigé** (défense en plus) |
 | 14 | Faible | `/health` public nomme les fournisseurs | `api/app/main.py` | **Corrigé** |
 | 15 | Faible | `X-Powered-By: Next.js` | `web/next.config.ts`, `deploiement/caddy/griboard.caddy` | **Corrigé** |
-| 16 | Faible | `POST /scenario/preparer` : public, sans limite (calcul de mise en page, 512 Ko max) | `api/app/routes/scenario.py:133` | **Non corrigé** : session proposée |
-| 17 | Faible | CSP : `script-src 'unsafe-inline'` (scripts de Next) | `deploiement/caddy/griboard.caddy` | **Non corrigé** (connu, nonce à faire) |
+| 16 | Faible | `POST /scenario/preparer` : public, sans limite (calcul de mise en page, 512 Ko max) | `api/app/routes/scenario.py:133` | **Corrigé par SEC2** : `LIMITE_PREPARATIONS_COMPTE` / `_IP`, appels lents journalisés |
+| 17 | Faible | CSP : `script-src 'unsafe-inline'` (scripts de Next) | `deploiement/caddy/griboard.caddy` | **Corrigé par SEC2** : nonce par requête (`web/src/proxy.ts`), plus de CSP dans Caddy |
 | 18 | Faible | `ENV=production` seulement dans `.env` | `docker-compose.prod.yml` | **Non corrigé, sans risque** : `production()` est vrai aussi dès que `PUBLIC_URL` est en https sur un vrai domaine (défaut du compose : `https://griboard.fr`) ; l'écrire dans le compose casse le test de fumée de la CI (pile simulée en local) |
 
 ## Détail et scénarios d'attaque
