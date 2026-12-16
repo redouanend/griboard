@@ -1750,3 +1750,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `BackLink` + `PageTrail` : page précédente de l'onglet ou accueil, libellé selon la page ; sur toutes les pages hors leçon et accueil.
 - Non fait : photo Google, moyen de connexion, niveau (rien de gardé).
 - Tests : pytest 3606 + 3 sautés, ruff ; Vitest 1455, tsc, eslint, build ; e2e `p1-compte` 4/4, `b0a-comptes`, `b0e-legal`, `s14d`, `b0h-admin` verts. Aucun appel réel.
+## 16/12/2026 — SEC1 (sécurité du site en ligne), branche `s-sec1-securite`
+- Reprise de la session arrêtée le 15/12 au soir : changements gardés, finis et testés ; `origin/main` fusionnée.
+- Production : plus de `/docs`, `/redoc`, `/openapi.json` ; routes de dev et de banc en 404 (`DEV_ONLY`) ; Gemini Live jamais monté ; `/health` sans fournisseurs ; écritures d'un autre site refusées (`SameOrigin`) ; `ENV: production` dans le compose.
+- Site : `/dev/*` en 404 avec `GRIBOARD_ENV=production` (image Docker) ; plus de `X-Powered-By` (Next et Caddy).
+- Coûts : prénoms du bonjour limités (compte, 3/h, 10/h par IP) ; plafond du jour sur les lectures et `POST /examen`.
+- Fichiers : bombes de décompression refusées avant décodage, rendu PDF borné. Injection : balises neutralisées quelle que soit la casse.
+- Accès : propriétaire provisoire d'une leçon au départ différé ; identifiants sur 96 bits ; déconnexion oubliée du cache.
+- Rapport `docs/revue/SEC1.md` (18 points). Reste pour SEC2 : minutes de la semaine et alias Gmail, limite de `/scenario/preparer`, nonce CSP.
+- Tests : pytest 3662 + 3 sautés (`test_sec1_securite.py` 24), ruff ; Vitest 1462, tsc, eslint, build ; e2e `q1-traces` 2/2, `entree-photo` 9/9, `reponses` 15/15. Aucun appel réel.

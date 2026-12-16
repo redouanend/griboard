@@ -213,7 +213,10 @@ def late_refusal(lesson_id: str) -> dict[str, str] | None:
 
 
 def check_late(
-    request: Request, lesson_id: str, on_refused: Callable[[garde.Refused], None]
+    request: Request,
+    lesson_id: str,
+    on_refused: Callable[[garde.Refused], None],
+    on_owner: Callable[[str | None, str | None], None] | None = None,
 ) -> asyncio.Task:
     """The check of a start that did not wait for a slow database: a refusal stops the lesson
     (`on_refused`) and is said to the browser (GET /temps/lecon/{id}/controle)."""
@@ -234,6 +237,8 @@ def check_late(
             _stop_late(lesson_id, _down(), on_refused)
             return
         _LATE[lesson_id] = ""
+        if on_owner is not None:  # SEC1: the lesson's real owner, once known
+            on_owner(start.student_id, start.device_id)
         if start.student_id or start.device_id:  # the lesson is known with its owner
             await _own(lesson_id, start)
 

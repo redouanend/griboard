@@ -214,8 +214,26 @@ async def check_owner(request: Request, owner: str | None, message: str = "Intro
     never 403: its id says nothing)."""
     if owner is None:
         return
+    if owner.startswith(PENDING):  # SEC1: a start not yet checked: its browser only
+        if pending_owner(request) != owner:
+            raise HTTPException(404, message)
+        return
     if await owner_of(request) != owner:
         raise HTTPException(404, message)
+
+
+PENDING = "p:"
+
+
+def pending_owner(request: Request) -> str | None:
+    """SEC1: the provisional owner of a lesson started while the database was slow (`deferred`):
+    the digest of the browser's session (else device) cookie, until the late check says whose
+    it is. Without a cookie: None (nobody else can open it)."""
+    for name in (SESSION, DEVICE):
+        raw = request.cookies.get(name)
+        if raw:
+            return f"{PENDING}{name}:{digest(raw)}"
+    return None
 
 
 def need(who: tuple[Student, AuthSession] | None) -> Student:

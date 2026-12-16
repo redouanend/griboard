@@ -36,7 +36,7 @@ def fingerprint(data: bytes | str) -> str:
 class Upload:
     doc: Document | None
     fingerprint: str
-    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:24])  # SEC1: 96 bits
     task: asyncio.Task | None = None  # -> ReadResult
     result: ReadResult | None = None
     error: str = ""  # a message for the student

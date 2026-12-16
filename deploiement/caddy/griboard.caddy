@@ -23,6 +23,8 @@ griboard.fr {
 		# speech recognition in a stream (STT1: Soniox, Voxtral Realtime; a temporary token only)
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' wss://stt-rt.soniox.com wss://api.mistral.ai; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
 		-Server
+		# SEC1: never the framework's name (Next also stops sending it: poweredByHeader)
+		-X-Powered-By
 	}
 
 	# The API, without its prefix: /api/stripe/webhook -> /stripe/webhook,

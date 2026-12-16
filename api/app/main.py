@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app import erreurs, logs
 from app.accounts import inactifs
 from app.accounts.garde import Refused
-from app.config import get_settings
+from app.config import get_settings, production
 from app.providers.check import (
     check_production,
     provider_modes,
@@ -119,7 +119,9 @@ app.include_router(fin_router)  # A3
 app.include_router(replay_router)  # B2
 app.include_router(flux_router)  # STT1
 app.add_exception_handler(Refused, refused_response)
-if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
+# S13u: Gemini Live kept but off (LIVE_ENABLED=false). SEC1: never on the public site (an open
+# WebSocket, no account, a paid Gemini Live session each time: the page /dev/live only)
+if get_settings().live_enabled and not production(get_settings()):
     app.include_router(live_router)
 
 
@@ -152,10 +154,7 @@ async def health() -> JSONResponse:
     # the healthcheck of the image: an API without its Postgres is not healthy, 503)
     settings = get_settings()
     base = await database_state()
-    body = {
-        "status": "erreur" if base == "erreur" else "ok",
-        "base": base,
-        "providers": provider_modes(settings),
-        "simulated": simulated(settings),
-    }
+    body = {"status": "erreur" if base == "erreur" else "ok", "base": base}
+    if not production(settings):  # SEC1: the public site never names its providers
+        body |= {"providers": provider_modes(settings), "simulated": simulated(settings)}
     return JSONResponse(body, status_code=503 if base == "erreur" else 200)

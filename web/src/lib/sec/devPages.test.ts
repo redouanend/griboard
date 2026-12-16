@@ -9,11 +9,11 @@ describe("SEC1: the /dev pages and the headers of the public site", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("closes /dev/* only when GRIBOARD_ENV=production", () => {
-    expect(devPagesClosed({ GRIBOARD_ENV: "production" } as NodeJS.ProcessEnv)).toBe(true);
-    expect(devPagesClosed({ GRIBOARD_ENV: " Production " } as NodeJS.ProcessEnv)).toBe(true);
-    expect(devPagesClosed({} as NodeJS.ProcessEnv)).toBe(false);
-    expect(devPagesClosed({ GRIBOARD_ENV: "dev" } as NodeJS.ProcessEnv)).toBe(false);
-    expect(devRewrites({} as NodeJS.ProcessEnv)).toEqual([]);
+    expect(devPagesClosed({ GRIBOARD_ENV: "production" })).toBe(true);
+    expect(devPagesClosed({ GRIBOARD_ENV: " Production " })).toBe(true);
+    expect(devPagesClosed({})).toBe(false);
+    expect(devPagesClosed({ GRIBOARD_ENV: "dev" })).toBe(false);
+    expect(devRewrites({})).toEqual([]);
   });
 
   it("rewrites every /dev page to a path no page answers (404) in production", async () => {

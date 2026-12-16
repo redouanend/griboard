@@ -54,7 +54,8 @@ class SameOrigin:
             settings = get_settings()
             if production(settings):
                 sent = next((v for k, v in scope.get("headers", []) if k == b"origin"), None)
-                if sent is not None and sent.decode("latin-1").lower() != public_origin(settings):
+                mine = public_origin(settings)  # unknown (no PUBLIC_URL): never refuses all
+                if sent is not None and mine and sent.decode("latin-1").lower() != mine:
                     response = JSONResponse(
                         {"detail": "Requête refusée (origine)."}, status_code=403
                     )

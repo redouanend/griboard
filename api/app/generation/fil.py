@@ -311,7 +311,7 @@ def matters(events: list[Event]) -> tuple[str, ...]:
 class FilSession:
     request: LessonRequest
     mode: FilMode = "interactif"
-    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:24])  # SEC1: 96 bits
     header: Header | None = None
     steps: list[Step] = field(default_factory=list)  # committed, in order
     turns: list[LLMMessage] = field(default_factory=list)  # the conversation so far

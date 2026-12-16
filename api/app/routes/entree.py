@@ -28,6 +28,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.accounts import garde
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
@@ -68,7 +69,8 @@ async def owner_required(request: Request) -> None:
 router = APIRouter(
     prefix="/entree",
     tags=["entree"],
-    dependencies=[Depends(account_required), Depends(owner_required)],
+    # SEC1: past the daily cap, no reading (a model or a download paid) is started
+    dependencies=[Depends(account_required), Depends(owner_required), Depends(garde.daily_cap)],
 )
 
 

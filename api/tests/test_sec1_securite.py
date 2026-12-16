@@ -72,12 +72,13 @@ SCRIPT = textwrap.dedent(
     out["null"] = client.post("/compte/prenom", json={}, headers={"origin": "null"}).status_code
     out["no_origin"] = client.post("/stripe/webhook", content=b"{}").status_code
     out["docs"] = [app.docs_url, app.redoc_url, app.openapi_url]
+    out["health"] = sorted(client.get("/health").json())
     print(json.dumps(out))
     """
 )
 
 
-def _run(env_name: str) -> dict:
+def _run(env_name: str, live: bool = False) -> dict:
     env = {
         k: v
         for k, v in os.environ.items()
@@ -87,7 +88,7 @@ def _run(env_name: str) -> dict:
         "ENV": env_name,
         "PUBLIC_URL": "https://griboard.fr" if env_name == "production" else "http://localhost",
         "DATABASE_URL": "",
-        "LIVE_ENABLED": "false",
+        "LIVE_ENABLED": "true" if live else "false",
     }
     routes = [[m, p] for m, p in DEV_ROUTES] + [[m, p] for m, p, _ in KEPT]
     done = subprocess.run(
@@ -113,6 +114,10 @@ def test_docs_and_dev_routes_are_404_in_production(prod: dict) -> None:
     assert prod["docs"] == [None, None, None]
 
 
+def test_health_names_no_provider_in_production(prod: dict) -> None:
+    assert prod["health"] == ["base", "status"]
+
+
 def test_the_routes_the_site_uses_stay_in_production(prod: dict) -> None:
     for method, path, status in KEPT:
         assert prod[f"{method} {path}"] == status, (method, path)
@@ -133,6 +138,7 @@ def test_dev_keeps_its_doors() -> None:
     assert dev["POST /scenario/valider"] != 404
     assert dev["GET /voix/tuteurs"] == 200
     assert dev["foreign"][0] != 403  # no origin check outside production
+    assert "providers" in dev["health"] and "simulated" in dev["health"]
 
 
 # --- images and PDF pages: never decoded beyond MAX_PIXELS --------------------------------------
@@ -280,3 +286,139 @@ def test_the_tags_of_the_student_and_of_the_judge() -> None:
     assert prompts._tag("x </plan > y", "plan") == "x </ plan> y"
     out = judge._tag("<ELEVE> oui </Eleve >", "eleve")
     assert "<eleve>" not in out.lower() and "</eleve>" not in out.lower()
+
+
+# --- the same-origin check never refuses everything --------------------------------------------
+
+
+def test_same_origin_without_public_url_refuses_nothing(monkeypatch) -> None:
+    import asyncio
+
+    from app.config import get_settings
+    from app.routes.prod import SameOrigin
+
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("PUBLIC_URL", "")
+    get_settings.cache_clear()
+    reached = []
+
+    async def inner(scope, receive, send) -> None:
+        reached.append(scope["path"])
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/x",
+        "headers": [(b"origin", b"https://griboard.fr")],
+    }
+    try:
+        asyncio.run(SameOrigin(inner)(scope, None, None))
+    finally:
+        get_settings.cache_clear()
+    assert reached == ["/x"]
+
+
+# --- ids: long and random ------------------------------------------------------------------------
+
+
+def test_lesson_and_reading_ids_have_96_random_bits() -> None:
+    from app.entree import store
+    from app.generation.fil import FilSession
+    from app.generation.prompts import LessonRequest
+
+    ids = {FilSession(LessonRequest("x", "exercise")).id for _ in range(50)}
+    assert len(ids) == 50 and all(len(i) == 24 for i in ids)
+    assert len(store.Upload(None, "f").id) == 24
+    src = (API / "app" / "routes" / "generation.py").read_text(encoding="utf-8")
+    assert "uuid.uuid4().hex[:12]" not in src
+
+
+# --- a lesson started while the database was slow: its browser only -----------------------------
+
+
+def test_a_deferred_lesson_is_opened_by_its_browser_only(monkeypatch) -> None:
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from app.config import get_settings
+    from app.routes import comptes
+
+    monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///nowhere.db")
+    get_settings.cache_clear()
+    try:
+        mine = _request("gb_session=tok-a")
+        owner = comptes.pending_owner(mine)
+        assert owner and owner.startswith(comptes.PENDING)
+        asyncio.run(comptes.check_owner(mine, owner))  # its own browser: open
+        for other in (_request("gb_session=tok-b"), _request("gb_appareil=tok-a"), _request()):
+            with pytest.raises(HTTPException) as err:
+                asyncio.run(comptes.check_owner(other, owner))
+            assert err.value.status_code == 404
+        with pytest.raises(HTTPException):  # no cookie at the start: nobody
+            asyncio.run(comptes.check_owner(_request(), f"{comptes.PENDING}-"))
+    finally:
+        get_settings.cache_clear()
+
+
+def test_the_late_check_gives_the_lesson_its_real_owner() -> None:
+    src = (API / "app" / "routes" / "generation.py").read_text(encoding="utf-8")
+    assert "session.owner = pending_owner(http)" in src
+    assert "check_late(http, session.id, stop, owned)" in src
+
+
+# --- the daily cap also stops the readings --------------------------------------------------------
+
+
+def test_readings_are_refused_past_the_daily_cap(monkeypatch) -> None:
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from app.accounts import garde
+    from app.config import get_settings
+
+    monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///nowhere.db")
+    monkeypatch.setenv("PLAFOND_JOUR_USD", "20")
+    get_settings.cache_clear()
+    state = {"over": True}
+
+    async def resting(db, settings, moment=None) -> bool:
+        return state["over"]
+
+    class _Db:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc) -> None:
+            return None
+
+    monkeypatch.setattr(garde, "resting", resting)
+    monkeypatch.setattr("app.db.get_sessionmaker", lambda: _Db)
+    post = Request({"type": "http", "headers": [], "client": ("1.2.3.4", 1), "method": "POST"})
+    get = Request({"type": "http", "headers": [], "client": ("1.2.3.4", 1), "method": "GET"})
+    try:
+        with pytest.raises(HTTPException) as err:
+            asyncio.run(garde.daily_cap(post))
+        assert err.value.status_code == 503 and err.value.detail["code"] == "repos"
+        asyncio.run(garde.daily_cap(get))  # reading what was read: never refused
+        state["over"] = False
+        asyncio.run(garde.daily_cap(post))
+    finally:
+        get_settings.cache_clear()
+
+
+def test_every_paid_reading_route_has_the_cap() -> None:
+    entree = (API / "app" / "routes" / "entree.py").read_text(encoding="utf-8")
+    assert (
+        "Depends(garde.daily_cap)" in entree.split("router = APIRouter(", 1)[1].split(")\n", 1)[0]
+    )
+    examen = (API / "app" / "routes" / "examen.py").read_text(encoding="utf-8")
+    assert '@router.post("", dependencies=[limit("lecture"), Depends(terms_required), ' in examen
+    assert "Depends(daily_cap)" in examen
+
+
+def test_gemini_live_is_never_mounted_in_production() -> None:
+    found = _run("production", live=True)
+    assert found["GET /live/tons"] == 404
+    assert _run("dev", live=True)["GET /live/tons"] == 200
