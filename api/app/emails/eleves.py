@@ -175,8 +175,8 @@ def cancel_planned(
     to: str, name: str | None, ends_on: datetime | None, public_url: str, event_id: str
 ) -> EmailMessage:
     until = (
-        f"Tu gardes ton offre et tes minutes de tableau jusqu'au {_day(ends_on)}, puis tu reviens à "
-        "l'offre gratuite."
+        f"Tu gardes ton offre et tes minutes de tableau jusqu'au {_day(ends_on)}, puis tu "
+        "reviens à l'offre gratuite."
         if ends_on is not None
         else "Tu gardes ton offre jusqu'à la fin de la période payée, puis tu reviens à "
         "l'offre gratuite."
