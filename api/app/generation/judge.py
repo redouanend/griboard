@@ -1294,7 +1294,8 @@ class Decision:
     # R28 (retour 12): « non » to « Tu as besoin d'autre chose ? »: the lesson ends
     end: bool = False
     # X1: the answer to the practice exercise offered, read by the code: "oui" (the exercise
-    # is written), "non" (« Tu as besoin d'autre chose ? »), "" (another answer)
+    # is written), "non" (« Tu as besoin d'autre chose ? »), "" (another answer); R48: "enonce"
+    # (one more exercise asked in the student's words: its statement alone)
     practice: str = ""
     # X1b: the student's wish after the yes (« oui, mais plus difficile » → « plus difficile »),
     # a datum for the statement of the exercise, never an instruction
@@ -1587,6 +1588,27 @@ def end_decision(text: str, state: PresentationState | None) -> Decision | None:
     an intervention, answered as such). X1: the answer to the practice exercise offered
     (« oui », « non », « arrête ») is read by the code too (`practice_decision`)."""
     asked = " ".join((state.question if state is not None else "").split())
+    # R48 (trial of 15/12, 17 h 40): « donne-moi un exercice supplémentaire » at the end of the
+    # board (after either question of the end, or during its last step, no question open):
+    # a new statement alone, decided by the code (the browser asks it)
+    at_end = asked in (demandes.PRACTICE_QUESTION, demandes.END_QUESTION) or (
+        state is not None
+        and not asked
+        and state.etape > 0
+        and state.etape >= state.etapes
+        and not state.restantes
+    )
+    if at_end and (wish := demandes.practice_request(text)) is not None:
+        return Decision(
+            "orale",
+            "",
+            intentions=["acquiescement"],
+            reponse="taire",
+            pedagogie="aucune",
+            resume="auto",
+            practice="enonce",
+            practice_wish=wish,
+        )
     if asked == demandes.PRACTICE_QUESTION:
         return practice_decision(text)
     if asked != demandes.END_QUESTION or demandes.end_answer(text) != "fin":

@@ -532,11 +532,25 @@
   color: #fff;
   border-radius: 50%;
 }
+/* R48 (trial of 15/12, 17 h 40: « écrits trop discrètement »): a hint reads at first glance: a
+   framed note in the hint yellow of the board's post-its, dark ink (11:1), larger than the
+   bar's text, first line of the bar; it stays while the question is open */
 .answer-bar .hint {
   flex-basis: 100%;
-  font-size: 14px;
-  color: var(--muted);
-  padding: 0 4px;
+  order: -1;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: #2b2100;
+  background: #fff1b8;
+  border: 1px solid #d9a400;
+  border-left: 6px solid #d9a400;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.answer-bar .hint b {
+  font-weight: 800;
+  margin-right: 6px;
 }
 .muted {
   color: var(--muted);

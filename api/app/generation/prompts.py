@@ -1153,6 +1153,35 @@ FIL_PRACTICE = (
     "la méthode ni le résultat. N'entoure, ne barre et n'efface rien de ce qui est déjà au "
     "tableau."
 )
+# R48 (trial of 15/12, 17 h 40): « donne-moi un exercice supplémentaire » at the end of the board
+FIL_PRACTICE_ALONE = (
+    "**Exercice supplémentaire** demandé par l'élève à la fin du tableau ({label}) : invente "
+    "{what}, proche et au même niveau. {target} Une seule étape, `{first}`, de type "
+    "`explain` : elle commence par une section « {label} : … » (le code la place sur une "
+    "partie vide du tableau, sous tout ce qui est écrit), écrit **l'énoncé seul** au tableau "
+    "(court, ses données chiffrées, de 1 à 3 questions numérotées « 1) », « 2) », « 3) »), "
+    "dessine la situation si elle se dessine, puis s'arrête : sa dernière phrase laisse "
+    "l'élève chercher seul et lui dit qu'il peut demander la correction d'une question ou de "
+    "tout l'exercice. Elle ne donne ni la méthode ni un résultat, et ne pose pas de "
+    "`question`. N'entoure, ne barre et n'efface rien de ce qui est déjà au tableau."
+)
+# R48: the correction asked by the student who searched (one question, or the whole exercise)
+FIL_PRACTICE_CORRECTION = (
+    "**Correction demandée par l'élève** ({label}) : il a cherché l'exercice écrit à "
+    "`{first}` et demande {what}. Cette étape `{expect}`, de type `explain`, écrit cette "
+    "correction **sous l'énoncé** (pas de nouvelle section, jamais sur ce qui est plus haut "
+    "au tableau) : guidée, pas à pas (la méthode, le calcul, le résultat), chaque résultat "
+    "écrit puis encadré (`box`). N'entoure, ne barre et n'efface rien de ce qui est déjà au "
+    "tableau."
+)
+FIL_CORRECTION_ONE = (
+    "la correction de **la question {n}** seulement (rien des autres questions : l'élève les "
+    "cherche encore)"
+)
+FIL_CORRECTION_ALL = (
+    "la correction de **tout l'exercice**, question par question, dans l'ordre (une question "
+    "déjà corrigée au tableau n'est pas refaite : son résultat est seulement rappelé)"
+)
 FIL_PRACTICE_AGAIN = (
     "Exercice d'entraînement ({label}) : suis l'énoncé écrit à `{first}` (ses données, sa "
     "question) ; écris sous lui, jamais sur ce qui est plus haut au tableau."
@@ -1190,6 +1219,24 @@ def practice_note(session, expect: str) -> str:
     if done is None:
         return ""
     first, method, calc, last = (done["ids"] + ["", "", "", ""])[:4]
+    asked = (done.get("corrections") or {}).get(expect)
+    if asked is not None:  # R48: the correction the student asked for, under the statement
+        what = FIL_CORRECTION_ONE.format(n=asked) if asked else FIL_CORRECTION_ALL
+        return "\n" + FIL_PRACTICE_CORRECTION.format(
+            label=done["label"], first=first, expect=expect, what=what
+        )
+    if done.get("alone"):  # R48: the statement alone, one step
+        missed = practice_missed(session)
+        note = "\n" + FIL_PRACTICE_ALONE.format(
+            label=done["label"],
+            what=FIL_PRACTICE_SAME if session.header.mode == "exercise" else FIL_PRACTICE_SEEN,
+            target=FIL_PRACTICE_MISSED.format(missed=missed) if missed else FIL_PRACTICE_ALL,
+            first=first,
+        )
+        wish = " ".join(str(done.get("wish") or "").split())[:200]
+        if wish:
+            note += "\n" + FIL_PRACTICE_WISH.format(wish=_tag(wish, "precision"))
+        return note
     if expect != first:
         line = FIL_PRACTICE_AGAIN.format(label=done["label"], first=first)
         if expect == calc:

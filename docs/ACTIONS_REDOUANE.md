@@ -308,6 +308,8 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [x] **`.env` de production** : `/srv/griboard/.env`, fabriqué par `deploiement/scripts/prod-env.ps1` (ports sur `GRIBOARD_BIND=172.17.0.1`).
 - [x] **Stripe (test)** : destination `griboard-prod-test` vers `https://griboard.fr/api/stripe/webhook`, 6 événements.
 - [x] **Voix (15/12, 22 h 50)** : `VOIX_TUTEURS=inworld` sur le VPS (Léa → Mercedes, Inès → Matilde, Inworld TTS-2 Flash) tant que Speechify est à sec ; phrases fixes régénérées (0,107 $). **Le 1er janvier** : retirer la ligne de `/srv/griboard/.env`, recréer l'API, puis `voix relances --tuteur lea` et `--tuteur ines`.
+- [x] **Google Search Console** (16/12, 9 h) : domaine `griboard.fr` validé par un TXT DNS chez OVH (`google-site-verification=…`, **ne pas supprimer**) ; `https://griboard.fr/sitemap.xml` envoyé (6 pages) ; indexation de l'accueil demandée. Apparition dans Google : quelques jours à 2 semaines.
+- [x] **Mentions légales** (16/12) : « Montopellier » corrigé en « Montpellier » dans `LEGAL_ADRESSE` (serveur et PC).
 - [ ] **Micro hors Chrome** : `STT_PROVIDER=mistral` dans `/srv/griboard/.env` (aujourd'hui `fake`), puis `cd /srv/griboard; docker compose -f docker-compose.prod.yml up -d --force-recreate api`.
 - [ ] **Voix en cache** : copier `api/voix-cache` (DEPLOIEMENT §7.5, avec `carrieretudes-vps` à la place de `ubuntu@…`).
 - [ ] **Sauvegarde quotidienne** : demande `sudo` (mot de passe de `deploy`) pour installer la minuterie systemd (DEPLOIEMENT §7.4).
