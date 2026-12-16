@@ -16,3 +16,13 @@
 .admin-badge { color: #0e8c96; font-weight: 600; }
 .admin-loss { color: #b4441f; }
 .admin-alert { color: #b4441f; font-weight: 600; margin: 4px 0 8px; } /* P1: escalation above the threshold */
+/* MOB1: on a phone the tables scroll sideways inside the card, the page does not */
+@media (max-width: 900px) {
+  .admin-board, .admin-main .admin-card { min-width: 0; overflow-wrap: anywhere; }
+  .admin-table, .admin-main table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .admin-table th, .admin-table td { overflow-wrap: normal; }
+}
+@media (pointer: coarse) {
+  .admin-table { font-size: 14px; }
+  .admin-table th button { min-height: 44px; }
+}

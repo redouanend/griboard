@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { keepText, stepTexts, uncut } from "./cadrage";
+import { keepText, NARROW_MIN_W, narrowView, stepTexts, uncut } from "./cadrage";
 import { cameraShots } from "./camera";
 import type { Block, Box, Cahier } from "./prepared";
 import type { Segment } from "./timing";
@@ -64,5 +64,22 @@ describe("M5: the camera on a figure keeps the text of its step", () => {
     const shots = cameraShots(lesson, cahier);
     expect(shots[0].view).toEqual([0, 0, 1600, 900]);
     expect(whole(shots[1].view, text) && whole(shots[1].view, FIG)).toBe(true);
+  });
+});
+
+describe("MOB1: narrowView", () => {
+  it("keeps a wide screen's view", () => {
+    expect(narrowView([0, 0, 1600, 900], [[100, 100, 300, 40]], 16 / 9)).toEqual([0, 0, 1600, 900]);
+  });
+  it("narrows to what the beat writes, at least NARROW_MIN_W, inside the view", () => {
+    const v = narrowView([0, 0, 1600, 900], [[1000, 200, 400, 300]], 390 / 600);
+    expect(v[2]).toBe(NARROW_MIN_W);
+    expect(v[0] + v[2]).toBeLessThanOrEqual(1600);
+    expect(v[0]).toBeLessThanOrEqual(976);
+    expect(v[0] + v[2]).toBeGreaterThanOrEqual(1424);
+  });
+  it("shows a block wider than the minimum whole, and the start of the lines when nothing is written", () => {
+    expect(narrowView([0, 0, 1600, 900], [[80, 100, 1200, 40]], 0.5)).toEqual([56, 0, 1248, 900]);
+    expect(narrowView([0, 900, 1600, 900], [], 0.5)).toEqual([0, 900, NARROW_MIN_W, 900]);
   });
 });

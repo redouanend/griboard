@@ -42,6 +42,8 @@ import { FinishConfirm } from "@/components/fin/FinishConfirm";
 import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
+import { beatBoxes, narrowView } from "@/lib/board/cadrage";
+import { useKeyboardInset } from "./keyboard";
 import { cleanName, DEFAULT_SETTINGS, HAND_FONTS, loadSettings, NAME_MAX, saveSettings, WRITINGS, writingOf, type Settings, type Writing } from "./settings";
 import { useBoardWriting } from "./writing";
 import { BoardDownload } from "@/components/export/BoardDownload";
@@ -316,6 +318,10 @@ const INSETS: Insets = { top: 64, right: 0, bottom: 124, left: 0 };
 const TOP_GAP = 16; // free paper between the top pills and the first line (mock-up: text at 80 px)
 const SUBTITLE_SHARE = 0.76; // C1: the subtitle of a notebook on a wide screen: ≈ 16 px at 1280 px (mock-up)
 const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 72, left: 0 };
+/** MOB1: a phone held upright: the board on top, under it the subtitle band (2 lines of
+ * PORTRAIT_SUB_PX) and the band of the controls (measured). */
+const PORTRAIT_SUB_PX = 15;
+const PORTRAIT_SUB_BAND = Math.ceil(2 * PORTRAIT_SUB_PX * 1.35 + 16);
 const NO_NOTES: ReadonlySet<string> = new Set(); // B1: the export draws the board with no note open
 
 /** C1: the portrait of the tutor of this lesson, a small disc in the top-right pill (a click:
@@ -668,10 +674,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // MOB1: upright, the band of the controls at the bottom, measured
+  const footRef = useRef<HTMLElement>(null);
+  const kb = useKeyboardInset(); // MOB1: the keyboard of a phone, open
+  const [footH, setFootH] = useState(0);
+  useEffect(() => {
+    const el = footRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setFootH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const insets = useMemo<Insets>(() => {
+    if (portrait) {
+      // the board stops above the subtitle band; the answer bar, when open, covers the controls
+      return { top: Math.max(INSETS_COMPACT.top, topH ? topH + 8 : 0), right: 0, left: 0, bottom: Math.max(footH, 96) + PORTRAIT_SUB_BAND + barExtra + kb };
+    }
     const base = compact ? INSETS_COMPACT : INSETS;
-    return { ...base, top: Math.max(base.top, topH ? topH + TOP_GAP : 0), bottom: base.bottom + barExtra };
-  }, [compact, barExtra, topH]);
+    return { ...base, top: Math.max(base.top, topH ? topH + TOP_GAP : 0), bottom: base.bottom + barExtra + kb };
+  }, [compact, portrait, barExtra, topH, footH, kb]);
   // S13g: waiting for a step that opens the next section, the camera waits on the « Au
   // programme » (next item highlighted) until the step comes and its passage ticks it
   // R48 (trial of 15/12, 17 h 40): never while the step just played still has to be closed (a
@@ -719,7 +740,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const lastOrder = useRef(0); // R19: when the last direct order was carried out
   // C2: the writing bigger for the rest of the lesson: the view followed is narrower (the camera
   // keeps following the lesson; before, a zoom of the notebook that left the live view)
-  const [bx, by, bw, bh] = cahier ? sizedView(beatView as [number, number, number, number], edits.size, VIEW_W) : beatView;
+  const sized = cahier ? sizedView(beatView as [number, number, number, number], edits.size, VIEW_W) : (beatView as [number, number, number, number]);
+  // MOB1: a narrow screen (a phone held upright): the view keeps what the beat writes, readable
+  const usefulW = screen[0] - insets.left - insets.right;
+  const usefulH = screen[1] - insets.top - insets.bottom;
+  const onPlanView = !!(planWait || endOnPlan) && !!planView;
+  const [bx, by, bw, bh] = cahier && seg && !onPlanView && usefulW > 0 && usefulH > 0 && usefulW < usefulH
+    ? narrowView(sized, beatBoxes(lesson, pos.seg, cahier.blocks), usefulW / usefulH)
+    : sized;
   // a new box only when a number changes (the camera starts a move on a new target)
   const camTarget = useMemo(
     () => (cahier ? screenView([bx, by, bw, bh], screen, insets) : ([bx, by, bw, bh] as [number, number, number, number])),
@@ -1022,7 +1050,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // R23: and, while a question of the step waits for its answer, Gribou's bubble just above the
   // bar (« Hop ! Une question pour toi. »): the « À toi » box ends above it
   const bubblePx = settings.subtitles && question ? subtitlePx(Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE)) : 0;
-  const extra = cahier && barShown ? barRoom(barH, compact, bubblePx) : 0;
+  // MOB1: upright, the bar covers the band of the controls; only what passes it counts
+  const extra = cahier && barShown ? (portrait ? Math.max(0, barH + 16 - Math.max(footH, 96)) : barRoom(barH, compact, bubblePx)) : 0;
   if (extra !== barExtra) setBarExtra(extra);
 
   // S08k2, lesson « au fil »: each step that starts playing asks for the next one; what the
@@ -3321,10 +3350,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     camera.backToLive();
   };
 
-  // The lesson waits while the phone is held upright.
-  useEffect(() => {
-    if (portrait) setPlaying(false);
-  }, [portrait, setPlaying]);
 
   // S11h: « Terminer la leçon » (top-right pill, pause card): nothing kept to take up again
   const finishLesson = () => {
@@ -3577,7 +3602,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   });
 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
-  const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
+  const subW = portrait ? frameW : cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
 
   // A1: the quick answers shown: those of the tutor's own question (a check, a question asked
   // in an answer), else those of the question of the step still open
@@ -3588,7 +3613,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       ? quickButtons({ choices: question.choices })
       : null;
   return (
-    <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
+    <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"} data-portrait={portrait ? "1" : undefined} data-bar={barShown ? "1" : undefined}
+      style={{ "--kb": `${kb}px`, "--foot-h": `${Math.max(footH, 96)}px`, "--sub-band": `${PORTRAIT_SUB_BAND}px`, "--top-h": `${topH}px` } as CSSProperties}
       data-bare={live?.bare ? "1" : undefined}
       data-layout={cahier ? "plein" : "pages"}
       data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-focus={focused ? "1" : "0"} data-reduced={reduced ? "1" : "0"}
@@ -3813,14 +3839,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
 
           {gribouLine && (settings.subtitles || gribouLine.read) && (
-            <GribouSubtitle line={gribouLine} px={subtitlePx(subW)} />
+            <GribouSubtitle line={gribouLine} px={portrait ? PORTRAIT_SUB_PX : subtitlePx(subW)} />
           )}
           {tutorLine && !gribouLine && (settings.subtitles || tutorLine.read) && (
-            <GribouSubtitle line={tutorLine} px={subtitlePx(subW)} />
+            <GribouSubtitle line={tutorLine} px={portrait ? PORTRAIT_SUB_PX : subtitlePx(subW)} />
           )}
           {subtitleOn && !gribouLine && !tutorLine && (
-            <Subtitle seg={seg} t={pos.t} lines={compact ? 2 : 1}
-              frameWidth={subW} />
+            <Subtitle seg={seg} t={pos.t} lines={compact || portrait ? 2 : 1}
+              frameWidth={subW} px={portrait ? PORTRAIT_SUB_PX : undefined} />
           )}
 
           {liveStop && (
@@ -4012,7 +4038,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <span aria-hidden="true">➜</span><span className="step-next-label">Suivant</span>
         </button>
       )}
-      <footer className="lesson-controls" aria-label="Commandes">
+      <footer ref={footRef} className="lesson-controls" aria-label="Commandes">
         <div className="chrome-pill bottom-right" data-cover="">
         <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
         {status === "beat-end" ? (
@@ -4142,13 +4168,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           active={started && status !== "ended" && !pauseCard && !touring && (status === "playing" || p.waiting || barOpen || hand !== "")} />
       )}
 
-      {portrait && (
-        <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">
-          <div className="rotate-phone" aria-hidden="true"><span /></div>
-          <p className="rotate-title">Tourne ton téléphone</p>
-          <p>La leçon se joue en paysage, pour voir tout le tableau.</p>
-        </div>
-      )}
     </div>
   );
 }

@@ -642,62 +642,6 @@
   z-index: 9;
 }
 
-/* "Tourne ton téléphone" */
-.rotate {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-  text-align: center;
-  background: var(--bg);
-  color: var(--fg);
-}
-.rotate-title {
-  font-size: 22px;
-  font-weight: 700;
-  margin: 18px 0 0;
-}
-.rotate p {
-  margin: 0;
-  max-width: 280px;
-}
-.rotate-phone {
-  width: 46px;
-  height: 80px;
-  border: 3px solid var(--accent);
-  border-radius: 9px;
-  position: relative;
-  animation: turn 2.6s ease-in-out infinite;
-}
-.rotate-phone span {
-  position: absolute;
-  left: 50%;
-  bottom: 5px;
-  width: 10px;
-  height: 3px;
-  margin-left: -5px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-@keyframes turn {
-  0%,
-  25% {
-    transform: rotate(0deg);
-  }
-  55%,
-  85% {
-    transform: rotate(-90deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
 /* Phone in landscape: bars over the board, icons only, hidden while the board plays */
 .lesson[data-compact="1"] {
   grid-template-rows: minmax(0, 1fr);
@@ -765,10 +709,6 @@
   .board-opened,
   .stack-list {
     animation-duration: 1ms;
-  }
-  .rotate-phone {
-    animation: none;
-    transform: rotate(-90deg);
   }
   .lesson *,
   .lesson-top,
@@ -3094,4 +3034,216 @@ button.pin {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   MOB1: phones. The tooltip of the microphone keeps its width over a small field (it was a
+   column one word wide in landscape); the menu « ⋯ » scrolls inside the screen. */
+.lesson[data-layout="plein"] .ask-field .listen-note {
+  width: max-content;
+}
+.lesson .more-menu {
+  max-height: calc(100dvh - var(--kb, 0px) - 72px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* landscape: the zoom stays clear of the open answer bar */
+.lesson[data-layout="plein"][data-compact="1"][data-bar="1"] .zoom-ctl {
+  display: none;
+}
+/* the keyboard of a phone, open: the answer bar stays above it (`--kb`, keyboard.ts) */
+.lesson[data-layout="plein"] .answer-bar {
+  bottom: calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  max-height: calc(100dvh - var(--kb, 0px) - 64px);
+  overflow-y: auto;
+}
+
+/* MOB1: the lesson on a phone held upright. The board on top, full width (the camera stops
+   its view above the bands: LessonScreen `insets`); under it the subtitle band (2 lines), then
+   the band of the controls within reach of the thumb: the question field and the microphone,
+   then Gribou, « Remarque » and ⏮ ⏸ ⏭. */
+.lesson[data-portrait="1"] {
+  --band-bg: #fbf8f1;
+}
+.lesson[data-portrait="1"][data-theme="dark"] {
+  --band-bg: #1e232a;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--foot-h) + var(--sub-band) + var(--kb, 0px));
+  background: var(--band-bg);
+  border-top: 1px solid var(--float-line);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+  z-index: 1;
+  pointer-events: none;
+}
+/* the top: two rows when needed; the title is on the board, the screen controls in « ⋯ » */
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) 8px 0;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .top-left {
+  max-width: none;
+  flex: 1 1 auto;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .top-right {
+  margin-left: auto;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-title,
+.lesson[data-layout="plein"][data-portrait="1"] .fullscreen-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .focus-toggle,
+.lesson[data-layout="plein"][data-portrait="1"] .speed-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .top-right .spacer {
+  display: none;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .text-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .icon-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .tutor-chip,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .plan-head {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+}
+/* the bottom band */
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  bottom: var(--kb, 0px);
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center {
+  order: -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  position: relative;
+  left: auto;
+  transform: none;
+  min-height: 48px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .ask-input {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 15px;
+  text-align: left;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .icon-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .text-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-right .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-right {
+  position: static;
+  align-self: flex-end;
+  height: 52px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .gribou {
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  width: 52px;
+  height: 52px;
+}
+/* the answer bar covers the band of the controls (hidden meanwhile), above the keyboard */
+.lesson[data-layout="plein"][data-portrait="1"][data-bar="1"] .lesson-controls {
+  visibility: hidden;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  transform: none;
+  bottom: calc(8px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  max-height: calc(100dvh - var(--kb, 0px) - 120px);
+  font-size: 15px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar input {
+  min-width: 0;
+  height: 44px;
+  font-size: 16px; /* 16 px: iOS does not zoom the page on the field */
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar .quick-answers {
+  width: 100%;
+}
+/* the subtitle: in its band, under the board, 2 lines at most */
+.lesson[data-layout="plein"][data-portrait="1"] .subtitle,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-stage[data-bar="1"] .subtitle {
+  bottom: calc(var(--foot-h) + var(--kb, 0px) + 6px);
+  z-index: 2;
+}
+.lesson[data-layout="plein"][data-portrait="1"][data-bar="1"] .subtitle {
+  bottom: calc(var(--bar-h, 0px) + var(--kb, 0px) + 20px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-portrait="1"] .subtitle .pill {
+  max-width: calc(100% - 16px);
+}
+/* the zoom: − and + at the right edge under the top pills (the pinch zooms too); the whole
+   board stays in « ⋯ » */
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl {
+  left: auto;
+  right: 6px;
+  top: calc(var(--top-h, 104px) + 8px);
+  bottom: auto;
+  flex-direction: column;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl [data-action="overview"] {
+  display: none;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .follow-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .visualizing {
+  bottom: calc(var(--foot-h) + var(--sub-band) + var(--kb, 0px) + 60px);
+}
+/* panels and cards fit the narrow screen */
+.lesson[data-portrait="1"] .panel {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  max-width: none;
+  top: calc(8px + env(safe-area-inset-top));
+  bottom: auto;
+  max-height: calc(100dvh - 16px - var(--kb, 0px));
+  overflow-y: auto;
+}
+.lesson[data-portrait="1"] .more-menu {
+  right: 0;
+  min-width: min(260px, calc(100vw - 16px));
+}
+.lesson[data-portrait="1"] .more-item {
+  min-height: 44px;
+  font-size: 15px;
+}
+/* MOB1: the board of a lesson in pages (16:9), upright: on top, full width */
+.lesson[data-layout="pages"][data-portrait="1"] .lesson-stage {
+  align-items: start;
+}
+/* MOB1: upright, Gribou visiting the « À toi » box may stand over the answer bar: it never
+   catches a touch meant for the bar */
+.lesson[data-layout="plein"][data-portrait="1"] .gribou[data-away="1"] {
+  pointer-events: none;
+}
+/* MOB1: upright, the answer bar covers the band of the controls: « Remarque » (which follows the
+   playback pill) waits until it closes, never over its buttons */
+.lesson[data-portrait="1"][data-bar="1"] .remark[data-open="0"] .remark-btn {
+  visibility: hidden;
+}
+/* MOB1: the buttons of the panels (settings, report, history), upright */
+.lesson[data-portrait="1"] .panel button,
+.lesson[data-portrait="1"] .panel select {
+  min-height: 44px;
 }

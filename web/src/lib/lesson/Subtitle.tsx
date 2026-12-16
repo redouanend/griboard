@@ -25,12 +25,13 @@ interface Props {
   seg: Segment;
   t: number; // seconds from the start of the beat, at 1x
   frameWidth: number;
+  px?: number; // MOB1: the font size on a phone held upright (else the frame's share)
   lines: 1 | 2;
 }
 
-function SubtitleView({ seg, t, frameWidth, lines }: Props) {
+function SubtitleView({ seg, t, frameWidth, lines, px: fixedPx }: Props) {
   const words = useMemo(() => wordTimingsOf(seg), [seg]);
-  const px = subtitlePx(frameWidth);
+  const px = fixedPx ?? subtitlePx(frameWidth);
   const starts = useMemo(() => {
     const max = frameWidth * LINE_SHARE * lines * (lines > 1 ? 0.92 : 1); // a wrapped line is not full
     return chunkWords(words.map((w) => w.word), max, (s) => textWidth(s, px, LEXEND));

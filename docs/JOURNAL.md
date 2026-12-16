@@ -1799,3 +1799,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `POST /scenario/preparer` : 1200/h par compte, 5000/h par IP, appels lents journalisés.
 - CSP calculée par Next avec un nonce par requête, sans `unsafe-inline` pour les scripts ; Caddy n'en met plus ; pages rendues à la demande (`cacheComponents` retiré).
 - Tests : pytest 3780 + 3 sautés (`test_sec2_securite.py` 27), ruff ; Vitest 1535, tsc, eslint, build ; e2e `sec2-csp` 2/2, `s14-accueil` 9/9, `lecon-nouvelle` 21/21, `b0c-stripe`, `b0h-admin`, `b0a-comptes`, `micro`, `stt1-flux` verts. Aucun appel réel.
+## 16/12/2026 — MOB1 (toutes les pages sur téléphone, leçon en portrait), branche `s-mob1-mobile`
+- Audit `docs/revue/MOB1-audit.md` : captures de toutes les pages et des moments de la leçon sur 3 téléphones en portrait et 1 en paysage, mesures automatiques (cibles, textes, débordements) ; 14 défauts classés.
+- Leçon jouable en portrait (plus de « Tourne ton téléphone ») : tableau en haut, sous-titres dessous (2 lignes), commandes en bas ; caméra resserrée sur ce que le temps écrit (`narrowView`) ; clavier suivi (`visualViewport`, `--kb`).
+- Tout le site sur écran tactile (`mobile.css`) : cibles de 44 px, textes de 14 px, champs à 16 px, zones sûres ; `/replay`, `/examen` vide, `/admin`, infobulle du micro et menu « ⋯ » en paysage corrigés.
+- Avant / après : `docs/recette/mob1/index.html`.

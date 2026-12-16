@@ -213,12 +213,16 @@ test.describe("phone in landscape", () => {
 test.describe("phone upright", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("asks to turn the phone, then goes away in landscape", async ({ page }) => {
+  // MOB1: the lesson plays upright (no « Tourne ton téléphone »): the board on top, full width
+  test("plays upright, the board on top; landscape still works", async ({ page }) => {
     await open(page, "/lecon/cone");
-    await expect(page.locator(".rotate")).toBeVisible();
-    await expect(page.locator(".rotate")).toContainText("Tourne ton téléphone");
-    await page.screenshot({ path: "e2e/captures/lecon-tourne-telephone.png" });
-    await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator(".rotate")).toHaveCount(0);
+    await expect(page.locator(".lesson")).toHaveAttribute("data-portrait", "1");
+    const frame = (await page.locator(".lesson-frame").boundingBox())!;
+    expect(frame.width).toBeGreaterThan(380);
+    expect(frame.y).toBeLessThan(120);
+    await page.screenshot({ path: "e2e/captures/lecon-portrait.png" });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator(".lesson")).not.toHaveAttribute("data-portrait", "1");
   });
 });
