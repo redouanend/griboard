@@ -3,6 +3,8 @@
 import { FONTS, DEFAULT_FONT } from "@/lib/board/fonts";
 import { SPEEDS } from "@/lib/board/speeds";
 import { FELT_DEFAULT_LEVEL } from "./felt";
+import type { FilMode } from "./fil";
+import { filModeOf } from "./modes";
 
 export type ThemeSetting = "auto" | "light" | "dark";
 
@@ -31,6 +33,7 @@ export interface Settings {
   // Gribou asks by level (lycée: Gribou; higher education: the tutor), see gribou.ts gribouAsks
   gribouChoisi: boolean;
   gribouVue: "anime" | "discret" | "cache"; // SG1 « Gribou » : how much it shows itself in the lesson
+  deroule: FilMode; // P1: « Je participe » / « J'écoute » of the next lessons (the account page, the lesson bar)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gribou: true,
   gribouChoisi: false,
   gribouVue: "anime",
+  deroule: "interactif",
 };
 
 export const NAME_MAX = 30;
@@ -98,6 +102,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // S13u: before the choice was recorded, only « off » could be the student's own (on was the default)
   if (typeof r.gribouChoisi !== "boolean" && r.gribou === false) out.gribouChoisi = true;
   if (r.gribouVue === "anime" || r.gribouVue === "discret" || r.gribouVue === "cache") out.gribouVue = r.gribouVue;
+  if (typeof r.deroule === "string") out.deroule = filModeOf(r.deroule);
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
 }

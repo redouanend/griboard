@@ -1,0 +1,120 @@
+/* P1: « Mon compte » (mock-up of 15/12: cream paper, white cards, one turquoise). */
+.cp-main {
+  position: relative;
+  z-index: 1;
+  max-width: 880px;
+  margin: 10px auto 40px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  color: #1f2a2b;
+  font-family: Inter, system-ui, sans-serif;
+}
+.cp-loading { text-align: center; color: #5c6566; }
+.cp-hero { display: flex; align-items: center; gap: 18px; margin: 8px 0 24px; min-width: 0; }
+.cp-hero > div { min-width: 0; }
+.cp-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #cbeff1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  color: #0b6168;
+  font-size: 26px;
+  font-weight: 600;
+}
+.cp-hero h1 { margin: 0; font: 700 44px/1 "Griboard Caveat", cursive; }
+.cp-hero p { margin: 4px 0 0; color: #5c6566; font-size: 14px; overflow-wrap: anywhere; }
+.cp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cp-card {
+  min-width: 0;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 0 #ece7db, 0 8px 24px rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+}
+.cp-card h2 {
+  margin: 0 0 12px;
+  color: #5c6566;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cp-wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cp-big { margin: 0; font-size: 30px; font-weight: 600; }
+.cp-big small { color: #5c6566; font-size: 14px; font-weight: 400; }
+.cp-bar { height: 10px; margin: 12px 0 8px; overflow: hidden; border-radius: 99px; background: #e6eeee; }
+.cp-bar i { display: block; height: 100%; border-radius: 99px; background: #0e8c96; }
+.cp-muted { margin: 8px 0 0; color: #5c6566; font-size: 13px; line-height: 1.5; }
+.cp-muted a { color: #0b6f77; }
+.cp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cp-wide .cp-actions { margin-top: 0; }
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1px solid #d9d2c2;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2a2b;
+  font: 600 14px/1.2 Inter, system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cp-btn:hover { border-color: #0e8c96; }
+.cp-btn.primary { border-color: #0b7c85; background: #0b7c85; color: #fff; }
+.cp-btn.primary:hover { background: #096a72; }
+.cp-btn.danger { border-color: #ecc9c4; color: #a3352b; }
+.cp-btn:focus-visible, .cp-seg button:focus-visible, .cp-boards a:focus-visible, .cp-muted a:focus-visible {
+  outline: 3px solid #0e8c96;
+  outline-offset: 2px;
+}
+.cp-plan { display: inline-block; padding: 4px 12px; border-radius: 99px; background: #cbeff1; color: #0b6168; font-size: 13px; font-weight: 600; }
+.cp-tutor { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+.cp-tutor img { flex: none; border-radius: 50%; }
+.cp-tutor p { margin: 2px 0 0; }
+.cp-card .tutor-cards { margin: 12px 0 0; }
+.cp-seg { display: inline-flex; margin: 0 8px 4px 0; overflow: hidden; border: 1px solid #d9d2c2; border-radius: 99px; }
+.cp-seg button {
+  padding: 8px 14px;
+  border: 0;
+  background: #fff;
+  color: #1f2a2b;
+  font: 500 13px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.cp-seg button.on { background: #0b7c85; color: #fff; }
+.cp-seg button:disabled { cursor: default; }
+.cp-seg button:disabled:not(.on) { color: #4b5455; }
+.cp-boards-left { min-width: 0; }
+.cp-boards { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cp-boards a {
+  display: block;
+  width: 120px;
+  height: 70px;
+  padding: 8px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #23403a;
+  color: #f5f1e6;
+  font: 18px/1.15 "Griboard Caveat", cursive;
+  text-decoration: none;
+}
+.cp-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.cp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.cp-foot .cp-muted { margin: 0; }
+.cp-message { margin-top: 12px; color: #1f2a2b; font-size: 14px; }
+@media (max-width: 720px) {
+  .cp-main { padding: 0 14px; }
+  .cp-grid { grid-template-columns: 1fr; gap: 14px; }
+  .cp-hero h1 { font-size: 36px; }
+  .cp-avatar { width: 52px; height: 52px; font-size: 22px; }
+  .cp-boards a { width: 100px; }
+}

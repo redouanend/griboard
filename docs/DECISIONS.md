@@ -912,3 +912,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - une étape écrite d'avance peut être payée pour rien si l'élève s'arrête : au plus une par leçon ;
   - une même étiquette n'apparaît pas plus de 2 fois dans une figure (M5) ;
   - `VOIX_FLUX` reste éteint jusqu'à la mesure réelle.
+
+### 15/12, 23 h — Réseaux
+- **Bonus réseaux non activé** (`BONUS_RESEAUX=false`) : les règles de Meta et TikTok interdisent en général de récompenser un abonnement.
+- Réserver @griboard sur TikTok, Instagram et YouTube avec contact@griboard.fr ; poster pendant la bêta (coulisses et vraies leçons, sans vendre), 3 vidéos par semaine. Bios et 10 premières vidéos : `docs/marketing/BETA-videos-bio.md`.

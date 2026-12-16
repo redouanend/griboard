@@ -15,6 +15,8 @@ export interface Student {
   ecriture?: "manuscrite" | "imprimee"; // B1: the writing of the board chosen on the account
   /** D2: the CGU changed since this account accepted them (« Les CGU ont changé », once). */
   cgu_a_accepter?: boolean;
+  /** P1: an e-mail of ADMIN_EMAILS (« ∞ admin » on the account page). */
+  admin?: boolean;
 }
 
 export interface Me {
@@ -105,6 +107,7 @@ export function readMe(raw: unknown): Me {
       id: e.id, email: e.email, nom: typeof e.nom === "string" ? e.nom : null, age: typeof e.age === "number" ? e.age : null,
       ...(e.prenom_a_demander === true ? { prenom_a_demander: true } : {}),
       ...(e.cgu_a_accepter === true ? { cgu_a_accepter: true } : {}),
+      ...(e.admin === true ? { admin: true } : {}),
       ...(e.ecriture === "manuscrite" || e.ecriture === "imprimee" ? { ecriture: e.ecriture as "manuscrite" | "imprimee" } : {}),
     }
     : null;

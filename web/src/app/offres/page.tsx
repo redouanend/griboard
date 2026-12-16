@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { AccountButton } from "@/components/compte/AccountButton";
 import { LegalFooter } from "@/components/legal/LegalFooter";
+import { HeaderStart } from "@/components/nav/BackLink";
 import { TimePill } from "@/components/offers/TimePill";
 import { DEFAULT_GRID, euros, INCLUDED, OFFRES, PERIODES, PHRASES, billingOf, minutesRangeOf, passOf } from "@/lib/offers/offers";
 import { VAT_LINE } from "@/lib/paiement/paiement";
@@ -34,12 +35,7 @@ export default function OffersPage() {
     <div className="home-page offres-page" data-testid="offres-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productLd(grid)) }} />
       <header className="home-header">
-        <Link className="home-logo" href="/" aria-label="Griboard, retour à l'accueil">
-          Griboard
-          <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
-            <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
-          </svg>
-        </Link>
+        <HeaderStart />
         <div className="home-pills">
           <TimePill place="home" />
           <AccountButton />
@@ -48,7 +44,7 @@ export default function OffersPage() {
       <main className="offres-main">
         <h1>Les offres</h1>
         <p className="offres-free" data-testid="offres-free">
-          {grid.gratuit.offertes} minutes offertes pour commencer, une fois par personne, puis {grid.gratuit.semaine} minutes par semaine, sans payer.
+          {grid.gratuit.offertes} minutes offertes pour commencer, une fois par personne, puis {grid.gratuit.semaine} minutes par semaine (non cumulables), sans payer.
         </p>
         <ul className="offres-grid">
           {OFFRES.map((offre) => {
