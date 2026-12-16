@@ -266,7 +266,7 @@ def minutes_back(
         kind="minutes-revenues",
         hello=_hello(name),
         lines=[
-            f"C'est lundi : tes **{said}** de la semaine sont là.",
+            f"C'est lundi : tes **{said} de tableau** de la semaine sont là.",
             "Un exercice qui bloque, une notion à revoir ? Gribou t'attend au tableau.",
         ],
         button="Lancer un tableau",
@@ -274,12 +274,12 @@ def minutes_back(
         reason="Tu reçois cet e-mail parce que tu as un compte Griboard et que tu n'es pas "
         "venu depuis une semaine.",
         site=_url(public_url),
-        preheader=f"Tes {said} de la semaine t'attendent.",
+        preheader=f"Tes {said} de tableau de la semaine t'attendent.",
         unsubscribe=unsubscribe.page,
     )
     return _message(
         to,
-        "Tes minutes Griboard sont revenues",
+        "Tes minutes de tableau sont revenues",
         mail,
         f"rappel-minutes-{student_id}-{week}",
         unsubscribe.headers(),

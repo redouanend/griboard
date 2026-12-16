@@ -314,9 +314,9 @@ def test_minutes_back_on_monday_after_a_week_away_once_a_week(client) -> None:
     assert sweep(client, when.replace(hour=5))["minutes"] == 0  # Monday, 6 h in Paris
     assert sweep(client, when)["minutes"] == 1
     (mail,) = reminders()
-    assert mail.subject == "Tes minutes Griboard sont revenues"
+    assert mail.subject == "Tes minutes de tableau sont revenues"
     week = get_settings().temps_semaine_min
-    assert f"tes {round(week)} minutes de la semaine sont là" in mail.text
+    assert f"tes {round(week)} minutes de tableau de la semaine sont là" in mail.text
     assert dict(mail.headers)["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert sweep(client, when + timedelta(hours=5))["minutes"] == 0  # once this week
     assert len(reminders()) == 1
