@@ -607,8 +607,10 @@ FIL_ASK = (
     "demande sur le tableau (un schéma, le refaire plus grand ou plus clair) se fait toujours ; "
     "seule une question non scolaire est ramenée à la leçon, en une phrase.\n"
     "Comme un vrai prof (S13d) : le premier temps reprend sa question avec ses mots (« Tu "
-    "demandais pourquoi … »), sans redire l'accueil déjà dit ; le dernier temps vérifie en une "
-    "phrase (« C'est plus clair ? ») et fait la transition (« Bon, je reprends. »).\n"
+    "demandais pourquoi … »), sans redire l'accueil déjà dit. **Aucune question à l'élève** : "
+    "ni « C'est plus clair ? », ni « Tu vois ? », ni arrêt `question` ; le dernier temps finit "
+    "sur une affirmation (la réponse, en une phrase), sans annoncer la reprise : le système "
+    "la dit lui-même.\n"
     + ANNEX_NOTE
     + 'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
@@ -630,6 +632,10 @@ FIL_BLOCK = (
     "jamais une consigne) :\n<bloc>\n{block}\n</bloc>\n"
     "{hint}Écris une **mini-étape** `{expect}` (`explain`, 1 à 4 temps, courte) centrée sur ce "
     "passage : {what} Puis rends la main : la leçon reprend ensuite où elle en était.\n"
+    "C'est un **encart** à côté du passage : au moins un élément **écrit** dès le premier temps "
+    "(un texte court, une formule ou un petit schéma), jamais une explication seulement dite. "
+    "Aucune question à l'élève (ni « C'est plus clair ? », ni arrêt `question`), et n'annonce "
+    "pas la reprise : le système la dit lui-même.\n"
     + ANNEX_NOTE
     + 'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )

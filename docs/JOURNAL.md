@@ -1721,3 +1721,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Doc : `docs/recette/RECETTE_SIMULEE.md` (ajouter un cas depuis un retour d'essai).
 - Trouvé par T1 : l'étape 1 lue dans le flux échappe aux contrôles des figures quand l'en-tête est bon (`xfail` strict, non corrigé) ; sections numérotées à moitié.
 - Tests : pytest : suite entière verte en CI ; en local (machine partagée, `-n 2`) 3391 passés + 1 xfail puis blocage sur `test_r14_depart_robuste` (test de charge, passe seul) (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
+## 16/12/2026 — R49 (« Explique-moi » au tableau, reprise, réponse sans question), branche `s-r49-aparte`
+- « Explique-moi ça » : toujours une mini-étape écrite à côté de l'élément (plus de décision orale) ; refusée une fois si rien n'est écrit, puis la phrase clé écrite par le code (`aparte.py`).
+- Reprise après une zone de réponse : caméra qui glisse, phrase-pont du cache des voix + « On en était à : … » en sous-titre, pause 0,5 s ; encarts estompés (`reprise.ts`).
+- Réponse à une question de l'élève : jamais de question finale (consignes + code : arrêt `question` retiré, dernière phrase en « ? » retirée, `verifie` vidé) ; une question posée attend toujours la réponse (boîte ouverte).
+- Tests : `test_r49_aparte.py` (faux modèle de la recette T1), `reprise.test.ts`, anciens tests alignés sur la nouvelle règle. Aucun appel réel.

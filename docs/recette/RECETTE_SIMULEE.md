@@ -65,6 +65,10 @@ pytest et Vitest tournent dans la CI à chaque push. L'e2e ne fait pas partie du
 - Le défaut vient du **script** (une étape mal écrite, refusée pour autre chose) : `Played.summary()` (affiché dans l'échec) liste chaque appel, son résultat et ses erreurs ; corriger le script.
 - Le défaut vient de **la chaîne** : le noter dans `docs/ETAT.md` (« Trouvé par T1 »). Petit et sûr : corriger. Sinon marquer le test `xfail(strict=True)` avec la raison : il repassera au rouge le jour où le correctif arrive, pour qu'on retire la marque.
 
+## Les apartés (R49)
+
+`api/tests/test_r49_aparte.py` rejoue la circulation du sang jusqu'à l'étape 1, puis un « Explique-moi ça » et une question avec le même faux modèle : la clé d'une mini-étape est son id (`q1`). Vérifié : rien d'écrit → refusé une fois puis phrase clé écrite par le code ; jamais de question finale ni d'arrêt `question`.
+
 ## Limites connues
 
 - Un modèle **têtu** (qui renvoie toujours la même faute) : chaque défaut est refusé une fois puis seulement signalé ; la leçon continue avec la figure fautive. Le test vérifie que cela ne coûte **aucun appel de plus**, pas que la figure est propre.

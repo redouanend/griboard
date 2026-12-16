@@ -27,6 +27,7 @@ from tests.test_generation import HAIKU, limited
 
 START, HEADER, TAKE_UP = "debut", "entete", "reprise"
 _ASKED = re.compile(r"écris l'étape `([^`]+)`")
+_MINI = re.compile(r"Écris une \*\*mini-étape\*\* `([^`]+)`")  # R49: an aside asked
 _REFUSED = re.compile(r"refusé l'étape ([A-Za-z0-9_]+)")
 _PARTS = re.compile(r"refusé l'étape \S+, seulement dans ([^\n]*)\.")
 
@@ -65,7 +66,7 @@ class RecetteLLM(_Paced):
             return TAKE_UP, False
         if "refusé l'en-tête de ta réponse" in last:
             return HEADER, False
-        if m := _ASKED.search(last):
+        if m := _ASKED.search(last) or _MINI.search(last):
             return m.group(1), False
         if m := _REFUSED.search(last):
             return m.group(1), bool(_PARTS.search(last))
