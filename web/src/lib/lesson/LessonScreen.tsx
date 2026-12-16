@@ -31,6 +31,7 @@ import { askNextNow, leftInStep } from "./ahead";
 import { onAway, onVisibility, pageHidden } from "./away";
 import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
+import { offProgramme } from "./titres";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
@@ -80,9 +81,9 @@ import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, NOTICE_MS, settingNotice } from "./intervene";
-import { END_QUESTION, END_SILENCE_MS, PRACTICE_QUESTION, PRACTICE_QUICK, endAnswer, practiceReply } from "./fin";
+import { END_QUESTION, END_SILENCE_MS, PRACTICE_QUESTION, PRACTICE_QUICK, SEARCH_QUICK, SEARCH_WAIT_MS, SOLO_TITLE, WHICH_WAIT_MS, correctionRequest, endAnswer, practiceReply, practiceRequest, questionCount, questionNumber } from "./fin";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
-import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
+import { closingBeats, PASSAGE, planAhead, planBeforeEnd, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { FluidityMeter, postFluidity } from "./fluidite";
@@ -230,7 +231,9 @@ export interface LiveHooks {
    * steps to the plan (the lesson goes on); false when it could not. X1b: `wish`, the student's
    * words after the yes (« oui, mais plus difficile » → « plus difficile »), a datum for the
    * statement; in « J'écoute » the lesson goes on in « Je participe ». */
-  onPractice?: (wish: string, before?: Promise<unknown>) => Promise<boolean>;
+  onPractice?: (wish: string, before?: Promise<unknown>, alone?: boolean) => Promise<boolean>; // R48: `alone`, the statement alone
+  /** R48: the correction of the exercise asked (question `question`, 0: the whole): its step is added to the plan. */
+  onCorrection?: (question: number) => Promise<boolean>;
 }
 
 /** V3: what the lesson screen does while the speech path speaks: the sentence being said shown
@@ -265,7 +268,7 @@ export interface HandReply {
   kept?: boolean; // R21: said during the opening (nothing presented yet): asked again when step 1 starts
   spoken?: boolean; // V3: said sentence by sentence already (speech path): no voice, no reading time
   solution?: boolean; // V3: « je sais pas » a second time: the answer explained, the solution shown
-  practice?: "oui" | "non"; // X1: the answer to the practice exercise offered, read by the API's code (step 0)
+  practice?: "oui" | "non" | "enonce"; // X1: the answer to the practice exercise offered, read by the API's code (step 0)
   practiceWish?: string; // X1b: the student's words after the yes (« plus difficile »)
 }
 
@@ -670,7 +673,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [compact, barExtra, topH]);
   // S13g: waiting for a step that opens the next section, the camera waits on the « Au
   // programme » (next item highlighted) until the step comes and its passage ticks it
-  const planWait = liveWaiting && following && planView ? waitsOnPlan(scenario, lesson[lesson.length - 1]?.stepId ?? "") : null;
+  // R48 (trial of 15/12, 17 h 40): never while the step just played still has to be closed (a
+  // wrong answer or « je ne sais pas » at its question: the next step starts with its take-up,
+  // « il fallait… »): the camera waits at the end of the step, the programme comes after
+  const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
+  const miss = (id: string) => setMissed((m) => (m.has(id) ? m : new Set(m).add(id)));
+  const lastId = lesson[lesson.length - 1]?.stepId ?? "";
+  const toClose = missed.has(lastId) || p.choices[lastId]?.correct === false;
+  const planWait = liveWaiting && following && planView && !toClose ? waitsOnPlan(scenario, lastId) : null;
   const [waitedFor, setWaitedFor] = useState<string | null>(null);
   useEffect(() => {
     if (planWait) setWaitedFor(planWait); // eslint-disable-line react-hooks/set-state-in-effect -- remembered for the passage
@@ -679,7 +689,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13q: an annex page closed by the student: the camera is back on the notebook at once
   const [closedAnnex, setClosedAnnex] = useState<ReadonlySet<string>>(() => new Set());
   const mainView = useMemo(() => (cahier ? mainViewAt(shots, pos.seg, inAnnex) : null), [cahier, shots, pos.seg]);
-  const liveView = planWait && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  // R48 (2nd trial of 15/12, A): the board finished: the camera goes to the « Au programme », the
+  // tutor says it is finished and the last line is ticked, before the exercise is offered
+  // (0: not yet, 1: on the way to the programme, 2: ticked and said, 3: over)
+  const [endStage, setEndStage] = useState(0);
+  const endOnPlan = p.ended && !!live && following && !!planView && (endStage === 1 || endStage === 2);
+  const endOpen = p.ended && !!live && endStage < 2; // its last line not ticked yet
+  const liveView = (planWait || endOnPlan) && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
   const beatView = closedAnnex.has(seg?.stepId ?? "") && mainView ? mainView : liveView;
   // C2: what the student's actions changed on the board (erased, highlighted, coloured, the
   // writing size) and its undo / redo history (one transaction per request)
@@ -887,10 +903,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [carried, setCarried] = useState<Carried>(NO_CARRIED);
   const carriedNow = useRef<Carried>(NO_CARRIED);
   const shownState = useMemo<BoardState>(() => {
-    const st = withCarried(ahead ? planAhead(state) : state, carried);
+    const st = withCarried(ahead ? planAhead(state) : endOpen ? planBeforeEnd(state) : state, carried);
     if (!reduced) return editedBoard(st, edits);
     return editedBoard({ ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) }, edits);
-  }, [state, reduced, ahead, edits, carried]);
+  }, [state, reduced, ahead, endOpen, edits, carried]);
   const inks = useMemo(() => inksOf(edits), [edits]);
   // SN3: the student's voice is heard: the writing freezes and « Je t'écoute… » shows at once,
   // before any word is recognised (ear.ts); the lesson shows again as it is when it is over
@@ -1305,6 +1321,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
         const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
         hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
+        if (final && plan.ok !== true) miss(stepId); // R48: its take-up closes the step
         if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
         void runVerdict(plan, {
           say,
@@ -2223,7 +2240,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // R12: `typedAsk`: a question typed in the answer box of « À toi » (pinned « Ta question »)
   // R19: `direct` false: never taken as a direct order (the API could not carry it out)
   // X1: the answer to the practice exercise offered, read by the API's code (set below)
-  const practiceHand = useRef<(found: "oui" | "non", wish?: string) => void>(() => undefined);
+  const practiceHand = useRef<(found: "oui" | "non" | "enonce", wish?: string) => void>(() => undefined);
   const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false, direct = true) => {
     const h = handPlan.current;
     const resuming = checkAsked.current === RESUME_QUESTION; // R18: the answer to « On reprend ? »
@@ -2447,6 +2464,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         closeHand(false);
         return void liveEnded?.();
       }
+      const more = live?.onPractice ? practiceRequest(answer) : null; // R48: one more exercise asked
+      if (more !== null) {
+        closeHand(false);
+        return void answerPractice("enonce", more);
+      }
       checkAsked.current = END_QUESTION; // the decision knows what this answers
       endWaits.current = true;
       sendHand(answer, true, answer);
@@ -2459,14 +2481,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // X1b (DECISIONS 12/12 23 h 25): « oui, mais plus difficile » is a yes, its wish sent with it;
   // « oui » in « J'écoute »: the lesson goes on in « Je participe » (told as a mode change, and
   // said by the tutor: X1c)
-  const answerPractice = async (found: "oui" | "non", wish = "") => {
+  // R48 (trial of 15/12, 17 h 40): "enonce": one more exercise asked in the student's words
+  // (« donne-moi un exercice supplémentaire »): its statement alone, the student searches
+  const answerPractice = async (found: "oui" | "non" | "enonce", wish = "") => {
     setQuickHand(null);
     const listening = live?.mode === "expose";
     // X1c (DECISIONS 13/12 0 h 45): in « J'écoute », the tutor says the turn (cached
     // `passe_participe`) before the statement: its steps are asked at once, shown once said
     let said: () => void = () => undefined;
     const announced = listening ? new Promise<void>((r) => (said = r)) : undefined;
-    if (found === "oui" && (await Promise.resolve(live?.onPractice?.(wish, announced)).catch(() => false))) {
+    if (found !== "non" && (await Promise.resolve(live?.onPractice?.(wish, announced, found === "enonce")).catch(() => false))) {
+      // R48 (C): the statement alone: once written, the student searches (`searching`)
+      solo.current = found === "enonce" ? { done: new Set(), all: false } : null;
       if (listening) {
         showNotice(settingNotice("mode", "interactif"));
         await say("passe_participe");
@@ -2476,6 +2502,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return;
     }
     said();
+    if (!p.ended) return void p.setPlaying(true); // R48: asked during the last step, refused: the lesson goes on
     askAnythingElse();
   };
   useEffect(() => {
@@ -2484,6 +2511,73 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       void answerPractice(found, wish);
     };
   });
+  // R48 (2nd trial of 15/12, C): the exercise asked in the student's words is its statement
+  // alone: once it is written the student searches. He asks for the correction of one question
+  // (« corrige la question 1 ») or of the whole (« corrige tout ») by voice, typed, or with the
+  // two quick answers under the board; each correction is written under the statement, then
+  // the search goes on with what is left. Anything else he says is an intervention.
+  const solo = useRef<{ done: Set<number>; all: boolean } | null>(null);
+  const searchWaits = useRef(false); // an intervention during the search is being answered
+  const titleOf = (id: string) => scenario.header.plan.find((x) => x.id === id)?.title ?? "";
+  const soloCount = () => questionCount([...scenario.steps].reverse().find((st) => titleOf(st.id).endsWith(`: ${SOLO_TITLE}`)));
+  const correct = async (question: number) => {
+    const s = solo.current;
+    if (s && (await Promise.resolve(live?.onCorrection?.(question)).catch(() => false))) {
+      if (question === 0) s.all = true;
+      else s.done.add(question);
+      p.setPlaying(true); // the lesson goes on with the correction (played once its step comes)
+      return;
+    }
+    solo.current = null;
+    askAnythingElse();
+  };
+  const searching = () => {
+    void (async () => {
+      const count = soloCount();
+      setQuickHand(count > 1 ? SEARCH_QUICK : SEARCH_QUICK.slice(1));
+      const answer = await awaitCheck(SEARCH_WAIT_MS);
+      setQuickHand(null);
+      if (!answer.trim()) {
+        solo.current = null;
+        closeHand(false);
+        return void liveEnded?.();
+      }
+      let found = correctionRequest(answer);
+      if (found && "ask" in found) {
+        if (count <= 1) found = { question: 0 };
+        else {
+          setQuickHand(Array.from({ length: count }, (_, k) => `Question ${k + 1}`));
+          const which = questionNumber(await awaitCheck(WHICH_WAIT_MS));
+          setQuickHand(null);
+          if (!which || which > count) return searching();
+          found = { question: which };
+        }
+      }
+      if (found && "question" in found) {
+        closeHand(false);
+        return void correct(found.question > count ? 0 : found.question);
+      }
+      const more = practiceRequest(answer); // another exercise instead
+      if (more !== null) {
+        closeHand(false);
+        return void answerPractice("enonce", more);
+      }
+      checkAsked.current = ""; // an answer, a question: the tutor answers, then the search goes on
+      searchWaits.current = true;
+      sendHand(answer, true, answer);
+    })();
+  };
+  // R48 (A): on the « Au programme »: the last line ticked, « on a fini » said
+  const closeProgramme = async () => {
+    const moves = following && !!planView;
+    const wait = (s: number) => new Promise<void>((r) => window.setTimeout(r, moves ? s * 1000 : 0));
+    setEndStage(1);
+    await wait(PASSAGE.go + PASSAGE.hold);
+    setEndStage(2);
+    await say("programme_fini");
+    await wait(PASSAGE.tick + PASSAGE.settle);
+    setEndStage(3);
+  };
   const offerPractice = () => {
     void (async () => {
       await say("propose_exo");
@@ -2491,6 +2585,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       const answer = await awaitCheck(END_SILENCE_MS);
       setQuickHand(null);
       const { found, wish } = practiceReply(answer); // X1b: « oui mais plus dur »: a yes
+      const more = practiceRequest(answer); // R48: « un autre exercice »: its statement alone
+      if (more !== null) {
+        closeHand(false);
+        return void answerPractice("enonce", more);
+      }
       if (found === "fin") {
         closeHand(false);
         return void liveEnded?.();
@@ -2510,15 +2609,39 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       endAsked.current = false; // the lesson went on (a new plan): asked again at its end
       endRounds.current = 0;
       endWaits.current = false;
+      searchWaits.current = false;
+      setEndStage(0); // eslint-disable-line react-hooks/set-state-in-effect -- R48: the end comes again
       return;
     }
     if (!live) return;
-    if (!hooks.current?.onRelance || endAsked.current) return void liveEnded?.(); // S13k
+    if (!hooks.current?.onRelance || endAsked.current) {
+      setEndStage(3);
+      return void liveEnded?.(); // S13k
+    }
     endAsked.current = true;
-    if (live?.onPractice) offerPractice();
-    else askAnythingElse();
+    // R48 (C): the statement of the exercise asked is written: the student searches (again
+    // after a correction, while a question is left)
+    const s = solo.current;
+    if (s && live?.onCorrection && !s.all && s.done.size < soloCount()) {
+      setEndStage(3);
+      return searching();
+    }
+    solo.current = null;
+    void (async () => {
+      // R48 (A): the programme first (camera, « on a fini », the last line ticked), never
+      // after an exercise (its steps are no lines of the programme)
+      const last = titleOf(scenario.steps[scenario.steps.length - 1]?.id ?? "");
+      if (/^Entraînement\b/.test(last)) setEndStage(3);
+      else await closeProgramme();
+      if (live?.onPractice) offerPractice();
+      else askAnythingElse();
+    })();
   }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
   useEffect(() => {
+    if (hand === "" && searchWaits.current && p.ended) {
+      searchWaits.current = false; // R48 (C): answered: the student searches on
+      return searching();
+    }
     if (hand !== "" || !endWaits.current || !p.ended) return;
     endWaits.current = false;
     if (endRounds.current >= 1) return void liveEnded?.();
@@ -3084,6 +3207,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // reaction, never « Pas tout à fait »)
     if (live?.onJudge) return judgeAnswer(step.id, "Je ne sais pas.", entry);
     live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
+    miss(step.id); // R48
     if (k === 0 && question.hints.length > 0) {
       void say("ne_sais_pas"); // one phrase: the hint follows quietly
       hint(true);
@@ -3376,9 +3500,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11g2: the opening steps of a lesson au fil (lib/lesson/opening.ts) are not in the plan shown
   const lead = openingCount(scenario.steps);
   // S13d: the mini-steps (`q1`) and the rests of cut steps (`q1t`) are not steps of the plan
-  const shownPlan = scenario.header.plan.filter((x) => !OPENING.has(x.id) && !isPiece(x.id));
-  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended).filter((_, i) => !OPENING.has(scenario.header.plan[i].id) && !isPiece(scenario.header.plan[i].id)) : [];
-  const inPlan = planPlace(scenario.steps, seg.step, lead, scenario.header.plan.map((x) => x.id));
+  // R48: nor is the method question the code added (asked at the start of the step it opens)
+  const offPlan = offProgramme(scenario.header.plan);
+  const inProgramme = (id: string) => !OPENING.has(id) && !isPiece(id) && !offPlan.has(id);
+  const shownPlan = scenario.header.plan.filter((x) => inProgramme(x.id));
+  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended).filter((_, i) => inProgramme(scenario.header.plan[i].id)) : [];
+  // R48: the beats at the head of a step that close the step before it (the take-up of a wrong
+  // answer) are still that step: the label changes with the passage
+  const closing = seg.kind === "beat" && seg.step > lead && seg.index < closingBeats(scenario.steps[seg.step]);
+  const inPlan = planPlace(scenario.steps, closing ? seg.step - 1 : seg.step, lead, scenario.header.plan.map((x) => x.id), offPlan);
   const owner = scenario.steps[inPlan.owner] ?? step;
   const planDone = plan.filter((x) => x === "done").length;
   const [lastDone, setLastDone] = useState(planDone);
@@ -3466,7 +3596,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <span className="lesson-step" data-testid="step-label">
             {OPENING.has(step.id) ? "Introduction" : <>
               Étape {inPlan.n} sur {inPlan.total}
-              <span className="label"> · {planOf(owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
+              <span className="label"> · {planOf(offPlan.get(owner.id) ?? owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
             </>}
           </span>
         )}
@@ -3810,7 +3940,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 aria-label="Fermer la barre" title="Fermer la barre">×</button>
             )}
             {question && (hints[step.id] ?? 0) > 0 && (
-              <span className="hint" role="status">{question.hints[(hints[step.id] ?? 1) - 1]}</span>
+              <span className="hint" role="status" data-testid="hint"><b>Indice :</b>{question.hints[(hints[step.id] ?? 1) - 1]}</span>
             )}
           </div>
         )}

@@ -1373,7 +1373,7 @@ export function LiveLoader() {
       if (fait.url && voiceRef.current) await sayUrl(fait.url, fait.text);
     };
     // X1: « oui » / « non » to the practice exercise offered, read by the API's code (step 0)
-    if (out.type === "intervention" && (out.entrainement === "oui" || out.entrainement === "non")) {
+    if (out.type === "intervention" && (out.entrainement === "oui" || out.entrainement === "non" || out.entrainement === "enonce")) { // R48: "enonce", one more exercise asked
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
       const practiceWish = typeof out.entrainement_precision === "string" ? out.entrainement_precision : ""; // X1b
@@ -1489,13 +1489,27 @@ export function LiveLoader() {
   /** X1: « oui » to the practice exercise offered at the end of the board: the API adds its
    * steps after the last one (a new revision); the statement asked at once (/suite). */
   // X1b: `wish` (« plus difficile ») goes with it; the API turns « J'écoute » into « Je participe »
-  const practice = async (wish = "", before?: Promise<unknown>): Promise<boolean> => {
+  // R48: `alone` (asked in the student's words): the statement alone, one step
+  const practice = async (wish = "", before?: Promise<unknown>, alone = false): Promise<boolean> => {
     const at = playing.current;
     if (!now.current.id || !at) return false;
     gate.current = (before ?? Promise.resolve()).catch(() => undefined); // X1c
-    const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at, ...(wish ? { precision: wish } : {}) }).catch(() => ({ type: "error" }) as Record<string, unknown>);
+    const out = await post(`/api/generation/fil/${now.current.id}/entrainement`, { after: at, ...(wish ? { precision: wish } : {}), ...(alone ? { seul: true } : {}) }).catch(() => ({ type: "error" }) as Record<string, unknown>);
     if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
     if (out.mode === "interactif" || out.mode === "expose") dispatch({ type: "mode", mode: out.mode });
+    const revision = revisionOf(out);
+    dispatch({ type: "replan", after: at, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
+    setEnded(false);
+    void call(at, true);
+    return true;
+  };
+  /** R48: the correction of the exercise asked at the end of the board (`question`: its number,
+   * 0: the whole): the API adds its step after the last one (a new revision), asked at once. */
+  const correction = async (question: number): Promise<boolean> => {
+    const at = playing.current;
+    if (!now.current.id || !at) return false;
+    const out = await post(`/api/generation/fil/${now.current.id}/correction`, { after: at, question }).catch(() => ({ type: "error" }) as Record<string, unknown>);
+    if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
     const revision = revisionOf(out);
     dispatch({ type: "replan", after: at, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
     setEnded(false);
@@ -1773,7 +1787,7 @@ export function LiveLoader() {
         onEdits: (ids) => setWiped(ids), // C3: a new board revision
         onPlanBack: planBack, // C3: « annule » after a jump forward
         // X1: the practice exercise at the end of each board (never in the mock exam)
-        ...(req?.exam?.rank === MOCK ? {} : { onPractice: practice }),
+        ...(req?.exam?.rank === MOCK ? {} : { onPractice: practice, onCorrection: correction }), // R48: its correction
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);

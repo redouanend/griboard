@@ -517,7 +517,10 @@ def _final(played: Played) -> list[str]:
     if not axes or axes[0]["xr"][1] < 3.03:
         out.append(f"the time axis stops at {axes[0]['xr'][1] if axes else '?'} s (fall: 3.03 s)")
     titles = [a["title"] for s in played.steps for a in walk(s) if a.get("do") == "section"]
-    want = ["La situation", "2. À ton avis, on fait quoi ?", "5. Temps de chute"]
+    # R48: every section numbered as the programme; « À ton avis » is no line of it: its step
+    # opens the section of the step it is asked in
+    want = ["1. La situation", "2. Méthode : quelle équation ?", "4. Temps de chute"]
+    out += [f"section « {t} »: the method question is a section" for t in titles if "avis" in t]
     out += [f"section « {t} » missing: {titles}" for t in want if t not in titles]
     return out
 
