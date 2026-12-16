@@ -495,6 +495,50 @@ def settle(
     return owed
 
 
+def _credit(student: Student, minutes: float, moment: datetime) -> None:
+    """Gives `minutes` back (a lesson that failed): undoes `_debit`, the week's minutes first,
+    then the offered ones; a subscription gets them back in its period."""
+    if minutes <= 0:
+        return
+    if plan_active(student, moment):
+        if student.period_key == period_start(student, moment).isoformat():
+            student.period_used = max(0.0, (student.period_used or 0.0) - minutes)
+        return
+    if student.week_key == week_key(moment):
+        back = min(student.week_used or 0.0, minutes)
+        student.week_used = (student.week_used or 0.0) - back
+        minutes -= back
+    if minutes > 0:
+        student.offered_min = (student.offered_min or 0.0) + minutes
+
+
+async def refund_failure(db: AsyncSession, lesson_id: str, moment: datetime | None = None) -> float:
+    """A lesson stopped by an error of ours: the student pays only what was shown before it
+    (the minutes reported as played, the steps shown), never the start's minimum nor the time
+    the server spent writing. The minutes given back."""
+    moment = moment or now()
+    row = await db.get(LessonUsage, lesson_id, with_for_update=True)
+    if row is None:
+        return 0.0
+    kept = max(row.minutes or 0.0, row.normal_min or 0.0)
+    back = (row.debited or 0.0) - kept
+    # whatever the server counts after the error is not owed either
+    row.served_min = min(row.served_min or 0.0, kept)
+    if back <= 0:
+        await db.flush()
+        return 0.0
+    student = await db.get(Student, row.student_id) if row.student_id else None
+    if student is not None:
+        _credit(student, back, moment)
+    elif row.device_id:
+        device = await db.get(Device, row.device_id)
+        if device is not None:
+            device.anon_min = max(0.0, (device.anon_min or 0.0) - back)
+    row.debited = kept
+    await db.flush()
+    return back
+
+
 async def start(
     db: AsyncSession,
     lesson_id: str,

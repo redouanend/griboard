@@ -336,6 +336,7 @@ def started(lesson_id: str, student_id: str | None, device_id: str | None) -> No
 # B0f: the time the server served each lesson (lesson id -> last request (monotonic), seconds
 # served, minutes written), from the requests of the lesson (app/routes/generation.py `_fil`)
 _SERVED: dict[str, tuple[float, float, float]] = {}
+_FAILED: set[str] = set()  # lessons stopped by an error of ours (`failed`)
 SERVED_KEPT = 2000
 SERVED_WRITE_MIN = 0.25  # written (and debited) by steps of this many minutes at least
 
@@ -366,11 +367,34 @@ def served(lesson_id: str, clock: Callable[[], float] = time.monotonic) -> float
 
     async def write() -> None:
         async with _serve_lock(), get_sessionmaker()() as db:
+            if lesson_id in _FAILED:  # stopped by an error meanwhile: nothing more owed
+                return
             await temps.serve(db, lesson_id, minutes)
             await db.commit()
 
     in_background(write)
     return minutes
+
+
+def failed(lesson_id: str) -> None:
+    """A lesson stopped by an error of ours (its start or its reading failed): the server stops
+    counting its time and gives back what was taken beyond what was shown (`refund_failure`)."""
+    _SERVED.pop(lesson_id, None)
+    _FAILED.add(lesson_id)
+    while len(_FAILED) > SERVED_KEPT:
+        _FAILED.pop()
+    if not get_settings().database_url:
+        return
+    from app.db import in_background
+
+    async def write() -> None:
+        async with _serve_lock(), get_sessionmaker()() as db:
+            back = await temps.refund_failure(db, lesson_id)
+            await db.commit()
+        if back > 0:
+            log.info("lesson %s failed: %.2f min given back", lesson_id, back)
+
+    in_background(write)
 
 
 # B0g (DECISIONS 10/12): the steps shown of each lesson (lesson id -> step ids, their normal
@@ -396,6 +420,8 @@ def step_shown(lesson_id: str, step_id: str, normal_s: float) -> float | None:
 
     async def write() -> None:
         async with _serve_lock(), get_sessionmaker()() as db:
+            if lesson_id in _FAILED:
+                return
             await temps.shown(db, lesson_id, minutes)
             await db.commit()
 

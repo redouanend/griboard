@@ -1456,6 +1456,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 )
                 if found["type"] == "figure":  # S13k2: the tutor says it, then waits
                     found["voice"] = await _spoken(session.id, "_figure", found["message"])
+                if found.get("status") == "echec":  # the reading failed: no minute owed
+                    temps_routes.failed(session.id)
                 feed.add(found)
                 if found["type"] == "lecture" and found.get("notion"):
                     _later_notions(session, upload, feed)
@@ -1548,9 +1550,11 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 if not writing.done():
                     writing.cancel()
         except StudentBusy:
+            temps_routes.failed(session.id)  # never a minute for a lesson that did not start
             feed.add({"type": "end", "status": "echec", "reason": "busy"})
         except Exception as err:  # noqa: BLE001 - the student sees a stop, never a hang
             log.exception("fil start failed")
+            temps_routes.failed(session.id)  # only what was shown before the error is owed
             feed.add({"type": "end", "status": "echec", "reason": str(err)[:200]})
         finally:
             feed.close()

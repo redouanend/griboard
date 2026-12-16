@@ -20,8 +20,9 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 
 from app import grille
@@ -39,7 +40,7 @@ from app.accounts.models import (
 from app.config import Settings, get_settings
 from app.db import flush_ledgers
 from app.providers.tts import credit_alerts
-from app.routes.comptes import Db, Who, need
+from app.routes.comptes import Db, Who, check_csrf, need
 from app.routes.temps import admins
 
 log = logging.getLogger(__name__)
@@ -529,3 +530,29 @@ async def admin_duplicates(db: Db, who: Who) -> JSONResponse:
         for group in groups
     ]
     return JSONResponse({"doublons": out})
+
+
+class GiveBack(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    minutes: float = Field(gt=0, le=600)
+
+
+@router.post("/admin/minutes")
+async def admin_give_minutes(request: Request, db: Db, who: Who, body: GiveBack) -> JSONResponse:
+    """Gives minutes back to an account (lessons lost to an error of ours, 16/12): added to its
+    current balance (`temps._credit`). Logged; the admin only."""
+    check_csrf(request, who)
+    student = need(who)
+    if student.email.lower() not in admins(get_settings()):
+        raise HTTPException(403, "Accès réservé.")
+    found = (
+        await db.execute(select(Student).where(func.lower(Student.email) == body.email.lower()))
+    ).scalar_one_or_none()
+    if found is None:
+        raise HTTPException(404, "Compte inconnu.")
+    moment = now()
+    temps._credit(found, body.minutes, moment)
+    await db.commit()
+    left = temps.balance(found, get_settings(), moment).minutes
+    log.info("admin: %.1f min given back to an account", body.minutes)
+    return JSONResponse({"rendu": body.minutes, "minutes": round(left, 1)})
