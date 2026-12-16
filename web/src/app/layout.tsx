@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PageTrail } from "@/components/nav/BackLink";
@@ -20,7 +21,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: THEME_COLOR };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // SEC2: rendered at each request, so that Next puts the request's CSP nonce (src/proxy.ts)
+  // on its scripts; a page prerendered at the build would carry none and be blocked
+  await connection();
   return (
     <html lang="fr">
       <body>

@@ -293,6 +293,12 @@ class Settings(BaseSettings):
     limite_lectures_compte: int = 20
     limite_lectures_ip: int = 60
     limite_liens_ip: int = 10  # magic links asked (/auth/email)
+    # SEC2 (review SEC1, point 16): POST /scenario/preparer (layout only, no model, but CPU):
+    # the site asks it at each change of a lesson (each beat received) and on the public replays,
+    # so the limits are wide; a call longer than PREPARER_LENT_S seconds is logged
+    limite_preparations_compte: int = 1200
+    limite_preparations_ip: int = 5000
+    preparer_lent_s: float = 2.0
     # B0g (review B0, I4, I5): all addresses together, the magic links an hour (the e-mail
     # quota is shared with Carrieretudes) and the trials (offered minutes) in 24 hours; 0: none.
     # C1 (review of the night, I6): off by default (three addresses blocked everyone): the caps

@@ -497,3 +497,35 @@ async def _admin_board(db: Db, settings: Settings) -> JSONResponse:
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+# --- SEC2: the accounts created twice before the normalized address --------------------------
+
+
+@router.get("/admin/doublons")
+async def admin_duplicates(db: Db, who: Who) -> JSONResponse:
+    """SEC2: the accounts of one real address (`service.email_key`), created before SEC2; the
+    oldest first. Never merged by the code: listed so that the admin decides."""
+    from app.accounts import service
+
+    student = need(who)
+    if student.email.lower() not in admins(get_settings()):
+        raise HTTPException(403, "Accès réservé.")
+    groups = await service.duplicates(db)
+    out = [
+        {
+            "adresse": service.email_key(group[0].email),
+            "comptes": [
+                {
+                    "email": s.email,
+                    "cree": s.created_at.isoformat() if s.created_at else None,
+                    "derniere_connexion": s.last_login_at.isoformat() if s.last_login_at else None,
+                    "offre": s.plan or "",
+                    "cle": s.email_key is not None,
+                }
+                for s in group
+            ],
+        }
+        for group in groups
+    ]
+    return JSONResponse({"doublons": out})

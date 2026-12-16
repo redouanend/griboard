@@ -42,6 +42,12 @@ class Student(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    # SEC2 (migration 0025): the normalized address (`service.email_key`: no `+tag`, no Gmail
+    # dots), unique: one account per real address. None for an account created twice before
+    # SEC2 (the oldest one keeps the key; listed in /admin, never merged)
+    email_key: Mapped[str | None] = mapped_column(
+        String(254), unique=True, index=True, nullable=True
+    )
     display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # B0g: no longer typed (the box « J'ai 15 ans ou plus » of the CGU says it): None, or the
     # age typed by an account created before (migration 0010)

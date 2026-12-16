@@ -1,7 +1,9 @@
 """Scenario validation endpoints (no authentication yet)."""
 
 import json
+import logging
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from app.accounts import garde
 from app.config import get_settings
 from app.routes.prod import DEV_ONLY
 from app.scenario.check import ScenarioInvalid, validate_header
@@ -24,6 +27,8 @@ from app.scenario.validate import Report, _schema_report, validate_scenario, val
 MAX_BYTES = 512 * 1024  # largest scenario accepted
 EXAMPLES = Path(__file__).parents[1] / "scenario" / "exemples"
 SHOWCASES = Path(__file__).parents[1] / "scenario" / "vitrine"
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/scenario", tags=["scenario"])
 
@@ -139,14 +144,20 @@ async def prepare(
     are not written yet are not an error (`validate_scenario(complete=False)`).
     `?police=` (S08n): the student's board font (Caveat by default); the blocks of a notebook
     are wrapped with it (widths of formulas and inside figures stay prudent)."""
+    garde.check(request, "preparation")  # SEC2 (SEC1, point 16): per IP and per account
     try:
         raw = await _json_body(request)
     except _BadRequest as err:
         return _error(err)
+    started = time.monotonic()
     try:
         return JSONResponse(await run_in_threadpool(_prepare, raw, partiel, police))
     except _BadRequest as err:
         return _error(err)
+    finally:
+        took = time.monotonic() - started
+        if took > get_settings().preparer_lent_s:
+            log.warning("prepare: slow call (%.1f s)", took)
 
 
 @router.get("/exemples/{name}")

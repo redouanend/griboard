@@ -7,6 +7,7 @@ import { HeaderStart } from "@/components/nav/BackLink";
 import { NOINDEX } from "@/lib/seo/site";
 
 import { AdminBoard } from "./AdminBoard";
+import { AdminDuplicates } from "./AdminDuplicates";
 import { AdminRatings } from "./AdminRatings";
 import { AdminRemarks } from "./AdminRemarks";
 import { AdminReports } from "./AdminReports";
@@ -30,6 +31,8 @@ export default function AdminPage() {
         <AdminRatings />
         {/* BETA1: the remarks noted during the lessons */}
         <AdminRemarks />
+        {/* SEC2: the accounts of one real address created before SEC2 */}
+        <AdminDuplicates />
         {/* B0e: « Signaler un problème » */}
         <AdminReports />
       </main>

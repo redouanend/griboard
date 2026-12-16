@@ -138,7 +138,7 @@ Vérifie que l'empreinte de `ssh-keyscan` est celle du VPS (3.4) : c'est ce qui 
 
 ## 6. Caddy (bloc de site, sans casser Carrieretudes)
 
-Le bloc est `deploiement/caddy/griboard.caddy` : `griboard.fr` et `www.griboard.fr` (redirection 301 vers la racine), HTTPS automatique, en-têtes de sécurité (HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), compression zstd/gzip, `/api/*` vers l'API (corps jusqu'à 25 Mo, flux non bufferisé), le reste vers le site, filigrane de l'accueil gardé 1 h en cache. Il ne contient **aucune option globale** : il s'ajoute à côté du site de Carrieretudes.
+Le bloc est `deploiement/caddy/griboard.caddy` : `griboard.fr` et `www.griboard.fr` (redirection 301 vers la racine), HTTPS automatique, en-têtes de sécurité (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` ; la CSP vient du site, voir plus bas), compression zstd/gzip, `/api/*` vers l'API (corps jusqu'à 25 Mo, flux non bufferisé), le reste vers le site, filigrane de l'accueil gardé 1 h en cache. Il ne contient **aucune option globale** : il s'ajoute à côté du site de Carrieretudes.
 
 Copie-le sur le VPS (depuis le dossier du dépôt) :
 ```powershell
@@ -265,7 +265,7 @@ docker stats --no-stream                                              # mémoire
 
 ## Points techniques
 
-- **CSP** : `script-src 'self' 'unsafe-inline'` parce que Next.js écrit des scripts en ligne au démarrage de chaque page ; tout le reste est `'self'` (pas de domaine extérieur : Stripe et Google sont des navigations, pas des chargements). Pour retirer `'unsafe-inline'`, il faut un nonce par requête généré par Next (`proxy.ts`), ce qui rend toutes les pages dynamiques : à décider plus tard.
+- **CSP** (SEC2) : calculée par le site pour chaque page (`web/src/proxy.ts`, `web/src/lib/sec/csp.ts`), avec un **nonce par requête** : `script-src 'self' 'nonce-…' 'strict-dynamic'`, **sans `'unsafe-inline'`** pour les scripts (les styles le gardent : attributs `style=` du tableau). Next met le nonce sur ses propres scripts ; toutes les pages sont donc rendues à la demande (`app/layout.tsx` attend `connection()`, plus de `cacheComponents`). **Caddy n'en ajoute pas** (deux CSP s'appliqueraient toutes les deux). Le reste est `'self'` (Stripe et Google sont des navigations, pas des chargements), plus `wss://stt-rt.soniox.com` et `wss://api.mistral.ai` pour la reconnaissance vocale en flux.
 - **HSTS** d'un an avec `includeSubDomains` (pas de `preload`) : tous les sous-domaines web de griboard.fr devront être en HTTPS.
 - **Adresse du client** : Caddy remplace `X-Forwarded-For` par l'adresse réelle ; l'API lit la dernière (`IP_DEPUIS_PROXY=true`) pour ses limites par IP.
 - **Un seul processus d'API** (bêta) : les limites et les leçons en cours sont en mémoire ; plusieurs processus demanderaient Redis.
