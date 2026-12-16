@@ -20,8 +20,8 @@ from app.generation.fil_base import (
 from app.generation.prompts import (
     is_mini,
 )
-from app.scenario.models import Beat, PlanItem, Step
-from app.scenario.titres import unprefixed
+from app.scenario.models import Beat, PlanItem, Section, Step
+from app.scenario.titres import off_programme, programme_lines, unprefixed
 
 if TYPE_CHECKING:
     from app.generation.fil import FilSession
@@ -136,10 +136,46 @@ def board_number(session: FilSession, kept: list[PlanItem], after: str) -> int:
     ids = [p.id for p in kept]
     if is_mini(after) and after in ids:  # R27: a mini-step: the step it follows
         after = next((i for i in reversed(ids[: ids.index(after)]) if not is_mini(i)), after)
+    after = off_programme(kept).get(after, after)  # R48: the number of the step it opens
     if after in session.numbering:
         return session.numbering[after]
-    steps = [p.id for p in kept if not is_mini(p.id)]
+    steps = [p.id for p in programme_lines(kept)]  # R48: the method question is not counted
     return steps.index(after) + 1 if after in steps else len(steps)
+
+
+def programme_sections(session: FilSession, plan: list[PlanItem], expect: str, step: Step) -> Step:
+    """R48 (trial of 15/12, 17 h 40): the method question the code added (« À ton avis, on
+    fait quoi ? ») is no line of the programme: its step opens the section of the step that
+    follows it (same number, that step's title; written by the code when the model wrote
+    none, cahier layout), and that step opens no section of its own (no passage through the
+    plan between the two, one tick for both)."""
+    off = off_programme(plan)
+    hosts = set(off.values())
+    if expect not in off and expect not in hosts:
+        return step
+    title = ""
+    if expect in off:
+        host = next(p for p in plan if p.id == off[expect])
+        title = f"{board_number(session, plan, expect)}. {unprefixed(host.title)}"[:80]
+    beats = []
+    found = False
+    for beat in step.beats:
+        acts = []
+        for act in beat.do:
+            if getattr(act, "do", "") == "section":
+                if getattr(act, "blank", False):  # X1: the practice zone stays
+                    acts.append(act)
+                elif title and not found:
+                    acts.append(act.model_copy(update={"title": title}))
+                found = True
+                continue
+            acts.append(act)
+        beats.append(beat.model_copy(update={"do": acts}))
+    if title and not found and getattr(session.header, "layout", "") == "cahier" and beats:
+        section = Section(do="section", title=title)
+        beats[0] = beats[0].model_copy(update={"do": [section, *beats[0].do]})
+        found = True
+    return step.model_copy(update={"beats": beats}) if found else step
 
 
 def renumbered(step: Step, number: int) -> Step:

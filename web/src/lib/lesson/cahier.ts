@@ -2,6 +2,7 @@
 // later visit ("Leçon en pause — Prêt à reprendre ?"), and the simulated generation delays of the
 // tests (?retard=…). Pure functions; the screen holds the state.
 import { isPiece } from "./sync";
+import { offProgramme } from "./titres";
 import type { Scenario } from "@/lib/scenario/types";
 
 import type { Segment } from "@/lib/board/timing";
@@ -16,12 +17,18 @@ export function planStates(scenario: Scenario, lesson: Segment[], seg: number, e
   let curIndex = cur !== undefined ? (index.get(cur) ?? -1) : -1;
   // S13d: a mini-step (or the rest of a cut step) belongs to the step of the plan before it
   while (curIndex > 0 && isPiece(scenario.steps[curIndex].id)) curIndex--;
+  // R48: a step that is no line of the programme (the method question the code added) belongs
+  // to the step it opens: that line is current from the method question on
+  const off = offProgramme(scenario.header.plan);
+  const opened = new Map([...off].map(([id, host]) => [host, id] as const).reverse());
   return scenario.header.plan.map((entry) => {
     const i = index.get(entry.id);
-    if (isPiece(entry.id)) return "todo"; // not shown (S13d)
-    if (i === undefined) return "todo";
-    if (ended || i < curIndex) return "done";
-    return i === curIndex ? "current" : "todo";
+    if (isPiece(entry.id) || off.has(entry.id)) return "todo"; // not shown (S13d)
+    const start = index.get(opened.get(entry.id) ?? entry.id) ?? i;
+    if (start === undefined) return "todo";
+    const end = i ?? start;
+    if (ended || end < curIndex) return "done";
+    return start <= curIndex ? "current" : "todo";
   });
 }
 

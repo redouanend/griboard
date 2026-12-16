@@ -221,7 +221,15 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       const hidden = ev.cut ? state.hidden.filter((h) => h !== ev.after) : state.hidden;
       const titles = header && header.title !== state.header.title ? [...new Set([...state.titles, state.header.title, header.title])] : state.titles;
       const lessonRev = ev.revision === undefined ? state.lessonRev : Math.max(state.lessonRev, ev.revision);
-      return { ...state, first: state.first ?? state.header.plan, header, steps: kept, hidden, titles, last: false, rev: state.rev + 1, lessonRev };
+      // R48 (2nd trial of 15/12: « oui » to the exercise offered, then the board loaded for
+      // ever): the steps kept belong to the new plan too. Stamped with the revision they were
+      // written for (every step of the real API is), they stayed « older » than the new one
+      // and `playable` never let the lesson past the first of them: the exercise, though
+      // written, was never played. They take the new revision.
+      const revs = lessonRev > state.lessonRev
+        ? { ...state.revs, ...Object.fromEntries(kept.filter((st) => st.id in state.revs).map((st) => [st.id, lessonRev])) }
+        : state.revs;
+      return { ...state, first: state.first ?? state.header.plan, header, steps: kept, hidden, titles, last: false, rev: state.rev + 1, lessonRev, revs };
     }
     case "reject": {
       const i = state.steps.findIndex((st) => st.id === ev.step);

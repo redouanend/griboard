@@ -1197,6 +1197,10 @@ class Step(_Model):
     # 20 asked of the model (prompt); G1: room for the contacts the code declares in a figure
     overlaps: list[Overlap] = Field(default_factory=list, max_length=40)
     word: NewWord | None = None  # S14f: optional, at most one per step (first appearance)
+    # R48 (set by the code, never by the model): the beats at the head of the step that close
+    # the step before it (Q5: the take-up of a wrong answer, « il fallait… »); the passage
+    # through the plan plays after them, not before
+    reprise: SkipJsonSchema[int] = Field(default=0, ge=0, le=20)
 
     @field_validator("word", mode="before")
     @classmethod

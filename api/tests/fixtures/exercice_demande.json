@@ -1,0 +1,31 @@
+{
+  "_": "R48 (essai du 15/12, 17 h 40, point 4) : « un exercice en plus » demandé à la fin du tableau, lu par le code. [mots de l'élève, précision ou null (pas une demande d'exercice)]. Lu par pytest (demandes.practice_request) et par Vitest (fin.ts practiceRequest).",
+  "cas": [
+    ["donne-moi un exercice supplémentaire", ""],
+    ["Donne moi un exercice supplémentaire s'il te plaît", ""],
+    ["un exercice en plus", ""],
+    ["un autre exercice", ""],
+    ["Un autre exercice !", ""],
+    ["encore un exercice", ""],
+    ["entraîne-moi", ""],
+    ["Entraine moi", ""],
+    ["je veux encore un exo", ""],
+    ["tu peux me donner un autre exercice", ""],
+    ["tu peux me faire un exercice en plus ?", ""],
+    ["un exercice d'entraînement", ""],
+    ["un autre exercice plus difficile", "plus difficile"],
+    ["je voudrais un exercice sur les fractions", "sur les fractions"],
+    ["on peut refaire un exercice du même type", "du meme type"],
+    ["oui", null],
+    ["non", null],
+    ["non pas d'exercice", null],
+    ["pourquoi on a fait ça dans l'exercice", null],
+    ["corrige l'exercice", null],
+    ["la correction", null],
+    ["je ne sais pas", null],
+    ["j'ai fait un exercice hier", null],
+    ["est-ce que ça marche pour un autre exercice comme les fractions ?", null],
+    ["explique encore la dérivée", null],
+    ["", null]
+  ]
+}

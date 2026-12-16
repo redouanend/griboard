@@ -321,6 +321,48 @@ def practice_wish(heard: str) -> str:
     return said[:WISH_MAX].strip()
 
 
+# --- R48: « donne-moi un exercice supplémentaire » at the end of the board ----------------------
+
+# trial of 15/12, 17 h 40 (point 4, decision of Redouane): asked in his own words at the end of
+# the board, the student gets a new statement alone (close, same level): he searches; the
+# correction comes when he answers or asks for it. Read by the code, never by a model. Twin:
+# `practiceRequest` in `web/src/lib/lesson/fin.ts`.
+_EXERCISE = r"(?:exercices?|exos?|entrainements?|problemes?)"
+_PRACTICE_ASKED = _rx(
+    r"\bentraine(?:-| )(?:moi|nous)\b"
+    r"|\b(?:donne|donnes|donnez|donner|fais|faites|faire|propose|proposes|proposez|proposer|"
+    r"pose|mets|veux|voudrais|aimerais|refais|refaire|redonne)"
+    r"(?:-| )(?:[\w'-]+ ){0,4}?" + _EXERCISE + r"\b"
+    r"|\bencore (?:un|une) (?:autre )?" + _EXERCISE + r"\b"
+    r"|\b" + _EXERCISE + r" (?:supplementaires?|en plus|de plus|d'entrainement|similaires?|"
+    r"pareils?|du meme (?:type|genre|style)|comme (?:ca|celui-ci|celui-la))"
+    r"|^(?:un|encore un|un autre|une autre) (?:autre |petit |nouvel |nouveau )?" + _EXERCISE + r"\b"
+)
+# a question about the lesson or the exercise done stays an intervention
+_PRACTICE_NOT = _rx(
+    r"\b(?:pourquoi|comment|c'est quoi|qu'est-ce|explique|reexplique|compris|comprends|"
+    r"corrige|correction|solution|cet exercice|l'exercice d'avant|dans l'exercice|pas d'|"
+    r"hier|demain|dois|devoirs?|j'ai|on a|marche)(?![\w'-])"
+)
+_REQUEST_TAIL = _rx(
+    r"^(?:(?:s'il te plait|s'il vous plait|stp|svp|merci|mais|et|alors|du coup|en plus|"
+    r"supplementaires?|de plus|d'entrainement|similaires?|pareils?)(?![\w'-])[\s,.!…:;-]*)+"
+)
+
+
+def practice_request(heard: str) -> str | None:
+    """The student asks for one more exercise in his own words (« donne-moi un exercice
+    supplémentaire », « un autre exercice », « entraîne-moi »): his wish after the request
+    (« plus difficile », a datum for the statement; '' when none); None when he asks for none
+    (a question about an exercise, « pas d'exercice »)."""
+    clean = _clean(heard)
+    found = _PRACTICE_ASKED.search(clean)
+    if found is None or _PRACTICE_NOT.search(clean):
+        return None
+    rest = _REQUEST_TAIL.sub("", clean[found.end() :].strip(" ,.!…;:-"))
+    return rest.strip(" ,.!…;:-")[:WISH_MAX].strip()
+
+
 # --- retour 9: a request with two meanings ----------------------------------------------------
 
 

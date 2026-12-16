@@ -23,6 +23,8 @@ export const SITUATIONS = [
   // R33: an order to go back cut before its step (« retourne à l'étape »): « Quelle étape ? »
   "quelle_etape",
   // X1: a practice exercise offered at the end of each board (before « autre chose »)
+  // R48: the board is finished (said on the « Au programme », its last line ticked)
+  "programme_fini",
   "propose_exo",
   // X1c: a yes in « J'écoute » turns the lesson to « Je participe »: said before the statement
   "passe_participe",

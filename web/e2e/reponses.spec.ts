@@ -150,6 +150,22 @@ test("interactive: wrong twice, a hint then the solution; off topic keeps the bo
   await answer(page, "elle augmente");
   await expect(page.getByTestId("verdict")).toHaveText("Ce n'est pas ça.");
   await expect(bar(page).locator(".hint")).toBeVisible(); // the first hint
+  // R48 (point 2, « écrits trop discrètement »): read at first glance: at least the size of the
+  // bar's text, dark ink on the hint yellow, framed, first line of the bar
+  const look = await bar(page).locator(".hint").evaluate((el) => {
+    const s = getComputedStyle(el);
+    const input = el.closest(".answer-bar")?.querySelector("input");
+    const top = (x: Element | null | undefined) => x?.getBoundingClientRect().top ?? 0;
+    return { size: parseFloat(s.fontSize), text: parseFloat(getComputedStyle(input ?? el).fontSize), ink: s.color, paper: s.backgroundColor, border: parseFloat(s.borderLeftWidth), first: top(el) <= top(input) };
+  });
+  expect(look.size).toBeGreaterThanOrEqual(look.text);
+  expect(look.ink).toBe("rgb(43, 33, 0)");
+  expect(look.paper).toBe("rgb(255, 241, 184)");
+  expect(look.border).toBeGreaterThanOrEqual(4);
+  expect(look.first).toBe(true);
+  await bar(page).screenshot({ path: test.info().outputPath("r48-indice.png") });
+  await page.waitForTimeout(1_500);
+  await expect(bar(page).locator(".hint")).toBeVisible(); // it stays while the question is open
   await answer(page, "elle reste pareille");
   await expect(page.getByTestId("verdict")).toHaveAttribute("data-next", "solution");
   await expect(bar(page).locator(".expected")).toContainText("Réponse attendue");

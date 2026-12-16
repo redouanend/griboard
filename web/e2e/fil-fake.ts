@@ -72,6 +72,15 @@ export interface Fake {
   // X1: POST …/entrainement adds these steps after the last one (each « oui », with new ids:
   // `<id>_<rank>`), as `FilGenerator.practice`; absent: 422 (the offer goes on to « autre chose »)
   practice?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] };
+  // R48: every answer of /suite carries the plan revision it was written for, as the real API
+  // does (C3; without it, the bug of the 2nd trial of 15/12 never showed: after « oui » to the
+  // exercise, the steps of the old revision held the player for ever)
+  stamp?: boolean;
+  // R48: POST …/entrainement with `seul` (one more exercise asked in the student's words): this
+  // one step, the statement alone; POST …/correction: one step per correction, in turn (its ids
+  // `<id>_<rank>`), as `FilGenerator.correction`
+  alone?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] };
+  corrections?: { plan: { id: string; title: string; kind: string; dur: number }; step: Step }[];
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -89,6 +98,8 @@ export async function fakeFil(page: Page, fake: Fake) {
     const before: Record<string, string> = {}; // mini-step -> the step it follows
     const onPage: Record<string, string> = {}; // R18: mini-step -> the first step of its page
     let failed = 0;
+    let revision = 0; // R48: the plan revision (each exercise, each correction: one more)
+    const stampOf = () => (fake.stamp ? { revision } : {});
     const orig = window.fetch.bind(window);
     /** S11c: `seconds` of silence as a WAV data URL. */
     function wav(seconds: number): string {
@@ -175,15 +186,30 @@ export async function fakeFil(page: Page, fake: Fake) {
       log.push({ url, body, signal: init?.signal ?? undefined }); // S13v: a prepared call may be aborted
       if (url.endsWith("/entrainement")) {
         // X1: the practice exercise: its steps after the last one, a new revision
-        if (!fake.practice || ids[ids.length - 1] !== body.after) return new Response(JSON.stringify({ detail: "Pas d'exercice d'entraînement ici." }), { status: 422, headers: { "content-type": "application/json" } });
+        const given = body.seul && fake.alone ? fake.alone : fake.practice; // R48: the statement alone
+        if (!given || ids[ids.length - 1] !== body.after) return new Response(JSON.stringify({ detail: "Pas d'exercice d'entraînement ici." }), { status: 422, headers: { "content-type": "application/json" } });
         const rank = (w.__practice = ((w.__practice as number | undefined) ?? 0) + 1) as number;
         const tag = (id: string) => `${id}_${rank}`;
-        const renamed = JSON.parse(JSON.stringify(fake.practice.steps).replace(/"(x1[a-z0-9_]*)"/g, (_m, id: string) => `"${tag(id)}"`)) as Step[];
+        const renamed = JSON.parse(JSON.stringify(given.steps).replace(/"(x1[a-z0-9_]*)"/g, (_m, id: string) => `"${tag(id)}"`)) as Step[];
         all = [...all, ...renamed];
         ids = all.map((st) => st.id);
-        plan = [...plan, ...fake.practice.plan.map((p) => ({ ...p, id: tag(p.id), title: rank > 1 ? p.title.replace("Entraînement", `Entraînement ${rank}`) : p.title }))];
+        plan = [...plan, ...given.plan.map((p) => ({ ...p, id: tag(p.id), title: rank > 1 ? p.title.replace("Entraînement", `Entraînement ${rank}`) : p.title }))];
+        revision += 1;
         // X1b: « Je participe » from now on, as `FilGenerator.practice`
-        return json({ type: "plan", plan, revision: rank, entrainement: { rang: rank, etapes: renamed.map((st) => st.id) }, mode: "interactif" });
+        return json({ type: "plan", plan, revision, entrainement: { rang: rank, etapes: renamed.map((st) => st.id) }, mode: "interactif" });
+      }
+      if (url.endsWith("/correction")) {
+        // R48: the correction of one question (or of the whole: 0), one more step after the last
+        const rank = ((w.__corrections as number[] | undefined) ?? []).length;
+        const given = fake.corrections?.[rank];
+        if (!given || ids[ids.length - 1] !== body.after) return json({ detail: "Pas d'exercice à corriger ici." }, 422);
+        w.__corrections = [...((w.__corrections as number[] | undefined) ?? []), Number(body.question ?? 0)];
+        const renamed = JSON.parse(JSON.stringify(given.step).replace(/"(x1[a-z0-9_]*)"/g, (_m, id: string) => `"${id}_${rank + 1}"`)) as Step;
+        all = [...all, renamed];
+        ids = all.map((st) => st.id);
+        plan = [...plan, { ...given.plan, id: renamed.id }];
+        revision += 1;
+        return json({ type: "plan", plan, revision, entrainement: { rang: 1, etapes: [renamed.id] }, mode: "interactif" });
       }
       if (url.endsWith("/tuteur")) {
         // S14d: another tutor (the card « Avec qui tu veux travailler ? », the settings)
@@ -426,11 +452,11 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       const from = before[after] ?? after;
       const next = ids[ids.indexOf(from) + 1];
-      if (!next) return json({ type: "end" });
+      if (!next) return json({ type: "end", ...stampOf() });
       const events = (body.events ?? []) as Ev[];
       const wrong = events.some((e) => e.step === after && (e.correct === false || e.kind === "ne_sais_pas"));
-      if (wrong && fake.rewrite?.[after]) return json({ type: "step", step: fake.rewrite[after], plan, rewritten: true, discarded: 1 });
-      return json({ type: "step", step: all[ids.indexOf(next)], plan, rewritten: false, discarded: 0 });
+      if (wrong && fake.rewrite?.[after]) return json({ type: "step", step: fake.rewrite[after], plan, rewritten: true, discarded: 1, ...stampOf() });
+      return json({ type: "step", step: all[ids.indexOf(next)], plan, rewritten: false, discarded: 0, ...stampOf() });
     };
   }, fake);
 }
@@ -438,7 +464,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
     aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
-    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre", "entrainement"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre", "entrainement", "correction"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());
