@@ -2,12 +2,12 @@
 // B0e: a legal page (mentions légales, CGU, CGV, confidentialité): the text of lib/legal/texts.tsx
 // with the facts of the API (GET /legal). In developer mode (?dev=1) a banner says the text is a
 // draft to be read again (never shown to the students).
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { fetchFacts, LEGAL_TITLES, legalBody, NO_FACTS, versionLine, type Facts, type LegalDoc } from "@/lib/legal/texts";
 
 import { useGrid } from "@/components/offers/useGrid";
+import { Logo } from "@/components/brand/Logo";
 
 import { LegalFooter } from "./LegalFooter";
 import "./legal.css";
@@ -27,12 +27,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <div className="home-page legal-page" data-testid="legal-page" data-doc={doc}>
       <header className="home-header">
-        <Link className="home-logo" href="/" aria-label="Griboard, retour à l'accueil">
-          Griboard
-          <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
-            <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
-          </svg>
-        </Link>
+        <Logo />
       </header>
       <main className="legal-main">
         {dev && <p className="legal-draft" role="note" data-testid="legal-draft">Brouillon à faire relire (juriste) : texte non définitif.</p>}

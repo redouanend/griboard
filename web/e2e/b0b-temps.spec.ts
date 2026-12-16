@@ -46,7 +46,7 @@ test("B0b: no minutes left: the card « Passer à Major »; Gribou resting says 
   await expect(page.getByTestId("live-guard")).toHaveAttribute("data-guard", "solde", { timeout: 30_000 });
   await expect(page.getByTestId("major-dialog")).toBeVisible();
   await page.getByTestId("major-dialog").locator('[data-action="major-close"]').click();
-  await expect(page.getByTestId("live-guard")).toContainText("passe à Major");
+  await expect(page.getByTestId("live-guard")).toContainText("choisis une offre");
 
   const other = await page.context().newPage();
   await fakeFil(other, { raw: await reservoir(other), startStatus: 503, startBody: { code: "repos", detail: "Gribou se repose, reviens demain." } });

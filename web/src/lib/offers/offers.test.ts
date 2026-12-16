@@ -26,9 +26,9 @@ describe("T1: three offers in three periods, from the API's grid (DECISIONS 10/1
       }
     }
     expect(PHRASES).toEqual({
-      essentiel: "Pour apprendre occasionnellement",
-      plus: "Pour progresser régulièrement",
-      intensif: "Pour apprendre quotidiennement",
+      essentiel: "Pour apprendre de temps en temps",
+      plus: "Pour progresser chaque semaine",
+      intensif: "Pour travailler tous les jours",
     });
     expect(INCLUDED).toEqual(["Tous les modes", "Tous les tuteurs", "Tous les sujets"]);
     expect(DEFAULT_GRID.offres.some((o) => (o.id as string) === "etudiant")).toBe(false);

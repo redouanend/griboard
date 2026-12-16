@@ -1,0 +1,30 @@
+/* P2: the logo, the same everywhere (Caveat, ink, turquoise stroke, never a link colour). */
+.gb-logo,
+a.gb-logo,
+a.gb-logo:visited,
+a.gb-logo:hover,
+a.gb-logo:active {
+  display: inline-block;
+  font-family: "Griboard Caveat", cursive;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1f2a2b;
+  text-decoration: none;
+}
+.gb-logo svg {
+  display: block;
+  width: 100%;
+  height: 10px;
+}
+a.gb-logo:focus-visible {
+  outline: 2px solid #0e8c96;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+@media (max-width: 600px) {
+  .gb-logo,
+  a.gb-logo {
+    font-size: 32px;
+  }
+}

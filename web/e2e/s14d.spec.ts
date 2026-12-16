@@ -145,11 +145,11 @@ test("S14d: a lesson opened without the home page has no card", async ({ page })
   await expect(card(page)).toHaveCount(0);
 });
 
-test("S14d: a free student: « N min », « Passer à Major », and Gribou at the bottom left", async ({ page }) => {
+test("S14d: a free student: « N min », « Voir les offres » (P2), and Gribou at the bottom left", async ({ page }) => {
   await page.goto("/");
   await expect(pill(page)).toHaveAttribute("data-plan", "gratuit");
   await expect(pill(page)).toContainText(/\d+ min/); // B0b: the real balance of the API
-  await expect(pill(page).getByRole("button", { name: "Passer à Major" })).toBeVisible();
+  await expect(pill(page).getByRole("button", { name: "Voir les offres" })).toBeVisible();
   const gribou = await page.getByTestId("home-gribou").boundingBox();
   const view = page.viewportSize()!;
   expect(gribou!.x).toBeLessThan(40);
@@ -184,7 +184,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   });
   await page.goto("/");
   await page.locator('[data-action="major-open"]').click();
-  await expect(dialog(page).getByRole("dialog", { name: "Griboard Major" })).toBeVisible();
+  await expect(dialog(page).getByRole("dialog", { name: "Les offres Griboard" })).toBeVisible();
   // T1: the switch, then three cards per period (values of the default copy of api/app/grille.py)
   const offer = (id: string) => DEFAULT_GRID.offres.find((o) => o.id === id)!;
   const switches = dialog(page).locator('[data-action="major-period"]');
@@ -226,7 +226,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   const words = (await dialog(page).innerText()).toLowerCase();
   for (const w of ["pack", "étudiant", "parcours", "programme", "carnet", "fiche de révision", "dossier de révision"]) expect(words, w).not.toContain(w);
   await expect(dialog(page).locator(".major-grid")).not.toContainText(/\d\s?h\b|heure/);
-  await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Major ≈ ${COMPARISON.major} €/h`);
+  await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Griboard ≈ ${COMPARISON.major} €/h`);
   await expect(dialog(page).locator(".major-asset")).toHaveCount(2);
   // B0e: the CGV box first (nothing asked to the API without it)
   await dialog(page).getByRole("button", { name: "Annuel", exact: true }).click();

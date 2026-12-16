@@ -40,6 +40,15 @@ export interface Balance {
   repos: boolean; // Gribou rests (the daily cap): everyone, subscribers too (B0f)
   /** B0e: without an account, the minutes a new account gets (no lesson without one). */
   offertes?: number;
+  /** P2: the free minutes of a week (the rule shown in the window of the pill). */
+  semaine?: number;
+  /** P2: the minutes of a period (the plan's per month or pass, else the week's). */
+  minutesPeriode?: number;
+  /** P2: the day (YYYY-MM-DD, Paris) the minutes come back; the end or renewal of the plan. */
+  recharge?: string;
+  fin?: string;
+  /** P2 (A1): an administrator (ADMIN_EMAILS): no limit of minutes. */
+  admin?: boolean;
 }
 
 export const NO_ACCOUNTS: Balance = { comptes: false, connecte: false, offre: "", abonne: false, minutes: 0, lecons: 0, periode: "", bonus: null, repos: false };
@@ -47,7 +56,7 @@ export const NO_ACCOUNTS: Balance = { comptes: false, connecte: false, offre: ""
 export const REPORT_MS = 30_000;
 export const TICK_MS = 1000;
 export const RESTING = "Gribou se repose, reviens demain.";
-export const EMPTY = "Tu as utilisé tes minutes de leçon : passe à Major pour continuer.";
+export const EMPTY = "Tu as utilisé tes minutes de leçon : choisis une offre pour continuer.";
 export const TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment.";
 // B0f: the database of the accounts out of reach (api/app/routes/temps.py DATABASE_DOWN)
 export const DATABASE_DOWN = "Gribou n'arrive pas à ouvrir ta fiche : réessaie dans un instant.";
@@ -71,6 +80,11 @@ export function readBalance(raw: unknown): Balance {
     bonus: b ? { minutes: num(b.minutes), instagram: str(b.instagram), tiktok: str(b.tiktok) } : null,
     repos: o.repos === true,
     ...(o.connecte !== true && num(o.offertes) > 0 ? { offertes: num(o.offertes) } : {}),
+    ...(num(o.semaine) > 0 ? { semaine: num(o.semaine) } : {}),
+    ...(num(o.minutes_periode) > 0 ? { minutesPeriode: num(o.minutes_periode) } : {}),
+    ...(str(o.recharge) ? { recharge: str(o.recharge) } : {}),
+    ...(str(o.fin) ? { fin: str(o.fin) } : {}),
+    ...(o.admin === true ? { admin: true } : {}),
   };
 }
 

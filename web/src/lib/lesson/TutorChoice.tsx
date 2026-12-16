@@ -6,6 +6,8 @@
 // the lesson starts.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { Logo } from "@/components/brand/Logo";
+
 import { floor } from "./floor";
 import { fetchTutors, previewTutor } from "./TutorCards";
 import { cardStart, goLabel, KNOWN_MS, portraitUrl, type CardMode } from "./tutor-choice";
@@ -99,16 +101,8 @@ export function TutorChoice({ setting, onDone }: {
   };
 
   // C3: the logo at the top left of the screen, as on the home page (a link to it)
-  const logo = (
-    // a full load on purpose: the lesson being written is left for good
-    // eslint-disable-next-line @next/next/no-html-link-for-pages
-    <a className="tutor-choice-logo" href="/" data-testid="tutor-choice-logo" aria-label="Griboard, retour à l'accueil">
-      Griboard
-      <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
-        <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
-      </svg>
-    </a>
-  );
+  // a full load on purpose: the lesson being written is left for good
+  const logo = <Logo reload className="tutor-choice-logo" testId="tutor-choice-logo" />;
   if (mode === "known") {
     return (
       <div className="tutor-choice" data-testid="tutor-choice" data-mode="known">
