@@ -65,3 +65,31 @@ body {
     font-size: 14px !important;
   }
 }
+
+/* After MOB1 (Redouane, 16/12): on a phone the time pill and the account button stay small,
+   on the logo's row; the 44 px targets above do not apply to them. */
+@media (max-width: 520px) {
+  .home-header { flex-wrap: nowrap; }
+  .home-pills { min-height: 0 !important; gap: 8px; }
+  .home-account,
+  .account-button .home-account {
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
+  }
+  .home-account svg { width: 16px; height: 16px; }
+  .time-pill.at-home {
+    min-height: 0 !important;
+    padding: 3px 3px 3px 10px !important;
+    gap: 6px;
+    font-size: 13px !important;
+  }
+  .time-pill.at-home[data-plan="abonne"] { padding: 4px 10px !important; }
+  .time-pill.at-home .time-pill-left { min-height: 0 !important; }
+  .time-pill.at-home .time-pill-major {
+    min-height: 28px !important;
+    padding: 5px 10px !important;
+    font-size: 12.5px !important;
+  }
+}

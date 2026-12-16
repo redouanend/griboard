@@ -50,6 +50,10 @@ jobs:
         run: uv run python -m app.scenario.cli index --check
       - name: Watermark files of the home page are up to date (B0d)
         run: uv run python ../scripts/filigrane.py --check
+      - name: Every module imports without the dev dependencies (the production image)
+        run: |
+          uv sync --frozen --no-dev
+          uv run --no-sync python -c "import importlib, pkgutil, app; [importlib.import_module(m.name) for m in pkgutil.walk_packages(app.__path__, 'app.')]"
 
   web:
     runs-on: ubuntu-latest

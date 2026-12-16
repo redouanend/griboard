@@ -17,8 +17,12 @@ from dataclasses import replace
 from typing import Any
 
 import anthropic
-import httpx
 import httpx2
+
+try:  # older SDKs raise httpx errors; httpx is a dev dependency only (not in the image)
+    import httpx
+except ImportError:  # pragma: no cover - the production image
+    httpx = None  # type: ignore[assignment]
 
 from app.providers.errors import (
     ProviderConfigError,
@@ -36,8 +40,12 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 NONSTREAMING_TIMEOUT_S = 600.0
 # R37: errors of the HTTP transport (the SDK's httpx2, and httpx), raised raw by the SDK when the
 # connection breaks while the body of a stream is read (not an `AnthropicError`)
-TRANSPORT_ERRORS: tuple[type[Exception], ...] = (httpx2.TransportError, httpx.TransportError)
-TIMEOUT_ERRORS: tuple[type[Exception], ...] = (httpx2.TimeoutException, httpx.TimeoutException)
+TRANSPORT_ERRORS: tuple[type[Exception], ...] = (httpx2.TransportError,) + (
+    (httpx.TransportError,) if httpx is not None else ()
+)
+TIMEOUT_ERRORS: tuple[type[Exception], ...] = (httpx2.TimeoutException,) + (
+    (httpx.TimeoutException,) if httpx is not None else ()
+)
 
 
 def _retry_after(exc: anthropic.APIStatusError) -> float | None:
