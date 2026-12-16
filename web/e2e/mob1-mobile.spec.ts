@@ -79,10 +79,10 @@ test.describe("MOB1: the lesson upright", () => {
     await page.screenshot({ path: "e2e/captures/mob1-portrait.png" });
     const viewW = () => frame(page).locator("svg.board").first().evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal?.width ?? 0);
     await expect.poll(viewW, { timeout: 30_000 }).toBeLessThan(1200);
-    // every control of the bottom band can be touched (44 px)
+    // every control of the bottom band can be touched (36 px: smaller after MOB1, Redouane 16/12)
     for (const b of await page.locator(".lesson-controls button:visible").all()) {
       const r = (await b.boundingBox())!;
-      expect(Math.min(r.width, r.height), await b.getAttribute("aria-label") ?? "").toBeGreaterThanOrEqual(44);
+      expect(Math.min(r.width, r.height), await b.getAttribute("aria-label") ?? "").toBeGreaterThanOrEqual(34);
     }
     // the question of s3: typed, with the keyboard open
     await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });

@@ -3247,3 +3247,79 @@ button.pin {
 .lesson[data-portrait="1"] .panel select {
   min-height: 44px;
 }
+/* After MOB1 (Redouane, 16/12): upright, everything around the board smaller, so the board
+   gets the room: 34 px controls instead of 44 px, 13 px labels. */
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top {
+  row-gap: 4px;
+  padding: calc(4px + env(safe-area-inset-top)) 6px 0;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .text-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .icon-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .tutor-chip,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .plan-head {
+  min-height: 32px;
+  min-width: 32px;
+  font-size: 13px;
+  padding-block: 4px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .tutor-chip img,
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-top .tutor-chip svg {
+  width: 26px;
+  height: 26px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .lesson-controls {
+  gap: 6px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center {
+  min-height: 38px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .ask-input {
+  min-height: 36px;
+  font-size: 14px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .icon-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-center .text-btn,
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-right .icon-btn {
+  min-width: 36px;
+  min-height: 36px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .bottom-right {
+  height: 40px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .gribou {
+  width: 40px;
+  height: 40px;
+  bottom: calc(8px + env(safe-area-inset-bottom) + var(--kb, 0px));
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar {
+  font-size: 14px;
+  padding: 8px;
+  gap: 6px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar input {
+  height: 38px; /* the font stays at 16 px: iOS does not zoom the page on the field */
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar button {
+  min-height: 34px;
+  min-width: 34px;
+  font-size: 13.5px;
+  padding-block: 4px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .answer-bar .quick-answers button {
+  min-height: 32px;
+  padding: 3px 10px;
+  font-size: 14px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl {
+  right: 4px;
+}
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl button {
+  min-width: 32px;
+  min-height: 32px;
+  width: 32px;
+  height: 32px;
+}
+.lesson[data-portrait="1"] .subtitle .pill {
+  font-size: 14px;
+}
