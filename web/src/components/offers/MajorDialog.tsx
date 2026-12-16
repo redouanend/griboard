@@ -1,5 +1,5 @@
 "use client";
-// S14d: the window « Passer à Major »: four cards (the monthly one put forward), prices and
+// S14d: the window of the offers (« Voir les offres »; P2: was « Passer à Major »): four cards (the monthly one put forward), prices and
 // minutes of the beta grid (lib/offers/offers.ts), one line of comparison with a private
 // teacher, « Je suis étudiant », « Envoyer à mes parents ». NO payment yet (Stripe: B0).
 // C2: « Je suis étudiant » adds a fifth card in the same style (« Étudiant »): a box « Je
@@ -17,19 +17,17 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
-import { useMe } from "@/components/compte/useMe";
 import { currentBalance, onBalance, takeBonus, type Bonus } from "@/lib/temps/temps";
 import { ASSETS, cardsOf, comparisonOf, euros, INCLUDED, minutesRangeOf, passOf, PERIODES, type OffreKey, type Periode } from "@/lib/offers/offers";
-import { checkout, VAT_LINE, withoutPayment, type OfferId } from "@/lib/paiement/paiement";
+import { VAT_LINE } from "@/lib/paiement/paiement";
 
+import { useCheckout } from "./useCheckout";
 import { useGrid } from "./useGrid";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [period, setPeriod] = useState<Periode>("mensuel");
-  const [terms, setTerms] = useState(false); // B0e: the CGV box
-  const [note, setNote] = useState("");
-  const [account, setAccount] = useState(false); // B0a: an account to pay
-  const me = useMe();
+  // B0a, B0c, B0e: an account, the CGV box, then Stripe (P2: shared with /offres)
+  const { terms, setTerms, note, setNote, account, setAccount, busy, choose } = useCheckout();
   const grid = useGrid();
   const cards = cardsOf(grid, period);
   const pass = passOf(grid);
@@ -47,7 +45,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
   }, []);
   const claim = async () => {
     const got = await takeBonus();
-    setNote(got?.granted ? `Merci ! ${bonus?.minutes ?? 20} minutes ajoutées.` : "Le bonus n'a pas pu être ajouté.");
+    setNote(got?.granted ? `Merci ! ${bonus?.minutes ?? 20} minutes de tableau ajoutées.` : "Le bonus n'a pas pu être ajouté.");
   };
   const close = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -64,36 +62,12 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
       before?.focus?.();
     };
   }, [onClose]);
-  const [busy, setBusy] = useState(false);
-  const choose = async (offer: OfferId) => {
-    if (!me?.comptes) {
-      setNote("Le paiement n'est pas disponible ici.");
-      return;
-    }
-    if (!me.connecte) {
-      setAccount(true);
-      return;
-    }
-    if (!terms) {
-      setNote("Coche la case des conditions de vente (CGV) pour continuer.");
-      return;
-    }
-    setBusy(true);
-    setNote("");
-    const out = await checkout(offer, withoutPayment(window.location));
-    if (out.ok) {
-      window.location.assign(out.url);
-      return;
-    }
-    setBusy(false);
-    setNote(out.message);
-  };
   return createPortal(
     <div className="major-back" data-testid="major-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section className="major" role="dialog" aria-modal="true" aria-labelledby="major-title">
         <div className="major-head">
           <div>
-            <h2 id="major-title">Griboard Major</h2>
+            <h2 id="major-title">Les offres Griboard</h2>
             <p>De {fewest} à {most} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
           </div>
           <button type="button" className="major-close" ref={close} aria-label="Fermer" data-action="major-close" onClick={onClose}>×</button>
@@ -110,7 +84,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
             <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id} data-offre={o.offre}>
               <OfferIcon offre={o.offre} />
               <span className="major-name">{o.name}</span>
-              <span className="major-minutes">{o.minutes} minutes par mois</span>
+              <span className="major-minutes">{o.minutes} min de tableau par mois</span>
               <span className="major-phrase">{o.phrase}</span>
               <ul className="major-ticks">
                 {INCLUDED.map((t) => <li key={t}>{t}</li>)}
@@ -124,18 +98,18 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         <div className="major-pass" data-offer="pass" data-testid="major-pass">
           <div>
             <span className="major-name">{pass.name}</span>
-            <span className="major-pass-line">{pass.minutes} minutes pendant {pass.jours} jours, payé une fois, sans abonnement</span>
+            <span className="major-pass-line">{pass.minutes} min de tableau pendant {pass.jours} jours, payé une fois, sans abonnement</span>
           </div>
           <span className="major-price">{euros(pass.cents)}</span>
           <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose("pass")}>Choisir</button>
         </div>
         <p className="major-compare" data-testid="major-compare">
-          <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Major</b> ≈ {COMPARISON.major} €/h</span>
+          <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Griboard</b> ≈ {COMPARISON.major} €/h</span>
           {ASSETS.map((a) => <span key={a} className="major-asset">· {a}</span>)}
         </p>
         {bonus && (
           <p className="major-bonus" data-testid="major-bonus">
-            <span>{bonus.minutes} min offertes : suis Gribou</span>
+            <span>{bonus.minutes} min de tableau offertes : suis Gribou</span>
             {bonus.instagram && <a href={bonus.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
             {bonus.tiktok && <a href={bonus.tiktok} target="_blank" rel="noopener noreferrer">TikTok</a>}
             <button type="button" data-action="bonus-done" onClick={() => void claim()}>C&apos;est fait</button>

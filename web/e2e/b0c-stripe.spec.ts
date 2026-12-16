@@ -46,7 +46,7 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   const pill = page.getByTestId("time-pill").first();
   await expect(pill).toHaveAttribute("data-plan", "abonne");
   await expect(pill).toHaveAttribute("data-minutes", String(MONTH_MINUTES)); // B0h: the grid
-  await expect(pill).toContainText(`${MONTH_MINUTES} min restantes`);
+  await expect(pill).toContainText(`${MONTH_MINUTES} min de tableau`);
   await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
   await page.screenshot({ path: "e2e/captures/b0c-retour.png" });
   // the account says it (settings: « Gérer mon abonnement »)

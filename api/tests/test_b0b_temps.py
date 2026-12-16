@@ -284,7 +284,7 @@ def test_start_refused_without_minutes_but_a_started_lesson_goes_on(client) -> N
     # a new lesson: refused, said plainly
     r = client.post("/generation/fil", json={"statement": "Calcule 2 + 2."})
     assert r.status_code == 402
-    assert r.json()["code"] == "solde" and "Major" in r.json()["detail"]
+    assert r.json()["code"] == "solde" and "offre" in r.json()["detail"]
     # a subscriber starts again
     edit_student(client, plan="plus_mensuel", plan_started_at=now() - timedelta(days=3))
     assert client.get("/temps").json()["abonne"] is True

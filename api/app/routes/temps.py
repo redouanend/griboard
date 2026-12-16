@@ -47,6 +47,10 @@ async def _balance(db, student: Student | None, device: Device, settings: Settin
     )
     body: dict[str, Any] = {"comptes": True, "connecte": student is not None}
     body |= held.out(settings.minutes_par_lecon)
+    # P2: the window of the time pill (the weekly rule, the renewal)
+    body["semaine"] = settings.temps_semaine_min
+    if student is not None:
+        body |= temps.refill(student, settings)
     body["bonus"] = None
     if student is not None and await temps.bonus_offered(db, student, settings):
         body["bonus"] = {

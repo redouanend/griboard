@@ -13,7 +13,7 @@ describe("P1 « Mon compte »: the cards", () => {
     const c = minutesCard(week, DEFAULT_GRID, undefined, false, new Date("2026-12-15T10:00:00Z"));
     expect(c.big).toBe("6 min");
     expect(c.ratio).toBeCloseTo(0.64);
-    expect(c.rule).toBe("10 min par semaine, remises à 10 le lundi 21/12 (non cumulables)");
+    expect(c.rule).toBe("10 min de tableau par semaine, remises à 10 le lundi 21/12 (non cumulables)");
     expect(c.rule).not.toContain("+");
     expect(c.more).toBe(true);
   });
@@ -37,7 +37,7 @@ describe("P1 « Mon compte »: the cards", () => {
   it("a subscriber: the minutes of the plan per month", () => {
     const c = minutesCard({ ...week, abonne: true, offre: "essentiel_mensuel", minutes: 60, periode: "mois" }, DEFAULT_GRID, undefined, false);
     expect(c.ratio).toBeCloseTo(0.5);
-    expect(c.rule).toContain("120 min par mois");
+    expect(c.rule).toContain("120 min de tableau par mois");
   });
 
   it("the offer: free, paid, canceled (the words of B0h)", () => {

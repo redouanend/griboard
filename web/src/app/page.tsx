@@ -13,6 +13,7 @@ import { TimePill } from "@/components/offers/TimePill";
 import { Shelf } from "@/components/tableaux/Shelf";
 import { jsonLd, organizationLd, publicPage, SITE_DESCRIPTION, SITE_NAME, TAGLINE } from "@/lib/seo/site";
 import { Visite } from "@/lib/visite/Visite";
+import { Logo } from "@/components/brand/Logo";
 
 import "@/lib/board/fonts.css";
 import "./home.css";
@@ -30,14 +31,9 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd()) }} />
       <Watermark />
       <header className="home-header">
-        <span className="home-logo" data-testid="home-logo">
-          Griboard
-          <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
-            <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
-          </svg>
-        </span>
+        <Logo href={null} testId="home-logo" />
         <div className="home-pills">
-          {/* S14d: the time left and « Passer à Major » (simulated values until the accounts) */}
+          {/* S14d: the time left and « Voir les offres » (simulated values until the accounts) */}
           <TimePill place="home" />
           {/* B0e: the account (e-mail, settings, sign out), or the account window */}
           <AccountButton />

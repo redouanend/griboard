@@ -26,9 +26,9 @@ describe("T1: three offers in three periods, from the API's grid (DECISIONS 10/1
       }
     }
     expect(PHRASES).toEqual({
-      essentiel: "Pour apprendre occasionnellement",
-      plus: "Pour progresser régulièrement",
-      intensif: "Pour apprendre quotidiennement",
+      essentiel: "Pour apprendre de temps en temps",
+      plus: "Pour progresser chaque semaine",
+      intensif: "Pour travailler tous les jours",
     });
     expect(INCLUDED).toEqual(["Tous les modes", "Tous les tuteurs", "Tous les sujets"]);
     expect(DEFAULT_GRID.offres.some((o) => (o.id as string) === "etudiant")).toBe(false);
@@ -87,13 +87,13 @@ describe("S14d: the simulated plan and the time pill", () => {
     expect(readPlan("", refused)).toBe("gratuit");
   });
 
-  it("shows « 12 min cette semaine » and the button to a free student", () => {
-    expect(timeLeft("gratuit")).toMatchObject({ label: "12 min cette semaine", upgrade: true });
+  it("shows « 12 min de tableau cette semaine » and the button to a free student", () => {
+    expect(timeLeft("gratuit")).toMatchObject({ label: "12 min de tableau cette semaine", upgrade: true });
   });
 
   it("shows only the minutes left to a subscriber", () => {
     const t = timeLeft("abonne");
     expect(t.upgrade).toBe(false);
-    expect(t.label).toMatch(/^\d+ min restantes$/);
+    expect(t.label).toMatch(/^\d+ min de tableau$/);
   });
 });

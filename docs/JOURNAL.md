@@ -1785,6 +1785,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Désinscription en un clic : jeton signé (`RAPPELS_CLE`), page `/rappels` avec « Annuler », en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` (RFC 8058) par Resend ; interrupteur « Recevoir des rappels » dans Mon compte ; confidentialité version 6.
 - Leçon d'un élève connecté gardée 5 jours (rappels activés) pour pouvoir la reprendre.
 - Tests : pytest 3660 (6 tests de durée rouges sur la machine partagée, verts seuls), ruff ; Vitest 1462, tsc, eslint, build ; e2e `a2-rappels` 2/2, `p1-compte` 4/4. Aucun appel réel, aucun e-mail réel.
+## 16/12/2026 — P2 (page Offres en colonnes, compteur cliquable, logo, défilement, « minutes de tableau »), branche `s-p2-offres`
+- `/offres` refaite d'après la maquette : Annuel par défaut, remise calculée dans la grille, 3 colonnes, Plus « Conseillé », Pass en bandeau vert, règle gratuite, TVA, CGV ; mobile une colonne, Plus en premier.
+- « Passer à Major » → « Voir les offres » (et « Passer à Plus » sur `/compte`) ; CGV non touchées.
+- Compteur cliquable : petite fenêtre (solde, règle, retour des minutes, renouvellement, « ∞ admin »), `/temps` dit `semaine`, `minutes_periode`, `recharge`, `fin`.
+- Un composant `Logo` partout (aussi dans `HeaderStart` de P1) ; icônes vérifiées.
+- e2e `p2-defilement` ; en-tête sur deux lignes au téléphone quand « Retour », logo et pastilles ne tiennent pas.
+- « Minutes de tableau » et « environ N tableaux » sur le site et dans les e-mails (demande du 16/12), rappels d'A2 compris.
+- Tests : pytest 3642 + 3 sautés, ruff ; Vitest 1470, tsc, eslint, build ; e2e `p2-defilement`, `b0c-stripe`, `s14-accueil`, `seo1`, `s14d`, `b0e-legal`, `b0b-temps`, `b0h-admin`, `p1-compte`, `entree-photo` (A3 rendu robuste) verts. Aucun appel réel.
 ## 16/12/2026 — SEC2 (un compte par adresse réelle, `/scenario/preparer` limitée, CSP avec nonce), branche `s-sec2`
 - Adresse normalisée (`+…` retiré, points de Gmail retirés, `googlemail.com` = `gmail.com`) stockée et unique (`students.email_key`, migration 0025) ; connexion par l'adresse exacte puis par la clé ; adresse tapée gardée pour l'affichage et les e-mails ; doublons d'avant jamais fusionnés, listés dans `/admin`.
 - `COMPTES_PAR_IP_JOUR` vérifiée sur Google et sur le lien (tests HTTP).

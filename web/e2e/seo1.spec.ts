@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, fakeFil, reservoir, type Step } from "./fil-fake";
+import { DEFAULT_GRID, discountOf, euros } from "../src/lib/offers/offers";
 
 const API = process.env.E2E_API_URL ?? `http://localhost:${process.env.PW_API_PORT ?? 8000}`;
 
@@ -86,15 +87,30 @@ test("SEO1: public pages indexed with their card, private pages never", async ({
   }
 });
 
-test("SEO1: the page of the offers shows the grid and opens « Passer à Major »", async ({ page }) => {
+test("SEO1, P2: the page of the offers in columns: Annuel first, Plus advised, the payment window", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("legal-footer").locator('[data-link="offres"]').click();
   await expect(page).toHaveURL(/\/offres$/);
-  await expect(page.getByTestId("offres-page").locator("h1")).toHaveText("Les offres");
+  await expect(page.getByTestId("offres-page").locator("h1")).toHaveText("Choisis ton rythme");
+  await expect(page.locator('[data-action="offres-period"][data-period="annuel"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("offres-off-annuel")).toHaveText(`−${discountOf(DEFAULT_GRID, "annuel")} %`);
   await expect(page.locator(".offres-grid > li")).toHaveCount(3);
-  await expect(page.locator('.offres-grid > li[data-offre="plus"]')).toHaveClass(/featured/);
+  const plus = page.locator('.offres-grid > li[data-offre="plus"]');
+  await expect(plus).toHaveClass(/featured/);
+  await expect(plus.locator(".offres-badge")).toHaveText("Conseillé");
+  await expect(page.getByTestId("offres-page")).not.toContainText("le plus choisi");
+  await expect(plus).toContainText(euros(DEFAULT_GRID.offres.find((o) => o.id === "plus_annuel")!.cents));
+  await page.locator('[data-action="offres-period"][data-period="mensuel"]').click();
+  await expect(plus).toContainText(euros(DEFAULT_GRID.offres.find((o) => o.id === "plus_mensuel")!.cents));
   await expect(page.getByTestId("offres-pass")).toContainText("Pass");
-  await page.locator('[data-action="offres-choose"]').click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByTestId("offres-free")).toContainText("puis 10 min de tableau par semaine (non cumulables)");
+  // the logo: ink, never a link colour nor underlined (P2)
+  const logo = page.locator(".gb-logo").first();
+  await expect(logo).toHaveCSS("color", "rgb(31, 42, 43)");
+  await expect(logo).toHaveCSS("text-decoration-line", "none");
+  await plus.locator('[data-action="offres-choose"]').click();
+  await expect(page.getByRole("dialog", { name: "Plus" })).toBeVisible();
   await page.screenshot({ path: "e2e/captures/seo1-offres.png", fullPage: true });
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("offres-pay")).toHaveCount(0);
 });

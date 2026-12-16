@@ -44,14 +44,14 @@ export function minutesCard(b: Balance | null, grid: Grid, payment: PaymentState
     const rule = b.periode === "pass"
       ? `Pass révision${n ? ` : ${n} min` : ""}${end ? ` jusqu'au ${end}` : ""}`
       : n
-        ? `${n} min par mois, remises à ${n} chaque mois à la date de ton abonnement (non cumulables)`
+        ? `${n} min de tableau par mois, remises à ${n} chaque mois à la date de ton abonnement (non cumulables)`
         : "Tes minutes sont remises à zéro chaque mois à la date de ton abonnement (non cumulables)";
     return { admin: false, big: `${m} min`, small: "restantes", ratio: of(total), rule, more: true };
   }
   if (b?.periode === "offertes") {
-    return { admin: false, big: `${m} min`, small: "offertes", ratio: of(grid.gratuit.offertes), rule: `Tes ${grid.gratuit.offertes} min offertes, puis ${week} min par semaine, remises à ${week} chaque lundi (non cumulables)`, more: true };
+    return { admin: false, big: `${m} min`, small: "offertes", ratio: of(grid.gratuit.offertes), rule: `Tes ${grid.gratuit.offertes} min de tableau offertes, puis ${week} min de tableau par semaine, remises à ${week} chaque lundi (non cumulables)`, more: true };
   }
-  return { admin: false, big: `${m} min`, small: "restantes", ratio: of(week), rule: `${week} min par semaine, remises à ${week} le lundi ${day(nextMonday(now))} (non cumulables)`, more: true };
+  return { admin: false, big: `${m} min`, small: "restantes", ratio: of(week), rule: `${week} min de tableau par semaine, remises à ${week} le lundi ${day(nextMonday(now))} (non cumulables)`, more: true };
 }
 
 export interface OfferCard {
@@ -65,7 +65,7 @@ export interface OfferCard {
 
 export function offerCard(payment: PaymentState | undefined, grid: Grid, names: Record<string, string>): OfferCard {
   if (!payment?.offre) {
-    return { badge: "Gratuite", free: true, line: `${grid.gratuit.offertes} min offertes à l'inscription, puis ${grid.gratuit.semaine} min par semaine, non cumulables.`, manage: !!payment?.gerer };
+    return { badge: "Gratuite", free: true, line: `${grid.gratuit.offertes} min de tableau offertes à l'inscription, puis ${grid.gratuit.semaine} min de tableau par semaine, non cumulables.`, manage: !!payment?.gerer };
   }
   const end = payment.fin ? date(payment.fin) : "";
   // the words of B0h kept (« payée jusqu'au », « résiliée, prend fin le »)

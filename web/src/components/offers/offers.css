@@ -326,7 +326,7 @@
   .major-foot { flex-direction: column; align-items: flex-start; }
 }
 /* B0b: the rest in lessons, under the minutes */
-.time-pill-left { display: flex; flex-direction: column; line-height: 1.15; }
+.time-pill-left { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .time-pill-lessons { font-size: 11px; color: #5b6766; }
 .time-pill.at-lesson .time-pill-lessons { display: none; }
 .major-bonus { margin: 12px 0 0; padding: 10px 14px; border: 1px dashed #0e8c96; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 14px Inter, system-ui, sans-serif; }
@@ -352,3 +352,63 @@
 .major-terms { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 13px; line-height: 1.4; text-align: left; }
 .major-terms input { margin-top: 2px; }
 .major-terms a, .major-vat a { color: inherit; }
+
+/* P2: the minutes are a button that opens a small window anchored under the pill */
+.time-pill { position: relative; }
+button.time-pill-left {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.time-pill-left:hover { background: #f1eee5; }
+button.time-pill-left:focus-visible { outline: 2px solid #0e8c96; outline-offset: 2px; }
+.time-window {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 290px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 16px 16px 14px;
+  background: #fff;
+  border: 1px solid #e4dfd3;
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(31, 42, 43, 0.16);
+  font: 14px Lexend, Inter, system-ui, sans-serif;
+  color: #1f2a2b;
+  white-space: normal;
+  text-align: left;
+}
+.time-window-balance { margin: 0 0 8px; font-size: 14px; color: #5c6667; }
+.time-window-balance strong { font-size: 22px; color: #0e6f77; }
+.time-window-rules { list-style: none; margin: 0 0 14px; padding: 0; font-size: 13px; line-height: 1.45; color: #3b4647; }
+.time-window-rules li + li { margin-top: 4px; }
+.time-window-actions { display: flex; flex-direction: column; gap: 8px; }
+.time-window-actions a {
+  display: block;
+  text-align: center;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  border: 1px solid #0e8c96;
+  color: #0e8c96;
+}
+.time-window-actions a.time-window-more { background: #0e8c96; color: #fff; }
+.time-window-actions a:focus-visible { outline: 2px solid #0e8c96; outline-offset: 2px; }
+/* a phone: the short count stays clickable next to the button */
+@media (max-width: 520px) {
+  .time-pill.at-home:not([data-plan="abonne"]) .time-pill-left { display: flex; padding-left: 8px; }
+  .time-pill.at-home .time-pill-full, .time-pill.at-home .time-pill-lessons { display: none; }
+  .time-pill.at-home button.time-pill-left::before { content: attr(data-short); }
+}
+/* the window above the rest of the page (the header is its own layer: z-index 1) */
+.home-header:has(.time-window) { z-index: 50; }

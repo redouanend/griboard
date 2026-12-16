@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 
+import { Logo } from "@/components/brand/Logo";
 import { backTarget, loadTrail, recordPage, sitePath, type BackTarget } from "@/lib/nav/back";
 
 import "./nav.css";
@@ -66,17 +67,12 @@ export function BackLink({ className = "" }: { className?: string }) {
   );
 }
 
-/** The left of a page header: « ← Retour » then the logo (to the home page). */
+/** The left of a page header: « ← Retour » then the logo (to the home page; P2: the one Logo). */
 export function HeaderStart() {
   return (
     <div className="header-start">
       <BackLink />
-      <Link className="home-logo" href="/" aria-label="Griboard, retour à l'accueil">
-        Griboard
-        <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
-          <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
-        </svg>
-      </Link>
+      <Logo />
     </div>
   );
 }

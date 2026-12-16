@@ -66,6 +66,12 @@
   align-items: center;
   gap: 12px;
   padding: 18px 18px 0;
+  /* P2: « ← Retour », the logo and the pills never overlap on a phone: the pills go below */
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.home-header > .home-pills {
+  margin-left: auto;
 }
 .home-logo {
   font-family: "Griboard Caveat", cursive;
