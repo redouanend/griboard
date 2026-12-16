@@ -1750,3 +1750,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `BackLink` + `PageTrail` : page précédente de l'onglet ou accueil, libellé selon la page ; sur toutes les pages hors leçon et accueil.
 - Non fait : photo Google, moyen de connexion, niveau (rien de gardé).
 - Tests : pytest 3606 + 3 sautés, ruff ; Vitest 1455, tsc, eslint, build ; e2e `p1-compte` 4/4, `b0a-comptes`, `b0e-legal`, `s14d`, `b0h-admin` verts. Aucun appel réel.
+
+## 16/12/2026 — BETA1 (remarques de la bêta pendant la leçon), branche `s-beta1-remarques`
+- Bouton « Remarque » à gauche de la pastille de lecture ; bulle (clic ou R) qui ne cache ni le tableau ni le sous-titre ; Entrée, Maj+Entrée, Échap, brouillon gardé ; « ✓ Noté » ; la leçon continue, micro coupé pendant la saisie.
+- API : `GET /beta` (`BETA_REMARQUES`), `POST /remarques` (60/h, 2000 car., contexte joint), `GET /admin/remarques` ; table `beta_remarks`, migration 0023 ; récapitulatif quotidien à `ADMIN_EMAILS` ; export du compte et effacement.
+- `/admin` : section « Remarques de la bêta » ; export O1 : « 📝 Remarque de l'élève » à l'endroit de la leçon.
+- Tests : pytest 3653 (CI), Vitest 1467, tsc, eslint, build ; e2e `beta1-remarques` 2/2 ; CI verte. Aucun appel réel, aucun e-mail réel.
