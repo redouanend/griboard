@@ -2316,3 +2316,10 @@ Session arrêtée au budget de tokens : le prompt a grossi (point 0 bis ajouté 
 - Des dessins qui **bougent ensemble** (même variable animée, à voir en même temps) vont dans **la même figure**, large si besoin (`"large": true`), plutôt que dans deux figures que le code devra ranger côte à côte et réduire.
 - Une figure de la colonne fait **au plus ≈ 450 de haut** (560 permis, mais deux figures qui évoluent avec un texte tiennent alors mieux dans une vue).
 - Le modèle ne s'occupe ni de la caméra ni des déplacements : les figures restent à leur place, la caméra va les voir ; seule une évolution simultanée les fait venir à côté du texte.
+
+## 16/12 au soir (chat) : panne des leçons en production, minutes
+- **Panne** : depuis la mise en ligne, aucune leçon ne démarrait (`No module named 'httpx'` : `httpx` n'est qu'une dépendance de dev, l'image de production ne l'a pas). Corrigé (`anthropic_llm.py`), et la CI importe maintenant tout `app/` sans les dépendances de dev. Déployé `sha-5e5f40b`.
+- **Leçon en échec** : plus aucune minute prise après l'erreur ; ce qui a été pris au-delà de ce qui a été montré (minimum de départ, temps du serveur) est rendu (`temps.refund_failure`, `temps_routes.failed`). `POST /admin/minutes` rend des minutes à un compte. Déployé `sha-f085f01`.
+- Minutes rendues le 16/12 : Seydina 2, Fabinetou 3, MAMADOU LY 4.
+- Retouches mobiles après MOB1 : compteur et bouton du compte plus petits sur l'accueil ; leçon tenue droite : éléments autour du tableau plus petits (34 px).
+- À faire : l'e2e `lecon-cone` (ordinateur, leçon jouée jusqu'au bout) dépasse 180 s, aussi sur main avant MOB1.
