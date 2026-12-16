@@ -41,7 +41,7 @@ export function AccountSection() {
     setConfirm(false);
     setMessage(erase ? "Ton compte et ses données sont effacés." : "Tu es déconnecté.");
     void refreshMe();
-    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min offertes… »)
+    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min de tableau offertes… »)
   };
   return (
     <section className="compte-section" data-testid="account-section">

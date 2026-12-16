@@ -56,7 +56,7 @@ test("B0e: « Allons au tableau » without an account: the account first, the le
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
   await page.goto("/");
-  await expect(page.getByTestId("time-pill").first()).toContainText("30 min offertes", { timeout: 30_000 });
+  await expect(page.getByTestId("time-pill").first()).toContainText("30 min de tableau offertes", { timeout: 30_000 });
   await page.locator("#home-ask").fill(STATEMENT);
   await page.locator('[data-action="home-start"]').click();
   const dialog = page.getByTestId("account-dialog");
@@ -104,7 +104,7 @@ test("B0e: « Allons au tableau » without an account: the account first, the le
   await page.locator('[data-action="account-menu-signout"]').click();
   await expect(button).toHaveAttribute("data-connecte", "0");
   // B0g (test of 10/12): the time pill reads the balance again at once
-  await expect(page.getByTestId("time-pill").first()).toContainText("30 min offertes");
+  await expect(page.getByTestId("time-pill").first()).toContainText("30 min de tableau offertes");
   await button.click();
   await expect(page.getByTestId("account-dialog")).toHaveAttribute("data-reason", "reglages");
 });

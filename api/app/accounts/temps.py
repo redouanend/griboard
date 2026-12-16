@@ -225,6 +225,37 @@ def _balance(student: Student, settings: Settings, moment: datetime) -> Balance:
     return Balance("gratuit", False, max(0.0, settings.temps_semaine_min - used), "semaine")
 
 
+def refill(student: Student, settings: Settings, moment: datetime | None = None) -> dict[str, Any]:
+    """P2: what the window of the time pill says about the minutes coming back.
+
+    `minutes_periode`: the minutes of a period (the plan's per month or pass, else the free
+    minutes of a week); `recharge`: the Paris day they come back (a free account: next Monday;
+    a subscription: the next monthly anniversary; the pass: none); `fin`: the Paris day the
+    plan paid ends or renews (subscriptions and the pass), else None."""
+    moment = moment or now()
+    if plan_active(student, moment):
+        ends = aware(student.plan_ends_at) if student.plan_ends_at is not None else None
+        if student.plan == "pass":
+            end = ends or aware(student.plan_started_at or moment) + timedelta(days=PASS_DAYS)
+            return {
+                "minutes_periode": plan_minutes(student),
+                "recharge": None,
+                "fin": paris_day(end).isoformat(),
+            }
+        nxt = _add_months(period_start(student, moment), 1)
+        return {
+            "minutes_periode": plan_minutes(student),
+            "recharge": paris_day(nxt).isoformat(),
+            "fin": paris_day(ends).isoformat() if ends is not None else None,
+        }
+    monday = date.fromisoformat(week_key(moment)) + timedelta(days=7)
+    return {
+        "minutes_periode": settings.temps_semaine_min,
+        "recharge": monday.isoformat(),
+        "fin": None,
+    }
+
+
 def left(student: Student, settings: Settings, moment: datetime) -> float:
     """A1: the minutes the student still has before a start is refused: the balance, plus the
     week's minutes behind the offered ones (they come right after)."""

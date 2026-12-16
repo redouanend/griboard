@@ -80,7 +80,7 @@ function offerLd(o: GridOffer): Record<string, unknown> {
   return {
     "@type": "Offer",
     name: offerName(o),
-    description: subscription ? `${o.minutes} minutes de leçon par mois` : `${o.minutes} minutes de leçon, valable ${o.jours} jours`,
+    description: subscription ? `${o.minutes} minutes de tableau par mois` : `${o.minutes} minutes de tableau, valable ${o.jours} jours`,
     price: price(o.facture_cents),
     priceCurrency: "EUR",
     availability: "https://schema.org/InStock",

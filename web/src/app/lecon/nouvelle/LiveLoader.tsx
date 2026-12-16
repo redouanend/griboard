@@ -1655,7 +1655,7 @@ export function LiveLoader() {
           <p>{line}</p>
           <div className="resume-actions">
             {(guard === "solde" || guard === "compte") && (
-              <button type="button" className="text-btn primary" data-action="guard-open" onClick={() => setGuardDialog(true)}>{guard === "solde" ? "Passer à Major" : "Créer mon compte"}</button>
+              <button type="button" className="text-btn primary" data-action="guard-open" onClick={() => setGuardDialog(true)}>{guard === "solde" ? "Voir les offres" : "Créer mon compte"}</button>
             )}
             {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
             <button type="button" className="text-btn" data-action="back-to-form" onClick={() => window.location.assign("/")}>Revenir</button>

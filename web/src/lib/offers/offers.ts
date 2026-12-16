@@ -23,9 +23,9 @@ export const PERIODES: readonly { id: Periode; label: string }[] = [
 export const OFFRES: readonly OffreKey[] = ["essentiel", "plus", "intensif"];
 /** The line of each card (Redouane's mock-up). */
 export const PHRASES: Record<OffreKey, string> = {
-  essentiel: "Pour apprendre occasionnellement",
-  plus: "Pour progresser régulièrement",
-  intensif: "Pour apprendre quotidiennement",
+  essentiel: "Pour apprendre de temps en temps",
+  plus: "Pour progresser chaque semaine",
+  intensif: "Pour travailler tous les jours",
 };
 /** The three ticks of every card (« Tous les modes »: no « packs » before Emilie's written agreement). */
 export const INCLUDED: readonly string[] = ["Tous les modes", "Tous les tuteurs", "Tous les sujets"];
@@ -89,7 +89,7 @@ export function billingOf(o: GridOffer): string {
 /** The line of an offer in the CGV: minutes always, never hours. */
 export function detailOf(o: GridOffer): string {
   if (o.mois === 0) return `${o.jours} jours · ${o.minutes} minutes`;
-  return `${o.minutes} min par mois · ${billingOf(o).replace("Facturé", "facturé")}`;
+  return `${o.minutes} min de tableau par mois · ${billingOf(o).replace("Facturé", "facturé")}`;
 }
 
 const find = (grid: Grid, id: string) => grid.offres.find((o) => o.id === id);
@@ -110,6 +110,56 @@ export function cardsOf(grid: Grid, periode: Periode): Card[] {
     }));
 }
 
+// --- P2: the page /offres in columns ------------------------------------------------------------
+
+/** P2: the period selected first on /offres. */
+export const DEFAULT_PERIODE: Periode = "annuel";
+
+/** P2: the largest saving of a period over the monthly price, in whole percent (0: none), read in
+ * the grid, never written by hand. */
+export function discountOf(grid: Grid, periode: Periode): number {
+  let best = 0;
+  for (const offre of OFFRES) {
+    const month = find(grid, `${offre}_mensuel`);
+    const other = find(grid, `${offre}_${periode}`);
+    if (!month || !other || month.cents <= 0) continue;
+    best = Math.max(best, Math.round((1 - other.cents / month.cents) * 100));
+  }
+  return best;
+}
+
+/** P2: « environ 15 leçons » (MINUTES_PAR_LECON of the API). */
+export function lessonsOf(minutes: number, perLesson: number): number {
+  return perLesson > 0 ? Math.round(minutes / perLesson) : 0;
+}
+
+/** P2: the line under the price: « 59,88 € facturés une fois par an ». */
+export function billedLine(o: Pick<GridOffer, "mois" | "facture_cents" | "jours">): string {
+  if (o.mois === 0) return `Payé une fois · valable ${o.jours} jours`;
+  if (o.mois === 1) return "Facturé chaque mois · sans engagement";
+  if (o.mois === 12) return `${euros(o.facture_cents)} facturés une fois par an`;
+  return `${euros(o.facture_cents)} facturés tous les ${o.mois} mois`;
+}
+
+/** P2: a column of /offres. */
+export interface Column extends Card {
+  billed: string;
+  lessons: number;
+}
+
+/** P2: the three columns of a period (Essentiel, Plus, Intensif). */
+export function columnsOf(grid: Grid, periode: Periode): Column[] {
+  return cardsOf(grid, periode).map((c) => {
+    const o = find(grid, c.id)!;
+    return { ...c, billed: billedLine(o), lessons: lessonsOf(c.minutes, grid.minutes_par_lecon) };
+  });
+}
+
+/** P2: the free rule, under the columns (read in the grid: `gratuit` of the API). */
+export function freeRuleOf(grid: Grid): string {
+  return `Sans offre : ${grid.gratuit.offertes} min de tableau offertes à l'inscription, puis ${grid.gratuit.semaine} min de tableau par semaine (non cumulables).`;
+}
+
 /** The Pass révision, shown apart under the cards. */
 export function passOf(grid: Grid): { id: "pass"; name: string; cents: number; minutes: number; jours: number } {
   const o = find(grid, "pass")!;
@@ -122,7 +172,7 @@ export function subscriptionsOf(grid: Grid): GridOffer[] {
 }
 
 /** The monthly offer put forward (Plus). */
-function featuredOf(grid: Grid): GridOffer {
+export function featuredOf(grid: Grid): GridOffer {
   const subs = subscriptionsOf(grid);
   return subs.find((o) => o.en_avant && o.mois === 1) ?? subs[0];
 }
@@ -231,9 +281,9 @@ export interface TimeLeft {
   minutes: number;
   /** The text of the pill. */
   label: string;
-  /** « Passer à Major » next to it (free students only). */
+  /** « Voir les offres » next to it (free students only). */
   upgrade: boolean;
-  /** B0b: « il te reste environ 2 leçons » (the real balance only). */
+  /** B0b: « environ 2 tableaux » (the real balance only). */
   lessons?: string;
   /** A1: an account of ADMIN_EMAILS (« ∞ admin », minutes not limited). */
   admin?: boolean;
@@ -242,6 +292,6 @@ export interface TimeLeft {
 export function timeLeft(plan: Plan): TimeLeft {
   const minutes = SIMULATED[plan].minutes;
   return plan === "abonne"
-    ? { plan, minutes, label: `${minutes} min restantes`, upgrade: false }
-    : { plan, minutes, label: `${minutes} min cette semaine`, upgrade: true };
+    ? { plan, minutes, label: `${minutes} min de tableau`, upgrade: false }
+    : { plan, minutes, label: `${minutes} min de tableau cette semaine`, upgrade: true };
 }

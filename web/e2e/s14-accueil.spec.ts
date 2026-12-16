@@ -227,3 +227,35 @@ test("A3: a document dragged anywhere on the page: the veil, then the request re
   await expect(page.getByTestId("home-file")).toContainText("IMG_2041.png");
   await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("P2: the time pill opens its small window (click, Enter), closed by Escape, a click elsewhere, a navigation", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/");
+  const open = page.locator('[data-action="time-window-open"]');
+  const win = page.getByTestId("time-window");
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
+  await expect(win).toBeVisible();
+  await expect(open).toHaveAttribute("aria-expanded", "true");
+  await expect(win).toHaveAttribute("role", "dialog");
+  await expect(win).toContainText("environ");
+  await expect(win).toContainText("min de tableau par semaine");
+  await expect(win.locator('[data-action="time-window-offres"]')).toBeFocused();
+  // a light focus trap: Tab twice comes back to the first button
+  await page.keyboard.press("Tab");
+  await expect(win.locator('[data-action="time-window-compte"]')).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(win.locator('[data-action="time-window-offres"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(win).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(win).toBeVisible();
+  await page.mouse.click(700, 760);
+  await expect(win).toHaveCount(0);
+  await open.press(" ");
+  await expect(win).toBeVisible();
+  await win.locator('[data-action="time-window-offres"]').click();
+  await expect(page).toHaveURL(/\/offres$/);
+  await expect(page.getByTestId("time-window")).toHaveCount(0);
+});

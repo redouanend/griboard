@@ -145,11 +145,11 @@ test("S14d: a lesson opened without the home page has no card", async ({ page })
   await expect(card(page)).toHaveCount(0);
 });
 
-test("S14d: a free student: « N min », « Passer à Major », and Gribou at the bottom left", async ({ page }) => {
+test("S14d: a free student: « N min », « Voir les offres » (P2), and Gribou at the bottom left", async ({ page }) => {
   await page.goto("/");
   await expect(pill(page)).toHaveAttribute("data-plan", "gratuit");
   await expect(pill(page)).toContainText(/\d+ min/); // B0b: the real balance of the API
-  await expect(pill(page).getByRole("button", { name: "Passer à Major" })).toBeVisible();
+  await expect(pill(page).getByRole("button", { name: "Voir les offres" })).toBeVisible();
   const gribou = await page.getByTestId("home-gribou").boundingBox();
   const view = page.viewportSize()!;
   expect(gribou!.x).toBeLessThan(40);
@@ -159,7 +159,7 @@ test("S14d: a free student: « N min », « Passer à Major », and Gribou at th
 test("S14d: a subscriber (developer setting) sees only the minutes left", async ({ page }) => {
   await page.goto("/?offre=abonne");
   await expect(pill(page)).toHaveAttribute("data-plan", "abonne");
-  await expect(pill(page)).toHaveText(/^\d+ min restantes$/);
+  await expect(pill(page)).toHaveText(/^\d+ min de tableau$/);
   await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
   // kept in the browser, until the setting says otherwise
   await page.goto("/");
@@ -184,7 +184,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   });
   await page.goto("/");
   await page.locator('[data-action="major-open"]').click();
-  await expect(dialog(page).getByRole("dialog", { name: "Griboard Major" })).toBeVisible();
+  await expect(dialog(page).getByRole("dialog", { name: "Les offres Griboard" })).toBeVisible();
   // T1: the switch, then three cards per period (values of the default copy of api/app/grille.py)
   const offer = (id: string) => DEFAULT_GRID.offres.find((o) => o.id === id)!;
   const switches = dialog(page).locator('[data-action="major-period"]');
@@ -201,7 +201,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
       await expect(one).toHaveAttribute("data-offer", o.id);
       await expect(one.locator(".major-icon svg")).toHaveCount(1);
       await expect(one.locator(".major-name")).toHaveText(o.nom);
-      await expect(one.locator(".major-minutes")).toHaveText(`${o.minutes} minutes par mois`);
+      await expect(one.locator(".major-minutes")).toHaveText(`${o.minutes} min de tableau par mois`);
       await expect(one.locator(".major-phrase")).toHaveText(PHRASES[offre]);
       await expect(one.locator(".major-ticks li")).toHaveText([...INCLUDED]);
       await expect(one.locator(".major-price")).toHaveText(`${euros(o.cents)} /mois`);
@@ -218,7 +218,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   // the Pass révision apart, under the cards
   const pass = dialog(page).getByTestId("major-pass");
   await expect(pass.locator(".major-name")).toHaveText(offer("pass").nom);
-  await expect(pass).toContainText(`${offer("pass").minutes} minutes pendant ${offer("pass").jours} jours`);
+  await expect(pass).toContainText(`${offer("pass").minutes} min de tableau pendant ${offer("pass").jours} jours`);
   await expect(pass.locator(".major-price")).toHaveText(euros(offer("pass").cents));
   expect((await pass.boundingBox())!.y).toBeGreaterThan(c1!.y + c1!.height);
   // no student offer any more, no « packs », none of the words of the avenant, minutes never in hours
@@ -226,7 +226,7 @@ test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, thre
   const words = (await dialog(page).innerText()).toLowerCase();
   for (const w of ["pack", "étudiant", "parcours", "programme", "carnet", "fiche de révision", "dossier de révision"]) expect(words, w).not.toContain(w);
   await expect(dialog(page).locator(".major-grid")).not.toContainText(/\d\s?h\b|heure/);
-  await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Major ≈ ${COMPARISON.major} €/h`);
+  await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Griboard ≈ ${COMPARISON.major} €/h`);
   await expect(dialog(page).locator(".major-asset")).toHaveCount(2);
   // B0e: the CGV box first (nothing asked to the API without it)
   await dialog(page).getByRole("button", { name: "Annuel", exact: true }).click();
