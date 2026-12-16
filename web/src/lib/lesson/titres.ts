@@ -61,3 +61,28 @@ export function unprefixed(title: string): string {
   const head = listPrefix(title);
   return head ? title.slice(head.length).trim() : title;
 }
+
+// R48 (trial of 15/12, 17 h 40): the method question the code adds before the first question
+// step of an exercise is no line of the programme (written, said, « Étape suivante : … ») and
+// is not counted: it is asked at the start of the step that follows it. Twin of
+// `off_programme` in `api/app/scenario/titres.py`.
+export const METHOD_TITLE = "À ton avis, on fait quoi ?";
+const PIECE = /^q\d+t?$/;
+
+export function isMethodTitle(title: string): boolean {
+  return unprefixed(title ?? "").toLowerCase() === METHOD_TITLE.toLowerCase();
+}
+
+/** The steps of the plan that are no line of the programme: id → id of the step they open
+ * (the next step of the plan that is a line). */
+export function offProgramme(plan: readonly { id: string; title: string }[]): Map<string, string> {
+  const out = new Map<string, string>();
+  let host: string | null = null;
+  for (let k = plan.length - 1; k >= 0; k--) {
+    const item = plan[k];
+    if (PIECE.test(item.id)) continue;
+    if (host !== null && isMethodTitle(item.title)) out.set(item.id, host);
+    else host = item.id;
+  }
+  return out;
+}

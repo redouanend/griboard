@@ -124,7 +124,7 @@
       "do": [
        {
         "do": "section",
-        "title": "La situation"
+        "title": "1. La situation"
        },
        {
         "do": "draw",
@@ -250,7 +250,7 @@
       "do": [
        {
         "do": "section",
-        "title": "2. À ton avis, on fait quoi ?"
+        "title": "2. Méthode : quelle équation ?"
        },
        {
         "do": "draw",
@@ -398,10 +398,6 @@
       "say": "La seule force sur la balle est son poids. La deuxième loi de Newton donne alors une accélération constante, égale à g, vers le bas.",
       "do": [
        {
-        "do": "section",
-        "title": "Méthode : quelle équation ?"
-       },
-       {
         "do": "draw",
         "el": {
          "type": "math",
@@ -442,7 +438,8 @@
       }
      ],
      "genre": "qcm"
-    }
+    },
+    "reprise": 3
    },
    {
     "id": "s5",
@@ -456,7 +453,7 @@
       "do": [
        {
         "do": "section",
-        "title": "Calcul du temps"
+        "title": "3. Calcul du temps"
        },
        {
         "do": "draw",
@@ -512,7 +509,8 @@
       }
      ],
      "genre": "calcul"
-    }
+    },
+    "reprise": 1
    },
    {
     "id": "s3",
@@ -536,7 +534,7 @@
       "do": [
        {
         "do": "section",
-        "title": "5. Temps de chute"
+        "title": "4. Temps de chute"
        },
        {
         "do": "draw",
@@ -590,7 +588,8 @@
       }
      ],
      "genre": "calcul"
-    }
+    },
+    "reprise": 1
    },
    {
     "id": "s6",
@@ -618,7 +617,7 @@
       "do": [
        {
         "do": "section",
-        "title": "6. Vitesse à l'arrivée"
+        "title": "5. Vitesse à l'arrivée"
        },
        {
         "do": "draw",
@@ -672,7 +671,8 @@
       }
      ],
      "genre": "calcul"
-    }
+    },
+    "reprise": 1
    },
    {
     "id": "s7",
@@ -686,7 +686,7 @@
       "do": [
        {
         "do": "section",
-        "title": "À retenir"
+        "title": "6. À retenir"
        },
        {
         "do": "draw",
@@ -711,7 +711,8 @@
        }
       ]
      }
-    ]
+    ],
+    "reprise": 1
    }
   ]
  }

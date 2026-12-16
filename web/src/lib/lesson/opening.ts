@@ -12,7 +12,7 @@
 import type { Scenario } from "@/lib/scenario/types";
 
 import { ponctue } from "./ponctuation";
-import { unprefixed } from "./titres";
+import { offProgramme, unprefixed } from "./titres";
 import { filScenario, type FilState } from "./fil";
 
 type Header = Scenario["header"];
@@ -69,7 +69,8 @@ export function isQuietProgramme(step: { id: string; beats?: readonly unknown[] 
 function programme(header: Header, start: string[], first?: readonly PlanItem[], quiet = false): Step {
   // S13zb: the plan as it was first written: a change of plan strikes lines and writes the new
   // ones under them (a beat of the API at the start of the next step), never rewrites this list
-  const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => unprefixed(p.title)).slice(0, ITEMS_MAX); // R43: the programme numbers
+  const off = offProgramme(first ?? header.plan); // R48: the method question the code added is no line
+  const items = (first ?? header.plan).filter((p) => !mini(p.id) && !off.has(p.id)).map((p) => unprefixed(p.title)).slice(0, ITEMS_MAX); // R43: the programme numbers
   // S13zf: a long programme is said over several beats (the API cuts it): the plan is written
   // during the first, the next ones are only said
   const [today, plan, ...more] = start;
