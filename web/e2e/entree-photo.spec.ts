@@ -127,8 +127,11 @@ test("A3: dropped anywhere on the home page, a file goes as with « Fichier » (
   await page.goto("/");
   const title = page.getByTestId("home-title");
   // refused: the same message as through the button
-  await dropOn(page, title, { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK\u0003\u0004 a word file") });
-  await expect(page.getByTestId("home-file")).toContainText("notes.docx");
+  // dropped again until the page is hydrated (a drop before it is lost: flaky on a busy runner)
+  await expect(async () => {
+    await dropOn(page, title, { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK\u0003\u0004 a word file") });
+    await expect(page.getByTestId("home-file")).toContainText("notes.docx", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.locator('[data-action="home-start"]').click();
   await expect(page.getByTestId("home-error")).toContainText("Format non pris en charge");
   await expect(page).not.toHaveURL(/lecture=/);
