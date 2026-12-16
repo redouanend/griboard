@@ -3,8 +3,8 @@
 // B0b: a real layout: the logo at the top, the card centred on the paper of the site.
 import type { Metadata } from "next";
 
+import { HeaderStart } from "@/components/nav/BackLink";
 import { NOINDEX } from "@/lib/seo/site";
-import { Logo } from "@/components/brand/Logo";
 
 import { MagicLink } from "./MagicLink";
 
@@ -18,7 +18,7 @@ export default function ConnexionPage() {
   return (
     <div className="home-page connexion-page">
       <header className="home-header">
-        <Logo />
+        <HeaderStart />
       </header>
       <main className="connexion-main">
         <section className="connexion-card" data-testid="connexion-card">

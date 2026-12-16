@@ -6,8 +6,8 @@ import { KeepBoards } from "@/components/compte/KeepBoards";
 import { LegalFooter } from "@/components/legal/LegalFooter";
 import { TimePill } from "@/components/offers/TimePill";
 import { BoardList } from "@/components/tableaux/BoardList";
+import { HeaderStart } from "@/components/nav/BackLink";
 import { NOINDEX } from "@/lib/seo/site";
-import { Logo } from "@/components/brand/Logo";
 
 import "@/lib/board/fonts.css";
 import "../home.css";
@@ -18,7 +18,7 @@ export default function BoardsPage() {
   return (
     <div className="home-page boards-page">
       <header className="home-header">
-        <Logo />
+        <HeaderStart />
         <div className="home-pills">
           <TimePill place="home" />
           {/* B0e: the account (e-mail, settings, sign out) */}

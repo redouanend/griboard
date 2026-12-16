@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { TimeWindow } from "@/components/offers/TimeWindow";
-import { NO_ACCOUNTS, readBalance, type Balance } from "@/lib/temps/temps";
+import { NO_ACCOUNTS, pillLabel, readBalance, type Balance } from "@/lib/temps/temps";
 
 import { billedLine, columnsOf, DEFAULT_GRID, DEFAULT_PERIODE, discountOf, freeRuleOf, lessonsOf, timeLeft, type Grid } from "./offers";
 import { dateLabel, dayLabel, nextMonday, pillWindowOf } from "./pillWindow";
@@ -89,7 +89,9 @@ describe("P2: the window of the time pill", () => {
   });
 
   it("an administrator: ∞ admin", () => {
-    const w = pillWindowOf({ balance: base({ admin: true }), time: timeLeft("gratuit"), grid: DEFAULT_GRID, today: WED });
+    const b = base({ admin: true });
+    const time = { plan: "abonne" as const, minutes: b.minutes, label: pillLabel(b), upgrade: false, admin: true };
+    const w = pillWindowOf({ balance: b, time, grid: DEFAULT_GRID, today: WED });
     expect(w.balance).toBe("∞ admin");
     expect(w.lessons).toBe("");
   });

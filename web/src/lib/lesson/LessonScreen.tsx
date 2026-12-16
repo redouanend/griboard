@@ -374,7 +374,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const set = useCallback(<K extends keyof Settings>(k: K, v: Settings[K]) => {
     setSettings((s) => {
       const out = { ...s, [k]: v };
-      saveSettings(window.localStorage, out);
+      // P1: only this setting over the stored ones (the mode or the tutor saved meanwhile stay)
+      saveSettings(window.localStorage, { ...loadSettings(window.localStorage), [k]: v });
       return out;
     });
   }, []);

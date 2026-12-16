@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 
 import { fetchFacts, LEGAL_TITLES, legalBody, NO_FACTS, versionLine, type Facts, type LegalDoc } from "@/lib/legal/texts";
 
+import { HeaderStart } from "@/components/nav/BackLink";
 import { useGrid } from "@/components/offers/useGrid";
-import { Logo } from "@/components/brand/Logo";
 
 import { LegalFooter } from "./LegalFooter";
 import "./legal.css";
@@ -27,7 +27,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <div className="home-page legal-page" data-testid="legal-page" data-doc={doc}>
       <header className="home-header">
-        <Logo />
+        <HeaderStart />
       </header>
       <main className="legal-main">
         {dev && <p className="legal-draft" role="note" data-testid="legal-draft">Brouillon à faire relire (juriste) : texte non définitif.</p>}

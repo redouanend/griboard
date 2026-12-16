@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 
+import { PageTrail } from "@/components/nav/BackLink";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE, THEME_COLOR } from "@/lib/seo/site";
 
 import "./globals.css";
@@ -21,7 +23,13 @@ export const viewport: Viewport = { themeColor: THEME_COLOR };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        {/* P1: the pages seen in this tab, for « ← Retour » */}
+        <Suspense fallback={null}>
+          <PageTrail />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

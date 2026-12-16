@@ -3,12 +3,14 @@
 // students with sort and search), read only.
 import type { Metadata } from "next";
 
+import { HeaderStart } from "@/components/nav/BackLink";
 import { NOINDEX } from "@/lib/seo/site";
 
 import { AdminBoard } from "./AdminBoard";
 import { AdminRatings } from "./AdminRatings";
 import { AdminReports } from "./AdminReports";
 
+import "@/lib/board/fonts.css";
 import "../home.css";
 import "../connexion/connexion.css";
 import "./admin.css";
@@ -18,6 +20,9 @@ export const metadata: Metadata = { title: "Admin · Griboard", robots: NOINDEX 
 export default function AdminPage() {
   return (
     <div className="home-page">
+      <header className="home-header">
+        <HeaderStart />
+      </header>
       <main className="connexion-main admin-main">
         <AdminBoard />
         {/* A3: the stars given at the end of the lessons */}

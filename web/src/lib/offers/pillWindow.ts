@@ -62,7 +62,8 @@ export interface PillWindowInput {
 }
 
 export function pillWindowOf({ balance: b, time, grid, today }: PillWindowInput): PillWindow {
-  if (b?.admin) return { balance: "∞ admin", lessons: "", rules: ["Compte administrateur : minutes illimitées."] };
+  // A1: one reading of the admin on the site: Balance.admin (GET /temps), carried by the pill
+  if (time.admin) return { balance: time.label, lessons: "", rules: ["Compte administrateur : minutes illimitées."] };
   const perLesson = grid.minutes_par_lecon;
   const weekly = b?.semaine ?? grid.gratuit.semaine;
   const minutes = time.minutes;

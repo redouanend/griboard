@@ -307,6 +307,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [x] **Caddy** : celui de Carrieretudes (Docker). Branché sans toucher à ses fichiers suivis : `~/carrieretudes/docker-compose.override.yml` et `/srv/griboard/caddy/{Caddyfile,griboard.caddy}` (copies de `deploiement/caddy/carrieretudes/`). Revenir en arrière : renommer l'override puis `docker compose up -d caddy` dans `~/carrieretudes`.
 - [x] **`.env` de production** : `/srv/griboard/.env`, fabriqué par `deploiement/scripts/prod-env.ps1` (ports sur `GRIBOARD_BIND=172.17.0.1`).
 - [x] **Stripe (test)** : destination `griboard-prod-test` vers `https://griboard.fr/api/stripe/webhook`, 6 événements.
+- [x] **Voix (15/12, 22 h 50)** : `VOIX_TUTEURS=inworld` sur le VPS (Léa → Mercedes, Inès → Matilde, Inworld TTS-2 Flash) tant que Speechify est à sec ; phrases fixes régénérées (0,107 $). **Le 1er janvier** : retirer la ligne de `/srv/griboard/.env`, recréer l'API, puis `voix relances --tuteur lea` et `--tuteur ines`.
 - [ ] **Micro hors Chrome** : `STT_PROVIDER=mistral` dans `/srv/griboard/.env` (aujourd'hui `fake`), puis `cd /srv/griboard; docker compose -f docker-compose.prod.yml up -d --force-recreate api`.
 - [ ] **Voix en cache** : copier `api/voix-cache` (DEPLOIEMENT §7.5, avec `carrieretudes-vps` à la place de `ubuntu@…`).
 - [ ] **Sauvegarde quotidienne** : demande `sudo` (mot de passe de `deploy`) pour installer la minuterie systemd (DEPLOIEMENT §7.4).

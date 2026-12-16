@@ -6,9 +6,9 @@ import { Suspense } from "react";
 import { AccountButton } from "@/components/compte/AccountButton";
 import { ExamView } from "@/components/examen/ExamView";
 import { LegalFooter } from "@/components/legal/LegalFooter";
+import { HeaderStart } from "@/components/nav/BackLink";
 import { TimePill } from "@/components/offers/TimePill";
 import { NOINDEX } from "@/lib/seo/site";
-import { Logo } from "@/components/brand/Logo";
 
 import "@/lib/board/fonts.css";
 import "../home.css";
@@ -19,7 +19,7 @@ export default function ExamPageRoute() {
   return (
     <div className="home-page boards-page">
       <header className="home-header">
-        <Logo />
+        <HeaderStart />
         <div className="home-pills">
           <TimePill place="home" />
           <AccountButton />

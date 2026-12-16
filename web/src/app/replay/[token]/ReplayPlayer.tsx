@@ -8,6 +8,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { BackLink } from "@/components/nav/BackLink";
+
 import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
@@ -86,6 +88,7 @@ export function ReplayPlayer({ token }: { token: string }) {
 
   const top = (
     <div className="replay-top">
+      <BackLink />
       <span className="replay-badge" data-testid="replay-badge">Replay</span>
       <Link className="replay-try" href="/" data-action="replay-try" prefetch={false}>Essayer Griboard</Link>
     </div>

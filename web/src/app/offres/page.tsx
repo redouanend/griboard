@@ -5,10 +5,10 @@ import type { Metadata } from "next";
 
 import { AccountButton } from "@/components/compte/AccountButton";
 import { LegalFooter } from "@/components/legal/LegalFooter";
+import { HeaderStart } from "@/components/nav/BackLink";
 import { TimePill } from "@/components/offers/TimePill";
 import { DEFAULT_GRID, euros, minutesRangeOf } from "@/lib/offers/offers";
 import { jsonLd, productLd, publicPage } from "@/lib/seo/site";
-import { Logo } from "@/components/brand/Logo";
 
 import { OffersBoard } from "./OffersBoard";
 
@@ -32,7 +32,7 @@ export default function OffersPage() {
     <div className="home-page offres-page" data-testid="offres-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productLd(grid)) }} />
       <header className="home-header">
-        <Logo />
+        <HeaderStart />
         <div className="home-pills">
           <TimePill place="home" />
           <AccountButton />
