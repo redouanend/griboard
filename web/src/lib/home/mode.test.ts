@@ -126,3 +126,13 @@ describe("S14: the mode guessed on the home page", () => {
       expect(modeOf({ text: notion }, null)).toBe("notion");
   });
 });
+
+describe("hintOf (15/12: the grey text explains each mode)", () => {
+  it("gives a different explanation for each mode", async () => {
+    const { hintOf } = await import("./mode");
+    expect(hintOf("notion")).toMatch(/notion à comprendre/);
+    expect(hintOf("exercise")).toMatch(/énoncé/);
+    expect(hintOf("exam")).toMatch(/cours/);
+    expect(new Set([hintOf("notion"), hintOf("exercise"), hintOf("exam")]).size).toBe(3);
+  });
+});

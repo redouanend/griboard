@@ -30,6 +30,7 @@ the student did.
 
 import asyncio
 import contextlib
+import contextvars
 import copy
 import json
 import logging
@@ -234,6 +235,42 @@ REPRISE_MAX_TOKENS = 2000  # Q5: the take-up alone (1 or 2 beats)
 LET_THROUGH = ("one_op", "strike", "choice_given")
 FIRST_WAIT_S = 90.0  # C4: a /suite asked while step 1 is still written waits this long for it
 
+# R47 (V5 point 1): the board a step written ahead is validated against: the steps as they
+# were when its task was created. A mini-step (`ask`, keep) puts the head of the step being
+# played in `session.steps` while it is written: the task written ahead must never see that
+# cut board (what it takes from the end of the step would be « unknown »). No call more: the
+# step written ahead is kept, and what it was written for (the whole step) is what plays
+# before it (head, mini-step, rest).
+# The plan is frozen with it: the mini-step and the rest of the cut step enter the plan as
+# soon as the question is asked (`_with_minis` puts them back when the step is played).
+_BOARD: contextvars.ContextVar[tuple[tuple[Step, ...], Header | None] | None] = (
+    contextvars.ContextVar("fil_board", default=None)
+)
+
+
+def _board(session: "FilSession") -> list[Step]:
+    """The committed steps a step being written is checked against (R47): the copy frozen
+    for this task when it has one, else the live list."""
+    frozen = _BOARD.get()
+    return list(frozen[0]) if frozen is not None else session.steps
+
+
+def _header(session: "FilSession") -> Header | None:
+    """The header (plan) that goes with `_board`."""
+    frozen = _BOARD.get()
+    return frozen[1] if frozen is not None else session.header
+
+
+def _on_board(session: "FilSession", work):
+    """`work()` (a coroutine, to run in its own task) on the board as it is now: the copy is
+    taken here, when the task is created."""
+    return _frozen((tuple(session.steps), session.header), work)
+
+
+async def _frozen(board, work):
+    _BOARD.set(board)
+    return await work()
+
 
 def _json_fixes(step: str, repaired: list[str]) -> list[Fix]:
     """The JSON repairs of an answer as fixes (S08o): logged, never sent back to the model."""
@@ -283,6 +320,12 @@ class FilSession:
     written: dict[str, Written] = field(default_factory=dict)  # after -> the step written
     kinds: dict[str, str] = field(default_factory=dict)  # plan kinds written by the model
     discarded: int = 0
+    # R47 (V5 point 6): each step written ahead then thrown away: {"apres", "cause", "ecrite"
+    # (whole when thrown away), "temps" (beats sent before)}, in the lesson's cost (`/cout`)
+    discards: list[dict] = field(default_factory=list)
+    # R47 (V5 point 6): the steps written ahead nobody waits for yet: no voice beat by beat
+    # (said once whole, or as soon as the browser says the student is about to need them)
+    ahead: set[str] = field(default_factory=set)
     minis: int = 0
     last_used: float = field(default_factory=time.monotonic)
     source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
@@ -636,7 +679,7 @@ class FilGenerator:
         that no element of the board writes (taken out by the code after a noun: « la sécante
         AB » → « la sécante »); the names the code could not take out (a short repair)."""
         assert step.question is not None
-        board = board_letters([*session.steps, step])
+        board = board_letters([*_board(session), step])
         question, lines, left = unnamed_letters(step.question, board)
         for line in lines:
             log.warning("lesson %s step %s: %s", session.id, expect, line)
@@ -649,27 +692,27 @@ class FilGenerator:
 
     def _with_plan(self, session: FilSession, plan: Any, expect: str) -> tuple[Header, str]:
         """The header with the plan sent back by the model (steps written unchanged)."""
-        assert session.header is not None
+        assert _header(session) is not None
         if plan is None:
-            return session.header, ""
+            return _header(session), ""
         if session.replanned is not None:
             # R2 (test of 10/12, point 30): the student chose the rest of the plan; the model
             # only knows the first plan (in the conversation) and sent it back: the lesson went
             # back to the old notion. Its plan is ignored, never an error (no repair call).
-            return session.header, ""
+            return _header(session), ""
         try:
             items = [PlanItem.model_validate(p) for p in plan]
         except Exception:  # noqa: BLE001
-            return session.header, "unreadable plan"
+            return _header(session), "unreadable plan"
         done = session.ids()
         if [p.id for p in items[: len(done)]] != done:
-            return session.header, "the plan changes steps already written"
+            return _header(session), "the plan changes steps already written"
         if len(items) <= len(done) or items[len(done)].id != expect:
-            return session.header, f"the plan must go on with step {expect!r}"
+            return _header(session), f"the plan must go on with step {expect!r}"
         # S13zb: a plan the student made shorter (replan) is the floor, never lengthened
-        need = min(plan_need(session.header), plan_count(session.header.plan))
+        need = min(plan_need(_header(session)), plan_count(_header(session).plan))
         if plan_count(items) < need:  # S08o: never shorter than the shortest plan
-            return session.header, (
+            return _header(session), (
                 f"the plan has {plan_count(items)} steps: at least {need} (mini-steps excepted)"
             )
         if session.mode == "expose":
@@ -680,18 +723,18 @@ class FilGenerator:
                 set(done),
                 session.openers,
                 every=session.mock,
-                example_first=session.header.mode == "notion",  # Q3
+                example_first=_header(session).mode == "notion",  # Q3
             )
-            if session.header.mode == "notion" and not session.mock:
+            if _header(session).mode == "notion" and not session.mock:
                 # Q12: a question every 2 steps at least: refused once, then put by the code
                 err = stops_error(items, set(done), session.openers)
                 if err and not session.stops_asked:
                     session.stops_asked = True
-                    return session.header, err
+                    return _header(session), err
                 items, _forced = with_stops(items, set(done), session.openers)
         if session.mock and plan_count(items) > MOCK_MAX:  # E2: 3 to 5 questions
-            return session.header, f"a mock exam has {MOCK_MAX} questions at most"
-        return session.header.model_copy(update={"plan": items}), ""
+            return _header(session), f"a mock exam has {MOCK_MAX} questions at most"
+        return _header(session).model_copy(update={"plan": items}), ""
 
     async def _write(self, session: FilSession, *args, **kwargs) -> tuple[Step, Header, str]:
         """R18: every step is validated with the mini-steps written on the page still open."""
@@ -734,7 +777,6 @@ class FilGenerator:
                 convo.append(LLMMessage("user", fil_repair_message(errors, expect)))
             repairs = self.max_repairs if spec is self.spec else self.fallback_repairs
             last_raw: dict | None = None  # C5: the step the faulty parts are put back into
-            unreadable = ""  # Q3: the last JSON error (the same twice: written again)
             reasked = False  # R45: a first answer unreadable is asked again once, as it was
             asked: tuple[list[int], bool] | None = None  # C5: the parts asked for
             for attempt in range(repairs + 1):
@@ -804,22 +846,16 @@ class FilGenerator:
                             session, spec, name, expect, response, "illisible", last_errors
                         )
                         asked = None
-                        same, unreadable = str(why) == unreadable, str(why)
-                        # R45: the first answer of the step, still unreadable after the code's
-                        # repairs (`repair_json`): asked again once from the request (a mend
-                        # costs as much and keeps the faulty JSON in the conversation)
-                        again = not reasked and len(convo) == len(messages)
-                        if (same or again) and messages and messages[-1].role == "user":
-                            # Q3: unreadable twice the same way: written again from the request
-                            # (the faulty answers out of the conversation), never mended again
-                            reasked = reasked or again
+                        # R45: an answer still unreadable after the code's repairs
+                        # (`repair_json`) is asked again once from the request, as it was (the
+                        # faulty JSON out of the conversation). R47 (decision of Redouane,
+                        # 15/12): unreadable again: straight to the fallback model, never a
+                        # mend with the place shown (`⟦ici⟧`, kept in the journal only)
+                        if not reasked and messages and messages[-1].role == "user":
+                            reasked = True
                             convo = list(messages)
                             continue
-                        convo += [
-                            LLMMessage("assistant", text or "{}"),
-                            LLMMessage("user", fil_repair_message(last_errors, expect)),
-                        ]
-                        continue
+                        break
                 kept_first: list[str] = []
                 if first_beat is not None:  # R11: the beat sent is never written again
                     raw, kept_first = with_first_beat(raw, first_beat)
@@ -845,14 +881,14 @@ class FilGenerator:
                     ]
                 else:
                     # R42: off the event loop (the labels placed by M4 took 2 s)
-                    report = await asyncio.to_thread(validate_step, raw, header, session.steps)
+                    report = await asyncio.to_thread(validate_step, raw, header, _board(session))
                     ghosts: list[str] = []
                     if partial and not report.ok:  # C5: a gesture in excess goes
                         without = without_ghosts(raw, report.errors)
                         if without is not None:
                             raw, ghosts = without
                             report = await asyncio.to_thread(
-                                validate_step, raw, header, session.steps
+                                validate_step, raw, header, _board(session)
                             )
                     report.fixes[:0] = _json_fixes(expect, repaired)
                     _log_placed(session.id, expect, report.fixes)
@@ -864,7 +900,7 @@ class FilGenerator:
                             keep_without,
                             raw,
                             header,
-                            session.steps,
+                            _board(session),
                             report,
                             figures=last,
                             max_elements=None if last else KEEP_AT_ONCE,
@@ -880,16 +916,16 @@ class FilGenerator:
                     if report.ok and not short and check is not None and not lost_figure:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
                     if report.ok and not short and not lost_figure:  # S13z2 (Q3: no count)
-                        short = figure_error(header, session.steps, report.step)
+                        short = figure_error(header, _board(session), report.step)
                     # Q4: refused while a repair is left, then let through (situation) or
                     # mended by the code (the result boxed), never a failed lesson
                     strict = attempt < repairs and spec is self.spec and not session.mock
                     if report.ok and not short and not lost_figure:
                         # R36 (R35 point 5): the points named in the voice drawn in a figure;
                         # refused once (first answer), then signalled only
-                        gone = nommes.missing(session.steps, report.step)
+                        gone = nommes.missing(_board(session), report.step)
                         if gone and strict and attempt == 0:
-                            short = nommes.named_error(session.steps, report.step)
+                            short = nommes.named_error(_board(session), report.step)
                         elif gone:
                             log.warning(
                                 "lesson %s step %s: signalled (named_not_drawn %s)",
@@ -901,10 +937,10 @@ class FilGenerator:
                         # Q5 (point 7): refused on the first answer only; at a repair, the
                         # schema missing is a signal (a 2nd refusal led to escalations)
                         short = situation_error(
-                            header, session.steps, report.step, strict and attempt == 0
+                            header, _board(session), report.step, strict and attempt == 0
                         )
                         if not short and strict and attempt > 0:
-                            missing = situation_error(header, session.steps, report.step, True)
+                            missing = situation_error(header, _board(session), report.step, True)
                             if missing:
                                 log.warning(
                                     "lesson %s step %s: signalled (%s)",
@@ -933,10 +969,10 @@ class FilGenerator:
                         # animated by the step after it; M3: a curve traced with the time, the
                         # time animated, never backward; refused on the first answer only (with
                         # a refusal of the checks above: one repair), then signalled
-                        unused = anime.error(header, session.steps, report.step)
+                        unused = anime.error(header, _board(session), report.step)
                         # M5: clean figures (empty box, stroke linked to nothing, label
                         # repeated, figure of a notion too poor, time axis too short)
-                        dirty = propres.error(header, session.steps, report.step)
+                        dirty = propres.error(header, _board(session), report.step)
                         unused = "\n".join(x for x in (unused, dirty) if x)
                         if unused and strict and attempt == 0:
                             short = f"{short}\n{unused}" if short else unused
@@ -963,14 +999,14 @@ class FilGenerator:
                     if report.ok and not short and strict and attempt == 0:
                         # Q7 (point 3), Q8: what is written is said, a result said is shown;
                         # the beats at fault asked again once, then signalled only
-                        off = ecrit_oral.problems(report.step, played, session.steps)
+                        off = ecrit_oral.problems(report.step, played, _board(session))
                         if off:
                             report.errors += off
                             report.ok = False
                     if report.ok and not short and not session.mock:
                         # Q10: an opening said more than twice in the lesson, asked again once
                         # (those beats or the solution only), then signalled
-                        worn = tournures.problems(session.steps, report.step, played)
+                        worn = tournures.problems(_board(session), report.step, played)
                         if worn and strict and attempt == 0:
                             report.errors += worn
                             report.ok = False
@@ -999,7 +1035,7 @@ class FilGenerator:
                             log.warning("lesson %s step %s: %s", session.id, expect, cut_ask)
                             report.fixes.append((expect, "question", cut_ask))
                         short = question_error(
-                            header.plan, session.steps, report.step, every=session.mock
+                            header.plan, _board(session), report.step, every=session.mock
                         )
                         if not short and report.step.question is not None:
                             # Q5 (point 1): typical errors carried by the question (asked by
@@ -1038,20 +1074,20 @@ class FilGenerator:
                             report.ok = False
                     if report.ok:  # S13o: what /scenario/preparer will do with it, the same
                         refused = await asyncio.to_thread(
-                            _refused, header, [*session.steps, report.step]
+                            _refused, header, [*_board(session), report.step]
                         )
                         report.errors += refused
                         report.ok = not refused
                     if report.ok:
                         # R3: a symbol used by image; Q3: the use of the board, signalled
                         objet = structure.objet_warning(  # Q4: the object of the plan
-                            structure.objets(header.plan, session.steps).get(expect),
+                            structure.objets(header.plan, _board(session)).get(expect),
                             report.step,
                         )
                         signals = [
                             *montrer.step_warnings(report.step),
                             objet,
-                            ecrit_oral.warning(report.step, played, session.steps),  # Q8
+                            ecrit_oral.warning(report.step, played, _board(session)),  # Q8
                         ]
                         for warning in [*report.warnings, *filter(None, signals)]:
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
@@ -1172,14 +1208,14 @@ class FilGenerator:
         """F1: the beats sent so far and `beat`, checked as a step of their own like the first
         beat of C4 (validator, then the preparation); the step published (shaped by the step's
         own changes: a beat of the code before it, its number), None when refused."""
-        header = session.header
+        header = _header(session)
         if header is None:
             return None
         item = next((p for p in header.plan if p.id == expect), None)
         kind = "explain" if item is None or item.kind == "question" else item.kind
         raw = {"id": expect, "kind": kind, "beats": [*flux.sent, beat]}
         try:
-            report = await asyncio.to_thread(validate_step, raw, header, session.steps)
+            report = await asyncio.to_thread(validate_step, raw, header, _board(session))
         except Exception:  # noqa: BLE001 - never a failed step: it comes whole
             return None
         if not report.ok or short_beat(report.step):
@@ -1192,16 +1228,16 @@ class FilGenerator:
         # Q8: a beat that writes what it does not say (or that leaves a result said unshown)
         # is never published: the whole step follows, the beat asked again once
         if not session.mock and ecrit_oral.problems(
-            dumped, len(flux.sent), session.steps, complete=False
+            dumped, len(flux.sent), _board(session), complete=False
         ):
             return None
-        if not session.mock and tournures.problems(session.steps, report.step, len(flux.sent)):
+        if not session.mock and tournures.problems(_board(session), report.step, len(flux.sent)):
             return None  # Q10: a worn opening held back: the whole step refuses it once
-        if not session.mock and propres.held(header, session.steps, dumped):
+        if not session.mock and propres.held(header, _board(session), dumped):
             return None  # M5: an empty box, a stroke linked to nothing, a label said 3 times
         step = flux.shape(report.step) if flux.shape is not None else report.step
         try:
-            if await asyncio.to_thread(_refused, header, [*session.steps, step]):
+            if await asyncio.to_thread(_refused, header, [*_board(session), step]):
                 return None
         except Exception:  # noqa: BLE001
             return None
@@ -1228,7 +1264,7 @@ class FilGenerator:
         question, and the step validated again. `played`: the first beat was already sent
         (C4), never checked nor cut. The report, and the sentences cut (for the journal)."""
         raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
-        earlier = controls.earlier_texts([_dump(s) for s in session.steps])  # Q4: `strike`
+        earlier = controls.earlier_texts([_dump(s) for s in _board(session)])  # Q4: `strike`
         found = await asyncio.to_thread(controls.problems, raw, played, earlier)
         if last:  # Q4: after a repair, a beat said twice is cut by the code
             found += controls.repeat_problems(raw, played)
@@ -1243,7 +1279,7 @@ class FilGenerator:
             raw, cut_repeats = await self._without_repeats(session, header, raw, repeats)
             lines += cut_repeats
             if not found:
-                again = await asyncio.to_thread(validate_step, raw, header, session.steps)
+                again = await asyncio.to_thread(validate_step, raw, header, _board(session))
                 if again.ok:
                     return again, lines
                 report.errors += again.errors
@@ -1262,7 +1298,7 @@ class FilGenerator:
                 raw = controls.without_strikes(raw, found)
                 lines.append("strike retiré (sur un texte qui n'est pas l'erreur)")
             found = [p for p in found if p.type not in LET_THROUGH]
-            again = await asyncio.to_thread(validate_step, raw, header, session.steps)
+            again = await asyncio.to_thread(validate_step, raw, header, _board(session))
             if not again.ok:
                 report.errors += again.errors
                 report.ok = False
@@ -1276,7 +1312,7 @@ class FilGenerator:
                 step, _, whole = done
                 if whole:
                     leave_out(step, whole)
-                again = await asyncio.to_thread(validate_step, step, header, session.steps)
+                again = await asyncio.to_thread(validate_step, step, header, _board(session))
                 left = (
                     controls.problems(
                         again.step.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -1290,7 +1326,7 @@ class FilGenerator:
                     if short_step_error(again.step) == "" and (
                         session.mode != "interactif"
                         or not question_error(
-                            header.plan, session.steps, again.step, every=session.mock
+                            header.plan, _board(session), again.step, every=session.mock
                         )
                     ):
                         kinds = "/".join(sorted({p.type for p in found}))
@@ -1310,7 +1346,7 @@ class FilGenerator:
             step, cut_lines, whole = done
             if whole:
                 leave_out(step, whole)
-            again = await asyncio.to_thread(validate_step, step, header, session.steps)
+            again = await asyncio.to_thread(validate_step, step, header, _board(session))
             if again.ok and short_step_error(again.step) == "":
                 return step, [f"sentence cut (repeat): {t!r}" for t in cut_lines]
         return raw, [f"signalé (repeated_beat) : {p.msg[:160]}" for p in repeats[:2]]
@@ -1324,11 +1360,11 @@ class FilGenerator:
         raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         if is_mini(str(raw.get("id"))):  # a page of its own (R18): never compared
             return report, []
-        board = [_dump(s) for s in session.steps if not is_mini(s.id)]
+        board = [_dump(s) for s in _board(session) if not is_mini(s.id)]
         step, lines = controls.without_duplicates(raw, board)
         if not lines:
             return report, []
-        again = await asyncio.to_thread(validate_step, step, header, session.steps)
+        again = await asyncio.to_thread(validate_step, step, header, _board(session))
         if again.ok and short_step_error(again.step) == "":
             return again, lines
         log.warning("lesson %s step %s: signalled (duplicate text)", session.id, raw.get("id"))
@@ -1350,7 +1386,7 @@ class FilGenerator:
             log.warning("lesson %s step %s: signalled (answer_struck)", session.id, sid)
         if error:
             fixed, lines = calculs.corrected(raw)
-            again = await asyncio.to_thread(validate_step, fixed, header, session.steps)
+            again = await asyncio.to_thread(validate_step, fixed, header, _board(session))
             if lines and again.ok:
                 for line in lines:
                     log.warning("lesson %s step %s: %s", session.id, sid, line)
@@ -1363,7 +1399,7 @@ class FilGenerator:
         """Q6 (point 2): the step before « À retenir » refused (once) when a quantity the
         statement asks for (V(X), x, Aⁿ, pH…) has no boxed result yet; then signalled."""
         missing = structure.unboxed(
-            header.plan, session.request.statement, [*session.steps, step], step
+            header.plan, session.request.statement, [*_board(session), step], step
         )
         if not missing:
             return ""
@@ -1385,7 +1421,7 @@ class FilGenerator:
         raw = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
         done = structure.boxed_result(raw)
         if done is not None:
-            again = await asyncio.to_thread(validate_step, done, header, session.steps)
+            again = await asyncio.to_thread(validate_step, done, header, _board(session))
             if again.ok:
                 log.warning("lesson %s step %s: result boxed by the code", session.id, raw["id"])
                 again.fixes.append((raw["id"], "box", "result boxed by the code"))
@@ -1440,7 +1476,7 @@ class FilGenerator:
                 )
                 return None
             step = again
-            report = await asyncio.to_thread(validate_step, step, header, session.steps)
+            report = await asyncio.to_thread(validate_step, step, header, _board(session))
             outcome = "valide" if report.ok else "invalide"
             await self._log(
                 session, spec, name, expect, response, outcome, report.errors, role="figure"
@@ -1471,12 +1507,16 @@ class FilGenerator:
         finally:
             done.set()
 
-    async def _first_beat(self, session: FilSession, raw: Any) -> dict | None:
+    async def _first_beat(
+        self, session: FilSession, raw: Any, header: Header | None = None
+    ) -> dict | None:
         """C4: the first beat of step 1, read in the stream, as a step of its own (validated
         like a step, checked by the preparation): the board and the voice start on it while
-        the rest of the step is written. None when it is not valid alone (step 1 comes whole)."""
-        assert session.header is not None
-        item = session.header.plan[0]
+        the rest of the step is written. None when it is not valid alone (step 1 comes whole).
+        R47: `header`: the header to check it with while the start's is corrected."""
+        header = header or session.header
+        assert header is not None
+        item = header.plan[0]
         kind = "explain" if item.kind == "question" else item.kind
         if (
             isinstance(raw, dict)
@@ -1486,13 +1526,13 @@ class FilGenerator:
             return None  # R15: a first beat that is only « Bonjour ! »: step 1 comes whole
         try:
             report = await asyncio.to_thread(
-                validate_step, {"id": item.id, "kind": kind, "beats": [raw]}, session.header, []
+                validate_step, {"id": item.id, "kind": kind, "beats": [raw]}, header, []
             )
         except Exception:  # noqa: BLE001 - never a failed start: step 1 comes whole
             return None
         if not report.ok:
             return None
-        if await asyncio.to_thread(_refused, session.header, [report.step]):
+        if await asyncio.to_thread(_refused, header, [report.step]):
             return None
         step = _dump(report.step)
         session.first_beat = step["beats"][0]
@@ -1575,6 +1615,11 @@ class FilGenerator:
         # step 1 is kept, only the header is asked again)
         bad_header: list[Problem] | None = None
         fixing: asyncio.Task | None = None  # C5: the header asked again, while the stream goes on
+        # R47 (V5 point 5): the valid header a soft refusal put aside, and that header as the
+        # code would finish it (shown with the first beat of step 1 while it is corrected)
+        kept: Header | None = None
+        provisional: Header | None = None
+        provisional_sent = False
         fixed_sent = False
         repaired: dict[str, list[str]] = {}  # S08o: part kind -> JSON repairs (stream)
         try:
@@ -1597,24 +1642,41 @@ class FilGenerator:
                     and bad_header is None
                     and raw_step is None
                 ):  # the header comes first in the answer (a "bad" part before it is it)
-                    header, problems = self._read_header(
-                        session, value if kind == "header" else None, ask_level=True
+                    header, problems = self._parsed_header(
+                        session, value if kind == "header" else None
                     )
+                    part = compact({"header": value}) if kind == "header" else value
+                    waited: tuple[asyncio.Task, float] | None = None
                     if header is None:
+                        # R47 (V5 point 2): the plan of the notion goes with the correction
+                        waited = (plan_task, sent) if plan_task is not None else None
+                    else:
+                        if plan_task is not None:  # Q7: the plan of the notion, merged
+                            start_plan = header
+                            header = await self._with_notion_plan(session, header, plan_task, sent)
+                            if header is not start_plan:  # the header the correction is shown
+                                part = compact({"header": _dump(header)})
+                        # R47: Q11, Q12, R43 judged on the merged plan
+                        problems = self._soft(session, header, True)
+                        if problems:
+                            kept = header
+                            # V5 point 5: step 1 is not touched by a level or stops asked:
+                            # its first beat is sent while the header is corrected
+                            if not any("plan_order" in str(e) for e in problems):
+                                provisional = self._last_resort(session, header, record=False)
+                    plan_task = None
+                    if header is None or problems:
                         # C5 (feedback 69): logged with its errors (its usage goes with the
                         # answer's step 1), then the header alone is asked again at once
                         bad_header = problems
                         reason = f"{self.spec.name}: en-tête invalide ({len(problems)} erreur(s))"
                         await self._log(session, self.spec, "debut", "", None, "invalide", problems)
-                        part = compact({"header": value}) if kind == "header" else value
                         fixing = asyncio.create_task(
-                            self._fix_header(session, user, str(part), problems)
+                            self._fix_header(session, user, str(part), problems, kept, waited)
                         )
                         fixing.add_done_callback(lambda _t: parts.put_nowait(("fixed", None)))
                         continue
-                    if plan_task is not None:  # Q7: the plan of the notion, merged
-                        header = await self._with_notion_plan(session, header, plan_task, sent)
-                        plan_task = None
+                    header = self._leveled(session, header)
                     fitted = self._fitted(session, header)
                     if fitted is None:
                         short = header  # the stream is read to its end, then one repair
@@ -1629,11 +1691,21 @@ class FilGenerator:
                         fixed_sent = True
                         yield {"type": "header", "header": _dump(session.header)}
                 elif kind == "beat":
-                    if raw_step is None and session.header is not None and not bad_header:
+                    # R47 (V5 point 5): while the header is corrected (level, stops), the
+                    # first beat of step 1 is sent with the plan as the code would finish it
+                    head = session.header or provisional
+                    if raw_step is None and head is not None:
                         self._beat(value)
                         if alone and session.first_beat is None and not session.steps:
-                            partial = await self._first_beat(session, value)
+                            partial = await self._first_beat(session, value, head)
                             if partial is not None:  # C4: the board starts on it
+                                if bad_header and not fixed_sent:  # the plan before the beat
+                                    if session.header is not None:
+                                        fixed_sent = True
+                                        yield {"type": "header", "header": _dump(session.header)}
+                                    elif not provisional_sent:
+                                        provisional_sent = True
+                                        yield {"type": "header", "header": _dump(head)}
                                 yield {"type": "temps", "step": partial}
                 elif kind in ("step", "bad") and raw_step is None and bad_header is not None:
                     raw_step = value if kind == "step" else {}  # C5: checked with the new header
@@ -1832,7 +1904,10 @@ class FilGenerator:
         info["entete_s"] = round(time.monotonic() - sent, 3)
         merged = pedagogie.merged_plan(header, planned) if planned is not None else None
         if merged is not None:  # Q9: the plan's level when the start's was only guessed
-            merged = rappels.planned_level(merged, planned, session.niveau_source)
+            # R47: the header comes here before its level is put (the soft refusals are judged
+            # on the merged plan): the source it would have
+            source = rappels.leveled(header, session.request)[1]
+            merged = rappels.planned_level(merged, planned, source)
         if planned is not None and merged is None:
             info["raison"] = "plan trop court"
         if merged is None or fit_plan(merged)[0] is None:
@@ -1907,6 +1982,16 @@ class FilGenerator:
         fixes logged, never sent back); (None, its errors) when it stays refused. Q11:
         `ask_level` (the first answer of the start): a header with no level the request nor the
         statement gives is refused once (`rappels.level_missing`)."""
+        header, problems = self._parsed_header(session, raw)
+        if header is None:
+            return None, problems
+        asked = self._soft(session, header, ask_level)
+        if asked:
+            return None, asked
+        return self._leveled(session, header), []
+
+    def _parsed_header(self, session: FilSession, raw: Any) -> tuple[Header | None, list[Problem]]:
+        """The header as the model wrote it, valid or mended (no level put, no soft refusal)."""
         if not isinstance(raw, dict):
             return None, [Problem("schema", "", "", (), "header: unreadable JSON")]
         try:
@@ -1919,6 +2004,13 @@ class FilGenerator:
             session.header_fixes = [f[2] for f in fixes]
             for fix in fixes:
                 log.warning("lesson %s header: %s", session.id, fix[2])
+        return header, []
+
+    def _soft(self, session: FilSession, header: Header, ask_level: bool) -> list[Problem]:
+        """The soft refusals of a valid header (Q11 level, Q12 stops, R43 order), each asked
+        once and only at the first answer of the start (`ask_level`); a plan out of order is
+        signalled otherwise. R47: judged on the plan the lesson will follow (the plan of the
+        notion merged), never on a plan about to be replaced."""
         asked: list[Problem] = []
         if ask_level and not session.level_asked:
             missing = rappels.level_missing(header, session.request)
@@ -1937,9 +2029,7 @@ class FilGenerator:
             asked.append(Problem("schema", "", "", (), disorder))
         elif disorder:
             log.warning("lesson %s header: signalled (%s)", session.id, disorder[:200])
-        if asked:  # one ask for all (the header alone)
-            return None, asked
-        return self._leveled(session, header), []
+        return asked  # one ask for all (the header alone)
 
     @staticmethod
     def _stops_missing(session: FilSession, header: Header) -> str:
@@ -1963,12 +2053,61 @@ class FilGenerator:
             session.header_fixes.append(line)  # Q11: the last resort, in the lesson journal
         return level_header(header)
 
+    def _last_resort(self, session: FilSession, kept: Header, record: bool = True) -> Header | None:
+        """R47 (V5 point 5): a valid header softly refused, as the code finishes it without a
+        call: the level guessed or by default (`rappels.leveled`), the plan fitted; the stops
+        are put by `set_mode` (`with_stops`), the order is only signalled. `record=False`: the
+        header shown while the correction is asked (nothing kept in the session)."""
+        saved = (session.niveau_source, list(session.header_fixes), session.plan_fit)
+        header = self._fitted(session, self._leveled(session, kept))
+        if not record:
+            session.niveau_source, session.header_fixes, session.plan_fit = saved
+        return header
+
+    def _use(self, session: FilSession, header: Header) -> None:
+        session.header = header
+        session.kinds = {p.id: p.kind for p in header.plan}
+        session.set_mode(session.mode)
+
     async def _fix_header(
-        self, session: FilSession, user: LLMMessage, answer: str, problems: list[Problem]
+        self,
+        session: FilSession,
+        user: LLMMessage,
+        answer: str,
+        problems: list[Problem],
+        kept: Header | None = None,
+        plan: tuple[asyncio.Task, float] | None = None,
     ) -> bool:
         """C5 (feedback 69): one short call asks for the header alone (the refused header and
         its errors in the conversation), sent as soon as it is refused, while the stream goes
-        on; never header + step 1 again. Sets `session.header`."""
+        on; never header + step 1 again. Sets `session.header`. R47: `kept`: the valid header
+        a soft refusal put aside: used with the code's last resorts when the call fails (never
+        the whole start again); `plan`: the plan of the notion still awaited (a header refused
+        as invalid): merged into the corrected header."""
+        done = await self._fixed_header(session, user, answer, problems, plan)
+        if plan is not None and not done:  # no header to merge it into
+            plan[0].cancel()
+            session.plan_notion.setdefault("utilise", False)
+            session.plan_notion.setdefault("raison", "pas d'en-tête du départ")
+        if done or kept is None:
+            return done
+        header = self._last_resort(session, kept)
+        if header is None:
+            return False
+        line = "correction de l'en-tête échouée : en-tête du départ gardé, fini par le code"
+        log.warning("lesson %s header: %s", session.id, line)
+        session.header_fixes.append(line)
+        self._use(session, header)
+        return True
+
+    async def _fixed_header(
+        self,
+        session: FilSession,
+        user: LLMMessage,
+        answer: str,
+        problems: list[Problem],
+        plan: tuple[asyncio.Task, float] | None,
+    ) -> bool:
         convo = [
             user,
             LLMMessage("assistant", answer or "{}"),
@@ -1996,18 +2135,19 @@ class FilGenerator:
             problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
             await self._log(session, self.spec, name, "", response, "invalide", [problem])
             return False
-        header, problems = self._read_header(session, raw)
+        header, problems = self._parsed_header(session, raw)
         if header is not None:
-            header = self._fitted(session, header)
+            if plan is not None:  # R47 (V5 point 2): the plan of the notion, merged here too
+                header = await self._with_notion_plan(session, header, *plan)
+            self._soft(session, header, False)  # asked once already: signalled only
+            header = self._fitted(session, self._leveled(session, header))
             if header is None:
                 problems = [Problem("length", "", "", (), "plan too short")]
         if header is None:
             await self._log(session, self.spec, name, "", response, "invalide", problems)
             return False
         await self._log(session, self.spec, name, "", response, "valide")
-        session.header = header
-        session.kinds = {p.id: p.kind for p in header.plan}
-        session.set_mode(session.mode)
+        self._use(session, header)
         return True
 
     def _fitted(self, session: FilSession, header: Header) -> Header | None:
@@ -2105,6 +2245,13 @@ class FilGenerator:
             return False
         # S13o: refused by the preparation: read to the end and repaired like any step
         if await asyncio.to_thread(_refused, session.header, [report.step]):
+            return False
+        # R47 (found by T1, decision of Redouane 15/12): the figures of step 1 are checked
+        # here too (M5): at fault, it is read to the end, refused once and repaired like any
+        # step (one call more, in that case only)
+        if not session.mock and await asyncio.to_thread(
+            propres.error, session.header, [], report.step
+        ):
             return False
         step = await asyncio.to_thread(self._same_first, session, report.step)
         session.steps.append(step)
@@ -2205,7 +2352,7 @@ class FilGenerator:
                 {"step": _dump(step)}
                 | (
                     {"plan": [_dump(p) for p in header.plan]}
-                    if header is not session.header
+                    if header is not _header(session)
                     else {}
                 )
             ),
@@ -2375,7 +2522,7 @@ class FilGenerator:
         beats = beats[: reprise.BEATS_MAX + 1]
         raw = copy.deepcopy(prepared)
         raw["beats"] = [*copy.deepcopy(beats), *raw.get("beats", [])]
-        report = await asyncio.to_thread(validate_step, raw, header, session.steps)
+        report = await asyncio.to_thread(validate_step, raw, header, _board(session))
         if not report.ok:
             return None, list(report.errors)
         combined = _dump(report.step)
@@ -2394,11 +2541,15 @@ class FilGenerator:
         mode: FilMode | None = None,
         absent: list[str] | None = None,
         on_temps: Callable[[dict], None] | None = None,
+        awaited: bool = True,
     ) -> dict:
         """The step after `after`: the prepared one, or written now (again when the student's
         events changed the game). `{"type": "end"}` after the last step of the plan. F1:
         `on_temps`, given each step made of the beats written so far (`{"type": "temps"}`)
-        while the step is written, before it comes whole."""
+        while the step is written, before it comes whole. R47 (V5 point 6): `awaited` False:
+        the step is written ahead and nobody waits for it yet (it may be thrown away): no beat
+        told, no voice beat by beat: it comes whole; a later call with `awaited` (the student
+        is about to need it) gets its beats written so far at once."""
         session.last_used = time.monotonic()
         done = session.first_done
         if not session.steps and done is not None and not done.is_set():
@@ -2441,26 +2592,35 @@ class FilGenerator:
                 old.task.cancel()
             else:
                 old.superseded = True
-            task = asyncio.create_task(self._remediated(session, after, nxt.id, base))
+            task = asyncio.create_task(
+                _on_board(session, lambda: self._remediated(session, after, nxt.id, base))
+            )
             session.written[after] = Written(signature, task, session.plan_rev, None, base)
             rewritten = True
             old = session.written[after]
         # C3: written for an older plan revision: never played, written again for this one
         if old is not None and (old.signature != signature or old.rev != session.plan_rev):
+            cause = discard_cause(old.signature, signature, old.rev != session.plan_rev)
+            _discarded(session, after, old, cause)  # R47: counted with its cause
             old.task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await old.task
             session.written.pop(after)
-            session.discarded += 1
             rewritten = True
             old = None
         if old is None:
             flux = Flux()
-            task = asyncio.create_task(self._next_when_read(session, after, nxt.id, flux))
+            task = asyncio.create_task(
+                _on_board(session, lambda: self._next_when_read(session, after, nxt.id, flux))
+            )
             session.written[after] = Written(signature, task, session.plan_rev, flux)
             old = session.written[after]
+            if not awaited:
+                session.ahead.add(nxt.id)
+        if awaited:
+            session.ahead.discard(nxt.id)
         unlisten = None
-        if on_temps is not None and old.flux is not None and not old.task.done():
+        if awaited and on_temps is not None and old.flux is not None and not old.task.done():
             rev, extra = old.rev, _after(asked, after)
 
             def told(partial: Step) -> None:
@@ -2500,6 +2660,8 @@ class FilGenerator:
         finally:
             if unlisten is not None:
                 unlisten()
+            if old.task.done():
+                session.ahead.discard(nxt.id)  # whole (or failed): its voice as any step
         if old.superseded:  # Q5: a later call takes it up (the take-up added): out of date
             return {"type": "stale"}
         step = _with_result(session, after, step)
@@ -2574,10 +2736,10 @@ class FilGenerator:
         else:
             kept = None
         if old is not None:  # the step prepared after `after` comes after the mini-step now
+            _discarded(session, after, old, purpose)  # R47: `question`, `autrement`, an action
             old.task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await old.task
-            session.discarded += 1
         session.minis += 1
         mini = f"q{session.minis}"
         while any(p.id in (mini, f"{mini}t") for p in session.header.plan):
@@ -2870,11 +3032,11 @@ class FilGenerator:
         while at < len(plan) and is_mini(plan[at].id):
             at += 1  # a mini-step (or the rest of a cut step) right after stays
         old = [p for p in plan[at:] if not is_mini(p.id)]
-        await self.drop_prepared(session, after)
+        await self.drop_prepared(session, after, "plan")
         # R2: any other step prepared past `after` (an older call) is thrown away too
         before = set(ids[: ids.index(after)])
         for key in [k for k in session.written if k not in before]:
-            await self.drop_prepared(session, key)
+            await self.drop_prepared(session, key, "plan")
         used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
         used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
         n = max(used, default=0)
@@ -2992,7 +3154,7 @@ class FilGenerator:
             return None
         if not self.playing(session, after) and after not in session.ids():
             return None  # never before the board's last step was written and played
-        await self.drop_prepared(session, after)
+        await self.drop_prepared(session, after, "entrainement")
         used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
         used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
         n = max(used, default=0)
@@ -3091,7 +3253,7 @@ class FilGenerator:
         head = cut_step(current, cut)
         if head is None:
             return None
-        await self.drop_prepared(session, after)
+        await self.drop_prepared(session, after, "passe")
         session.steps[-1] = head
         _explained(session, head.id)
         gone = _drawn_ids(_dump(current)["beats"]) - _drawn_ids(_dump(head)["beats"])
@@ -3103,16 +3265,19 @@ class FilGenerator:
             "revision": session.plan_rev,  # C3: same plan, same revision
         }
 
-    async def drop_prepared(self, session: FilSession, after: str) -> bool:
+    async def drop_prepared(
+        self, session: FilSession, after: str, cause: str = "intervention"
+    ) -> bool:
         """S13: the intervention changed the game: the step prepared after `after` is thrown
-        away (written again by the next call, with the intervention told)."""
+        away (written again by the next call, with the intervention told). R47: `cause`,
+        counted in the lesson's cost."""
         old = session.written.pop(after, None)
         if old is None:
             return False
+        _discarded(session, after, old, cause)
         old.task.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await old.task
-        session.discarded += 1
         return True
 
     def summary(self, session: FilSession) -> dict:
@@ -3120,6 +3285,9 @@ class FilGenerator:
             "lesson": session.id,
             "steps": len(session.steps),
             "discarded": session.discarded,
+            # R47 (V5 point 6): the steps written ahead then thrown away, by cause, and each
+            "discarded_causes": discard_counts(session),
+            "jetees": [dict(d) for d in session.discards],
             "cost_usd": round(sum(r.cost_usd for r in self.records), 6),
             "calls": len(self.records),
             **generation_counts(self.records),
@@ -3248,6 +3416,47 @@ def _kept(session: FilSession, after: str, step: Step) -> Step:
         # Q5: the step prepared before a take-up stays its base (a later wrong answer)
         session.written[after] = Written(written.signature, done, written.rev, None, written.base)
     return step
+
+
+def discard_cause(old: tuple, new: tuple, replanned: bool) -> str:
+    """R47: why a step written ahead is written again: the plan changed, an element erased
+    (C3), else what the student did since (`matters`: `ne_sais_pas`, `question`, `faux`)."""
+    if replanned:
+        return "plan"
+    left = list(old)
+    added = [x for x in new if not (x in left and (left.remove(x) or True))]
+    if any(x.startswith("absent:") for x in [*added, *left]):
+        return "efface"
+    for kind in ("ne_sais_pas", "question", "faux"):
+        if any(f":{kind}:" in x for x in added):
+            return kind
+    return "evenements"
+
+
+def _discarded(session: FilSession, after: str, old: Written, cause: str) -> None:
+    """R47 (V5 point 6): a step written ahead is thrown away: counted with its cause."""
+    task = old.base or old.task
+    whole = task.done() and not task.cancelled() and task.exception() is None
+    sent = len(old.flux.sent) if old.flux is not None else 0
+    session.discarded += 1
+    session.discards.append({"apres": after, "cause": cause, "ecrite": whole, "temps": sent})
+    nxt = session.plan_after(after) if session.header is not None else None
+    if nxt is not None:
+        session.ahead.discard(nxt.id)
+    log.info(
+        "lesson %s: step written ahead after %s thrown away (%s; %s)",
+        session.id,
+        after,
+        cause,
+        "whole" if whole else f"{sent} beat(s) sent",
+    )
+
+
+def discard_counts(session: FilSession) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for d in session.discards:
+        out[d["cause"]] = out.get(d["cause"], 0) + 1
+    return out
 
 
 def _with_minis(task: asyncio.Task, session: FilSession) -> asyncio.Task:

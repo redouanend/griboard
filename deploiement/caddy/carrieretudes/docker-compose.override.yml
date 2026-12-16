@@ -1,0 +1,14 @@
+# Griboard behind the Caddy of Carrieretudes, without editing a tracked file of Carrieretudes.
+# Copied to /home/deploy/carrieretudes/docker-compose.override.yml (Docker Compose reads it on
+# its own when no `-f` is given). Remove it and `docker compose up -d caddy` to go back.
+# Griboard publishes its ports on 172.17.0.1 (GRIBOARD_BIND in /srv/griboard/.env): the gateway
+# of Docker, not reachable from the Internet.
+services:
+  caddy:
+    volumes:
+      - /srv/griboard/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/carrieretudes.caddy:ro
+      - /srv/griboard/caddy/griboard.caddy:/etc/caddy/griboard.caddy:ro
+    environment:
+      GRIBOARD_API: "172.17.0.1:8100"
+      GRIBOARD_WEB: "172.17.0.1:3100"

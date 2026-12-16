@@ -26,6 +26,8 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
       if (!b.comptes || simulatedAsked(window.location.search, window.localStorage)) setTime(timeLeft(readPlan(window.location.search, window.localStorage)));
       // B0e: without an account, the minutes an account gets (no lesson without one)
       else if (!b.connecte && b.offertes) setTime({ plan: "gratuit", minutes: b.offertes, label: pillLabel(b), upgrade: true, lessons: "en créant ton compte" });
+      // A1: an admin: « ∞ admin », never « Passer à Major » (laid out as a subscriber's pill)
+      else if (b.admin) setTime({ plan: "abonne", minutes: b.minutes, label: pillLabel(b), upgrade: false, lessons: lessonsLine(b), admin: true });
       else setTime({ plan: b.abonne ? "abonne" : "gratuit", minutes: b.minutes, label: pillLabel(b), upgrade: !b.abonne, lessons: lessonsLine(b) });
     };
     void currentBalance().then(show);
@@ -38,7 +40,7 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
   if (!time) return <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" hidden />;
   return (
     <>
-      <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan} data-minutes={Math.floor(time.minutes)}>
+      <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan} data-minutes={Math.floor(time.minutes)} data-admin={time.admin ? "1" : undefined}>
         <span className="time-pill-left" title={time.lessons ? `Temps de leçon restant : ${time.lessons}` : "Temps de leçon restant (valeur d'essai)"}>
           {time.label}
           {time.lessons && <small className="time-pill-lessons" data-testid="time-pill-lessons">{time.lessons}</small>}

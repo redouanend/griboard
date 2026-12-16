@@ -20,7 +20,8 @@ The rules (session B0c):
 - B0h: each payment and refund is written in `payments` (the revenue of /admin); the portal's
   « cancel at the end of the period » (`customer.subscription.updated`) is kept on the account
   (`cancel_at_period_end`), and so is its reactivation.
-Each event is handled once (`stripe_events`, its id): a replayed event does nothing. The
+Each event is handled once (`stripe_events`, its id): a replayed event does nothing (A1: its
+e-mail to the student, `emails.avis.after_stripe`, goes once too). The
 account is found by its Stripe customer, else by the `student_id` put in the metadata of the
 Checkout; an event of another application of the same Stripe account is ignored.
 """
@@ -520,4 +521,20 @@ async def handle(
         await db.rollback()
         return "rejoue"
     log.info("stripe event %s (%s): %s", event_id, event.get("type"), outcome)
+    await _tell(db, event, event_id, outcome)
     return outcome
+
+
+async def _tell(db: AsyncSession, event: dict[str, Any], event_id: str, outcome: str) -> None:
+    """A1: the student's e-mail of an event handled now (once: a replayed event never comes
+    here; the e-mail's idempotency key is the event's id). Never raises."""
+    from app.emails import avis
+
+    if outcome not in (*avis.PAID, "resiliation_prevue", "resilie"):
+        return
+    try:
+        obj = (event.get("data") or {}).get("object") or {}
+        student = await _student_by(db, _id(obj.get("customer")), _meta(obj).get("student_id"))
+        await avis.after_stripe(student, outcome, event_id)
+    except Exception as exc:  # noqa: BLE001 - an e-mail never breaks the webhook
+        log.warning("stripe event %s: e-mail not sent (%s)", event_id, type(exc).__name__)

@@ -173,17 +173,17 @@ async def test_a_step_still_unreadable_is_asked_again_once_as_it_was() -> None:
     assert [r.outcome for r in g.records if r.step == "s2"] == ["illisible", "valide"]
 
 
-async def test_unreadable_again_goes_the_old_way() -> None:
-    """Asked again once only: a second unreadable answer is mended (Q3), with its place."""
+async def test_unreadable_again_fails_without_a_fallback_model() -> None:
+    """Asked again once only. R47 (decision of 15/12): a second unreadable answer is never
+    mended with its place (`⟦ici⟧`): the fallback model (tests/test_r47_fil.py), none here."""
     one, two = dumps({"step": S2})[:200], dumps({"step": S2})[:310]
     g, session, llm = await _lesson(
         [dumps({"header": _header(), "steps": [S1]}), one, two, dumps({"step": S2})]
     )
     out = await g.next_step(session, "s1", [])
-    assert out["step"]["id"] == "s2"
-    mended = llm.requests[3].messages
-    assert len(mended) == len(llm.requests[1].messages) + 2
-    assert "unreadable" in mended[-1].content and "⟦ici⟧" in mended[-1].content
+    assert out["type"] == "error", out
+    assert len(llm.requests) == 3  # the start, the step, the step asked again: no mend
+    assert not any("⟦ici⟧" in m.content for r in llm.requests for m in r.messages)
 
 
 # --- 2. the level -------------------------------------------------------------------------------
@@ -230,17 +230,21 @@ def test_the_level_of_the_visual_statements(
     # the model says nothing: never « lycée » for the vocabulary of higher education
     header, source, _ = rappels.leveled(_bare_header(), request)
     if name in ("visuel-ressort", "visuel-rag"):
-        assert (header.niveau, source) == ("prepa_bts_but", "devine")
+        assert (header.niveau, source) == ("licence", "devine")
         assert not rappels.level_missing(_bare_header(), request)
     else:
         # nothing in the words (the tank too: only its tools show its level): the model is
         # asked once (Q11), then « lycée » by default
         assert (header.niveau, source) == ("lycee", "defaut")
         assert rappels.level_missing(_bare_header(), request)
-    # the model says its level: kept, whatever the words
+    # the model says its level: kept, whatever the words; R47 (decision of 15/12): but
+    # « lycée » against the vocabulary of higher education: the vocabulary wins
     for said in ("lycee", *SUP):
         header, source, line = rappels.leveled(_bare_header(said), request)
-        assert (header.niveau, source, line) == (said, "modele", "")
+        if said == "lycee" and name in ("visuel-ressort", "visuel-rag"):
+            assert (header.niveau, source) == ("licence", "devine") and "contre" in line
+        else:
+            assert (header.niveau, source, line) == (said, "modele", "")
     # the student's level first
     for given, level in (("L2", "licence"), ("Terminale", "lycee")):
         asked_by = LessonRequest(statement, "exercise", given)
@@ -271,12 +275,12 @@ def test_most_statements_of_higher_education_are_recognised() -> None:
 @pytest.mark.parametrize(
     ("statement", "level"),
     [
-        ("Étudier la convergence de l'intégrale généralisée de 1/t² sur [1, +∞[.", "prepa_bts_but"),
-        ("Algèbre linéaire : montrer que F est un sous-espace vectoriel de R³.", "prepa_bts_but"),
-        ("Trouver les valeurs propres de la matrice A.", "prepa_bts_but"),
-        ("Comment fonctionne un RAG ?", "prepa_bts_but"),
-        ("C'est quoi un embedding ?", "prepa_bts_but"),
-        ("la transformée de Fourier intuitivement", "prepa_bts_but"),
+        ("Étudier la convergence de l'intégrale généralisée de 1/t² sur [1, +∞[.", "licence"),
+        ("Algèbre linéaire : montrer que F est un sous-espace vectoriel de R³.", "licence"),
+        ("Trouver les valeurs propres de la matrice A.", "licence"),
+        ("Comment fonctionne un RAG ?", "licence"),
+        ("C'est quoi un embedding ?", "licence"),
+        ("la transformée de Fourier intuitivement", "licence"),
         ("L2 maths : diagonaliser la matrice A", "licence"),
         ("Résoudre x² − 5x + 6 = 0.", None),
         ("la bobine L1 et le point M2", None),
@@ -315,11 +319,11 @@ def test_a_class_said_is_still_read() -> None:
 @pytest.mark.parametrize(
     ("said", "level"),
     [
-        ("sup", "prepa_bts_but"),
-        ("supérieur", "prepa_bts_but"),
-        ("Supérieur", "prepa_bts_but"),
-        ("études supérieures", "prepa_bts_but"),
-        ("post-bac", "prepa_bts_but"),
+        ("sup", "licence"),
+        ("supérieur", "licence"),
+        ("Supérieur", "licence"),
+        ("études supérieures", "licence"),
+        ("post-bac", "licence"),
         ("supérieur (L2)", "licence"),
         ("prépa", "prepa_bts_but"),
         ("terminale", "lycee"),
@@ -341,7 +345,7 @@ def test_a_level_that_names_none_is_still_refused() -> None:
     with pytest.raises(ValueError):
         _bare_header("n'importe")
     assert _bare_header().niveau is None
-    assert "prepa_bts_but" in rappels.LEVEL_MISSING and "jamais `lycee`" in rappels.FIL_RAPPELS
+    assert "`licence`, never" in rappels.LEVEL_MISSING and "jamais `lycee`" in rappels.FIL_RAPPELS
 
 
 # --- 3. « Je ne sais pas », a question typed: the prepared step is kept ---------------------------

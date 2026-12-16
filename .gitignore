@@ -76,3 +76,8 @@ docs/recherche/controle-conversationnel-chatgpt-1012.txt
 docs/recette/comparaison/journal.jsonl
 # Q2+: content bench outputs written on the PC (copies kept under docs/recette/contenu/archives/)
 docs/recette/contenu/q*-20*/
+
+# O1: lessons played, exported as scripts to be read (they hold what the student said)
+docs/recette/scripts/
+# A1: the preview of the e-mails to the students (`cli mails --apercu`)
+docs/recette/mails/

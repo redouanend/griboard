@@ -301,6 +301,18 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Refuser le micro (icône du cadenas → Micro → Bloquer, recharger) : l'écoute continue est coupée (🎙️ barré), ✋, 🎤 et la barre marchent toujours.
 - [ ] Mesure courte (≈ 0,10 $, Haiku) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` puis lire la table **« Interventions (S13) »** de `SYNTHESE-FIL.md` (énoncé 1 : hors sujet → `recentrer` ; énoncé 2 : calcul → `tableau` ; délai < 2–3 s ; suite `garder`).
 
+## Mise en ligne du 15/12 (fait avec Claude)
+- [x] **Site en ligne** : https://griboard.fr (images `sha-b39d83f`, déploiement GitHub « deploy » vert le 15/12 à 22 h 05).
+- [x] **Accès** : utilisateur `deploy` du VPS (raccourci SSH `carrieretudes-vps`), clé dédiée `~/.ssh/griboard_deploy` pour GitHub ; secrets `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` de l'environnement `production`.
+- [x] **Caddy** : celui de Carrieretudes (Docker). Branché sans toucher à ses fichiers suivis : `~/carrieretudes/docker-compose.override.yml` et `/srv/griboard/caddy/{Caddyfile,griboard.caddy}` (copies de `deploiement/caddy/carrieretudes/`). Revenir en arrière : renommer l'override puis `docker compose up -d caddy` dans `~/carrieretudes`.
+- [x] **`.env` de production** : `/srv/griboard/.env`, fabriqué par `deploiement/scripts/prod-env.ps1` (ports sur `GRIBOARD_BIND=172.17.0.1`).
+- [x] **Stripe (test)** : destination `griboard-prod-test` vers `https://griboard.fr/api/stripe/webhook`, 6 événements.
+- [x] **Voix (15/12, 22 h 50)** : `VOIX_TUTEURS=inworld` sur le VPS (Léa → Mercedes, Inès → Matilde, Inworld TTS-2 Flash) tant que Speechify est à sec ; phrases fixes régénérées (0,107 $). **Le 1er janvier** : retirer la ligne de `/srv/griboard/.env`, recréer l'API, puis `voix relances --tuteur lea` et `--tuteur ines`.
+- [ ] **Micro hors Chrome** : `STT_PROVIDER=mistral` dans `/srv/griboard/.env` (aujourd'hui `fake`), puis `cd /srv/griboard; docker compose -f docker-compose.prod.yml up -d --force-recreate api`.
+- [ ] **Voix en cache** : copier `api/voix-cache` (DEPLOIEMENT §7.5, avec `carrieretudes-vps` à la place de `ubuntu@…`).
+- [ ] **Sauvegarde quotidienne** : demande `sudo` (mot de passe de `deploy`) pour installer la minuterie systemd (DEPLOIEMENT §7.4).
+- [x] **Google** (15/12, 22 h 10) : application **publiée** (« En production »), Branding rempli (accueil, `/confidentialite`, `/cgu`, domaine `griboard.fr`), **sans logo** (un logo demanderait la validation Google). Tout compte Google peut se connecter.
+
 ## Avant la bêta (13/12 5 h)
 - [ ] **Mistral** (console.mistral.ai) : moyen de paiement et crédit (la clé a répondu 402 le 12/12), `MISTRAL_API_KEY` dans le `.env` (jamais dans le chat) et `STT_PROVIDER=mistral` : micro de Firefox, Brave et Safari.
 - [ ] Essai réel complet : `git pull`, `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05`, `INTERVENTION_MODE=parole` dans `.env`, relancer API et site, puis « prêt » dans le chat.
@@ -1040,3 +1052,16 @@ _Clés : `GEMINI_API_KEY`, `INWORLD_API_KEY`, `SPEECHIFY_API_KEY` (déjà dans `
 - [ ] **2b. Sinon**, Inworld (`VOIX_TUTEURS=inworld`, `VOIX_FLUX=` vide, puis `voix relances --jeu inworld --estimer` et sans `--estimer`) **ou** Speechify (rien à changer, `VOIX_TUTEURS=` vide), selon le coût par minute affiché et le choix d'une voix de femme (Inworld n'en a pas en français).
 - [ ] **3. Dire à Claude** le tableau « Premier son en flux » et la décision.
 
+
+## Envoyer des leçons à analyser (après O1, aucun coût)
+
+_Rien n'est appelé : la commande lit seulement la base (une leçon y reste 24 h après sa dernière activité). L'API et Postgres doivent tourner (`docker compose up`)._
+
+- [ ] **1. Jouer** une ou plusieurs leçons sur le site, comme d'habitude.
+- [ ] **2. Exporter** (PowerShell, depuis `api/`) :
+  `uv run python -m app.scenario.cli exporter` : les **5 dernières** leçons ;
+  `uv run python -m app.scenario.cli exporter --dernieres 2` : les 2 dernières ;
+  `uv run python -m app.scenario.cli exporter --lecon <id>` : une seule (l'id est dans l'adresse de la leçon) ;
+  ajouter `--zip` pour un seul fichier à envoyer ; `--dossier <dossier>` pour écrire ailleurs.
+- [ ] **3. Trouver le fichier** : `docs/recette/scripts\<date>-<id>-<titre>.md` (un par leçon, chemins affichés par la commande ; avec `--zip` : `docs/recette/scripts\scripts-griboard.zip`). Ce dossier n'est jamais dans git. Des captures du tableau (`.png`, `.jpg`, `.webp`) posées à la main dans `docs/recette/scripts\captures\` entrent dans le zip.
+- [ ] **4. Envoyer** le fichier (ou le zip) dans le chat. Il ne contient ni prénom (remplacé par « l'élève »), ni adresse e-mail, ni clé.

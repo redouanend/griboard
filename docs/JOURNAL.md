@@ -1721,6 +1721,35 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Doc : `docs/recette/RECETTE_SIMULEE.md` (ajouter un cas depuis un retour d'essai).
 - Trouvé par T1 : l'étape 1 lue dans le flux échappe aux contrôles des figures quand l'en-tête est bon (`xfail` strict, non corrigé) ; sections numérotées à moitié.
 - Tests : pytest : suite entière verte en CI ; en local (machine partagée, `-n 2`) 3391 passés + 1 xfail puis blocage sur `test_r14_depart_robuste` (test de charge, passe seul) (`test_t1_recette.py` 30 + 1 xfail), ruff ; Vitest 1378, tsc, build ; e2e `t1-recette` 1/1. Aucun appel réel.
+
+## R47 — 15/12/2026 — relecture V5 dans `fil.py`, décisions du 15/12 (branche `s-r47-fil`)
+- Point 1 : l'étape écrite d'avance est validée contre une copie figée des étapes et du plan prise à la création de sa tâche (`_on_board`) ; gardée après une mini-étape, 0 appel de plus.
+- Point 2 : plan de la notion fusionné avant les refus doux (Q11, Q12, R43 jugés sur le plan fusionné) et aussi après `_fix_header`.
+- Point 5 : en-tête valide gardé si la correction échoue (derniers recours du code, plus de départ relancé) ; 1er temps de l'étape 1 publié pendant la correction (niveau, arrêts) ; message de correction exact.
+- Point 6 : étapes jetées comptées par cause (`/cout` : `discarded_causes`, `jetees`) ; `suite` avec `attendu: false` : étape d'avance envoyée entière, pas de voix temps par temps avant.
+- « 5 mille » = 5000. Décisions : supérieur sans précision = `licence` ; vocabulaire du supérieur contre « lycée » du modèle ; illisible deux fois = modèle de secours, plus de `⟦ici⟧`.
+- T1 : `_early` contrôle les figures de l'étape 1 (M5), `xfail` retiré ; fixture `t1-circulation-sang.json` régénérée.
+- Tests : pytest 3592 + 3 sautés (`test_r47_fil.py` 34), ruff ; Vitest 1442, tsc, eslint, build ; e2e `r42-delais` 1/1, `lecon-nouvelle` 21/21, `t1-recette` 1/1. Aucun appel réel.
+## 15/12/2026 — O1 (export des leçons jouées en scripts lisibles), branche `s-o1-export`
+- Commande `cli exporter [--lecon ID] [--dernieres N] [--dossier D] [--zip]` : lit la base (`lesson_states`, `llm_calls`), aucun appel ; un Markdown par leçon dans `docs/recette/scripts/` (ignoré par git) ; code `api/app/generation/scripts.py`.
+- Fichier : en-tête, plan affiché, étapes et temps (dit, écrit, animations, gestes, questions), ce que l'élève a fait et ce que le code a corrigé à l'endroit concerné, délais, scénario brut replié ; prénom remplacé par « l'élève », clés et e-mails masqués ; stable.
+- `--zip` avec les captures posées dans `captures/` ; doc dans `ACTIONS_REDOUANE.md`.
+- Tests : pytest 3604 + 3 sautés après fusion de `main` (`test_o1_export.py` 11), ruff. Aucun appel réel.
+
+## 15/12/2026 — A1 (minutes illimitées des admins, e-mails soignés), branche `s-a1-admin-mails`
+- Admins (`ADMIN_EMAILS`, casse et espaces ignorés) jamais refusés pour leurs minutes ; plafond du jour et limites inchangés ; coût compté et marqué « admin » (`/admin/resume`, `/admin/tableau`, journal) ; site : « ∞ admin », pas de « Passer à Major ».
+- Gabarit unique `api/app/emails/gabarit.py`, direction « Le tableau » : bandeau PNG par type (`bandeaux.py`, `web/public/mails/`), corps crème Lexend, bouton pilule, lien en clair, pied ; tableaux et styles en ligne, 560 px, mode sombre, version texte.
+- E-mails : lien, compte inactif, bienvenue (une fois, `welcome_sent_at`), paiement confirmé, minutes bientôt épuisées (une fois sous 5 min, `low_warned_at`, jamais à un admin), résiliation, fin d'abonnement ; migration 0022 ; un échec d'envoi ne casse rien.
+- Aperçu `cli mails --apercu` (et `--bandeaux`) dans `docs/recette/mails/`, captures Chrome au même endroit.
+- Tests : pytest 3636 + 3 sautés (`test_a1_admin_mails.py` 32), ruff ; Vitest 1444, tsc, eslint, build ; e2e `b0h-admin` 2/2, `b0b-temps` 4/4. Aucun appel réel.
+## 15/12/2026 — P1 (page « Mon compte » en cartes, flèche de retour partout), branche `s-p1-compte`
+- `/compte` refaite d'après la maquette : avatar, « Salut <prénom> ! », cartes Mes minutes, Mon offre, Mon tuteur préféré, Ma façon d'apprendre, Mes tableaux, Mes données ; 2 colonnes, 1 sur mobile.
+- Admin : `eleve.admin` dans `/auth/moi` (ADMIN_EMAILS, casse et espaces ignorés) → « ∞ admin », sans barre ni bouton.
+- Minutes gratuites : « 10 min par semaine, remises à 10 le lundi (non cumulables) », d'après `accounts/temps.py` ; jamais « +10 » ; `/offres` dit « non cumulables ».
+- Réglage `deroule` dans `griboard.reglages` (accueil, page compte, barre de la leçon) ; `LessonScreen` n'écrase plus les autres réglages en écrivant le sien.
+- `BackLink` + `PageTrail` : page précédente de l'onglet ou accueil, libellé selon la page ; sur toutes les pages hors leçon et accueil.
+- Non fait : photo Google, moyen de connexion, niveau (rien de gardé).
+- Tests : pytest 3606 + 3 sautés, ruff ; Vitest 1455, tsc, eslint, build ; e2e `p1-compte` 4/4, `b0a-comptes`, `b0e-legal`, `s14d`, `b0h-admin` verts. Aucun appel réel.
 ## 16/12/2026 — R49 (« Explique-moi » au tableau, reprise, réponse sans question), branche `s-r49-aparte`
 - « Explique-moi ça » : toujours une mini-étape écrite à côté de l'élément (plus de décision orale) ; refusée une fois si rien n'est écrit, puis la phrase clé écrite par le code (`aparte.py`).
 - Reprise après une zone de réponse : caméra qui glisse, phrase-pont du cache des voix + « On en était à : … » en sous-titre, pause 0,5 s ; encarts estompés (`reprise.ts`).

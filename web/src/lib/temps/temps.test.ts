@@ -79,3 +79,19 @@ describe("B0g: waiting on a step", () => {
     ]);
   });
 });
+
+describe("A1: an admin's minutes are not limited", () => {
+  const raw = { comptes: true, connecte: true, offre: "gratuit", abonne: false, minutes: 0, lecons: 0, periode: "semaine", bonus: null, repos: false };
+  it("reads `admin` and says « ∞ admin » instead of a balance", () => {
+    const b = readBalance({ ...raw, admin: true });
+    expect(b.admin).toBe(true);
+    expect(pillLabel(b)).toBe("∞ admin");
+    expect(lessonsLine(b)).toBe("minutes illimitées (compte admin)");
+  });
+  it("a student without `admin` keeps the balance", () => {
+    const b = readBalance(raw);
+    expect(b.admin).toBeUndefined();
+    expect(pillLabel(b)).toBe("0 min cette semaine");
+    expect(readBalance({ ...raw, admin: "oui" }).admin).toBeUndefined();
+  });
+});
