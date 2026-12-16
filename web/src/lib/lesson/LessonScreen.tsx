@@ -37,6 +37,7 @@ import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
 import { STUDENT_ACTION } from "@/lib/temps/temps";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
+import { RemarkButton } from "@/components/remarques/RemarkButton";
 import { FinishConfirm } from "@/components/fin/FinishConfirm";
 import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
@@ -846,6 +847,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13zf (replaces S13e): a hidden tab does not pause the lesson: it goes on, voice included;
   // only the felt-pen noise is cut while the tab is hidden
   const [away, setAway] = useState(false);
+  const [remarking, setRemarking] = useState(false); // BETA1: the bubble « Remarque » is open
   // S13p: the noise follows the stroke (a rub per letter, silent on spaces), in tenths
   const rub = drawing ? Math.round(penStroke(state) * 10) / 10 : 0;
   const wasSpeaking = useRef(speaking);
@@ -2779,7 +2781,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   };
   useEffect(() => () => tape.current?.stop(), []);
-  const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge), away);
+  const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && !remarking && (canHand || !!live?.onJudge), away);
   useEffect(() => {
     listenOn.current = listenWanted;
   }, [listenWanted]);
@@ -4065,6 +4067,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} onWriting={chooseWriting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
+      {/* BETA1: « Remarque »: in the bottom band of the controls, just left of the playback pill
+          (the board never draws there, the subtitle sits above it, the answer bar opens in the
+          centre); its bubble opens above it, where it covers nothing written nor the subtitle.
+          The lesson goes on while the student writes (no pause) */}
+      <RemarkButton onOpen={setRemarking} where={() => {
+        let moment = 0;
+        for (let j = 0; j < pos.seg; j++) moment += lesson[j]?.dur ?? 0;
+        moment += Math.min(pos.t, seg?.dur ?? pos.t);
+        return {
+          lesson: lessonId ?? name, board: scenario.header.title, step: seg?.stepId ?? "", beat: seg ? seg.index : null,
+          part: seg?.kind ?? "", moment, tutor: settings.tutor || "défaut",
+          mode: [scenario.header.mode, live?.mode].filter(Boolean).join(" · "),
+        };
+      }} />
       {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
       {panel === "history" && (
         <aside className="panel history" aria-label="Historique">
