@@ -380,6 +380,9 @@ class FilSession:
     # {"fournisseur", "secondes", "final_ms", "par_fournisseur"}), the last ones only
     flux_tickets: int = 0
     flux: list[dict] = field(default_factory=list)
+    # MIC1: the microphone's stages seen by the browser (no audio, no words), the last ones
+    micro: list[dict] = field(default_factory=list)
+    micro_count: int = 0
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
     # R8 (point 6): the first step of each notion taken during the lesson: an explanation
     openers: set[str] = field(default_factory=set)

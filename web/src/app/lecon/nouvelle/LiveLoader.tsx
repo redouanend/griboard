@@ -98,6 +98,7 @@ import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { ACK_SITUATIONS, AckGate, ackDelay, ackKind, ackSituation } from "@/lib/lesson/accuse";
 import { PREPARE, prepareDelays, WaitPhrases } from "@/lib/lesson/transition";
 import { useStreamMicro } from "@/lib/micro/flux";
+import { recordingFile } from "@/lib/micro/audio";
 import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
@@ -1616,7 +1617,7 @@ export function LiveLoader() {
   /** S12: the microphone fallback: the recording sent once to the API, never kept. */
   const transcribe = async (audioBlob: Blob): Promise<string> => {
     const form = new FormData();
-    form.append("audio", audioBlob, "reponse.webm");
+    form.append("audio", audioBlob, recordingFile(audioBlob.type)); // MIC1: .m4a on iPhone
     const res = await fetch(`/api/generation/fil/${now.current.id}/transcrire`, { method: "POST", body: form });
     const out = (await res.json().catch(() => ({}))) as { text?: unknown };
     if (!res.ok) throw new Error("transcription");

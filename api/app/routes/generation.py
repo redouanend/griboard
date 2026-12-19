@@ -3507,7 +3507,15 @@ async def fil_hand(session_id: str, body: HandBody) -> dict:
     return await fil_intervene(session_id, body)
 
 
-AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav")
+AUDIO_TYPES = (
+    "audio/webm",
+    "audio/ogg",
+    "audio/mp4",  # MIC1: what an iPhone records (AAC in MP4)
+    "audio/mpeg",
+    "audio/wav",
+    "audio/x-m4a",
+    "audio/aac",
+)
 AUDIO_MAX_BYTES = 4 * 1024 * 1024  # 60 s of speech in Opus is ≈ 0.5 MB
 TRANSCRIPTIONS_MAX = 300  # R1: recordings sent to the transcription per lesson
 
@@ -3655,6 +3663,7 @@ async def fil_cost(session_id: str) -> dict:
     from app.routes.flux import summary as flux_summary  # STT1 (late: flux imports this module)
 
     out["stt_flux"] = flux_summary(session.flux)
+    out["micro"] = session.micro[-40:]  # MIC1: the microphone's stages in the browser
     out["total_cost_usd"] = round(
         out["cost_usd"] + out.get("voice_cost_usd", 0.0) + session.stt_cost_usd, 6
     )

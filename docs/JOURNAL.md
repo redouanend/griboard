@@ -1809,3 +1809,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Le navigateur n'envoie plus de temps pendant la carte d'arrêt (`LessonTimer` `halted`).
 - `lecon-cone` : le bouton « Remarque » couvrait « Réglages » sur ordinateur ; placé au-dessus de la barre. 4/4 en 39 s.
 - Tests : pytest 3805 (+16), Vitest 1553, e2e `lecon-cone`, `mob1-mobile`, `beta1-remarques`, `lecon-nouvelle` verts. Aucun appel réel.
+
+## 19/12/2026 — MIC1 (le micro sur iPhone), branche `s-mic1-micro`
+- Cause : en production (`STT_PROVIDER=mistral`, pas de flux) le site prenait la reconnaissance du navigateur dès que `webkitSpeechRecognition` existe, donc aussi sur iPhone, où elle dépend de Siri et se dispute le micro avec l'écoute continue : « J'écoute » sans suite, aucun audio envoyé (0 minute).
+- Sur iPhone et iPad : enregistrement (`audio/mp4`, sur la piste de l'écoute continue) envoyé à `/transcrire` (Voxtral, `.m4a`) ; contexte audio partagé repris à chaque toucher ; silence jamais compté quand le contexte est suspendu ; messages clairs (micro indisponible, rien entendu). Ordinateur et Android inchangés.
+- Traces du micro sans audio ni mots : `POST /generation/fil/{id}/micro/trace`, journal et `/cout` → `micro`.
+- Confidentialité version 7 (iPhone et iPad : Mistral).
+- Tests : pytest `test_mic1_micro` 4, Vitest `mic1.test.ts` 13, e2e `mic1-iphone` (nouveau), `micro`, `stt1-flux`, `lecon-nouvelle` verts ; `s13y` 2/3 en échec aussi sur `main`.

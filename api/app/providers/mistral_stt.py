@@ -18,6 +18,10 @@ DEFAULT_MODEL = "voxtral-mini-transcribe-3"
 PRICE_PER_MIN = 0.0035
 
 
+# MIC1: the file name Mistral reads the format from (`audio/mp4` is AAC in MP4: m4a)
+EXTENSIONS = {"mp4": "m4a", "mpeg": "mp3", "x-m4a": "m4a"}
+
+
 class MistralSTT:
     name = "mistral"
 
@@ -39,6 +43,7 @@ class MistralSTT:
     async def transcribe(self, request: STTRequest) -> STTResult:
         url = f"{self.base_url}/v1/audio/transcriptions"
         ext = request.mime_type.split("/")[-1].split(";")[0] or "webm"
+        ext = EXTENSIONS.get(ext, ext)  # MIC1: iPhone records AAC in MP4 (an .m4a file)
         files = {"file": (f"reponse.{ext}", request.audio, request.mime_type)}
         data = {"model": self.model, "language": request.language}
         headers = {"Authorization": f"Bearer {self.api_key}"}

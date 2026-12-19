@@ -18,9 +18,10 @@ export const LEGAL_DATE = "11 décembre 2026";
 /** P1: the privacy policy has its own version (the microphone said plainly): information, not
  * a contract, so nothing is accepted again (the CGU keep LEGAL_VERSION). */
 // R22 (5): « Un cours » kept 30 days after its last use; A2 (6): the reminders by e-mail, the
-// lesson in progress kept 5 days to be resumed
-export const PRIVACY_NUMBER = 6;
-export const PRIVACY_DATE = "15 décembre 2026";
+// lesson in progress kept 5 days to be resumed; MIC1 (7): on iPhone and iPad the recording goes
+// to Mistral (the browser's recognition is not used there)
+export const PRIVACY_NUMBER = 7;
+export const PRIVACY_DATE = "19 décembre 2026";
 /** A2: the paragraph of the policy on the reminders (`#rappels`). */
 export const REMINDERS_ANCHOR = "rappels";
 /** P1: the paragraph of the policy on the microphone (linked from the lesson, once). */
@@ -100,7 +101,7 @@ export const PROCESSORS: readonly Processor[] = [
   { name: "Anthropic", country: "États-Unis", purpose: "écrire les leçons et les réponses du tuteur (modèles Claude) à partir de ta demande et de tes questions" },
   { name: "Google", country: "États-Unis et Union européenne", purpose: "la voix de Gribou et certains modèles (Gemini), la connexion avec Google" },
   { name: "Speechify", country: "États-Unis", purpose: "la voix du tuteur (le texte dit à voix haute)" },
-  { name: "Mistral AI", country: "France", purpose: "comprendre ce que tu dis au micro quand ton navigateur ne le fait pas lui-même (Firefox, Brave, ou si sa reconnaissance échoue) : transcription de l'enregistrement en texte" },
+  { name: "Mistral AI", country: "France", purpose: "comprendre ce que tu dis au micro quand ton navigateur ne le fait pas lui-même (Firefox, Brave, iPhone et iPad, ou si sa reconnaissance échoue) : transcription de l'enregistrement en texte" },
   { name: "Stripe", country: "Irlande et États-Unis", purpose: "le paiement des offres (ta carte n'arrive jamais chez Griboard), les factures" },
   { name: "Resend", country: "États-Unis (envoi depuis l'Irlande)", purpose: "envoyer les e-mails de connexion, de paiement et les rappels, et transmettre tes signalements à l'équipe" },
   { name: "OVH", country: "France (serveur indiqué dans les mentions légales)", purpose: "héberger le site, l'API et la base de données" },
@@ -254,10 +255,10 @@ function privacy(f: Facts): ReactNode[] {
         <h3>Ta voix, quand tu parles au micro</h3>
         <ul>
           <li>
-            <b>Par ton navigateur</b> (le plus souvent) : Griboard utilise la reconnaissance vocale intégrée à ton navigateur. Ta voix est alors envoyée <b>par le navigateur</b> au service de son éditeur, qui la transforme en texte selon sa propre politique de confidentialité : <b>Google</b> pour Chrome, <b>Microsoft</b> pour Edge, <b>Apple</b> pour Safari. Griboard ne reçoit que le texte, jamais ta voix.
+            <b>Par ton navigateur</b> (le plus souvent) : Griboard utilise la reconnaissance vocale intégrée à ton navigateur. Ta voix est alors envoyée <b>par le navigateur</b> au service de son éditeur, qui la transforme en texte selon sa propre politique de confidentialité : <b>Google</b> pour Chrome, <b>Microsoft</b> pour Edge, <b>Apple</b> pour Safari sur Mac. Griboard ne reçoit que le texte, jamais ta voix.
           </li>
           <li>
-            <b>Par Griboard</b> (quand le navigateur ne la propose pas ou qu&apos;elle échoue, par exemple Firefox ou Brave) : l&apos;enregistrement de ce que tu dis est envoyé à notre serveur, qui le fait transcrire par Mistral AI (France), puis ne garde que le texte.
+            <b>Par Griboard</b> (quand le navigateur ne la propose pas ou qu&apos;elle échoue, par exemple Firefox, Brave, et tous les navigateurs sur iPhone et iPad) : l&apos;enregistrement de ce que tu dis est envoyé à notre serveur, qui le fait transcrire par Mistral AI (France), puis ne garde que le texte.
           </li>
         </ul>
         <p>Tu peux couper le micro à tout moment (🎙️) et écrire tes questions à la place.</p>

@@ -13,13 +13,13 @@ const text = html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace
 describe("P1: the microphone in the privacy policy", () => {
   it("names the provider of each browser, and Mistral when the browser cannot", () => {
     expect(html).toContain(`id="${MIC_ANCHOR}"`);
-    for (const s of ["Google pour Chrome", "Microsoft pour Edge", "Apple pour Safari", "Griboard ne reçoit que le texte", "Firefox ou Brave", "Mistral AI"]) {
+    for (const s of ["Google pour Chrome", "Microsoft pour Edge", "Apple pour Safari", "Griboard ne reçoit que le texte", "Firefox, Brave, et tous les navigateurs sur iPhone et iPad", "Mistral AI"]) {
       expect(text).toContain(s);
     }
   });
 
   it("is a new version of the policy, the CGU unchanged (nothing accepted again)", () => {
-    expect(versionLine("confidentialite")).toBe("Version 6 du 15 décembre 2026");
+    expect(versionLine("confidentialite")).toBe("Version 7 du 19 décembre 2026");
     expect(versionLine("cgu")).toBe(`Version ${LEGAL_NUMBER} du 11 décembre 2026`);
     expect(LEGAL_VERSION).toBe("2026-12-11-v4");
   });

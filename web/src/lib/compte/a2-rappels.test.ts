@@ -40,7 +40,7 @@ describe("A2 reminders", () => {
   });
 
   it("the privacy policy says which reminders, how often, how to stop them (version 6)", () => {
-    expect(versionLine("confidentialite")).toBe("Version 6 du 15 décembre 2026");
+    expect(versionLine("confidentialite")).toBe("Version 7 du 19 décembre 2026");
     const html = renderToStaticMarkup(createElement(Fragment, null, ...legalBody("confidentialite", NO_FACTS)));
     expect(html).toContain('id="rappels"');
     expect(html).toContain("Tes minutes sont revenues");
