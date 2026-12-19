@@ -58,6 +58,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.accounts import garde
 from app.accounts.garde import limit
+from app.agent import state as agent_state
+from app.agent import turn as agent_turn
+from app.agent.execute import Executor as AgentExecutor
 from app.config import Settings, get_settings, production
 from app.entree import kept
 from app.entree import store as entree_store
@@ -635,7 +638,8 @@ async def _reload(session_id: str) -> tuple[FilSession, FilGenerator] | None:
             settings, None, session.id, str(meta.get("student") or "anonyme"), False
         )
     hello = dict(meta.pop("hello", None) or {"type": "session", "id": session.id})
-    hello["intervention"] = _intervention_path(settings)  # V3: read again (the flag may change)
+    # V3: read again (the flag may change); AG1: a lesson of the agent stays one
+    hello["intervention"] = _intervention_path(settings, session)
     if meta.get("tutor"):
         hello["tutor"] = meta["tutor"]
     feed = _Feed()
@@ -1363,6 +1367,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     generator = fil_generator_for(settings)
     generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
+    session.agent = agent_on(settings, start.admin)  # AG1: decided now, kept to the end
     if session.mock:  # E2 (feedback 64): the mock exam asks, whatever the mode chosen
         session.mode = "interactif"
     session.id = lesson_id
@@ -1440,7 +1445,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             },
         },
         "tutor": tutor.public(),
-        "intervention": _intervention_path(settings),  # V3: the browser's path of interventions
+        # V3: the browser's path of interventions; AG1: « agent » (POST …/agent)
+        "intervention": _intervention_path(settings, session),
     }
     if start.deferred:  # B0e: slow database: the balance is checked just after the start
         hello["controle"] = "differe"
@@ -2614,9 +2620,260 @@ async def fil_intervene_speech(session_id: str, body: HandBody) -> StreamingResp
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
 
 
-def _intervention_path(settings: Settings) -> str:
-    """V3: « parole » (POST …/intervention/parole) or « decision » (…/intervention/flux)."""
+@router.post("/fil/{session_id}/agent", dependencies=[limit("intervention")])
+async def fil_agent(session_id: str, body: HandBody) -> StreamingResponse:
+    """AG1 (the tutor-agent, docs/recherche/AG0-agent.md § 1.4): one turn of the agent for the
+    student's message, one JSON object per line:
+    {"type": "phrase", "text", "voice", "index"} each sentence to say, as soon as it is whole;
+    {"type": "outil", "nom", "args", "effet"} each tool carried out, in order (`effet`: what
+    the browser does: `tableau` board acts at the end of the sentence being said, `ecrire` a
+    mini-step begins, `plan` the plan rewritten (sent whole at the end), `revenir`, `attendre`,
+    `pause`, `vitesse`, `refus`); {"type": "fin", "tour", "revision", "cout", …} the same fields
+    as POST …/intervention (`plan`, `revenir`, `forme`, `actions_tableau`, `decision`…).
+    {"type": "plafond"} past the caps; 409 when the lesson did not start with the agent; 422
+    when the provider takes no tools."""
+    session, generator = _fil(session_id)
+    if not session.agent:
+        raise HTTPException(409, "Cette leçon n'est pas en mode agent (TUTEUR_AGENT).")
+    settings = get_settings()
+    spec, llm = _agent_model(settings)
+    if not llm.supports_tools:
+        raise HTTPException(
+            422, f"Outils non pris en charge par le fournisseur « {llm.name} » (ROLE_AGENT)."
+        )
+    over = _intervention_gate(session, body.early)
+    call = session.intervention_calls
+    _wake(session_id)  # F1: the voice's connection opened while the model speaks
+    mini_before = _MINIS.get(session_id)
+
+    async def lines():
+        if over is not None:
+            yield json.dumps(over, ensure_ascii=False) + "\n"
+            return
+        if _late(session, body):
+            yield json.dumps(_stale(session, body)) + "\n"
+            return
+        done = False
+        why = "coupée"
+        try:
+            async for line in turn():
+                yield json.dumps(line, ensure_ascii=False) + "\n"
+            done = True
+        except Exception as err:  # noqa: BLE001 - told to the browser
+            log.exception("agent turn failed (%s)", session.id)
+            reason = why = f"erreur {type(err).__name__}"
+            yield json.dumps({"type": "error", "reason": reason}) + "\n"
+        finally:
+            if not done:
+                task = _MINIS.get(session_id)
+                if task is not None and task is not mini_before:
+                    _MINIS.pop(session_id, None)
+                    task.cancel()
+                _log_cancelled(session, generator, body.after, why)
+
+    async def turn():
+        state = _presented(session, body)
+        playing = generator.playing(session, body.after)
+        plan = session.header.plan if session.header is not None else []
+        lesson = agent_state.Lesson(
+            mode=session.request.mode,
+            statement=for_decision(session.request.statement),
+            level=session.request.level or "",
+            programme=agent_state.programme_of(
+                plan, set(session.ids()), session.origin.get(body.after, body.after)
+            ),
+            beat=body.beat,
+            board=[(b.id, b.texte, b.type) for b in body.tableau],
+            sentence=body.sentence,
+            log=session.agent_log,
+        )
+        message = agent_state.message(lesson, state, body.text)
+        events = [event_of(e.model_dump()) for e in body.events]
+
+        def start_mini(quoi: str, genre: str, said: str) -> bool:
+            # AG1: written now, the step being played cut at its beat (never « after it »)
+            _MINIS[session_id] = _replace_task(
+                session_id,
+                generator.ask(
+                    session,
+                    body.after,
+                    body.text,
+                    events,
+                    keep=True,
+                    hint=f"{said} (Au tableau, {genre} : {quoi})".strip(),
+                    flux=_mini_flux(session_id),
+                    cut=body.beat,
+                    waiting=_awaiting(session, body),
+                ),
+            )
+            return True
+
+        executor = AgentExecutor(
+            session,
+            generator,
+            body.after,
+            body.beat,
+            register.context_of(state),
+            playing,
+            start_mini,
+            late=lambda: body.tour is not None and body.tour < session.turn,
+        )
+        index = 0
+        spent: agent_turn.Spent | None = None
+        request = agent_turn.request(spec, message, generator.tone)
+        async for kind, value in agent_turn.run(request, spec, llm, executor):
+            if kind == "phrase":
+                voice = await _spoken(session_id, f"ag{call}-{index}", value)
+                yield {"type": "phrase", "text": value, "voice": voice, "index": index}
+                index += 1
+            elif kind == "outil":
+                yield value.line()
+            else:
+                spent = value
+        assert spent is not None
+        await _log_agent(session, generator, spec, body.after, spent)
+        out = executor.out
+        if not spent.ok and not spent.said and not out.results:
+            # nothing said nor done: the browser asks once more (S13ze), then waits
+            yield {"type": "error", "reason": f"agent : {spent.cause.split(':', 1)[0]}"}
+            return
+        session.exchanges += 1
+        if not body.early:
+            session.cancelled_run = 0
+        said = " ".join(spent.said)
+        if out.refused:  # S13k: logged without the text
+            safety.log_refusal(session.id, out.category, "agent")
+        session.agent_log = [
+            *session.agent_log[-11:],
+            {"eleve": body.text[:300], "dit": said[:400], "outils": out.results[:8]},
+        ]
+        session.interventions.append(
+            {
+                "step": body.after,
+                "forme": "tableau" if out.mini else "orale",
+                "suite": "garder",
+                "ok": spent.ok,
+                "latency_s": spent.latency_s,
+                "cost_usd": spent.cost_usd,
+                "tour": body.tour,
+                "debut_s": spent.first_s,
+                "repris": False,
+                "chemin": "agent",
+                "decision": {},
+                "controles": [] if spent.ok else [traces.redacted(spent.cause)[:200]],
+                "redemande": None,
+                "reparations": [],
+                "outils": [r["nom"] for r in out.results],
+            }
+        )
+        failed = out.impossible and not any(
+            not r["resultat"].startswith(("impossible", "interrompu")) for r in out.results
+        )
+        impossible = f"Je n'ai pas pu le faire : {out.impossible}." if failed else ""
+        persist(session_id)  # R20: the turn applied: kept
+        yield {
+            "type": "fin",
+            "chemin": "agent",
+            "tour": body.tour,  # C3: the turn it answers
+            "revision": session.plan_rev,
+            "cout": spent.cost_usd,
+            "refus": out.refused,
+            "forme": "tableau" if out.mini else "orale",
+            "page": None,
+            "reprendre": "",
+            "dit": said,
+            "voice": None,  # said sentence by sentence already
+            "debut": "",
+            "montrer": [],
+            "effacer": [],
+            "verifie": "",
+            "reponses_rapides": out.quick,
+            "reprise": "",
+            "reprise_voice": None,
+            "decision": {
+                "reponse": "repondre" if said or out.results else "taire",
+                "reprise": out.resume,
+                "actions": list(out.actions),
+                "intentions": [],
+            },
+            "suite": "garder",
+            "plan": out.plan,
+            "revenir": out.back,
+            "actions_tableau": out.acts,
+            "impossible": impossible,
+            "impossible_voice": (
+                await _spoken(session_id, f"ag{call}x", impossible) if impossible else None
+            ),
+            "examen_rang": None,
+            "exchanges": session.exchanges,
+            "max": settings.echanges_max,
+            "latency_s": spent.latency_s,
+            "fin": False,
+            "entrainement": "",
+            "entrainement_precision": "",
+            "fait": None,
+            "solution": False,
+            "silence": not said,
+        }
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
+
+
+def _agent_model(settings: Settings):
+    """AG1: the agent's model (ROLE_AGENT) and its provider (the adaptation module)."""
+    spec = get_registry(settings).get(settings.role_agent)
+    override = settings.llm_provider.strip().lower()
+    return spec, get_llm(provider=spec.provider if override == "registre" else override)
+
+
+async def _log_agent(
+    session: FilSession,
+    generator: FilGenerator,
+    spec: ModelSpec,
+    step: str,
+    spent: "agent_turn.Spent",
+) -> None:
+    """AG1: the turn's model call in the cost journal (`step="agent"`, the step it was said
+    during in `attempt`); its cause when it failed (never the student's words)."""
+    session.agent_cost_usd = round(session.agent_cost_usd + spent.cost_usd, 6)
+    record = CallRecord(
+        lesson=session.id,
+        role="agent",
+        model=spec.name,
+        model_id=spec.id,
+        attempt=f"agent:{step}"[:60],
+        step="agent",
+        input_tokens=spent.usage.input_tokens,
+        cache_read_tokens=spent.usage.cache_read_tokens,
+        cache_write_tokens=spent.usage.cache_write_tokens,
+        output_tokens=spent.usage.output_tokens,
+        thinking_tokens=spent.usage.thinking_tokens,
+        cost_usd=spent.cost_usd,
+        ttft_s=spent.first_s,
+        total_s=spent.latency_s,
+        outcome="valide" if spent.ok else "echec",
+    )
+    if not spent.ok:
+        cause = traces.redacted(spent.cause)
+        record.escalation_reason = cause
+        record.error_messages = [cause]
+        log.warning("agent turn failed (%s, %s): %s", step, session.id, cause)
+    generator.records.append(record)
+    await generator.journal.add(record)
+
+
+def _intervention_path(settings: Settings, session: FilSession | None = None) -> str:
+    """V3: « parole » (POST …/intervention/parole) or « decision » (…/intervention/flux). AG1:
+    « agent » (POST …/agent) for a lesson started with the agent (`FilSession.agent`)."""
+    if session is not None and session.agent:
+        return "agent"
     return "parole" if settings.intervention_mode.strip().lower() == "parole" else "decision"
+
+
+def agent_on(settings: Settings, admin: bool) -> bool:
+    """AG1: TUTEUR_AGENT « 1 » (everybody), « admin » (ADMIN_EMAILS only) or « 0 » (nobody)."""
+    value = settings.tuteur_agent.strip().lower()
+    return value == "1" or (value == "admin" and admin)
 
 
 def _speech_models(settings: Settings):
@@ -3677,6 +3934,12 @@ async def fil_cost(session_id: str) -> dict:
     out["redemandes"] = traces.retries(session.interventions)  # R29: by control
     out["texte_final"] = traces.final_text(session.interventions)  # STT2: p50, target 0.8 s
     out["intervention_calls"] = session.intervention_calls  # S13y
+    # AG1: the tutor-agent: on for this lesson, the cost of its turns, their tools
+    out["agent"] = {
+        "actif": session.agent,
+        "cout_usd": session.agent_cost_usd,
+        "tours": list(session.agent_log),
+    }
     out["interventions_cancelled"] = session.cancelled
     # R19: the direct orders (no model), the interventions sent to the model, the times
     out |= direct.summary(session.orders, len(session.interventions))

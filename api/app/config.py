@@ -151,6 +151,10 @@ class Settings(BaseSettings):
     role_actions: str = "haiku"  # V2 (b): the small JSON of the actions
     # V2: (b) decided again by this model only for a new programme (`replanifier`); empty: none
     role_actions_escalade: str = "sonnet"
+    # AG1 (the tutor-agent, docs/recherche/AG0-agent.md § 8): "0" nobody (default), "admin" the
+    # accounts of ADMIN_EMAILS, "1" everybody; decided at the start of a lesson, kept to its end
+    tuteur_agent: str = "0"
+    role_agent: str = "haiku"  # AG1: the model of each turn of the agent
     # D2: a figure too damaged by the last resort (R11) is drawn again by one short call of
     # this model (1 500 tokens at most); empty: the figure goes whole (« sans dessin »)
     role_figure: str = "haiku"

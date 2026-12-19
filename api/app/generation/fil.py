@@ -440,6 +440,11 @@ class FilSession:
     # Q7: the plan of a notion by ROLE_PLAN_NOTION: model, its times, the wait it added to the
     # header, whether it was used and why not (`/cout` → `plan_notion`); {} when not asked
     plan_notion: dict = field(default_factory=dict)
+    # AG1: the lesson's messages go to the agent (TUTEUR_AGENT, decided at its start), its
+    # last turns ({"eleve", "dit", "outils": [{"nom", "resultat"}]}) and their cost
+    agent: bool = False
+    agent_log: list[dict] = field(default_factory=list)
+    agent_cost_usd: float = 0.0
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the

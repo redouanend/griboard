@@ -1834,3 +1834,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - iOS seulement : plus d'écoute continue ; 🎙️ arrête le tuteur et enregistre (fin au silence ou au 2e toucher) ; capture propre, toutes les pistes arrêtées ; `navigator.audioSession` « playback » hors enregistrement, « play-and-record » pendant ; contexte audio créé au toucher et fermé à la fin. Ordinateur et Android inchangés.
 - Tests : Vitest 1572 (`mic2.test.ts` 6, `mic1.test.ts` mis à jour), build ; e2e `mic1-iphone` (réécrit, voix vérifiée avant et après), `micro`, `stt1-flux`, `lecon-nouvelle` verts. Aucun appel réel.
 - À faire : essai sur l'iPhone (voix, 🎙️ + phrase, voix) avant toute remise en ligne.
+## 19/12/2026 — AG1 (socle du tuteur-agent), branche `s-ag1-socle`
+- Adaptateur : outils natifs d'Anthropic (`tools`, messages à blocs, `ToolCall` assemblés dans le flux), mêmes limites ; Gemini et OpenRouter refusent (422) ; faux modèles qui écrivent des tours de textes et d'outils.
+- `api/app/agent/` : état balisé, prompt court, 10 outils bornés, exécution dans l'ordre, tour en flux (phrases dites, outils exécutés).
+- `POST /generation/fil/{id}/agent` (NDJSON `phrase` / `outil` / `fin`), 409 hors mode agent, C3, coût au journal (`step="agent"`) ; `TUTEUR_AGENT` (`0` / `admin` / `1`) décidé au départ, gardé dans la leçon.
+- Site : `/agent` lu comme le chemin « parole » ; nouveau programme avec coupure immédiate, actes du tableau, mini-étape ; ordres regex et « À toi » inchangés.
+- Tests : pytest `tests/agent/` 35, Vitest `agent.test.ts` 4, e2e `agent-socle` 2/2, `lecon-nouvelle` 21/21. Aucun appel réel.

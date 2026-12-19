@@ -58,6 +58,7 @@ import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, 
 import type { Reaction } from "@/lib/lesson/answer-flow";
 import { HAND_FAULT, type BlockAction, type HandLive, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
 import { finAnswer, readFait, readMs, SpeechTurn, type SaidLine } from "@/lib/lesson/parole";
+import { interventionUrl, pathOf, readTool, type InterventionPath } from "@/lib/lesson/agent";
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
@@ -314,6 +315,7 @@ export function LiveLoader() {
   const greeted = useRef<Promise<boolean>>(Promise.resolve(false));
   const helloSay = useRef<(url: string, text: string) => Promise<void>>(async () => undefined);
   const paroleMode = useRef(false); // V3: the API's interventions go through …/intervention/parole
+  const interventionPath = useRef<InterventionPath>("decision"); // AG1: « agent »: POST …/agent
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
   // S14d: the card « Avec qui tu veux travailler ? » holds the start while the lesson is
@@ -399,7 +401,9 @@ export function LiveLoader() {
     tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
     const onSession = (ev: Record<string, unknown>) => {
-      paroleMode.current = ev.intervention === "parole"; // V3: told by the API (INTERVENTION_MODE)
+      interventionPath.current = pathOf(ev.intervention); // AG1: TUTEUR_AGENT, decided at the start
+      // V3: told by the API (INTERVENTION_MODE); AG1: the agent's stream is read the same way
+      paroleMode.current = interventionPath.current !== "decision";
       const voice = ev.voice as { pause?: unknown; step_pause?: unknown; pauses?: Partial<Record<keyof Pauses, unknown>> } | undefined;
       if (typeof voice?.pause === "number") setVoicePause(voice.pause);
       if (typeof voice?.step_pause === "number") setVoiceStepPause(voice.step_pause);
@@ -1165,8 +1169,9 @@ export function LiveLoader() {
     // C3: the turn this answer is for: an early one takes the turn it will become
     const tour = early ? turns.current.next : turns.current.current;
     // V3: the speech path (INTERVENTION_MODE=parole): the sentences first, the actions after
-    const path = paroleMode.current ? "parole" : "flux";
-    return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/${path}`, {
+    // AG1: the agent (TUTEUR_AGENT): every message is one turn of the agent (POST …/agent)
+    const path = interventionUrl(interventionPath.current);
+    return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/${path}`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
@@ -1179,6 +1184,8 @@ export function LiveLoader() {
    * single provisional word (technical, T12). I2: no small talk apart, everything goes there. */
   const heard = (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => {
     if (!playing.current || text.trim().split(/\s+/).length < 2) return;
+    // AG1 (AG0-audit § 4.3): no answer prepared from provisional words for the agent
+    if (interventionPath.current === "agent") return;
     earlyCtx.current = { sentence, beat, board, shown };
     earlyAnswer().heard(text);
   };
@@ -1321,6 +1328,14 @@ export function LiveLoader() {
       if (speech && (line.type === "phrase" || line.type === "actions")) {
         stopAck(); // F1: the answer itself is there
         speech.line(line);
+        return;
+      }
+      if (speech && line.type === "outil") {
+        // AG1: a tool of the agent: its board acts at the end of the sentence being said, a
+        // mini-step stops the sentences not begun; the rest of its effect comes with `fin`
+        stopAck();
+        const tool = readTool(line);
+        if (tool) speech.actions(tool);
         return;
       }
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
