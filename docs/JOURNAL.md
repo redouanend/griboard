@@ -1804,3 +1804,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Leçon jouable en portrait (plus de « Tourne ton téléphone ») : tableau en haut, sous-titres dessous (2 lignes), commandes en bas ; caméra resserrée sur ce que le temps écrit (`narrowView`) ; clavier suivi (`visualViewport`, `--kb`).
 - Tout le site sur écran tactile (`mobile.css`) : cibles de 44 px, textes de 14 px, champs à 16 px, zones sûres ; `/replay`, `/examen` vide, `/admin`, infobulle du micro et menu « ⋯ » en paysage corrigés.
 - Avant / après : `docs/recette/mob1/index.html`.
+## 19/12/2026 — FIA1 (fiabilité : minutes arrêtées si la leçon casse au milieu, `lecon-cone`), branche `s-fia1-fiabilite`
+- Une leçon lancée qui s'arrête par une erreur de notre côté (étape suivante, mini-étape, nouveau plan, carte d'arrêt vue par le navigateur) ne coûte plus une minute après l'erreur : le moment de l'erreur est gardé, les rapports ne comptent que le temps d'avant, le surplus est rendu ; une étape écrite ensuite fait repartir le décompte.
+- Le navigateur n'envoie plus de temps pendant la carte d'arrêt (`LessonTimer` `halted`).
+- `lecon-cone` : le bouton « Remarque » couvrait « Réglages » sur ordinateur ; placé au-dessus de la barre. 4/4 en 39 s.
+- Tests : pytest 3805 (+16), Vitest 1553, e2e `lecon-cone`, `mob1-mobile`, `beta1-remarques`, `lecon-nouvelle` verts. Aucun appel réel.

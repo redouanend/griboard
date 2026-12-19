@@ -15,6 +15,7 @@ import weakref
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -99,7 +100,9 @@ async def lesson_report(
     _, device = await accounts.device_of(db, cookie)
     student = who[0] if who else None
     try:
-        counted = await temps.report(db, lesson_id, body.morceaux, student, device)
+        # FIA1: a lesson stopped by an error of ours: nothing counted after the error
+        until = _FAILED.get(lesson_id)
+        counted = await temps.report(db, lesson_id, body.morceaux, student, device, until=until)
     except temps.NotYours:
         raise HTTPException(404, "Leçon inconnue.") from None
     settings = get_settings()
@@ -336,7 +339,9 @@ def started(lesson_id: str, student_id: str | None, device_id: str | None) -> No
 # B0f: the time the server served each lesson (lesson id -> last request (monotonic), seconds
 # served, minutes written), from the requests of the lesson (app/routes/generation.py `_fil`)
 _SERVED: dict[str, tuple[float, float, float]] = {}
-_FAILED: set[str] = set()  # lessons stopped by an error of ours (`failed`)
+# lessons stopped by an error of ours (`failed`) -> the moment of the error (FIA1: no minute
+# taken after it, until the lesson goes on: `recovered`)
+_FAILED: dict[str, datetime] = {}
 SERVED_KEPT = 2000
 SERVED_WRITE_MIN = 0.25  # written (and debited) by steps of this many minutes at least
 
@@ -377,12 +382,17 @@ def served(lesson_id: str, clock: Callable[[], float] = time.monotonic) -> float
 
 
 def failed(lesson_id: str) -> None:
-    """A lesson stopped by an error of ours (its start or its reading failed): the server stops
-    counting its time and gives back what was taken beyond what was shown (`refund_failure`)."""
+    """A lesson stopped by an error of ours (its start, its reading, FIA1: a step, a mini-step,
+    a plan that could not be written, a stop seen by the browser): the server stops counting
+    its time, the browser's reports count only the time before the error, and what was taken
+    beyond what was shown is given back (`refund_failure`). Called again: the first error's
+    moment is kept."""
     _SERVED.pop(lesson_id, None)
-    _FAILED.add(lesson_id)
+    if lesson_id not in _FAILED:
+        log.info("lesson %s stopped by an error: no minute counted from now", lesson_id)
+    _FAILED.setdefault(lesson_id, now())
     while len(_FAILED) > SERVED_KEPT:
-        _FAILED.pop()
+        del _FAILED[next(iter(_FAILED))]
     if not get_settings().database_url:
         return
     from app.db import in_background
@@ -395,6 +405,29 @@ def failed(lesson_id: str) -> None:
             log.info("lesson %s failed: %.2f min given back", lesson_id, back)
 
     in_background(write)
+
+
+def recovered(lesson_id: str) -> None:
+    """FIA1: a lesson stopped by an error goes on (« Réessayer la suite », a step written
+    again): its time counts again from now, never the time it was stopped."""
+    if _FAILED.pop(lesson_id, None) is None:
+        return
+    log.info("lesson %s goes on after an error: counted again from now", lesson_id)
+    serving(lesson_id)
+    if not get_settings().database_url:
+        return
+    from app.db import in_background
+
+    async def write() -> None:
+        async with _serve_lock(), get_sessionmaker()() as db:
+            await temps.resume(db, lesson_id)
+            await db.commit()
+
+    in_background(write)
+
+
+def stopped_by_error(lesson_id: str) -> bool:
+    return lesson_id in _FAILED
 
 
 # B0g (DECISIONS 10/12): the steps shown of each lesson (lesson id -> step ids, their normal

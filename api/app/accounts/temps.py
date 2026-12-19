@@ -360,13 +360,17 @@ def counted_ms(
 
 
 def counted(
-    pieces: list[dict[str, Any]], elapsed_ms: float, hidden_ms: int, idle_ms: int
+    pieces: list[dict[str, Any]],
+    elapsed_ms: float,
+    hidden_ms: int,
+    idle_ms: int,
+    slack_ms: float = SLACK_MS,
 ) -> tuple[float, int, int]:
     """`counted_ms` and (B0g) the streak without any action of the student: an `attente` piece
     (the step played, the lesson waits) counts IDLE_KEPT_MS in a row at most; the streak starts
     again with an `actif` piece (the lesson plays) or a piece marked `action` (a click, a word,
     a key, the tab shown again). (ms at 1x, hidden streak, idle streak)."""
-    budget = max(0.0, elapsed_ms) + SLACK_MS
+    budget = max(0.0, elapsed_ms) + slack_ms
     total = 0.0
     for piece in pieces[:MAX_PIECES]:
         if not isinstance(piece, dict):
@@ -450,16 +454,28 @@ async def report(
     student: Student | None,
     device: Device,
     moment: datetime | None = None,
+    until: datetime | None = None,
 ) -> float:
-    """Counts a report of the browser; the minutes counted (already debited)."""
+    """Counts a report of the browser; the minutes counted (already debited). FIA1: `until`,
+    the moment an error of ours stopped the lesson: only the time before it is counted (the
+    time of the pieces bounded by it), nothing after."""
     moment = moment or now()
     row, made = await lesson_of(db, lesson_id, student, device.id, moment)
     if made:
         elapsed = FIRST_REPORT_MS
     else:
         elapsed = (moment - aware(row.last_event_at)).total_seconds() * 1000
+    slack = SLACK_MS
+    if until is not None:
+        stop = aware(until)
+        if made or stop <= aware(row.last_event_at):  # already counted up to the error
+            await db.flush()
+            return 0.0
+        elapsed = min(elapsed, (stop - aware(row.last_event_at)).total_seconds() * 1000)
+        slack = 0.0  # not a millisecond beyond the error
+        moment = min(moment, stop)  # the next report starts from the error: nothing more
     lesson_ms, row.hidden_ms, row.idle_ms = counted(
-        pieces, elapsed, row.hidden_ms or 0, row.idle_ms or 0
+        pieces, elapsed, row.hidden_ms or 0, row.idle_ms or 0, slack
     )
     row.last_event_at = moment
     minutes = lesson_ms / 60_000
@@ -537,6 +553,16 @@ async def refund_failure(db: AsyncSession, lesson_id: str, moment: datetime | No
     row.debited = kept
     await db.flush()
     return back
+
+
+async def resume(db: AsyncSession, lesson_id: str, moment: datetime | None = None) -> None:
+    """FIA1: a lesson stopped by an error of ours goes on (a step written again): the reports
+    of the browser count from now (never the time the lesson was stopped)."""
+    moment = moment or now()
+    row = await db.get(LessonUsage, lesson_id, with_for_update=True)
+    if row is not None and aware(row.last_event_at) < moment:
+        row.last_event_at = moment
+        await db.flush()
 
 
 async def start(

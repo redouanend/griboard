@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { lateCheck, LessonClock, lessonsLine, pillLabel, readBalance, refusalOf, reportTime } from "./temps";
+import { haltOrResume, lateCheck, LessonClock, lessonsLine, pillLabel, readBalance, refusalOf, reportTime } from "./temps";
 
 describe("B0b temps", () => {
   it("merges the pieces while the state and the speed stay the same", () => {
@@ -95,3 +95,33 @@ describe("A1: an admin's minutes are not limited", () => {
     expect(readBalance({ ...raw, admin: "oui" }).admin).toBeUndefined();
   });
 });
+
+describe("FIA1: the lesson stopped by an error of ours", () => {
+  it("sends the time before the error once, then counts and sends nothing until it goes on", async () => {
+    const posts: unknown[] = [];
+    const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      posts.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ comptes: false }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const c = new LessonClock();
+    let t = 0;
+    const send = () => {
+      c.tick(t, "actif", 1);
+      void reportTime("lecon1", c.take(), fetcher);
+    };
+    c.tick(0, "actif", 1);
+    t = 20_000;
+    haltOrResume(c, true, t, send); // the error: its 20 s sent at once
+    await Promise.resolve();
+    expect(posts).toEqual([{ morceaux: [{ ms: 20_000, vitesse: 1, etat: "actif" }] }]);
+    haltOrResume(c, true, t, send); // still stopped: not sent again
+    for (t = 21_000; t <= 120_000; t += 1000) c.tick(t, "attente", 1); // the card, 100 s
+    send(); // the periodic report: nothing to send
+    await Promise.resolve();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    haltOrResume(c, false, 120_000, send); // « Réessayer la suite » worked
+    c.tick(125_000, "actif", 1);
+    expect(c.take()).toEqual([{ ms: 5000, vitesse: 1, etat: "actif" }]); // from then only
+  });
+});
+

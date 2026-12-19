@@ -4164,7 +4164,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {/* B0a: the account asked past 10 minutes of a live lesson without one */}
       {/* B0b: the minutes of the lesson, counted by the API (active: reading, an answer awaited, an exchange) */}
       {live?.lessonId && (
-        <LessonTimer lessonId={live.lessonId} speed={p.speed} playing={status === "playing" || barOpen || hand !== ""}
+        // FIA1: stopped by an error of ours (a step, a mini-step, its layout, the delay): no
+        // time is counted nor sent from the error until the lesson goes on
+        <LessonTimer lessonId={live.lessonId} speed={p.speed} playing={status === "playing" || barOpen || hand !== ""} halted={!!live.stopped || liveStop}
           active={started && status !== "ended" && !pauseCard && !touring && (status === "playing" || p.waiting || barOpen || hand !== "")} />
       )}
 

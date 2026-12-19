@@ -173,7 +173,15 @@ export function overlaps(a: Box, b: Box): boolean {
 /** The button: in the bottom band of the controls (never drawn on: the board keeps it free),
  * just left of the playback pill (`anchor`), vertically centred on it; without it, the
  * bottom-right corner. Returns its top-left corner. */
-export function placeButton(anchor: Box | null, button: { width: number; height: number }, view: { width: number; height: number }) {
+export function placeButton(anchor: Box | null, button: { width: number; height: number }, view: { width: number; height: number }, bar: Box | null = null, avoid: Box | null = null) {
+  // FIA1: no pill (the full bar of the controls, on a computer): above the bar, at its right,
+  // never over its last buttons (« Réglages » was hidden under it), left of `avoid` (the big
+  // arrow « Suivant ») when it is there
+  if (!anchor && bar && bar.height > 0) {
+    const at = { left: view.width - EDGE - button.width, top: Math.round(bar.top - GAP - button.height) };
+    if (avoid && avoid.width > 0 && overlaps({ ...at, ...button }, avoid)) at.left = Math.max(EDGE, Math.round(avoid.left - GAP - button.width));
+    return at;
+  }
   if (!anchor) return { left: view.width - EDGE - button.width, top: view.height - EDGE - button.height };
   return {
     left: Math.max(EDGE, anchor.left - GAP - button.width),
