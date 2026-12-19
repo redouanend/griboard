@@ -5,6 +5,10 @@ register in `_FACTORIES` and are only reached through `LimitedLLM` (the call lim
 
 Streaming: `stream()` yields text chunks, then exactly one final `LLMResponse` (whole text,
 token counts, delays). `text_of()` keeps the text chunks only.
+
+AG1 (tools): a request with `tools` may also yield `ToolCall` items (complete: the input JSON
+assembled), in the order the model wrote them between its text chunks. Only the providers of
+`TOOL_PROVIDERS` take tools; the others refuse the request (`ToolsUnsupportedError`).
 """
 
 import time
@@ -20,6 +24,29 @@ from app.providers.registry import ModelSpec, Usage
 
 VIDEO_PROVIDERS = ("gemini", "simule", "fake", "scripted")  # S10: providers that take a VideoPart
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+TOOL_PROVIDERS = ("anthropic", "simule", "fake", "scripted")  # AG1: providers that take tools
+
+
+class ToolsUnsupportedError(ProviderConfigError):
+    """AG1: tools asked of a provider that has none here (Gemini, OpenRouter)."""
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """AG1: a tool the model may call: its name, what it does, the JSON schema of its input."""
+
+    name: str
+    description: str
+    input_schema: dict
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """AG1: a tool called by the model, its input whole (`args`: the JSON object it wrote)."""
+
+    id: str
+    name: str
+    args: dict
 
 
 @dataclass(frozen=True)
@@ -70,6 +97,9 @@ class LLMMessage:
     # S09: images of a user message, sent before its text (the doc's advice)
     images: tuple[ImagePart, ...] = ()
     videos: tuple[VideoPart, ...] = ()  # S10: Gemini only
+    # AG1: the message as content blocks (Anthropic's shape: `text`, `tool_use`, `tool_result`),
+    # sent instead of `content` when given (a turn of an agent with its tools and results)
+    blocks: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,6 +123,7 @@ class LLMRequest:
     # cache point: the common part stays the same bytes for every tutor
     system_extra: str = ""
     media_resolution: str = ""  # S10: Gemini generationConfig.mediaResolution (video frames)
+    tools: tuple[ToolSpec, ...] = ()  # AG1: the tools the model may call (TOOL_PROVIDERS only)
 
     @property
     def full_system(self) -> str:
@@ -110,6 +141,7 @@ class LLMResponse:
     ttft_s: float = 0.0  # delay before the first text chunk (streaming) or the answer
     total_s: float = 0.0
     stop_reason: str = ""
+    tool_calls: tuple[ToolCall, ...] = ()  # AG1: the tools called, in order
 
     @property
     def input_tokens(self) -> int:
@@ -120,7 +152,7 @@ class LLMResponse:
         return self.usage.output_tokens
 
 
-StreamItem = str | LLMResponse
+StreamItem = str | ToolCall | LLMResponse
 
 
 def request_for(
@@ -201,10 +233,21 @@ class LimitedLLM:
     async def complete(self, request: LLMRequest) -> LLMResponse:
         if self.name not in VIDEO_PROVIDERS and any(m.videos for m in request.messages):
             raise ProviderConfigError(f"{self.name} cannot read a video (S10: Gemini only)")
+        self._tools(request)
         return await self.limiter.call(lambda: self.inner.complete(request), _measure)
 
     def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
+        self._tools(request)
         return self.limiter.stream(lambda: self.inner.stream(request), _measure)
+
+    @property
+    def supports_tools(self) -> bool:
+        """AG1: the provider takes `LLMRequest.tools`."""
+        return self.name in TOOL_PROVIDERS
+
+    def _tools(self, request: LLMRequest) -> None:
+        if (request.tools or any(m.blocks for m in request.messages)) and not self.supports_tools:
+            raise ToolsUnsupportedError(f"{self.name}: outils non pris en charge (AG1)")
 
     # --- S10b: the provider's file API (a video or audio file), under the same limits ---------
 

@@ -69,6 +69,9 @@ export interface Fake {
   // intervention in turn, then the last one again); `sound`: a phrase or `fait` with a sound of
   // this many seconds (its `voice` filled in)
   parole?: { at: number; line: Ev; sound?: number }[][];
+  // AG1: POST …/agent streams these lines the same way (session told `intervention: "agent"`); a
+  // `fin` line with `plan: "replan"` carries the plan rewritten by `replan` (cut as the API does)
+  agent?: { at: number; line: Ev; sound?: number }[][];
   // X1: POST …/entrainement adds these steps after the last one (each « oui », with new ids:
   // `<id>_<rank>`), as `FilGenerator.practice`; absent: 422 (the offer goes on to « autre chose »)
   practice?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] };
@@ -245,6 +248,40 @@ export async function fakeFil(page: Page, fake: Fake) {
         if (/^(?:recommence|refais|r[ée][ée]cris|redessine)\s/i.test(t)) return json(here >= 0 ? { type: "ordre", ordre: "redessiner", revenir: main[here] } : { type: "modele" });
         return json({ type: "ordre", ordre: "autre" });
       }
+      if (url.endsWith("/agent") && fake.agent?.length) {
+        // AG1: one turn of the agent: sentences, tools, then `fin` (one JSON a line)
+        const script = fake.agent.length > 1 ? fake.agent.shift()! : fake.agent[0];
+        const t0 = performance.now();
+        const marks = (w.__agent = ((w.__agent as Ev[] | undefined) ?? [])) as Ev[];
+        const enc = new TextEncoder();
+        const replanNow = (after: string): unknown => {
+          if (!fake.replan) return null;
+          const at = ids.indexOf(after) + 1;
+          all = [...all.slice(0, at), ...fake.replan.steps];
+          ids = all.map((st) => st.id);
+          plan = [...plan.slice(0, plan.findIndex((p) => p.id === after) + 1), ...fake.replan.plan];
+          const cur = all.find((st) => st.id === after) as (Step & { kind?: string }) | undefined;
+          const beat = typeof body.beat === "number" ? body.beat : 0; // AG1: always cut at once
+          const coupe = cur ? { step: { ...cur, kind: "explain", question: undefined, overlaps: [], beats: cur.beats.slice(0, beat + 1) }, beat } : null;
+          if (coupe) plan = plan.map((p) => (p.id === after ? { ...p, kind: "explain" } : p));
+          return { plan, struck: [], ...(fake.replan.titre ? { titre: fake.replan.titre } : {}), ...(coupe ? { coupe } : {}), revision: 1 };
+        };
+        const stream = new ReadableStream<Uint8Array>({
+          async start(ctrl) {
+            for (const { at, line, sound } of script) {
+              const wait = at - (performance.now() - t0);
+              if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+              let out: Ev = line;
+              if (sound && line.type === "phrase") out = { ...line, voice: { url: `${wav(sound)}#${String(line.text).slice(0, 12)}`, duration: sound, words: null } };
+              if (line.type === "fin" && line.plan === "replan") out = { ...out, plan: replanNow(String(body.after ?? "")) };
+              marks.push({ at: performance.now(), type: line.type });
+              ctrl.enqueue(enc.encode(JSON.stringify(out) + "\n"));
+            }
+            ctrl.close();
+          },
+        });
+        return new Response(stream, { status: 200, headers: { "content-type": "application/x-ndjson" } });
+      }
       if (url.endsWith("/intervention/parole") && fake.parole?.length) {
         // V3: the speech path: the sentences first, the actions, then `fin` (one JSON a line)
         const script = fake.parole.length > 1 ? fake.parole.shift()! : fake.parole[0];
@@ -372,7 +409,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         });
         return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
       }
-      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
+      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") || c.url.endsWith("/agent") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
       const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
       if (url.endsWith("/intervention/etape") && fake.miniHold) {
         await new Promise<void>((r) => (w.__miniCancel = r));
@@ -464,7 +501,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
     aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
-    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre", "entrainement", "correction"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") || c.url.endsWith("/intervention/parole") || c.url.endsWith("/agent") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre", "entrainement", "correction"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

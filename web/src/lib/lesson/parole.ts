@@ -47,7 +47,7 @@ export function readFait(out: Record<string, unknown>): { text: string; url: str
  * no voice to play again). Any other line (error, plafond, stale) is kept as it is. */
 export function finAnswer(out: Record<string, unknown>): Record<string, unknown> {
   if (out.type !== "fin") return out;
-  return { ...out, type: "intervention", voice: null, chemin: "parole" };
+  return { ...out, type: "intervention", voice: null, chemin: out.chemin === "agent" ? "agent" : "parole" };
 }
 
 /** The reading time of a sentence without sound (the voice off): as Gribou's lines. */

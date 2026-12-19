@@ -9,7 +9,9 @@
   Duo mode (S08c), told apart by the system prompt: the architect answers a scene plan made
   from that scenario (`plan_of`), the executor the header + step 1, then the step asked for
   (or the whole scenario for the `bloc` strategy); an escalation gets the step asked for.
-- `ScriptedLLM` returns scripted replies in order (tests: invalid draft, repair, ...).
+- `ScriptedLLM` returns scripted replies in order (tests: invalid draft, repair, ...). AG1: a
+  reply may be a list of text pieces and `ToolCall`s (a turn of the agent with its tools).
+- AG1: the agent's request (`AGENT_MARK` in the system prompt) gets `app.agent.fake`'s turn.
 """
 
 import asyncio
@@ -23,7 +25,14 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem, UploadedFile, rough_tokens
+from app.providers.llm import (
+    LLMRequest,
+    LLMResponse,
+    StreamItem,
+    ToolCall,
+    UploadedFile,
+    rough_tokens,
+)
 from app.providers.registry import Usage
 
 CHUNK = 400  # characters per streamed chunk
@@ -94,7 +103,12 @@ def reading_reply(message: str) -> str:
 
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:
     system = rough_tokens(request.full_system) if request.system else 0
-    rest = sum(rough_tokens(m.content) + IMAGE_TOKENS * len(m.images) for m in request.messages)
+    rest = sum(
+        rough_tokens(m.content or json.dumps(list(m.blocks), ensure_ascii=False))
+        + IMAGE_TOKENS * len(m.images)
+        for m in request.messages
+    )
+    rest += sum(rough_tokens(json.dumps(t.input_schema)) for t in request.tools)
     rest += sum(  # S10: a video, by its length (20 min when not given)
         VIDEO_TOKENS_PER_S * ((v.end_s or v.start_s + 1200) - v.start_s)
         for m in request.messages
@@ -143,6 +157,32 @@ class _Paced:
             ttft,
             time.monotonic() - start,
             "end_turn",
+        )
+
+    async def _emit_items(
+        self, request: LLMRequest, items: list[str | ToolCall]
+    ) -> AsyncIterator[StreamItem]:
+        """AG1: a turn with tools: its text pieces and tool calls in order, then the answer."""
+        start = time.monotonic()
+        cached = self._cached(request)
+        if self.ttft_s:
+            await asyncio.sleep(self.ttft_s)
+        ttft = time.monotonic() - start
+        text = "".join(i for i in items if isinstance(i, str))
+        calls = tuple(i for i in items if isinstance(i, ToolCall))
+        for item in items:
+            if self.tokens_per_s and isinstance(item, str):
+                await asyncio.sleep(rough_tokens(item) / self.tokens_per_s)
+            yield item
+        written = text + "".join(json.dumps(c.args, ensure_ascii=False) for c in calls)
+        yield LLMResponse(
+            text,
+            request.model or "simule",
+            estimate_usage(request, written, cached),
+            ttft,
+            time.monotonic() - start,
+            "tool_use" if calls else "end_turn",
+            calls,
         )
 
     async def _complete(self, request: LLMRequest, text: str) -> LLMResponse:
@@ -749,23 +789,40 @@ class SimulatedLLM(_Paced):
         return await self._complete(request, self.reply_for(request))
 
     def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
+        from app.agent.prompt import AGENT_MARK
+
+        if AGENT_MARK in (request.system or ""):  # AG1: a turn of the agent, with its tools
+            from app.agent.fake import simulated_turn
+
+            return self._emit_items(request, simulated_turn(request))
         return self._emit(request, self.reply_for(request))
 
 
 @dataclass
 class ScriptedLLM(_Paced):
-    replies: list[str] = field(default_factory=list)
+    replies: list = field(default_factory=list)  # str, or (AG1) a list of str and ToolCall
     name: str = "scripted"
     requests: list[LLMRequest] = field(default_factory=list)
 
-    def _next(self, request: LLMRequest) -> str:
+    def _next(self, request: LLMRequest):
         self.requests.append(request)
         if not self.replies:
             raise AssertionError("ScriptedLLM: no reply left")
         return self.replies.pop(0)
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
-        return await self._complete(request, self._next(request))
+        reply = self._next(request)
+        if isinstance(reply, list):
+            final = None
+            async for item in self._emit_items(request, reply):
+                if isinstance(item, LLMResponse):
+                    final = item
+            assert final is not None
+            return final
+        return await self._complete(request, reply)
 
     def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
-        return self._emit(request, self._next(request))
+        reply = self._next(request)
+        if isinstance(reply, list):
+            return self._emit_items(request, reply)
+        return self._emit(request, reply)

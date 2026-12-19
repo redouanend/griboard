@@ -8,9 +8,13 @@
 - The SDK's own retries are off: the limiter retries 429/5xx and timeouts.
 - SDK errors are translated into `app.providers.errors`; so are the HTTP transport errors
   raised raw while the body of a stream is read (R37: `httpx2.ReadError` after a reset).
+- AG1: `tools` go to `tools` (name, description, input_schema; the last one cached with the
+  system prompt); a message given as `blocks` is sent as those content blocks; the stream yields
+  each `tool_use` block as one `ToolCall`, its `input_json_delta` pieces assembled.
 """
 
 import base64
+import json
 import time
 from collections.abc import AsyncIterator
 from dataclasses import replace
@@ -32,7 +36,14 @@ from app.providers.errors import (
     ProviderRefusalError,
     ProviderTimeoutError,
 )
-from app.providers.llm import ImagePart, LLMRequest, LLMResponse, StreamItem, rough_tokens
+from app.providers.llm import (
+    ImagePart,
+    LLMRequest,
+    LLMResponse,
+    StreamItem,
+    ToolCall,
+    rough_tokens,
+)
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "claude-haiku-5-5"
@@ -131,6 +142,9 @@ class AnthropicLLM:
             (i for i, m in enumerate(request.messages) if m.role == "assistant"), default=-1
         )
         for i, m in enumerate(request.messages):
+            if m.blocks:  # AG1: a turn with tools, sent as its content blocks
+                messages.append({"role": m.role, "content": [dict(b) for b in m.blocks]})
+                continue
             block: dict[str, Any] = {"type": "text", "text": m.content}
             if i == last_assistant and request.cache_system:
                 block["cache_control"] = {"type": "ephemeral"}
@@ -151,6 +165,14 @@ class AnthropicLLM:
                 if request.cache_system:
                     extra["cache_control"] = {"type": "ephemeral"}
                 params["system"].append(extra)
+        if request.tools:  # AG1: the tools, the last one a cache point (a fixed prefix)
+            tools = [
+                {"name": t.name, "description": t.description, "input_schema": t.input_schema}
+                for t in request.tools
+            ]
+            if request.cache_system:
+                tools[-1]["cache_control"] = {"type": "ephemeral"}
+            params["tools"] = tools
         output: dict[str, Any] = {}
         # S13r: only Haiku 5.5 accepts `disabled` (Opus / Sonnet 5.5 refuse it: low effort there)
         if request.no_thinking and "haiku" in (request.model or ""):
@@ -184,8 +206,19 @@ class AnthropicLLM:
         self._check(message)
         elapsed = time.monotonic() - start
         text = "".join(b.text for b in message.content if getattr(b, "type", "") == "text")
+        calls = tuple(
+            ToolCall(b.id, b.name, dict(b.input) if isinstance(b.input, dict) else {})
+            for b in message.content
+            if getattr(b, "type", "") == "tool_use"
+        )
         return LLMResponse(
-            text, message.model, usage_of(message.usage), elapsed, elapsed, message.stop_reason
+            text,
+            message.model,
+            usage_of(message.usage),
+            elapsed,
+            elapsed,
+            message.stop_reason,
+            calls,
         )
 
     async def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
@@ -193,16 +226,27 @@ class AnthropicLLM:
         ttft = 0.0
         parts: list[str] = []
         opened: Any = None
+        calls: list[ToolCall] = []
         try:
             async with self.client.messages.stream(**self.params(request)) as stream:
                 opened = stream
-                async for text in stream.text_stream:
-                    if not text:
-                        continue
-                    if not parts:
-                        ttft = time.monotonic() - start
-                    parts.append(text)
-                    yield text
+                if not request.tools:
+                    async for text in stream.text_stream:
+                        if not text:
+                            continue
+                        if not parts:
+                            ttft = time.monotonic() - start
+                        parts.append(text)
+                        yield text
+                else:  # AG1: text chunks and whole tool calls, in the order written
+                    async for item in _items(stream):
+                        if isinstance(item, ToolCall):
+                            calls.append(item)
+                        else:
+                            if not parts:
+                                ttft = time.monotonic() - start
+                            parts.append(item)
+                        yield item
                 message = await stream.get_final_message()
         except (anthropic.AnthropicError, *TRANSPORT_ERRORS) as exc:
             raise translate(exc, cut_usage(opened, parts)) from exc
@@ -214,4 +258,36 @@ class AnthropicLLM:
             ttft,
             time.monotonic() - start,
             message.stop_reason or "",
+            tuple(calls),
         )
+
+
+def _tool_args(raw: str) -> dict:
+    """The input JSON of a tool call (assembled from its deltas); {} when it is not an object."""
+    try:
+        value = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+async def _items(stream: Any) -> AsyncIterator[str | ToolCall]:
+    """AG1: the raw events of a stream read as text chunks and whole tool calls (a `tool_use`
+    block's `input_json_delta` pieces joined at its `content_block_stop`)."""
+    open_tools: dict[int, tuple[str, str, list[str]]] = {}
+    async for event in stream:
+        kind = getattr(event, "type", "")
+        if kind == "content_block_start":
+            block = event.content_block
+            if getattr(block, "type", "") == "tool_use":
+                open_tools[event.index] = (block.id, block.name, [])
+        elif kind == "content_block_delta":
+            delta = event.delta
+            what = getattr(delta, "type", "")
+            if what == "text_delta" and delta.text:
+                yield delta.text
+            elif what == "input_json_delta" and event.index in open_tools:
+                open_tools[event.index][2].append(delta.partial_json or "")
+        elif kind == "content_block_stop" and event.index in open_tools:
+            tool_id, name, pieces = open_tools.pop(event.index)
+            yield ToolCall(tool_id, name, _tool_args("".join(pieces)))
