@@ -930,3 +930,14 @@ Choix :
 - **Sans parole**, la leçon déroule son programme toute seule (arrêts aux « À toi ») ; l'élève coupe quand il veut.
 - **Outils dès le début** : tableau (écrire, souligner, entourer, effacer une partie ou tout, faire de la place), programme (aller à une étape, cocher, ajouter, retirer, refaire), schémas et figures (via Sonnet), exercices (donner, attendre, corriger, indice).
 - **Méthode** : d'abord un plan écrit (session AG0 : audit et architecture), puis construction derrière un interrupteur (Redouane en admin a l'agent, les autres gardent l'ancien), bascule pour tous quand il valide.
+
+### 19/12 22 h — Les 9 questions d'AG0 (`docs/recherche/AG0-agent.md`)
+1. Outils natifs d'Anthropic (`tools`, blocs `tool_use`) dans le module d'adaptation : option recommandée, prise par défaut.
+2. Raccourcis sans modèle : **seulement le lecteur** (pause, reprendre, vitesse, plein écran, sous-titres) ; tout le reste passe par l'agent.
+3. Pendant « À toi » : **tout va à l'agent**, qui appelle `corriger` si c'est une réponse.
+4. Plafond : **0,30 $ de modèles par leçon**, Sonnet coupé à 80 %, phrase de fin propre à 100 %.
+5. Réponse préparée pendant que l'élève parle : **pas au début**, on mesure d'abord.
+6. Accusé en cache (« D'accord. ») : **seulement si la 1re phrase tarde plus de 1,2 s**.
+7. Hésitation (« et la division ? ») : **l'agent répond et propose**, avec deux boutons ; un ordre clair change tout de suite.
+8. Nouveau programme : **même tableau**, l'ancien est barré et le nouveau écrit à côté.
+9. Retrait de l'ancien code : **une semaine après la bascule** pour tous.
