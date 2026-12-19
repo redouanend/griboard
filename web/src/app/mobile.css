@@ -69,7 +69,18 @@ body {
 /* After MOB1 (Redouane, 16/12): on a phone the time pill and the account button stay small,
    on the logo's row; the 44 px targets above do not apply to them. */
 @media (max-width: 520px) {
-  .home-header { flex-wrap: nowrap; }
+  /* the logo, the time pill and the account on one row (Redouane, 19/12) */
+  .home-header {
+    flex-wrap: nowrap !important;
+    padding-top: calc(12px + env(safe-area-inset-top)) !important;
+  }
+  .home-header .gb-logo {
+    font-size: 28px !important;
+    min-height: 0 !important;
+    flex-shrink: 0;
+  }
+  .home-header .gb-logo svg { height: 8px; }
+  .home-header > .home-pills { flex-shrink: 1; min-width: 0; }
   .home-pills { min-height: 0 !important; gap: 8px; }
   .home-account,
   .account-button .home-account {
