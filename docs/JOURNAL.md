@@ -1804,3 +1804,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Leçon jouable en portrait (plus de « Tourne ton téléphone ») : tableau en haut, sous-titres dessous (2 lignes), commandes en bas ; caméra resserrée sur ce que le temps écrit (`narrowView`) ; clavier suivi (`visualViewport`, `--kb`).
 - Tout le site sur écran tactile (`mobile.css`) : cibles de 44 px, textes de 14 px, champs à 16 px, zones sûres ; `/replay`, `/examen` vide, `/admin`, infobulle du micro et menu « ⋯ » en paysage corrigés.
 - Avant / après : `docs/recette/mob1/index.html`.
+
+## 19/12/2026 — MIC1 (le micro sur iPhone), branche `s-mic1-micro`
+- Cause : en production (`STT_PROVIDER=mistral`, pas de flux) le site prenait la reconnaissance du navigateur dès que `webkitSpeechRecognition` existe, donc aussi sur iPhone, où elle dépend de Siri et se dispute le micro avec l'écoute continue : « J'écoute » sans suite, aucun audio envoyé (0 minute).
+- Sur iPhone et iPad : enregistrement (`audio/mp4`, sur la piste de l'écoute continue) envoyé à `/transcrire` (Voxtral, `.m4a`) ; contexte audio partagé repris à chaque toucher ; silence jamais compté quand le contexte est suspendu ; messages clairs (micro indisponible, rien entendu). Ordinateur et Android inchangés.
+- Traces du micro sans audio ni mots : `POST /generation/fil/{id}/micro/trace`, journal et `/cout` → `micro`.
+- Confidentialité version 7 (iPhone et iPad : Mistral).
+- Tests : pytest `test_mic1_micro` 4, Vitest `mic1.test.ts` 13, e2e `mic1-iphone` (nouveau), `micro`, `stt1-flux`, `lecon-nouvelle` verts ; `s13y` 2/3 en échec aussi sur `main`.

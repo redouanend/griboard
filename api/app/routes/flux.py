@@ -4,6 +4,10 @@
   WebSocket itself, with a **temporary token** (never the key), or
   `{"fournisseur": "navigateur"}` when the configured provider is not a stream (the browser's
   recognition, then the recording sent to `/transcrire`, as before).
+- `POST /generation/fil/{id}/micro/trace` (MIC1): a stage of the microphone seen by the browser
+  (asked, allowed, the way chosen, the format, the audio context, an error): never audio nor the
+  student's words. Logged and kept (`/cout` → `micro`), so a trial on a real phone says where
+  the microphone stops.
 - `POST /generation/fil/{id}/flux/fin`: the browser reports each utterance streamed (seconds
   of audio sent, end of speech → final text): the cost of `/cout` and `/admin` (minutes sent).
 
@@ -12,6 +16,7 @@ Both have a ceiling per lesson (a paid route never without one).
 
 import logging
 import statistics
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -94,6 +99,52 @@ async def flux_end(session_id: str, body: FluxEnd) -> dict:
             )
         )
     return {"secondes": seconds, "cout_usd": cost}
+
+
+MICRO_TRACES_MAX = 300  # per lesson: more are ignored (never an error for the browser)
+MICRO_KEPT = 80
+
+MicroStage = Literal[
+    "voie",  # the way chosen: recognition, recording, stream, none
+    "demande",  # getUserMedia asked
+    "autorise",  # the microphone given
+    "refuse",  # the permission refused
+    "contexte",  # the AudioContext state (suspended on iOS until a gesture)
+    "enregistre",  # the recording started (with its format)
+    "voix",  # a voice heard (level above the threshold)
+    "arret",  # the recording stopped (its length)
+    "envoye",  # sent to /transcrire
+    "texte",  # a text came back (never the text: only that it is not empty)
+    "vide",  # nothing heard (empty text)
+    "debut",  # the browser's recognition started
+    "fin",  # the browser's recognition ended
+    "erreur",  # an error (its code)
+]
+
+
+class MicroTrace(BaseModel):
+    etape: MicroStage
+    voie: Literal["reconnaissance", "enregistrement", "flux", "aucune", ""] = ""
+    format: str = Field(default="", max_length=48, pattern=r"^[a-z0-9/;=.,\- ]*$")
+    erreur: str = Field(default="", max_length=48, pattern=r"^[A-Za-z0-9_\-. ]*$")
+    contexte: str = Field(default="", max_length=16, pattern=r"^[a-z\-]*$")
+    ios: bool = False
+    navigateur: Literal["ios-safari", "ios-chrome", "ios-autre", "autre", ""] = ""
+    ms: int | None = Field(default=None, ge=0, le=600_000)  # since the listening started
+
+
+@router.post("/fil/{session_id}/micro/trace", status_code=204)
+async def micro_trace(session_id: str, body: MicroTrace) -> None:
+    session, _ = _fil(session_id)
+    session.micro_count += 1
+    if session.micro_count > MICRO_TRACES_MAX:
+        return
+    entry = body.model_dump(exclude_defaults=True)
+    entry["etape"] = body.etape
+    session.micro.append(entry)
+    del session.micro[:-MICRO_KEPT]
+    shown = ", ".join(f"{k} {v}" for k, v in entry.items() if k != "etape")
+    log.info("micro %s: %s%s", session.id, body.etape, f" ({shown})" if shown else "")
 
 
 def summary(flux: list[dict]) -> dict:

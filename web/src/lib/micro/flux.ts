@@ -14,6 +14,9 @@ import { useEffect } from "react";
 import { protocolOf, type Protocol, type Ticket } from "./fournisseurs";
 import { RATE, Resampler, rms, toPcm16 } from "./pcm";
 import { apiWake, setWake, speechStarted } from "./reveil";
+import { armAudio, micContext } from "./audio";
+import { isIOS } from "./ios";
+import { apiMicTrace, micTrace, setMicTraceSink } from "./trace";
 
 export interface StreamReport {
   fournisseur: string;
@@ -82,6 +85,8 @@ export function useStreamMicro(sessionId: string | null | undefined) {
   useEffect(() => {
     if (!sessionId) return;
     setWake(apiWake(sessionId)); // R2 (I1): the voice woken when the student starts speaking
+    setMicTraceSink(apiMicTrace(sessionId)); // MIC1: the microphone's stages, to the API
+    armAudio(); // MIC1 (iOS): the touches of the lesson make the microphone's audio context run
     const s = apiSource(sessionId);
     let live = true;
     s.ticket().then(
@@ -92,6 +97,7 @@ export function useStreamMicro(sessionId: string | null | undefined) {
       live = false;
       setStreamSource(null);
       setWake(null);
+      setMicTraceSink(null);
     };
   }, [sessionId]);
 }
@@ -142,6 +148,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
   let proto: Protocol | null = null;
   let ticket: Ticket | null = null;
   let ctx: AudioContext | null = null;
+  let ctxDone: () => void = () => undefined;
   let stream: MediaStream | null = null;
   let ownStream = false;
   let node: ScriptProcessorNode | null = null;
@@ -170,7 +177,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
     if (node) node.onaudioprocess = null;
     node?.disconnect();
     if (ownStream) stream?.getTracks().forEach((t) => t.stop());
-    void ctx?.close().catch(() => undefined);
+    ctxDone();
     ctx = null;
   };
   const closeSocket = () => {
@@ -241,7 +248,10 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
         if (phase === "done") return;
         const Ws = w.WebSocket;
         proto = t ? protocolOf(t) : null;
-        if (!t || !proto || !Ws) return fail();
+        if (!t || !proto || !Ws) {
+          micTrace("erreur", { voie: "flux", erreur: !t ? "sans_jeton" : "sans_socket" });
+          return fail();
+        }
         ticket = t;
         let socket: WebSocket;
         try {
@@ -279,7 +289,10 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
             if (wait === undefined || wait <= OPEN_LIMIT_MS) endNow(true);
           }
         };
-        socket.onerror = () => fail();
+        socket.onerror = () => {
+          micTrace("erreur", { voie: "flux", erreur: "socket" });
+          fail();
+        };
         socket.onclose = () => {
           if (phase === "ending") finish(true);
           else if (phase !== "done") fail();
@@ -331,8 +344,12 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
     const Ctx = w.AudioContext;
     if (!Ctx) return fail();
     try {
-      ctx = new Ctx();
-      void ctx.resume?.().catch(() => undefined);
+      // MIC1: on iOS the page's shared context (resumed at the student's gestures)
+      const got = micContext(w as never, () => new Ctx(), isIOS(w.navigator as never));
+      if (!got) return fail();
+      ctx = got.ctx;
+      ctxDone = got.done;
+      micTrace("contexte", { voie: "flux", contexte: ctx.state });
       resampler = new Resampler(ctx.sampleRate);
       const input = ctx.createMediaStreamSource(s);
       node = ctx.createScriptProcessor(FRAME, 1, 1);
@@ -353,6 +370,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
       gum
         .call(w.navigator!.mediaDevices, { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         .then(begin, (err: { name?: string }) => {
+          micTrace("refuse", { voie: "flux", erreur: err?.name ?? "inconnue" });
           phase = "done";
           release();
           opts.onError(err?.name === "NotAllowedError" || err?.name === "SecurityError" ? messages.denied : messages.failed);

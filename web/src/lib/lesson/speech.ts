@@ -10,11 +10,18 @@ import { SPEECH_END_LONG_MS, VOICE_LEVEL } from "./interrupt";
 import { matchOrder, ORDER_OPEN_MS, orderOpen } from "./orders";
 import { streamOn, withStream } from "../micro/flux";
 import { speechStarted } from "../micro/reveil";
+import { blobType, micContext, recorderType } from "../micro/audio";
+import { isIOS, type NavLike } from "../micro/ios";
+import { micTrace, type MicWay } from "../micro/trace";
 
 export const MIC_SILENCE_MS = 1500;
 export const MIC_MAX_MS = 60_000;
 export const MIC_DENIED = "Micro refusé : autorise-le dans ton navigateur, ou écris ta réponse.";
 export const MIC_FAILED = "Le micro n'a pas marché : écris ta réponse.";
+/** MIC1: no way to listen on this browser (never a « Je t'écoute… » with nothing after). */
+export const MIC_UNAVAILABLE = "Le micro ne marche pas ici : écris ta question.";
+/** MIC1 (iPhone): the recording came back empty. */
+export const MIC_NOTHING = "Je n'ai rien entendu : réessaie, ou écris ta question.";
 
 export type MicKind = "speech" | "recorder" | "none";
 
@@ -96,10 +103,16 @@ interface MicWindow {
   SpeechRecognition?: RecognitionCtor;
   webkitSpeechRecognition?: RecognitionCtor;
   MediaRecorder?: unknown;
-  navigator?: { mediaDevices?: { getUserMedia?: unknown } };
+  navigator?: { mediaDevices?: { getUserMedia?: unknown } } & NavLike;
 }
 
+/** MIC1: an iPhone or an iPad (every browser there is WebKit). */
+const onIOS = (w: MicWindow) => isIOS(w.navigator);
+
+/** The browser's recognition; MIC1: never on iOS (it needs Siri's dictation and fights with our
+ * capture for the microphone: « J'écoute », then nothing): the recording goes to the API. */
 function recognitionOf(w: MicWindow): RecognitionCtor | null {
+  if (onIOS(w)) return null;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
@@ -153,24 +166,38 @@ export function watchSilence(
   const Ctx = w.AudioContext;
   if (!Ctx) return () => undefined;
   let ctx: AudioContext;
+  let done: () => void;
   try {
-    ctx = timed("contexte audio de la reconnaissance", () => new Ctx()); // S13ze
-    void ctx.resume?.().catch(() => undefined);
+    // S13ze; MIC1: on iOS the page's shared context (resumed at the student's gestures)
+    const got = micContext(w as never, () => timed("contexte audio de la reconnaissance", () => new Ctx()), onIOS(w));
+    if (!got) return () => undefined;
+    ({ ctx, done } = got);
   } catch {
     return () => undefined;
   }
+  micTrace("contexte", { contexte: ctx.state });
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
   ctx.createMediaStreamSource(stream as MediaStream).connect(analyser);
   const buf = new Float32Array(analyser.fftSize);
   let heard = false;
   let quiet = 0;
+  let wasSuspended = false;
   const id = setInterval(() => {
+    // MIC1: a suspended context reads zeros: no silence is counted (the student's click, or the
+    // longest recording, ends it), never a recording cut on a silence that was not heard
+    if (ctx.state === "suspended") {
+      if (!wasSuspended) micTrace("contexte", { contexte: "suspended" });
+      wasSuspended = true;
+      ctx.resume?.()?.catch?.(() => undefined);
+      return;
+    }
     analyser.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const loud = Math.sqrt(sum / buf.length) >= level;
     if (loud) {
+      if (!heard) micTrace("voix");
       heard = true;
       quiet = 0;
       return;
@@ -183,7 +210,7 @@ export function watchSilence(
   }, 50);
   return () => {
     clearInterval(id);
-    void ctx.close().catch(() => undefined);
+    done();
   };
 }
 
@@ -238,15 +265,17 @@ export function listen(given: ListenOptions, w: MicWindow = globalThis as unknow
   // STT1: the lesson's provider in a stream (Soniox, Voxtral Realtime), whatever the browser;
   // the browser's recognition (or the recording) when it fails
   if (streamOn() && w.navigator?.mediaDevices?.getUserMedia) {
+    micTrace("voie", { voie: "flux" });
     const native = recognitionOf(w);
     const fallback = () =>
       native ? withRecognition(native, opts, w) : w.MediaRecorder ? withRecorder(opts, w) : null;
     return withStream({ ...opts, fallback }, { failed: MIC_FAILED, denied: MIC_DENIED }, w as never);
   }
   const kind = micKind(w);
+  micTrace("voie", { voie: ({ speech: "reconnaissance", recorder: "enregistrement", none: "aucune" } as Record<MicKind, MicWay>)[kind] });
   if (kind === "speech") return withRecognition(recognitionOf(w)!, opts, w);
   if (kind === "recorder") return withRecorder(opts, w);
-  opts.onError(MIC_FAILED);
+  opts.onError(onIOS(w) ? MIC_UNAVAILABLE : MIC_FAILED);
   return { kind, stop: () => undefined, cancel: () => undefined };
 }
 
@@ -344,6 +373,7 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
       }, Math.max(opts.endMs?.(heard, !interim.trim() && finals.length > 0) ?? opts.silenceMs ?? MIC_SILENCE_MS, orderOpen(heard) ? ORDER_OPEN_MS : 0)); // R33
   };
   rec.onerror = (e) => {
+    micTrace("erreur", { voie: "reconnaissance", erreur: e.error });
     if (e.error === "no-speech" || e.error === "aborted") return; // onend follows
     finish(false);
     if (e.error === "not-allowed" || e.error === "service-not-allowed") return opts.onError(MIC_DENIED);
@@ -355,11 +385,15 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
       fallback = withRecorder(opts, w);
     } else opts.onError(MIC_FAILED);
   };
-  rec.onend = () => finish(true);
+  rec.onend = () => {
+    if (!done) micTrace("fin", { voie: "reconnaissance", erreur: got ? undefined : "sans_resultat" });
+    finish(true);
+  };
   const failed = () => {
     finish(false);
     opts.onError(MIC_FAILED);
   };
+  micTrace("debut", { voie: "reconnaissance" });
   try {
     if (own) rec.start(own);
     else rec.start();
@@ -390,61 +424,110 @@ interface Recorder {
   mimeType: string;
   ondataavailable: ((e: { data: Blob }) => void) | null;
   onstop: (() => void) | null;
+  onerror?: ((e: { error?: { name?: string } }) => void) | null;
   start(): void;
   stop(): void;
 }
 interface Track {
   stop(): void;
+  readyState?: string;
 }
 interface Stream {
   getTracks(): Track[];
 }
+type RecorderCtor = (new (s: Stream, o?: { mimeType?: string }) => Recorder) & { isTypeSupported?: (t: string) => boolean };
 
 function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
   let rec: Recorder | null = null;
   let stream: Stream | null = null;
+  let borrowed = false; // MIC1: the voice watch's track (iOS): never stopped here
   let cancelled = false;
   let longest: ReturnType<typeof setTimeout> | undefined;
   let noSilence = () => undefined as void;
   let bySilence = false;
+  const ios = onIOS(w);
+  const t0 = Date.now();
+  const since = () => Date.now() - t0;
   const release = () => {
     clearTimeout(longest);
     noSilence();
-    stream?.getTracks().forEach((t) => t.stop());
+    if (!borrowed) stream?.getTracks().forEach((t) => t.stop());
   };
-  const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
-  void getUserMedia
-    .call(w.navigator!.mediaDevices, { audio: true })
-    .then((s) => {
-      stream = s;
-      if (cancelled) return release();
-      const Ctor = w.MediaRecorder as new (s: Stream) => Recorder;
-      rec = new Ctor(s);
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => chunks.push(e.data);
-      rec.onstop = () => {
-        release();
-        if (cancelled) return;
-        const audio = new Blob(chunks, { type: (rec?.mimeType || "audio/webm").split(";")[0] });
-        if (!audio.size) return opts.onDone("", bySilence);
-        opts.onText("…");
-        opts.transcribe(audio).then(
-          (text) => opts.onDone(text.trim(), bySilence),
-          () => opts.onError(MIC_FAILED),
-        );
-      };
-      rec.start();
-      if (opts.autoSend !== false)
-        noSilence = watchSilence(s, w, () => {
-          bySilence = true;
-          if (rec?.state === "recording") rec.stop();
-        }, opts.silenceMs ?? MIC_SILENCE_MS, opts.level);
-      longest = setTimeout(() => rec?.state === "recording" && rec.stop(), opts.maxMs ?? MIC_MAX_MS);
-    })
-    .catch((err: { name?: string }) => {
+  const failed = (err: { name?: string } | undefined) => {
+    release();
+    const denied = err?.name === "NotAllowedError" || err?.name === "SecurityError";
+    micTrace(denied ? "refuse" : "erreur", { voie: "enregistrement", erreur: err?.name ?? "inconnue", ms: since() });
+    opts.onError(denied ? MIC_DENIED : MIC_FAILED);
+  };
+  const begin = (s: Stream) => {
+    stream = s;
+    if (cancelled) return release();
+    const Ctor = w.MediaRecorder as RecorderCtor;
+    const asked = recorderType(Ctor); // MIC1: `audio/mp4` on iPhone, else the default
+    rec = asked ? new Ctor(s, { mimeType: asked }) : new Ctor(s);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => {
+      if (e.data && e.data.size !== 0) chunks.push(e.data);
+    };
+    rec.onerror = (e) => {
+      micTrace("erreur", { voie: "enregistrement", erreur: e?.error?.name ?? "recorder", ms: since() });
+      if (rec?.state === "recording") rec.stop();
+    };
+    rec.onstop = () => {
       release();
-      opts.onError(err?.name === "NotAllowedError" || err?.name === "SecurityError" ? MIC_DENIED : MIC_FAILED);
-    });
+      if (cancelled) return;
+      const type = blobType(rec?.mimeType, chunks[0]?.type, asked);
+      const audio = new Blob(chunks, { type });
+      micTrace("arret", { voie: "enregistrement", format: type, ms: since() });
+      if (!audio.size) {
+        micTrace("vide", { voie: "enregistrement", erreur: "sans_audio" });
+        return ios ? opts.onError(MIC_NOTHING) : opts.onDone("", bySilence);
+      }
+      opts.onText("…");
+      micTrace("envoye", { voie: "enregistrement", format: type });
+      opts.transcribe(audio).then(
+        (text) => {
+          micTrace(text.trim() ? "texte" : "vide", { voie: "enregistrement", ms: since() });
+          // MIC1: on iPhone an empty text is said (never « Je t'écoute… » with nothing after)
+          if (!text.trim() && ios) return opts.onError(MIC_NOTHING);
+          opts.onDone(text.trim(), bySilence);
+        },
+        () => {
+          micTrace("erreur", { voie: "enregistrement", erreur: "transcription" });
+          opts.onError(MIC_FAILED);
+        },
+      );
+    };
+    rec.start();
+    micTrace("enregistre", { voie: "enregistrement", format: rec.mimeType || asked || "", ms: since() });
+    if (opts.autoSend !== false)
+      noSilence = watchSilence(s, w, () => {
+        bySilence = true;
+        if (rec?.state === "recording") rec.stop();
+      }, opts.silenceMs ?? MIC_SILENCE_MS, opts.level);
+    longest = setTimeout(() => rec?.state === "recording" && rec.stop(), opts.maxMs ?? MIC_MAX_MS);
+  };
+  // MIC1: on iOS a second capture mutes the first one (the voice watch, then reopened, which
+  // cut this one): the recording uses the voice watch's live track when there is one
+  const track = opts.track as Track | undefined;
+  if (ios && track && track.readyState === "live" && w.MediaStream) {
+    borrowed = true;
+    try {
+      begin(new w.MediaStream([track]) as unknown as Stream);
+    } catch (err) {
+      failed(err as { name?: string });
+    }
+  } else {
+    const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
+    micTrace("demande", { voie: "enregistrement" });
+    void getUserMedia
+      .call(w.navigator!.mediaDevices, { audio: true })
+      .then((s) => {
+        micTrace("autorise", { voie: "enregistrement", ms: since() });
+        begin(s);
+      })
+      .catch((err: { name?: string }) => failed(err));
+  }
   return {
     kind: "recorder",
     stop: () => {
