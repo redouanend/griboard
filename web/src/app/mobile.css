@@ -31,15 +31,19 @@ body {
   .back-link {
     min-height: 44px;
   }
-  /* the links of the footer: a row of targets, not a line of small text */
+  /* the links of the footer: one small row (Redouane, 19/12) */
+  .legal-footer {
+    flex-wrap: nowrap !important;
+    gap: 0 10px !important;
+    padding: 6px 8px calc(10px + env(safe-area-inset-bottom)) !important;
+  }
   .legal-footer a {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 6px;
-    font-size: 14px !important;
+    min-height: 32px;
+    padding: 0 2px;
+    font-size: 12px !important;
+    white-space: nowrap;
   }
   label:has(> input[type="checkbox"]),
   label:has(> input[type="radio"]) {
@@ -70,7 +74,8 @@ body {
    on the logo's row; the 44 px targets above do not apply to them. */
 @media (max-width: 520px) {
   /* the logo, the time pill and the account on one row (Redouane, 19/12) */
-  .home-header {
+  /* a page with « ← Retour » too (/tableaux…) keeps its second row */
+  .home-header:not(:has(.back-link)) {
     flex-wrap: nowrap !important;
     padding-top: calc(12px + env(safe-area-inset-top)) !important;
   }
