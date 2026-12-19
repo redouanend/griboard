@@ -74,11 +74,20 @@ test.describe("MOB1: the lesson upright", () => {
     expect(sub.y).toBeGreaterThanOrEqual(boardBottom - 1);
     expect(sub.y + sub.height).toBeLessThanOrEqual(ask.y + 1);
     expect(sub.height).toBeLessThan(2 * 15 * 1.35 + 14);
+    // MOB2: 3 s without a touch while it plays: the bars fade (≈ 30 %); a touch: sharp again
+    await expect(page.locator(".lesson")).toHaveAttribute("data-fade", "1", { timeout: 10_000 });
+    expect(Number(await page.locator(".lesson-top").evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.5);
+    await page.locator(".lesson-top").dispatchEvent("pointerdown", { bubbles: true });
+    await expect(page.locator(".lesson")).not.toHaveAttribute("data-fade", "1");
     // the camera keeps the text readable: the view is narrower than the notebook (≈ 700 px)
     await page.waitForTimeout(4000);
     await page.screenshot({ path: "e2e/captures/mob1-portrait.png" });
     const viewW = () => frame(page).locator("svg.board").first().evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal?.width ?? 0);
     await expect.poll(viewW, { timeout: 30_000 }).toBeLessThan(1200);
+    // MOB2: − and + never over the « Au programme » (top right): at the bottom of the board
+    const zoom = (await page.locator(".zoom-ctl").boundingBox())!;
+    expect(zoom.y).toBeGreaterThan(844 / 2);
+    expect(zoom.y + zoom.height).toBeLessThanOrEqual(boardBottom + 1);
     // every control of the bottom band can be touched (36 px: smaller after MOB1, Redouane 16/12)
     for (const b of await page.locator(".lesson-controls button:visible").all()) {
       const r = (await b.boundingBox())!;
@@ -86,6 +95,8 @@ test.describe("MOB1: the lesson upright", () => {
     }
     // the question of s3: typed, with the keyboard open
     await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+    await page.waitForTimeout(3500);
+    await expect(page.locator(".lesson")).not.toHaveAttribute("data-fade", "1"); // the bar waits: sharp
     const input = bar(page).locator("input");
     await input.click();
     await keyboard(page, 330);
@@ -112,6 +123,31 @@ test.describe("MOB1: the lesson upright", () => {
   });
 });
 
+test.describe("MOB2: the card « Avec qui tu veux travailler ? » on an iPhone with Safari's bars", () => {
+  test.use({ viewport: { width: 393, height: 660 }, isMobile: true, hasTouch: true });
+
+  test("under the logo, its button always seen, its list scrolls inside", async ({ page }) => {
+    await signIn(page);
+    await fakeFil(page, { raw: await reservoir(page) });
+    await page.goto("/");
+    await page.locator("#home-ask").fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
+    await page.locator('[data-action="home-start"]').click();
+    const card = page.getByTestId("tutor-choice");
+    await expect(card).toHaveAttribute("data-mode", "first", { timeout: 30_000 });
+    const logo = (await page.getByTestId("tutor-choice-logo").boundingBox())!;
+    const box = (await card.locator(".tutor-choice-card").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(logo.y + logo.height); // never under the logo
+    expect(box.y + box.height).toBeLessThanOrEqual(660 + 1); // nothing cut below
+    const go = (await card.locator('[data-action="tutor-go"]').boundingBox())!;
+    expect(go.y + go.height).toBeLessThanOrEqual(660);
+    expect(go.y).toBeGreaterThanOrEqual(box.y);
+    // the list scrolls inside the card, the button stays
+    await card.locator(".tutor-choice-card").evaluate((el) => el.scrollTo(0, 0));
+    const top = (await card.locator('[data-action="tutor-go"]').boundingBox())!;
+    expect(Math.abs(top.y - go.y)).toBeLessThan(2);
+  });
+});
+
 // --- Captures (MOB1_SHOTS=avant|apres) ---------------------------------------------------------
 
 const SHOTS = process.env.MOB1_SHOTS;
@@ -120,7 +156,13 @@ const DEVICES = [
   { key: "i14", viewport: { width: 390, height: 844 } },
   { key: "android", viewport: { width: 360, height: 800 } },
   { key: "paysage", viewport: { width: 844, height: 390 } },
+  { key: "i15", viewport: { width: 393, height: 852 } }, // MOB2: Redouane's iPhone
+  { key: "i15safari", viewport: { width: 393, height: 660 } }, // MOB2: what Safari leaves of it
+  { key: "i15paysage", viewport: { width: 852, height: 393 } }, // MOB2: sideways
+  { key: "i15paysage-safari", viewport: { width: 730, height: 333 } }, // MOB2: sideways, bars
 ];
+/** MOB2: the folder of the captures (docs/recette/<dir>/<avant|apres>/), mob1 by default. */
+const DIR = process.env.MOB_DIR ?? "mob1";
 const ONLY = process.env.MOB1_DEVICE;
 const HOME_MODES = ["notion", "exercise", "exam"]; // one device at a time (a loaded machine)
 
@@ -183,13 +225,24 @@ for (const d of DEVICES) {
     test.use({ viewport: d.viewport, isMobile: true, hasTouch: true });
     const shot = async (page: Page, name: string, full = false) => {
       await page.waitForTimeout(500);
-      await page.screenshot({ path: `../docs/recette/mob1/${SHOTS}/${d.key}__${name}.png`, fullPage: full });
+      await page.screenshot({ path: `../docs/recette/${DIR}/${SHOTS}/${d.key}__${name}.png`, fullPage: full });
       const { writeFileSync } = await import("node:fs");
-      writeFileSync(`../docs/recette/mob1/${SHOTS}/${d.key}__${name}.json`, JSON.stringify(await audit(page)));
+      writeFileSync(`../docs/recette/${DIR}/${SHOTS}/${d.key}__${name}.json`, JSON.stringify(await audit(page)));
     };
 
     test("pages", async ({ page }) => {
       test.setTimeout(300_000);
+      // MOB2: the card « Avec qui tu veux travailler ? » (first lesson, no tutor kept)
+      await tryTo("tutor card", async () => {
+        await signIn(page);
+        await fakeFil(page, { raw: await reservoir(page) });
+        await page.goto("/");
+        await page.locator("#home-ask").fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
+        await page.locator('[data-action="home-start"]').click();
+        await expect(page.getByTestId("tutor-choice")).toHaveAttribute("data-mode", "first", { timeout: 30_000 });
+        await shot(page, "fenetre-tuteur");
+        await page.context().clearCookies();
+      });
       for (const mode of ["", ...HOME_MODES]) {
         await tryTo(`home ${mode}`, async () => {
           await page.goto("/");
@@ -296,7 +349,7 @@ for (const d of DEVICES) {
       test.setTimeout(400_000);
       await fakeKeyboard(page);
       await signIn(page);
-      await fakeFil(page, { raw: await reservoir(page), practice, stamp: true });
+      await fakeFil(page, { raw: await reservoir(page), practice, stamp: true, holdAfter: "s1" });
       await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=10");
       await tryTo("start", async () => {
         await expect(frame(page)).toBeVisible({ timeout: 60_000 });
@@ -306,6 +359,13 @@ for (const d of DEVICES) {
       });
       // before MOB1, upright: « Tourne ton téléphone » covers every moment
       if (await page.getByRole("alertdialog", { name: "Tourne ton téléphone" }).isVisible()) return;
+      // MOB2: the next step not written yet: the camera waits on the « Au programme »
+      await tryTo("waiting", async () => {
+        await expect(page.getByText("Je prépare la suite")).toBeVisible({ timeout: 60_000 });
+        await page.waitForTimeout(2500);
+        await shot(page, "lecon-attente");
+      });
+      await page.evaluate(() => (window as unknown as { __filRelease?: () => void }).__filRelease?.());
       await tryTo("figure", async () => {
         await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 20_000 });
         await page.waitForTimeout(2500);

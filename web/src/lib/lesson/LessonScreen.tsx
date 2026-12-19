@@ -42,7 +42,7 @@ import { FinishConfirm } from "@/components/fin/FinishConfirm";
 import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
-import { beatBoxes, narrowView } from "@/lib/board/cadrage";
+import { blocksAt, ownBoxes, phoneView, stepTexts } from "@/lib/board/cadrage";
 import { useKeyboardInset } from "./keyboard";
 import { cleanName, DEFAULT_SETTINGS, HAND_FONTS, loadSettings, NAME_MAX, saveSettings, WRITINGS, writingOf, type Settings, type Writing } from "./settings";
 import { useBoardWriting } from "./writing";
@@ -311,16 +311,19 @@ interface LogEntry {
 }
 
 const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
+const PHONE_FADE_MS = 3000; // MOB2: on a phone, the bars fade after this time without a touch
 const QUIET_MS = 4000; // S11h: the floating controls grow quieter after this time without a gesture
 /** S11h: screen px covered by the floating controls (top pills; bottom: answer bar, subtitle,
  * Gribou, the playback pill), on a computer and on a phone in landscape. */
 const INSETS: Insets = { top: 64, right: 0, bottom: 124, left: 0 };
 const TOP_GAP = 16; // free paper between the top pills and the first line (mock-up: text at 80 px)
 const SUBTITLE_SHARE = 0.76; // C1: the subtitle of a notebook on a wide screen: ≈ 16 px at 1280 px (mock-up)
-const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 72, left: 0 };
+// MOB2: sideways, the subtitle's line (above the bottom pills) is kept free of the writing
+const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 84, left: 0 };
 /** MOB1: a phone held upright: the board on top, under it the subtitle band (2 lines of
  * PORTRAIT_SUB_PX) and the band of the controls (measured). */
 const PORTRAIT_SUB_PX = 15;
+const COMPACT_SUB_PX = 14; // MOB2: sideways, one line of 14 px above the bottom pills
 const PORTRAIT_SUB_BAND = Math.ceil(2 * PORTRAIT_SUB_PX * 1.35 + 16);
 const NO_NOTES: ReadonlySet<string> = new Set(); // B1: the export draws the board with no note open
 
@@ -745,8 +748,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const usefulW = screen[0] - insets.left - insets.right;
   const usefulH = screen[1] - insets.top - insets.bottom;
   const onPlanView = !!(planWait || endOnPlan) && !!planView;
-  const [bx, by, bw, bh] = cahier && seg && !onPlanView && usefulW > 0 && usefulH > 0 && usefulW < usefulH
-    ? narrowView(sized, beatBoxes(lesson, pos.seg, cahier.blocks), usefulW / usefulH)
+  const planCard = useMemo(() => (cahier ? programmeCard(scenario, prepared.layout ?? undefined) : null), [cahier, scenario, prepared.layout]);
+  // MOB2: on the « Au programme » (waiting for a step, its passage, the end), upright: the
+  // view narrowed on its card, readable (before: the whole board, tiny)
+  // sideways (a phone in landscape): less height, the text bigger (MOB2, iPhone of 19/12)
+  const placed = useMemo(() => (cahier ? blocksAt(cahier.blocks, prepared.layout?.els ?? {}, lesson, pos.seg) : []), [cahier, prepared.layout, lesson, pos.seg]);
+  const phone = !!cahier && !!seg && usefulW > 0 && usefulH > 0 && (usefulW < usefulH || compact);
+  const onPlan = onPlanView || seg?.kind === "transition";
+  const [bx, by, bw, bh] = phone
+    ? phoneView(sized, ownBoxes(lesson, pos.seg, placed, pos.t), stepTexts(lesson, pos.seg, placed), planCard?.box ?? null, onPlan, usefulW / usefulH, compact)
     : sized;
   // a new box only when a number changes (the camera starts a move on a new target)
   const camTarget = useMemo(
@@ -762,7 +772,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // C3: at the start of a lesson the camera goes down to step 1 and leaves the end of the « Au
   // programme » behind the top right pill: that strip is not shown (the whole card comes back
   // with a passage through the plan, or when the student moves the notebook)
-  const planCard = useMemo(() => (cahier ? programmeCard(scenario, prepared.layout ?? undefined) : null), [cahier, scenario, prepared.layout]);
   const planTucked = !!planCard && camera.follow && tuckedUnderTop(planCard.box, camTarget, screen[1], insets.top);
   const planTuckedCss = planTucked && planCard!.ids.every((id) => /^[\w-]+$/.test(id))
     ? `${planCard!.ids.map((id) => `.lesson-frame svg.board [data-el="${id}"]`).join(", ")} { opacity: 0; }`
@@ -3302,6 +3311,24 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // pages: the bars hide on a phone; S11h full screen: the pills only grow quieter (never gone)
   const chromeHidden = !cahier && compact && calm;
   const quiet = !!cahier && calm;
+  // MOB2 (decision of Redouane, 19/12): on a phone (upright or sideways), PHONE_FADE_MS without
+  // a touch while the lesson plays: the bars around the board at ≈ 30 %; a touch brings them
+  // back; never while the answer bar waits, the keyboard is open, a menu or a window is open,
+  // or the lesson is paused. Unchanged on a computer.
+  const phoneUi = !!cahier && (portrait || compact);
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef(0);
+  const poke = useCallback(() => {
+    setIdle(false);
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => setIdle(true), PHONE_FADE_MS);
+  }, []);
+  useEffect(() => {
+    if (!phoneUi) return;
+    idleTimer.current = window.setTimeout(() => setIdle(true), PHONE_FADE_MS); // the first wait
+    return () => window.clearTimeout(idleTimer.current);
+  }, [phoneUi]);
+  const faded = phoneUi && idle && started && status !== "paused" && status !== "waiting" && status !== "ended" && !barOpen && !panel && !moreOpen && !planOpen && !askEnd && kb === 0;
 
   // S14f, focus mode: one button hides every pill and pin (board and subtitle only); Escape or
   // the same button brings them back. They come back by themselves while an answer is awaited
@@ -3618,7 +3645,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       data-bare={live?.bare ? "1" : undefined}
       data-layout={cahier ? "plein" : "pages"}
       data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-focus={focused ? "1" : "0"} data-reduced={reduced ? "1" : "0"}
+      data-fade={faded ? "1" : undefined}
       onPointerDown={() => {
+        if (phoneUi) poke();
         if (cahier) return wake();
         if (!compact) return;
         setAwake(true);
@@ -3839,14 +3868,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
 
           {gribouLine && (settings.subtitles || gribouLine.read) && (
-            <GribouSubtitle line={gribouLine} px={portrait ? PORTRAIT_SUB_PX : subtitlePx(subW)} />
+            <GribouSubtitle line={gribouLine} px={portrait ? PORTRAIT_SUB_PX : compact ? COMPACT_SUB_PX : subtitlePx(subW)} />
           )}
           {tutorLine && !gribouLine && (settings.subtitles || tutorLine.read) && (
-            <GribouSubtitle line={tutorLine} px={portrait ? PORTRAIT_SUB_PX : subtitlePx(subW)} />
+            <GribouSubtitle line={tutorLine} px={portrait ? PORTRAIT_SUB_PX : compact ? COMPACT_SUB_PX : subtitlePx(subW)} />
           )}
           {subtitleOn && !gribouLine && !tutorLine && (
-            <Subtitle seg={seg} t={pos.t} lines={compact || portrait ? 2 : 1}
-              frameWidth={subW} px={portrait ? PORTRAIT_SUB_PX : undefined} />
+            <Subtitle seg={seg} t={pos.t} lines={portrait ? 2 : 1}
+              frameWidth={subW} px={portrait ? PORTRAIT_SUB_PX : compact ? COMPACT_SUB_PX : undefined} />
           )}
 
           {liveStop && (

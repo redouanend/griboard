@@ -8,6 +8,9 @@ import pytest
 
 # P2: no loudness pass (ffmpeg) on the voices of every test; the P2 tests set their own target
 os.environ.setdefault("VOIX_SONIE_LUFS", "0")
+# MOB2: step 2 is not written by itself after step 1 (the tests count their model calls and
+# script their replies); test_mob2_suite.py turns it on
+os.environ.setdefault("SUITE_DES_ETAPE1", "0")
 
 from app import db
 from app.accounts import garde

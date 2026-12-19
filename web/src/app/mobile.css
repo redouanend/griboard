@@ -109,3 +109,13 @@ body {
     font-size: 12.5px !important;
   }
 }
+
+/* MOB2 (iPhone of 19/12): a window never taller than the screen really shown (dvh: without
+   the browser's bars, the notch and the home bar): it scrolls inside, nothing is cut below */
+@media (max-width: 720px), (max-height: 560px) {
+  :is([role="dialog"], [role="alertdialog"]):not(.tutor-choice-card, .tutor-choice-known, .visite-bubble) {
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -1821,3 +1821,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Audit du chemin d'un message de l'élève (`docs/revue/AG0-audit.md`) : 5 aiguillages avant un modèle, 2 chemins de décision, une exécution en cascade qui rend la main au script ; « passe à la division » expliqué (le plus probable : jugé comme une réponse à « À toi », verdict `hors_sujet`).
 - Architecture de l'agent (`docs/recherche/AG0-agent.md`) : un tour par message, outils natifs, Haiku puis Sonnet, interrupteur `TUTEUR_AGENT`, banc de 12 conversations ; 9 questions pour Redouane.
 - Sessions AG1 à AG6 écrites. Docs seulement, aucun code, aucun appel réel.
+## 19/12/2026 — MOB2 (retours du vrai iPhone), branche `s-mob2-telephone`
+- Fenêtre du tuteur : coupée en haut et en bas seulement avec les barres de Safari (393 × 660 utiles) : colonne en `dvh`, logo au-dessus, liste qui défile, bouton collé en bas ; toutes les fenêtres limitées à la hauteur montrée.
+- Leçon droite : tailles du 16/12 bien appliquées (mesurées sur la capture) ; le tableau minuscule venait de la vue du programme en pleine largeur : resserrée sur la carte ; − + en bas du tableau ; la caméra suit le crayon (bloc en cours, figure là où elle est).
+- Barres à 30 % après 3 s sans toucher sur téléphone, nettes pour la réponse, le clavier, les menus, la pause.
+- Paysage : `text-size-adjust` (iOS agrandissait le texte), sous-titre sur une ligne de 14 px hors du cadrage, tableau plus grand (`shortView`), zoom au bord droit, zones sûres.
+- Délai étape 1 → 2 : rapport `docs/revue/MOB2-delai.md` ; l'étape 2 s'écrit dès l'étape 1 entière, pendant l'ouverture (`SUITE_DES_ETAPE1`), sans appel en plus.
+- Tests : pytest 3791, Vitest 1567 (`mob2-cadrage` 15 : chaque acte écrit dans l'image, 4 écrans), e2e `mob1-mobile` 2/2, `lecon-nouvelle` 21/21 ; `p2-defilement` « lesson screen » rouge aussi sur `main`. Aucun appel réel.

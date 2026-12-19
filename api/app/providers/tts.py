@@ -146,8 +146,11 @@ class FakeTTS:
 
     seconds_per_word: float = 0.3
     name: str = "fake"
+    delay_s: float = 0.0  # MOB2: a synthesis that takes this long (measures, never in tests)
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
         words = [
             WordTiming(
                 word=w, start_s=i * self.seconds_per_word, end_s=(i + 1) * self.seconds_per_word
@@ -311,7 +314,7 @@ def _inworld(settings: Settings) -> TTSProvider:
 
 
 _FACTORIES: dict[str, Callable[[Settings], TTSProvider]] = {
-    "fake": lambda settings: FakeTTS(),
+    "fake": lambda settings: FakeTTS(delay_s=settings.simule_tts_s),
     "gemini": _gemini,
     "google": _google,
     "speechify": _speechify,
