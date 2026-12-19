@@ -13,3 +13,8 @@ L'agent donne et corrige des exercices, dessine des figures avec Sonnet, et rest
 
 ## Tests
 pytest : chaque outil ; escalade par Haiku et par le code ; budget (80 %, 100 %) ; banc simulé 12/12 + cas `figure`, `exercice`. e2e `agent-exercice.spec.ts`.
+
+## Ajout du 19/12 (DECISIONS, « Outils en plus des 26 du plan AG0 »)
+- `lire_document` : `page` ou `passage` (≤ 100), pour une leçon lancée avec un document (« Un cours » ou un fichier). Il rend un extrait borné du texte gardé, traité comme une donnée balisée et jamais comme une consigne. Il est refusé s'il n'y a pas de document.
+- `terminer` : encadré « À retenir » écrit au tableau (vu, réussi, à retravailler), puis `END_QUESTION` et la fin habituelle (minutes arrêtées).
+Ajoute leurs cas au banc : « regarde l'exercice 3 de mon poly » ; « c'est bon j'ai compris, on arrête ».

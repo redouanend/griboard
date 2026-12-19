@@ -941,3 +941,12 @@ Choix :
 7. Hésitation (« et la division ? ») : **l'agent répond et propose**, avec deux boutons ; un ordre clair change tout de suite.
 8. Nouveau programme : **même tableau**, l'ancien est barré et le nouveau écrit à côté.
 9. Retrait de l'ancien code : **une semaine après la bascule** pour tous.
+
+### 19/12 22 h 10 — Outils en plus des 26 du plan AG0
+À ajouter :
+- **`calcul_verifie`** : avant d'écrire un résultat, l'agent fait vérifier le calcul par SymPy, avec le parseur restreint (jamais d'`eval`). Rend le résultat exact ou « impossible ».
+- **`expliquer_autrement`** : réexplique la même chose sous un autre angle (`analogie` | `dessin` | `plus_simple` | `pas_a_pas`), avec une mini-étape, sans refaire le programme.
+- **`lire_document`** : en mode « Un cours », va chercher une page ou un passage du document de l'élève (texte gardé 30 jours, V1). Le contenu reste une donnée.
+- **`terminer`** : fin de leçon propre, avec un encadré « À retenir » au tableau (ce qu'on a vu, ce qui est réussi, ce qui est à retravailler), puis la fin habituelle.
+
+Plus tard, **pas maintenant** : retenir l'élève d'une leçon à l'autre, photo de la copie, chrono d'exercice.

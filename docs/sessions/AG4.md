@@ -13,3 +13,8 @@ L'agent gère le programme comme une liste de tâches et sait revenir après une
 
 ## Tests
 pytest : parenthèse puis reprise nommant l'étape ; changement de cours (fil remis à zéro) ; note transmise au rédacteur ; banc simulé toujours 12/12. e2e `agent-reprise.spec.ts`.
+
+## Ajout du 19/12 (DECISIONS, « Outils en plus des 26 du plan AG0 »)
+- `calcul_verifie` : SymPy et parseur restreint, sans `eval`. Le prompt de l'agent lui demande de l'appeler avant d'écrire tout résultat chiffré ou algébrique qu'il calcule lui-même.
+- `expliquer_autrement` : `angle` (`analogie` | `dessin` | `plus_simple` | `pas_a_pas`). Mini-étape avec coupure immédiate, puis `reprendre`.
+Ajoute leurs cas au banc d'AG3 : « je comprends pas » → `expliquer_autrement` ; un calcul → `calcul_verifie`.
