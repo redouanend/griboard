@@ -275,8 +275,9 @@ test("S13: a character typed interrupts; a question that needs a calculation get
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
   await expect.poll(async () => (await calls(page)).some((c) => c.kind === "etape"), { timeout: 10_000 }).toBe(true);
   await expect(frame(page)).toHaveAttribute("data-step", "s3", { timeout: 120_000 });
-  const steps = await page.evaluate(() => (window as unknown as { __steps: string[] }).__steps);
-  expect(steps.slice(steps.indexOf("s2"))).toEqual(["s2", "q1", "s3"]); // played after s2
+  // MIC2: polled (the 20 ms sampling may not have seen s3 yet when the frame says it: red in the CI)
+  const played = () => page.evaluate(() => (window as unknown as { __steps: string[] }).__steps);
+  await expect.poll(async () => { const steps = await played(); return steps.slice(steps.indexOf("s2")); }, { timeout: 5_000 }).toEqual(["s2", "q1", "s3"]); // played after s2
   const suite = (await calls(page)).filter((c) => c.kind === "suite").pop() as { events?: { kind: string }[] };
   expect(suite.events?.some((e) => e.kind === "intervention")).toBe(true);
 });
