@@ -19,9 +19,11 @@ import argparse
 import asyncio
 import json
 import time
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
-import httpx
+if TYPE_CHECKING:  # httpx is a dev dependency only (not in the production image)
+    import httpx
 
 
 def _lines(text: str) -> list[dict]:
@@ -69,6 +71,8 @@ async def _sign_in(c: httpx.AsyncClient) -> dict:
 
 
 async def run(api: str, statement: str, awaited: bool = False) -> dict[str, float]:
+    import httpx  # dev dependency: this tool is never run in production
+
     hooks = {"request": [_send_cookies], "response": [_keep_cookies]}
     async with httpx.AsyncClient(base_url=api, timeout=300, event_hooks=hooks) as c:
         health = (await c.get("/health")).json()
