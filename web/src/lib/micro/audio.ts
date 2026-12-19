@@ -2,9 +2,15 @@
 // - The recording's format: WebKit records only AAC in MP4 (`audio/mp4`), never webm / ogg.
 //   Elsewhere nothing changes (the browser's own default: webm in Chrome, ogg in Firefox).
 // - The AudioContext: WebKit keeps one made outside a gesture « suspended » (the analyser then
-//   reads zeros: no voice, no silence ever heard). On iOS one context is shared by the page,
-//   made and resumed at the student's gestures (any touch, armed when a lesson starts), and
-//   never closed; elsewhere each listening makes its own, as before.
+//   reads zeros: no voice, no silence ever heard). On iOS the microphone's context is made and
+//   resumed in the touch that opens the microphone, and used by that one listening.
+// MIC2 (trial of 19/12, 20 h 58: no tutor's voice at all on iPhone after MIC1): on iOS an open
+// microphone puts the audio session in « play-and-record » (the voice processing ducks the
+// playback, or sends it to the earpiece), and a context kept alive keeps the session there. So
+// on iOS the microphone is open only while the student speaks: `openMicSession` (in the touch)
+// asks « play-and-record » and makes the context; its close (after `track.stop()`) closes the
+// context and asks « playback » (loudspeaker, full volume) — `navigator.audioSession`, Safari
+// 16.4 and later. Elsewhere nothing changes.
 import { isIOS } from "./ios";
 
 export interface RecorderCtorLike {
@@ -59,7 +65,7 @@ export function wake(ctx: AudioContext | null | undefined): void {
   if (ctx && ctx.state === "suspended") void ctx.resume?.()?.catch?.(() => undefined);
 }
 
-/** The page's shared context (iOS), made at once if none. */
+/** The microphone's context on iOS, made at once if none. */
 export function sharedContext(w: AudioWindow = globalThis as unknown as AudioWindow): AudioContext | null {
   if (shared && shared.state !== "closed") return shared;
   const C = ctorOf(w);
@@ -72,29 +78,77 @@ export function sharedContext(w: AudioWindow = globalThis as unknown as AudioWin
   return shared;
 }
 
-/** iOS: every touch or key makes and resumes the shared context (so the one the microphone
- * uses runs, even when the listening starts on a voice, outside a gesture). Once per window. */
-export function armAudio(w: AudioWindow = globalThis as unknown as AudioWindow, ios = isIOS()): void {
-  if (!ios || armedOn === w || !w.addEventListener) return;
+/** MIC2: closes the microphone's context (iOS): no context left alive once the microphone is
+ * closed (it kept the audio session in a category that lowered the tutor's voice). */
+export function closeShared(): void {
+  const ctx = shared;
+  shared = null;
+  if (ctx && ctx.state !== "closed") void ctx.close?.()?.catch?.(() => undefined);
+}
+
+// --- the audio session (iOS, Safari 16.4 and later) -------------------------------------------
+
+export type SessionType = "auto" | "playback" | "play-and-record" | "ambient" | "transient" | "transient-solo";
+export interface SessionNav {
+  audioSession?: { type: string };
+}
+const navOf = (): SessionNav | undefined => (typeof navigator === "undefined" ? undefined : (navigator as unknown as SessionNav));
+
+/** MIC2: sets `navigator.audioSession.type` when the browser has it (else nothing). */
+export function setSessionType(type: SessionType, n: SessionNav | undefined = navOf()): void {
+  try {
+    const s = n?.audioSession;
+    if (s && s.type !== type) s.type = type;
+  } catch {
+    // an older WebKit: the session stays as the browser decides
+  }
+}
+
+/** MIC2 (iOS): the microphone opens, in the student's touch: « play-and-record », and the
+ * context the listening will use, made and resumed now (a gesture). Returns its close: once the
+ * tracks are stopped, the context is closed and the session goes back to « playback » (the
+ * tutor's voice on the loudspeaker, full volume). Elsewhere: nothing, and a close that does
+ * nothing. */
+export function openMicSession(w: AudioWindow = globalThis as unknown as AudioWindow, ios = isIOS(), n: SessionNav | undefined = navOf()): () => void {
+  if (!ios) return () => undefined;
+  setSessionType("play-and-record", n);
+  wake(sharedContext(w));
+  let closed = false;
+  return () => {
+    if (closed) return;
+    closed = true;
+    closeShared();
+    setSessionType("playback", n);
+  };
+}
+
+/** iOS: the lesson's audio session is « playback » (the voice on the loudspeaker, never
+ * ambient), and a touch resumes the microphone's context while one is open (never makes one:
+ * MIC2). Once per window. */
+export function armAudio(w: AudioWindow = globalThis as unknown as AudioWindow, ios = isIOS(), n: SessionNav | undefined = navOf()): void {
+  if (!ios) return;
+  setSessionType("playback", n);
+  if (armedOn === w || !w.addEventListener) return;
   armedOn = w;
-  const on = () => wake(sharedContext(w));
+  const on = () => wake(shared && shared.state !== "closed" ? shared : null);
   for (const type of ["touchend", "pointerdown", "click", "keydown"]) w.addEventListener(type, on, { capture: true, passive: true });
 }
 
 export interface MicContext {
   ctx: AudioContext;
-  /** Releases it: closed when it was its own, kept (iOS, shared) else. */
+  /** Releases it: closed (MIC2: on iOS too). */
   done: () => void;
 }
 
-/** The context of one listening: the shared one on iOS (resumed now: in the click that opens
- * the microphone, that is a gesture), else a new one as before. */
+/** The context of one listening: on iOS the microphone's one (made in the touch that opened the
+ * microphone, `openMicSession`; resumed now), closed when the listening ends (MIC2); else a new
+ * one as before. */
 export function micContext(w: AudioWindow, make: () => AudioContext, ios = isIOS()): MicContext | null {
   if (ios) {
     const ctx = sharedContext(w);
     if (ctx) {
       wake(ctx);
-      return { ctx, done: () => undefined };
+      return { ctx, done: closeShared };
     }
   }
   const ctx = make();

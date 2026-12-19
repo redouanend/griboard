@@ -86,16 +86,18 @@ describe("the audio context (WebKit: suspended outside a gesture)", () => {
     FakeContext.made = 0;
   });
 
-  it("iOS: one shared context, resumed when the microphone opens, never closed", () => {
+  it("iOS: the microphone's context, resumed when the microphone opens; MIC2: closed at its end", () => {
     const w = { AudioContext: FakeContext as unknown as new () => AudioContext };
+    const made = sharedContext(w); // in the touch (openMicSession)
     const a = micContext(w, () => new FakeContext() as unknown as AudioContext, true)!;
+    expect(a.ctx).toBe(made);
     expect((a.ctx as unknown as FakeContext).resumes).toBe(1);
     expect(a.ctx.state).toBe("running");
     a.done();
-    expect((a.ctx as unknown as FakeContext).closes).toBe(0);
+    expect((a.ctx as unknown as FakeContext).closes).toBe(1); // MIC2: no context left alive
     const b = micContext(w, () => new FakeContext() as unknown as AudioContext, true)!;
-    expect(b.ctx).toBe(a.ctx);
-    expect(FakeContext.made).toBe(1);
+    expect(b.ctx).not.toBe(a.ctx);
+    expect(FakeContext.made).toBe(2);
   });
 
   it("elsewhere: a context of its own, resumed, closed at the end (as before)", () => {
@@ -106,7 +108,7 @@ describe("the audio context (WebKit: suspended outside a gesture)", () => {
     expect(own.closes).toBe(1);
   });
 
-  it("iOS: a touch anywhere makes and resumes the shared context", () => {
+  it("iOS: a touch resumes the microphone's context while one is open; MIC2: never makes one", () => {
     const handlers: Record<string, () => void> = {};
     const w = { AudioContext: FakeContext as unknown as new () => AudioContext, addEventListener: (t: string, fn: () => void) => void (handlers[t] = fn) };
     armAudio(w, false);
@@ -114,7 +116,10 @@ describe("the audio context (WebKit: suspended outside a gesture)", () => {
     armAudio(w, true);
     expect(Object.keys(handlers)).toContain("touchend");
     handlers.touchend();
+    expect(FakeContext.made).toBe(0); // no context while the microphone is closed
     const ctx = sharedContext(w) as unknown as FakeContext;
+    expect(ctx.state).toBe("suspended");
+    handlers.touchend();
     expect(ctx.state).toBe("running");
   });
 
@@ -223,9 +228,9 @@ describe("MIC1: listening on an iPhone", () => {
   });
   afterEach(() => setMicTraceSink(null));
 
-  it("records in MP4 on the voice watch's track (no second capture), the transcription gives the sentence", async () => {
+  it("records in MP4 (MIC2: always its own capture, stopped), the transcription gives the sentence", async () => {
     const watchTrack = { stop: vi.fn(), readyState: "live" };
-    const { w, gum } = iphone();
+    const { w, gum, ownTrack } = iphone();
     const sent: Blob[] = [];
     const { log, opts } = options(
       async (audio) => {
@@ -237,18 +242,20 @@ describe("MIC1: listening on an iPhone", () => {
     const l = listen(opts, w as never);
     expect(l.kind).toBe("recorder");
     expect(NeverRecognition.made).toBe(0); // the browser's recognition is never used on iOS
-    expect(gum).not.toHaveBeenCalled();
+    expect(gum).toHaveBeenCalledTimes(1); // asked in the click (a gesture)
+    await flush();
     expect(Recorder.last.options).toEqual({ mimeType: "audio/mp4" });
-    expect(Recorder.last.state).toBe("recording"); // at once: in the click (a gesture)
+    expect(Recorder.last.state).toBe("recording");
     l.stop();
     await flush();
     expect(sent[0].type).toBe("audio/mp4");
     expect(log).toEqual(["text:…", "done:pourquoi le cône"]);
-    expect(watchTrack.stop).not.toHaveBeenCalled(); // the voice watch keeps its microphone
+    expect(watchTrack.stop).not.toHaveBeenCalled(); // a track given is never used on iOS
+    expect(ownTrack.stop).toHaveBeenCalled();
     // the traces: the way, the format, sent, a text came back; never the words
-    expect(traces.map((t) => t.etape)).toEqual(["voie", "enregistre", "arret", "envoye", "texte"]);
+    expect(traces.map((t) => t.etape)).toEqual(["voie", "demande", "autorise", "enregistre", "arret", "envoye", "texte"]);
     expect(traces[0]).toMatchObject({ voie: "enregistrement", ios: false });
-    expect(traces[1].format).toBe("audio/mp4");
+    expect(traces[3].format).toBe("audio/mp4");
     expect(JSON.stringify(traces)).not.toMatch(/cône|pourquoi/);
   });
 
@@ -269,6 +276,7 @@ describe("MIC1: listening on an iPhone", () => {
     const { w } = iphone();
     const { log, opts } = options(async () => "  ", { track: { stop: vi.fn(), readyState: "live" } });
     const l = listen(opts, w as never);
+    await flush();
     l.stop();
     await flush();
     expect(log.at(-1)).toBe(`error:${MIC_NOTHING}`);

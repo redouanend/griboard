@@ -22,6 +22,14 @@ export function isIOS(n: NavLike | undefined = nav()): boolean {
   return /Macintosh/.test(ua) && (n.maxTouchPoints ?? 0) > 1;
 }
 
+/** MIC2: the continuous listening (the microphone open while the tutor speaks, to cut it with the
+ * voice) runs everywhere but on iOS: there an open microphone puts the audio session in
+ * « play-and-record », which lowered the tutor's voice or sent it to the earpiece (trial of
+ * 19/12, 20 h 58). On iOS the tutor is cut with ✋ or 🎙️. */
+export function continuousListening(n: NavLike | undefined = nav()): boolean {
+  return !isIOS(n);
+}
+
 export type BrowserFamily = "ios-safari" | "ios-chrome" | "ios-autre" | "autre";
 
 /** The browser's family, for the traces (never the user agent itself). */

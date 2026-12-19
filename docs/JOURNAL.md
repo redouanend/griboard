@@ -1828,3 +1828,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Paysage : `text-size-adjust` (iOS agrandissait le texte), sous-titre sur une ligne de 14 px hors du cadrage, tableau plus grand (`shortView`), zoom au bord droit, zones sûres.
 - Délai étape 1 → 2 : rapport `docs/revue/MOB2-delai.md` ; l'étape 2 s'écrit dès l'étape 1 entière, pendant l'ouverture (`SUITE_DES_ETAPE1`), sans appel en plus.
 - Tests : pytest 3791, Vitest 1567 (`mob2-cadrage` 15 : chaque acte écrit dans l'image, 4 écrans), e2e `mob1-mobile` 2/2, `lecon-nouvelle` 21/21 ; `p2-defilement` « lesson screen » rouge aussi sur `main`. Aucun appel réel.
+## 19/12/2026 — MIC2 (la voix du tuteur sur iPhone), branche `s-mic2-voix`
+- Constat : après MIC1, plus de voix du tuteur sur iPhone (son activé) ; production revenue à `sha-36aa5af`.
+- Cause retenue : l'écoute continue tournait vraiment sur iOS (contexte repris à chaque toucher, jamais fermé) ; micro ouvert → session « play-and-record », voix baissée ou envoyée à l'écouteur.
+- iOS seulement : plus d'écoute continue ; 🎙️ arrête le tuteur et enregistre (fin au silence ou au 2e toucher) ; capture propre, toutes les pistes arrêtées ; `navigator.audioSession` « playback » hors enregistrement, « play-and-record » pendant ; contexte audio créé au toucher et fermé à la fin. Ordinateur et Android inchangés.
+- Tests : Vitest 1572 (`mic2.test.ts` 6, `mic1.test.ts` mis à jour), build ; e2e `mic1-iphone` (réécrit, voix vérifiée avant et après), `micro`, `stt1-flux`, `lecon-nouvelle` verts. Aucun appel réel.
+- À faire : essai sur l'iPhone (voix, 🎙️ + phrase, voix) avant toute remise en ligne.

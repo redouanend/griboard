@@ -106,6 +106,7 @@ import { LIVE_STALL_MS } from "./startWatch";
 import { JUMP_BACK_LABEL, jumpFrom, jumpLeft, jumpOffered, type JumpBack } from "./jump-back";
 import { carryOnBack, NO_CARRIED, stepsFrom, withCarried, zoneElements, type Carried } from "./retour";
 import { TRANSITION, transitionDelays, WaitPhrases } from "./transition";
+import { continuousListening } from "../micro/ios";
 export { LIVE_STALL_MS };
 // S13s: at the start (the plan or step 1 late), after ≈ 1 s of silence, ONE sentence at most:
 // the hook on the subject, or a generic waiting sentence when it is late; then silence with a
@@ -2824,9 +2825,24 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   useEffect(() => () => tape.current?.stop(), []);
   const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && !remarking && (canHand || !!live?.onJudge), away);
+  // MIC2: on iPhone the microphone opens only at a touch of 🎙️ (never by itself: no continuous
+  // listening, no listening opened when the bar opens); there 🎙️ starts (and ends) a recording
+  const [tapTalk, setTapTalk] = useState(false);
+  useEffect(() => setTapTalk(!continuousListening()), []); // eslint-disable-line react-hooks/set-state-in-effect -- the device, after hydration
   useEffect(() => {
-    listenOn.current = listenWanted;
-  }, [listenWanted]);
+    listenOn.current = listenWanted && !tapTalk;
+  }, [listenWanted, tapTalk]);
+  /** MIC2 (iPhone): 🎙️ touched: the tutor stops, the recording starts (in the touch); touched
+   * again while it records: what was said is sent. */
+  const talkNow = () => {
+    if (mic.current && !probing.current) return mic.current.stop();
+    if (!micOk || !started || judging) return;
+    unlockSound();
+    if (handNow.current === "answering") cutAnswerRef.current("");
+    else if (!handNow.current && !latest.current.waiting && canHand) interruptRef.current("hand", "", false);
+    if (!micBusy()) startMic();
+  };
+  const micClick = () => (micHeld.current ? (micHeld.current = false) : tapTalk ? talkNow() : toggleListen());
   /** S13d: 🎙️ (pill or bar): on/off; turned on while the bar waits for the student, it listens. */
   const toggleListen = () => {
     if (listenOff) {
@@ -2963,7 +2979,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   });
   const [micRestarts, setMicRestarts] = useState(0);
   useEffect(() => {
-    if (!listenWanted || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    // MIC2: never on iPhone (an open microphone lowered the tutor's voice, or sent it to the earpiece)
+    if (!listenWanted || !continuousListening() || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
     let gone = false;
     let w: VoiceWatch | null = null;
     if (!window.localStorage.getItem(HEARD_KEY)) {
@@ -3982,9 +3999,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 {/* S13d: one microphone: the same 🎙️ as the pill (barred when off; a click turns it on) */}
                 {micOk && (
                   <button className="icon-btn" data-action="mic" data-listening={listening ? "1" : "0"} data-off={listenWanted ? "0" : "1"}
-                    {...micHold} onClick={() => (micHeld.current ? (micHeld.current = false) : toggleListen())} disabled={judging} aria-pressed={listenWanted}
-                    title={listening ? "Je t'écoute" : listenWanted ? "Couper le micro" : "Allumer le micro"}
-                    aria-label={listenWanted ? "Couper le micro" : "Allumer le micro"}>🎙️</button>
+                    {...micHold} onClick={micClick} disabled={judging} aria-pressed={tapTalk ? listening : listenWanted}
+                    title={listening ? "Je t'écoute" : tapTalk ? "Parler" : listenWanted ? "Couper le micro" : "Allumer le micro"}
+                    aria-label={tapTalk ? (listening ? "Envoyer ce que j'ai dit" : "Parler") : listenWanted ? "Couper le micro" : "Allumer le micro"}>🎙️</button>
                 )}
                 <button className="text-btn primary" data-action="send" onClick={() => send()} disabled={!draft.trim() || judging}>Envoyer</button>
               </>
@@ -4119,10 +4136,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
         {cutNote && <span className="note" role="status" data-testid="cut-note">{cutNote}</span>}
         {canHand && micOk && (
-          <button className="icon-btn" data-action="listen" data-off={settings.listen && !listenOff ? "0" : "1"}
-            {...micHold} onClick={() => (micHeld.current ? (micHeld.current = false) : toggleListen())} aria-pressed={settings.listen && !listenOff}
-            title={settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
-            aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>{cahier ? <MicIcon /> : "🎙️"}</button>
+          <button className="icon-btn" data-action="listen" data-off={tapTalk || (settings.listen && !listenOff) ? "0" : "1"}
+            {...micHold} onClick={micClick} aria-pressed={tapTalk ? listening : settings.listen && !listenOff}
+            title={tapTalk ? (listening ? "Je t'écoute : touche pour envoyer" : "Parler (touche, puis parle)") : settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
+            aria-label={tapTalk ? (listening ? "Envoyer ce que j'ai dit" : "Parler") : settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>{cahier ? <MicIcon /> : "🎙️"}</button>
         )}
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}<MicPrivacy /></span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}

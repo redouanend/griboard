@@ -10,7 +10,7 @@ import { SPEECH_END_LONG_MS, VOICE_LEVEL } from "./interrupt";
 import { matchOrder, ORDER_OPEN_MS, orderOpen } from "./orders";
 import { streamOn, withStream } from "../micro/flux";
 import { speechStarted } from "../micro/reveil";
-import { blobType, micContext, recorderType } from "../micro/audio";
+import { blobType, micContext, openMicSession, recorderType } from "../micro/audio";
 import { isIOS, type NavLike } from "../micro/ios";
 import { micTrace, type MicWay } from "../micro/trace";
 
@@ -440,7 +440,6 @@ type RecorderCtor = (new (s: Stream, o?: { mimeType?: string }) => Recorder) & {
 function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
   let rec: Recorder | null = null;
   let stream: Stream | null = null;
-  let borrowed = false; // MIC1: the voice watch's track (iOS): never stopped here
   let cancelled = false;
   let longest: ReturnType<typeof setTimeout> | undefined;
   let noSilence = () => undefined as void;
@@ -448,10 +447,14 @@ function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
   const ios = onIOS(w);
   const t0 = Date.now();
   const since = () => Date.now() - t0;
+  // MIC2: on iOS « play-and-record » and the context, now (in the touch); back to « playback »
+  // once every track is stopped
+  const closeSession = openMicSession(w as never, ios, w.navigator as never);
   const release = () => {
     clearTimeout(longest);
     noSilence();
-    if (!borrowed) stream?.getTracks().forEach((t) => t.stop());
+    stream?.getTracks().forEach((t) => t.stop()); // MIC2: always, every track (iOS: its own capture)
+    closeSession();
   };
   const failed = (err: { name?: string } | undefined) => {
     release();
@@ -507,27 +510,17 @@ function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
       }, opts.silenceMs ?? MIC_SILENCE_MS, opts.level);
     longest = setTimeout(() => rec?.state === "recording" && rec.stop(), opts.maxMs ?? MIC_MAX_MS);
   };
-  // MIC1: on iOS a second capture mutes the first one (the voice watch, then reopened, which
-  // cut this one): the recording uses the voice watch's live track when there is one
-  const track = opts.track as Track | undefined;
-  if (ios && track && track.readyState === "live" && w.MediaStream) {
-    borrowed = true;
-    try {
-      begin(new w.MediaStream([track]) as unknown as Stream);
-    } catch (err) {
-      failed(err as { name?: string });
-    }
-  } else {
-    const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
-    micTrace("demande", { voie: "enregistrement" });
-    void getUserMedia
-      .call(w.navigator!.mediaDevices, { audio: true })
-      .then((s) => {
-        micTrace("autorise", { voie: "enregistrement", ms: since() });
-        begin(s);
-      })
-      .catch((err: { name?: string }) => failed(err));
-  }
+  // MIC2: always a capture of its own (MIC1 borrowed the voice watch's track on iOS; there is no
+  // voice watch on iOS any more), stopped at the end of the recording
+  const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
+  micTrace("demande", { voie: "enregistrement" });
+  void getUserMedia
+    .call(w.navigator!.mediaDevices, { audio: true })
+    .then((s) => {
+      micTrace("autorise", { voie: "enregistrement", ms: since() });
+      begin(s);
+    })
+    .catch((err: { name?: string }) => failed(err));
   return {
     kind: "recorder",
     stop: () => {

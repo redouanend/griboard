@@ -14,7 +14,7 @@ import { useEffect } from "react";
 import { protocolOf, type Protocol, type Ticket } from "./fournisseurs";
 import { RATE, Resampler, rms, toPcm16 } from "./pcm";
 import { apiWake, setWake, speechStarted } from "./reveil";
-import { armAudio, micContext } from "./audio";
+import { armAudio, micContext, openMicSession } from "./audio";
 import { isIOS } from "./ios";
 import { apiMicTrace, micTrace, setMicTraceSink } from "./trace";
 
@@ -171,6 +171,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
   const level = opts.level ?? 0.02;
   const idleMs = opts.noFallback ? (opts.maxMs ?? 60_000) : IDLE_MS;
 
+  let closeSession: () => void = () => undefined;
   const release = () => {
     clearTimeout(longest);
     clearTimeout(finalTimer);
@@ -179,6 +180,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
     if (ownStream) stream?.getTracks().forEach((t) => t.stop());
     ctxDone();
     ctx = null;
+    closeSession(); // MIC2 (iOS): after the tracks, back to « playback »
   };
   const closeSocket = () => {
     if (!ws) return;
@@ -367,6 +369,7 @@ export function withStream(opts: StreamOptions, messages: { failed: string; deni
     if (!gum) fail();
     else {
       ownStream = true;
+      closeSession = openMicSession(w as never, isIOS(w.navigator as never), w.navigator as never); // MIC2: in the touch
       gum
         .call(w.navigator!.mediaDevices, { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         .then(begin, (err: { name?: string }) => {
