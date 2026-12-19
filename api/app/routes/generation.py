@@ -46,7 +46,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -865,6 +865,19 @@ def _announce(session_id: str, step: dict) -> str:
 
 def _mini_id(step_id: str) -> bool:
     return is_mini(step_id)
+
+
+def _counted_again(session_id: str, answer: dict) -> dict:
+    """FIA1: an answer that stops the lesson in the browser (`error`: the card « Gribou n'a
+    pas pu finir ce tableau ») stops its minutes at once (`temps_routes.failed`); any other
+    answer of a step (written, the end, a mini-step) lets a stopped lesson go on
+    (`temps_routes.recovered`). A `stale` answer changes nothing."""
+    kind = answer.get("type")
+    if kind == "error":
+        temps_routes.failed(session_id)
+    elif kind != "stale":
+        temps_routes.recovered(session_id)
+    return answer
 
 
 def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
@@ -1782,19 +1795,17 @@ async def _next_answer(
     if voice is not None and body.voix_active is not None:
         voice.enabled = body.voix_active
     try:
-        return _say(
-            session_id,
-            await generator.next_step(
-                session,
-                body.after,
-                events,
-                body.mode,
-                body.absents,
-                on_temps=on_temps,
-                awaited=body.attendu is not False,
-            ),
+        found = await generator.next_step(
+            session,
+            body.after,
+            events,
+            body.mode,
+            body.absents,
+            on_temps=on_temps,
+            awaited=body.attendu is not False,
         )
     except FilRequestError as err:
+        temps_routes.failed(session_id)  # FIA1: the lesson stops here (the card)
         if on_temps is not None:  # F1: in a stream, told as a line
             return {"type": "error", "status": 422, "reason": str(err)}
         raise HTTPException(422, str(err)) from err
@@ -1803,6 +1814,7 @@ async def _next_answer(
         log.warning(
             "fil %s: the step after %s could not be written: %s", session_id, body.after, err
         )
+        temps_routes.failed(session_id)  # FIA1: no minute counted after the error
         return {"type": "error", "reason": str(err)}
     except Exception as err:  # noqa: BLE001 - S13z: never a bare 500, the cause is logged
         # the type of the failure (provider overload, timeout, a bug) with its traceback;
@@ -1810,7 +1822,9 @@ async def _next_answer(
         log.exception(
             "fil %s: the step after %s failed (%s)", session_id, body.after, type(err).__name__
         )
+        temps_routes.failed(session_id)  # FIA1: no minute counted after the error
         return {"type": "error", "reason": f"{type(err).__name__}: {str(err)[:160]}"}
+    return _say(session_id, _counted_again(session_id, found))
 
 
 @router.post("/fil/{session_id}/suite/flux")
@@ -1979,11 +1993,18 @@ async def fil_traces(session_id: str) -> dict:
     }
 
 
+# FIA1: the stops of a lesson the browser reports (its card « Gribou n'a pas pu finir ce
+# tableau »); `relance` (tried again unseen) and `gel` (a frozen page) are only logged
+STOP_KINDS = {"echec", "preparation", "delai"}
+
+
 @router.post("/fil/{session_id}/incident", status_code=204)
 async def fil_incident(session_id: str, body: IncidentBody) -> None:
     """S13n: the browser reports a stop (`echec`, `preparation`, `delai`); logged, nothing else.
     The text is data written by the browser: one line, cut, never interpreted."""
     flat = " ".join(body.reason.split())
+    if body.kind in STOP_KINDS and session_id in _FIL:  # FIA1: the card shown: no minute now
+        temps_routes.failed(session_id)
     log.warning(
         "fil %s: lesson stopped in the browser (%s) at %s: %s",
         session_id[:40],
@@ -3294,10 +3315,22 @@ async def fil_plan_back(session_id: str, body: PlanBackBody) -> dict:
     ids = session.ids()
     if body.after in ids:  # the steps played since the jump are left (the plan goes on after it)
         del session.steps[ids.index(body.after) + 1 :]
-    replanned = await generator.replan(session, body.after, titles)
+    replanned = await _or_failed(session_id, generator.replan(session, body.after, titles))
     if replanned is None:
         raise HTTPException(422, f"{body.after!r} is not in the plan")
     return {"type": "plan", **replanned}
+
+
+async def _or_failed(session_id: str, work: Awaitable[Any]) -> Any:
+    """FIA1: a new plan (back after a jump, the practice exercise, its correction) that fails
+    by an error of ours stops the lesson's minutes at the error (`temps_routes.failed`); the
+    next step written lets it go on."""
+    try:
+        return await work
+    except Exception as err:
+        log.exception("fil %s: the plan could not be changed (%s)", session_id, type(err).__name__)
+        temps_routes.failed(session_id)
+        raise HTTPException(500, "Le plan n'a pas pu être changé.") from None
 
 
 class PracticeBody(BaseModel):
@@ -3323,7 +3356,9 @@ async def fil_practice(session_id: str, body: PracticeBody) -> dict:
     session, generator = _fil(session_id)
     if session.header is None:
         raise HTTPException(422, "lesson not started")
-    out = await generator.practice(session, body.after, body.precision, alone=body.seul)
+    out = await _or_failed(
+        session_id, generator.practice(session, body.after, body.precision, alone=body.seul)
+    )
     if out is None:
         raise HTTPException(422, "Pas d'exercice d'entraînement ici.")
     persist(session_id)  # R20: kept (« Mes tableaux » keeps the exercise)
@@ -3347,7 +3382,7 @@ async def fil_correction(session_id: str, body: CorrectionBody) -> dict:
     session, generator = _fil(session_id)
     if session.header is None:
         raise HTTPException(422, "lesson not started")
-    out = await generator.correction(session, body.after, body.question)
+    out = await _or_failed(session_id, generator.correction(session, body.after, body.question))
     if out is None:
         raise HTTPException(422, "Pas d'exercice à corriger ici.")
     persist(session_id)
@@ -3423,10 +3458,14 @@ async def fil_intervention_step(session_id: str) -> dict:
         if task.cancelled():
             return {"type": "stale"}
         raise
+    except Exception as err:  # noqa: BLE001 - FIA1: the browser shows its card, never a 500
+        log.exception("fil %s: the mini-step failed (%s)", session_id, type(err).__name__)
+        found = {"type": "error", "reason": f"{type(err).__name__}: {str(err)[:160]}"}
     if _MINIS.get(session_id) is task:
         _MINIS.pop(session_id, None)
     persist(session_id)  # R20: the mini-step sent: kept
-    return _say(session_id, found)
+    # FIA1: a mini-step that could not be written stops the lesson (the browser's card)
+    return _say(session_id, _counted_again(session_id, found))
 
 
 @router.post("/fil/{session_id}/intervention/jetee")

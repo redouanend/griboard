@@ -87,7 +87,9 @@ export function RemarkButton({ where, onOpen, enabled }: {
       const anchor = pill ? boxOf(pill) : null;
       const b = buttonRef.current;
       const size = b ? { width: b.offsetWidth, height: b.offsetHeight } : { width: 100, height: 28 };
-      const next = placeButton(anchor && anchor.width > 0 ? anchor : null, size, { width: window.innerWidth, height: window.innerHeight });
+      const bar = document.querySelector(".lesson .lesson-controls");
+      const arrow = document.querySelector(".lesson .step-next");
+      const next = placeButton(anchor && anchor.width > 0 ? anchor : null, size, { width: window.innerWidth, height: window.innerHeight }, bar ? boxOf(bar) : null, arrow ? boxOf(arrow) : null);
       setAt((now) => (now && now.left === next.left && now.top === next.top ? now : next));
     };
     place();

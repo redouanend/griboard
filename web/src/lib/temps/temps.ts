@@ -151,6 +151,24 @@ export class LessonClock {
   private pieces: Piece[] = [];
   private last: number | null = null;
   private acted = false;
+  private halted = false;
+
+  /** FIA1: the lesson stopped by an error of ours (tick it first: the time before the error
+   * stays to send); no time after it is counted until `resume`. */
+  halt(now: number): void {
+    this.halted = true;
+    this.last = now;
+  }
+
+  /** FIA1: the lesson goes on (« Réessayer la suite » worked): counted again from `now`. */
+  resume(now: number): void {
+    this.halted = false;
+    this.last = now;
+  }
+
+  get stopped(): boolean {
+    return this.halted;
+  }
 
   /** B0g: the student acted (click, word, key, tab shown again): the next piece says so. */
   act(): void {
@@ -160,7 +178,7 @@ export class LessonClock {
   /** The time since the last call goes to `state` and `speed` (called every second: a change
    * of state is off by one second at most). */
   tick(now: number, state: PieceState, speed: number): void {
-    if (this.last !== null && now > this.last) this.add(now - this.last, state, speed);
+    if (!this.halted && this.last !== null && now > this.last) this.add(now - this.last, state, speed);
     this.last = now;
   }
 
@@ -176,6 +194,17 @@ export class LessonClock {
     const out = this.pieces.map((p) => ({ ...p, ms: Math.round(p.ms) })).filter((p) => p.ms > 0);
     this.pieces = [];
     return out;
+  }
+}
+
+/** FIA1: the clock of a lesson stopped by an error of ours (`halted`), or that goes on: at the
+ * stop, the time before it is sent once (`send`: ticks and reports), then nothing more. */
+export function haltOrResume(clock: LessonClock, halted: boolean, now: number, send: () => void): void {
+  if (halted && !clock.stopped) {
+    send();
+    clock.halt(now);
+  } else if (!halted && clock.stopped) {
+    clock.resume(now);
   }
 }
 

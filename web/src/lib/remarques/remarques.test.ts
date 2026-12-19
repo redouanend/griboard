@@ -84,6 +84,9 @@ describe("the place of the button and of the bubble", () => {
   it("the button sits just left of the playback pill, in the bottom band", () => {
     expect(placeButton(pill, { width: 100, height: 28 }, VIEW)).toEqual({ left: 1160, top: 840 });
     expect(placeButton(null, { width: 100, height: 28 }, VIEW)).toEqual({ left: 1328, top: 860 });
+    // FIA1: the full bar of the controls (computer): above it, never over « Réglages »
+    expect(placeButton(null, { width: 100, height: 28 }, VIEW, { left: 0, top: 848, width: 1440, height: 52 })).toEqual({ left: 1328, top: 812 });
+    expect(placeButton(null, { width: 100, height: 28 }, VIEW, { left: 0, top: 848, width: 1440, height: 52 }, { left: 1300, top: 790, width: 120, height: 46 })).toEqual({ left: 1192, top: 812 });
   });
 
   it("the bubble goes above the button and climbs over what it would cover", () => {
