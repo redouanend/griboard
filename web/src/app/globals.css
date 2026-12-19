@@ -15,6 +15,13 @@ body {
   min-height: 100%;
 }
 
+/* MOB2 (iPhone of 19/12, landscape): iOS enlarges the text of a page turned sideways (text
+   autosizing): the subtitles grew to 2 big lines over the board. The sizes are ours. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   color: var(--foreground);
   background: var(--background);

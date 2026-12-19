@@ -182,6 +182,11 @@ class Settings(BaseSettings):
     # the simulated model's latencies (time to the first token, tokens per second; 0: none)
     simule_ttft_s: float = 0.0
     simule_tokens_s: float = 0.0
+    # MOB2 (trial of 19/12): step 2 written as soon as step 1 is (during the opening), not
+    # when step 1 starts playing; false: asked by the site only, as before
+    suite_des_etape1: bool = True
+    # MOB2 (dev, measures only): the fake voice takes this many seconds per synthesis (0: none)
+    simule_tts_s: float = 0.0
     # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
     echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits

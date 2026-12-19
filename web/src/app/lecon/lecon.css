@@ -1346,7 +1346,7 @@
   display: grid;
   gap: 12px;
   width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   overflow: auto;
   padding: 20px;
   border-radius: 16px;
@@ -1631,6 +1631,7 @@
   width: min(860px, 100%);
   max-height: calc(100dvh - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   padding: 32px;
   border: 1px solid #ddd6c4;
@@ -1782,11 +1783,50 @@
 @media (prefers-reduced-motion: reduce) {
   .tutor-choice-timer { animation: none; }
 }
+/* MOB2 (iPhone of 19/12): the card is a column of the screen's real height (dvh: without the
+   browser's bars), under the logo (never under it), its list scrolls inside it and « C'est
+   parti » stays at its bottom, always seen; the notch and the home bar kept clear */
+@media (max-width: 720px), (max-height: 560px) {
+  .tutor-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .tutor-choice-logo {
+    position: static;
+    align-self: flex-start;
+    flex: none;
+    font-size: 28px;
+  }
+  .tutor-choice-card,
+  .tutor-choice-known {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    margin-block: auto; /* centred in the room left, never over the logo */
+  }
+  .tutor-choice-card { padding: 16px 16px 0; }
+  .tutor-choice h2 { font-size: 30px; }
+  .tutor-choice-lead { margin-bottom: 14px; }
+  .tutor-choice-grid { gap: 10px; }
+  .tutor-choice-grid img { width: 64px; height: 64px; }
+  .tutor-choice-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 14px -16px 0;
+    padding: 10px 16px 16px;
+    background: #fbf8f1;
+    box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, 0.12);
+  }
+}
 @media (max-width: 720px) {
-  .tutor-choice-card { padding: 20px; }
-  .tutor-choice-logo { font-size: 32px; }
-  .tutor-choice { padding-top: 64px; }
-  .tutor-choice h2 { font-size: 34px; }
   .tutor-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tutor-choice-foot { flex-direction: column; align-items: stretch; }
   .tutor-choice-known { flex-wrap: wrap; }
@@ -3322,4 +3362,53 @@ button.pin {
 }
 .lesson[data-portrait="1"] .subtitle .pill {
   font-size: 14px;
+}
+
+/* MOB2 (Redouane's iPhone, 19/12) ---------------------------------------------------------- */
+/* on a phone, 3 s without a touch while the lesson plays: the bars at 30 % (LessonScreen
+   `faded`); a touch, the answer bar, the keyboard, a menu, a window or a pause: sharp again */
+.lesson[data-layout="plein"] :is(.lesson-top, .lesson-controls, .zoom-ctl, .gribou) {
+  transition: opacity 0.4s ease;
+}
+.lesson[data-layout="plein"][data-fade="1"] :is(.lesson-top, .lesson-controls, .zoom-ctl, .gribou) {
+  opacity: 0.3;
+}
+.lesson[data-layout="plein"][data-fade="1"] :is(.lesson-top, .lesson-controls):focus-within {
+  opacity: 1;
+}
+/* upright: − and + at the bottom right of the board, above the subtitle, never over the
+   « Au programme » (top right) */
+.lesson[data-layout="plein"][data-portrait="1"] .zoom-ctl {
+  top: auto;
+  bottom: calc(var(--foot-h) + var(--sub-band) + var(--kb, 0px) + 6px);
+  right: calc(6px + env(safe-area-inset-right));
+  flex-direction: row;
+}
+/* sideways (a phone in landscape): the notch and the rounded corners kept clear at both
+   sides; the subtitle on one line, 14 px, above the bottom pills; the zoom at the right edge,
+   in the middle, over nothing the tutor writes */
+.lesson[data-layout="plein"][data-compact="1"] .lesson-top,
+.lesson[data-layout="plein"][data-compact="1"] .lesson-controls {
+  padding-left: calc(8px + env(safe-area-inset-left));
+  padding-right: calc(8px + env(safe-area-inset-right));
+}
+.lesson[data-layout="plein"][data-compact="1"] .gribou {
+  left: calc(8px + env(safe-area-inset-left));
+}
+.lesson[data-layout="plein"][data-compact="1"] .bottom-right {
+  right: calc(8px + env(safe-area-inset-right));
+}
+.lesson[data-layout="plein"][data-compact="1"] .subtitle .pill {
+  max-width: calc(100% - 2 * var(--side-room, 150px));
+}
+.lesson[data-layout="plein"][data-compact="1"] .zoom-ctl {
+  left: auto;
+  right: calc(6px + env(safe-area-inset-right));
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+}
+.lesson[data-layout="plein"][data-compact="1"] .zoom-ctl [data-action="overview"] {
+  display: none;
 }

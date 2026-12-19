@@ -782,7 +782,7 @@ def _drop(key: str) -> None:
     _FEEDS.pop(key, None)
     _META.pop(key, None)
     _MINI_FLUXES.pop(key, None)
-    for tasks in (_MINIS, _HOOKS, _CHECKS, _LATE_CHECKS):
+    for tasks in (_MINIS, _HOOKS, _CHECKS, _LATE_CHECKS, _AHEAD):
         task = tasks.pop(key, None)
         if task is not None and not task.done():
             task.cancel()
@@ -1559,6 +1559,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                     generator.tone = f"{generator.tone}\n\n{safety.SOBER}".strip()
                 gate.open()
                 await writing
+                _write_ahead(session, generator)  # MOB2: step 2 written during the opening
             finally:
                 if not writing.done():
                     writing.cancel()
@@ -1590,6 +1591,32 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
 
         _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop, owned)
     return _event_stream(feed.follow())
+
+
+_AHEAD: dict[str, asyncio.Task] = {}  # MOB2: step 2 written as soon as step 1 is
+
+
+def _write_ahead(session: FilSession, generator: FilGenerator) -> None:
+    """MOB2 (trial of 19/12: a long « Je prépare la suite… » after step 1): step 2 is written
+    as soon as step 1 is whole, while the greeting and the programme are still said, instead
+    of when step 1 starts playing (the site asks it then: it joins this very writing, same
+    events). Not awaited (R47: no voice beat by beat); its voice is asked once it is whole,
+    as for any step. SUITE_DES_ETAPE1=0: as before (asked by the site only)."""
+    if not get_settings().suite_des_etape1 or session.refused or len(session.steps) != 1:
+        return
+
+    async def write() -> None:
+        try:
+            answer = await generator.next_step(session, session.steps[-1].id, [], awaited=False)
+        except Exception as err:  # noqa: BLE001 - the site asks it again anyway
+            log.info("fil %s: step 2 written ahead failed: %s", session.id, str(err)[:120])
+            return
+        finally:
+            _AHEAD.pop(session.id, None)
+        if answer.get("type") == "step":
+            _say(session.id, answer)
+
+    _AHEAD[session.id] = asyncio.create_task(write())
 
 
 _HOOKS: dict[str, asyncio.Task] = {}

@@ -1816,3 +1816,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Traces du micro sans audio ni mots : `POST /generation/fil/{id}/micro/trace`, journal et `/cout` → `micro`.
 - Confidentialité version 7 (iPhone et iPad : Mistral).
 - Tests : pytest `test_mic1_micro` 4, Vitest `mic1.test.ts` 13, e2e `mic1-iphone` (nouveau), `micro`, `stt1-flux`, `lecon-nouvelle` verts ; `s13y` 2/3 en échec aussi sur `main`.
+
+## 19/12/2026 — MOB2 (retours du vrai iPhone), branche `s-mob2-telephone`
+- Fenêtre du tuteur : coupée en haut et en bas seulement avec les barres de Safari (393 × 660 utiles) : colonne en `dvh`, logo au-dessus, liste qui défile, bouton collé en bas ; toutes les fenêtres limitées à la hauteur montrée.
+- Leçon droite : tailles du 16/12 bien appliquées (mesurées sur la capture) ; le tableau minuscule venait de la vue du programme en pleine largeur : resserrée sur la carte ; − + en bas du tableau ; la caméra suit le crayon (bloc en cours, figure là où elle est).
+- Barres à 30 % après 3 s sans toucher sur téléphone, nettes pour la réponse, le clavier, les menus, la pause.
+- Paysage : `text-size-adjust` (iOS agrandissait le texte), sous-titre sur une ligne de 14 px hors du cadrage, tableau plus grand (`shortView`), zoom au bord droit, zones sûres.
+- Délai étape 1 → 2 : rapport `docs/revue/MOB2-delai.md` ; l'étape 2 s'écrit dès l'étape 1 entière, pendant l'ouverture (`SUITE_DES_ETAPE1`), sans appel en plus.
+- Tests : pytest 3791, Vitest 1567 (`mob2-cadrage` 15 : chaque acte écrit dans l'image, 4 écrans), e2e `mob1-mobile` 2/2, `lecon-nouvelle` 21/21 ; `p2-defilement` « lesson screen » rouge aussi sur `main`. Aucun appel réel.
