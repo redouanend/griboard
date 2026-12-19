@@ -1816,3 +1816,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Traces du micro sans audio ni mots : `POST /generation/fil/{id}/micro/trace`, journal et `/cout` → `micro`.
 - Confidentialité version 7 (iPhone et iPad : Mistral).
 - Tests : pytest `test_mic1_micro` 4, Vitest `mic1.test.ts` 13, e2e `mic1-iphone` (nouveau), `micro`, `stt1-flux`, `lecon-nouvelle` verts ; `s13y` 2/3 en échec aussi sur `main`.
+
+## 19/12/2026 — AG0 (audit et plan : le tuteur devient un agent), branche `s-ag0-plan`
+- Audit du chemin d'un message de l'élève (`docs/revue/AG0-audit.md`) : 5 aiguillages avant un modèle, 2 chemins de décision, une exécution en cascade qui rend la main au script ; « passe à la division » expliqué (le plus probable : jugé comme une réponse à « À toi », verdict `hors_sujet`).
+- Architecture de l'agent (`docs/recherche/AG0-agent.md`) : un tour par message, outils natifs, Haiku puis Sonnet, interrupteur `TUTEUR_AGENT`, banc de 12 conversations ; 9 questions pour Redouane.
+- Sessions AG1 à AG6 écrites. Docs seulement, aucun code, aucun appel réel.
