@@ -1816,3 +1816,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Traces du micro sans audio ni mots : `POST /generation/fil/{id}/micro/trace`, journal et `/cout` → `micro`.
 - Confidentialité version 7 (iPhone et iPad : Mistral).
 - Tests : pytest `test_mic1_micro` 4, Vitest `mic1.test.ts` 13, e2e `mic1-iphone` (nouveau), `micro`, `stt1-flux`, `lecon-nouvelle` verts ; `s13y` 2/3 en échec aussi sur `main`.
+
+## 19/12/2026 — MIC2 (la voix du tuteur sur iPhone), branche `s-mic2-voix`
+- Constat : après MIC1, plus de voix du tuteur sur iPhone (son activé) ; production revenue à `sha-36aa5af`.
+- Cause retenue : l'écoute continue tournait vraiment sur iOS (contexte repris à chaque toucher, jamais fermé) ; micro ouvert → session « play-and-record », voix baissée ou envoyée à l'écouteur.
+- iOS seulement : plus d'écoute continue ; 🎙️ arrête le tuteur et enregistre (fin au silence ou au 2e toucher) ; capture propre, toutes les pistes arrêtées ; `navigator.audioSession` « playback » hors enregistrement, « play-and-record » pendant ; contexte audio créé au toucher et fermé à la fin. Ordinateur et Android inchangés.
+- Tests : Vitest 1572 (`mic2.test.ts` 6, `mic1.test.ts` mis à jour), build ; e2e `mic1-iphone` (réécrit, voix vérifiée avant et après), `micro`, `stt1-flux`, `lecon-nouvelle` verts. Aucun appel réel.
+- À faire : essai sur l'iPhone (voix, 🎙️ + phrase, voix) avant toute remise en ligne.
