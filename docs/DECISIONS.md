@@ -916,3 +916,17 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ### 15/12, 23 h — Réseaux
 - **Bonus réseaux non activé** (`BONUS_RESEAUX=false`) : les règles de Meta et TikTok interdisent en général de récompenser un abonnement.
 - Réserver @griboard sur TikTok, Instagram et YouTube avec contact@griboard.fr ; poster pendant la bêta (coulisses et vraies leçons, sans vendre), 3 vidéos par semaine. Bios et 10 premières vidéos : `docs/marketing/BETA-videos-bio.md`.
+
+## 19/12 21 h 10 — Le tuteur devient un agent (refonte)
+Constat de Redouane : « passe à la division » → « je dois finir quelque chose ». Le tuteur doit marcher comme ChatGPT ou Claude, mais en écrivant au tableau et en parlant : à chaque message, il **exécute** (efface tout, passe à la division, répond à la question…). Après une parenthèse, il reprend intelligemment (« on reprend où on en était : X ») ; si l'élève change complètement de sujet, il a le droit et on passe à autre chose.
+
+Cause : le programme commande (étapes écrites à l'avance comme un script). Le message de l'élève est une « intervention » qui passe par des couches séparées (ordres regex R19, parole Haiku, actions Haiku dans une liste fermée, règles empilées : « suivante » = finir l'étape d'abord).
+
+Choix :
+- **Architecture** : un agent à outils. Un appel par message, avec des outils ; le programme devient sa liste de tâches ; les règles empilées sont retirées.
+- **Modèle** : Haiku répond, Sonnet prend la main si besoin (changements lourds : nouveau programme, schéma, cas difficile).
+- **Interruption** : arrêt immédiat de la voix et de l'écriture quand l'élève parle.
+- **Reprise** : l'agent décide seul (parenthèse → reprise de X ; vrai changement → il suit l'élève et refait le programme).
+- **Sans parole**, la leçon déroule son programme toute seule (arrêts aux « À toi ») ; l'élève coupe quand il veut.
+- **Outils dès le début** : tableau (écrire, souligner, entourer, effacer une partie ou tout, faire de la place), programme (aller à une étape, cocher, ajouter, retirer, refaire), schémas et figures (via Sonnet), exercices (donner, attendre, corriger, indice).
+- **Méthode** : d'abord un plan écrit (session AG0 : audit et architecture), puis construction derrière un interrupteur (Redouane en admin a l'agent, les autres gardent l'ancien), bascule pour tous quand il valide.
